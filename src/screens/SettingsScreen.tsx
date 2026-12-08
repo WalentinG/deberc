@@ -1,4 +1,6 @@
+import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
+import { APP_COMMIT, APP_VERSION } from '../version';
 import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { presetName } from '../format';
@@ -23,7 +25,14 @@ export function SettingsScreen() {
   const openRules = () => go({ name: 'rules', scope: 'defaults' });
 
   return (
-    <Screen footer={<div className="muted small center">Deberts Notes · версия 0.1</div>}>
+    <Screen
+      footer={
+        <div className="muted small center">
+          Deberts Notes · версия {APP_VERSION}
+          {APP_COMMIT && ` (${APP_COMMIT})`}
+        </div>
+      }
+    >
       <TopBar title="Настройки" />
 
       <ListSection title="Игра">
@@ -60,6 +69,14 @@ export function SettingsScreen() {
               onChange={(confirmUndo) => patchSettings({ confirmUndo })}
             />
           }
+        />
+      </ListSection>
+
+      <ListSection title="О приложении">
+        <Row
+          label="Что нового"
+          value={settings.seenVersion === APP_VERSION ? APP_VERSION : <Badge tone="accent">новое</Badge>}
+          onClick={() => go({ name: 'changelog' })}
         />
       </ListSection>
 

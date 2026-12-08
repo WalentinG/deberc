@@ -17,7 +17,8 @@ export type Screen =
   | { name: 'history' }
   | { name: 'settings' }
   | { name: 'appearance' }
-  | { name: 'marks' };
+  | { name: 'marks' }
+  | { name: 'changelog' };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
 export interface MatchDraft {
@@ -39,6 +40,8 @@ export interface AppSettings {
   markStyle?: MarkStyle;
   /** Формат записки (см. components/Ledger). Не задано — «прибавка над итогом». */
   ledgerFormat?: LedgerFormat;
+  /** Последняя версия, чей «Что нового» пользователь открывал. */
+  seenVersion?: string;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);

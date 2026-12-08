@@ -12,6 +12,7 @@ import { EndScreen } from './screens/EndScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
 import { MarksScreen } from './screens/MarksScreen';
+import { ChangelogScreen } from './screens/ChangelogScreen';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
@@ -79,5 +80,7 @@ export function App() {
       return <AppearanceScreen />;
     case 'marks':
       return <MarksScreen />;
+    case 'changelog':
+      return <ChangelogScreen />;
   }
 }
