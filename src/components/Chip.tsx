@@ -6,12 +6,21 @@ interface ChipProps {
   on?: boolean;
   /** Пунктирная рамка — редкие действия (лыжа, штраф). */
   dashed?: boolean;
+  /** Красная подсветка во включённом состоянии (бэйт, штраф). */
+  danger?: boolean;
+  /** Чип выглядит неактивным, но нажатие всё равно приходит — чтобы показать причину. */
+  dimmed?: boolean;
+  disabled?: boolean;
+  label?: string;
   onClick?: () => void;
 }
 
-export function Chip({ children, on, dashed, onClick }: ChipProps) {
+export function Chip({ children, on, dashed, danger, dimmed, disabled, label, onClick }: ChipProps) {
+  const cls = ['chip', dashed && 'chip--dashed', danger && 'chip--danger', dimmed && 'chip--dimmed']
+    .filter(Boolean)
+    .join(' ');
   return (
-    <button className={dashed ? 'chip chip--dashed' : 'chip'} aria-pressed={on} onClick={onClick}>
+    <button className={cls} aria-pressed={on} aria-label={label} disabled={disabled} onClick={onClick}>
       {children}
     </button>
   );

@@ -1,32 +1,50 @@
 import { useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
+import { Stepper } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { complementCards, computeMatch, scoreHand, validateHand, type ScoresheetRow } from '../domain/scoring';
 import {
-  BASE_GAME_POINTS,
-  BELLA_POINTS,
+  availableCombos,
+  canAddCombo,
+  cardsAFromTotal,
+  COMBO_TITLES,
+  countCombo,
+  entryRange,
+  gameNumberOf,
+  opponentTotal,
+  totalFromCardsA,
+  wordPoints,
+} from '../domain/combos';
+import { closingShortfall, computeMatch, validateHand, type ScoresheetRow } from '../domain/scoring';
+import {
   COMBINATION_POINTS,
   other,
+  RULE_DEFAULTS,
   type CombinationKind,
   type HandInput,
   type Match,
   type TeamId,
 } from '../domain/types';
 import { useStore } from '../store';
-import { haptic, notify } from '../telegram';
+import { haptic } from '../telegram';
 
-const COMBO_NAMES: Record<CombinationKind, string> = { terz: 'терц', fifty: 'полтина', hundred: 'сотня' };
+/** Как записываем сдачу: обычно, «Бэйт» без подсчёта, «Партия!» или штраф. */
+type Mode = 'normal' | 'bait' | 'closing' | 'penalty';
+
+const TEAMS = ['A', 'B'] as const;
 
 /**
- * 05–06 · Ввод сдачи — «Калькулятор»: свой цифровой блок, вторая сторона = 162 − x,
- * комбинации чипами, номер игры и строка результата считаются сами (через src/domain).
+ * 05–06 · Ввод сдачи.
+ *
+ * Порядок: кто играл → «за слово» (комбинации и белла) → очки команды ИТОГОМ (карты + за слово).
+ * Второй команде — остаток от номера игры (162 + за слово). Все расчёты — в src/domain.
  */
 export function HandScreen({ matchId, handId }: { matchId: string; handId?: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
+  const showKeypad = useStore((s) => s.settings.showKeypad ?? false);
   const addHand = useStore((s) => s.addHand);
   const updateHand = useStore((s) => s.updateHand);
   const removeHand = useStore((s) => s.removeHand);
@@ -34,20 +52,25 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
   const existing = match?.hands.find((h) => h.id === handId);
   const init = existing?.input;
+  const rules = match?.rules;
 
   const [playing, setPlaying] = useState<TeamId>(init?.playing ?? 'A');
-  /** Чьи очки набираем на клавиатуре; у второй команды — 162 − x. */
-  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? 'A');
-  const [digits, setDigits] = useState(() =>
-    init ? String(init.playing === 'A' ? init.cardsA : complementCards(init.cardsA)) : '',
-  );
   const [combos, setCombos] = useState<Record<TeamId, CombinationKind[]>>(init?.combos ?? { A: [], B: [] });
   const [bella, setBella] = useState<TeamId | null>(init?.bella ?? null);
   const [ski, setSki] = useState<TeamId | null>(init?.ski ?? null);
-  /** У какой команды раскрыт ряд «Ещё…» с редкими комбинациями. */
-  const [more, setMore] = useState<TeamId | null>(null);
+  const [mode, setMode] = useState<Mode>(() => initialMode(init));
+  const [closingTeam, setClosingTeam] = useState<TeamId>(init?.closing?.team ?? init?.playing ?? 'A');
+  const [penaltyTeam, setPenaltyTeam] = useState<TeamId>(init?.penalty?.team ?? 'A');
+  const [penaltyPoints, setPenaltyPoints] = useState(
+    init?.penalty?.points ?? rules?.manualPenalty ?? RULE_DEFAULTS.manualPenalty,
+  );
+  const [penaltyWithScore, setPenaltyWithScore] = useState(init?.penalty?.withScore ?? false);
+  /** Чьи очки вводим (в обычной сдаче). */
+  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? 'A');
+  const [digits, setDigits] = useState(() => initialDigits(init));
+  const [hint, setHint] = useState('');
 
-  if (!match) {
+  if (!match || !rules) {
     return (
       <Screen>
         <TopBar title="Сдача" />
@@ -56,65 +79,105 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     );
   }
 
-  const { teams, rules } = match;
+  const { teams } = match;
   const handIndex = existing ? match.hands.indexOf(existing) : match.hands.length;
+  const allowClosing = rules.allowClosing ?? RULE_DEFAULTS.allowClosing;
+  const allowWithScore = rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore;
 
-  // --- Собираем ввод и считаем его доменом ---
+  // --- Собираем ввод ---
+  const word = { combos, bella, ski: mode === 'normal' || mode === 'penalty' ? ski : null };
+  const gameNumber = gameNumberOf(word);
+  const activeSki = word.ski;
+  const pointsTeam = mode === 'closing' ? closingTeam : entryTeam;
+  const needsPoints =
+    mode === 'closing' || ((mode === 'normal' || (mode === 'penalty' && penaltyWithScore)) && activeSki === null);
+  const range = entryRange(word, pointsTeam);
   const entered = digits === '' ? null : Number(digits);
-  const cardsA = entered === null ? null : entryTeam === 'A' ? entered : complementCards(entered);
-  const cards: Record<TeamId, number | null> =
-    ski !== null
-      ? { A: ski === 'A' ? 0 : BASE_GAME_POINTS, B: ski === 'B' ? 0 : BASE_GAME_POINTS }
-      : { A: cardsA, B: cardsA === null ? null : complementCards(cardsA) };
 
-  const draft: HandInput = { playing, cardsA: cardsA ?? 0, combos, bella, ski };
-  const ready = ski !== null || cardsA !== null;
-  const errors = ready ? validateHand(draft) : [];
-  const input = ready && errors.length === 0 ? draft : null;
+  const draft: HandInput = {
+    playing,
+    cardsA: mode !== 'closing' && needsPoints && entered !== null ? cardsAFromTotal(word, entryTeam, entered) : 0,
+    combos,
+    bella,
+    ski: activeSki,
+    forcedBait: mode === 'bait' || undefined,
+    closing:
+      mode === 'closing' && entered !== null
+        ? { team: closingTeam, cards: entered - wordPoints(word, closingTeam) }
+        : null,
+    penalty: mode === 'penalty' ? { team: penaltyTeam, points: penaltyPoints, withScore: penaltyWithScore } : null,
+  };
 
-  // Номер игры не зависит от очков в картах — его можно показать сразу.
-  const gameNumber = scoreHand(draft, rules).gameNumber;
-  // Строка записки, какой она станет: пересчитываем партию с этой сдачей.
-  const row = input ? previewRow(match, handIndex, input, existing?.id) : null;
+  const errors: string[] = [];
+  if (needsPoints && entered !== null && entered < range.min) {
+    errors.push(`У ${teams[pointsTeam].name} не меньше ${range.min} — столько сказали за слово`);
+  }
+  const ready = !needsPoints || entered !== null;
+  if (ready) errors.push(...validateHand(draft, rules));
+  const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
+  if (row && mode === 'closing') {
+    const short = closingShortfall(row.totals[closingTeam], rules.target);
+    if (short > 0) errors.push(`Не хватает ${short} до ${rules.target} — «Партия!» не засчитается`);
+  }
+  const canSave = row !== null && errors.length === 0;
 
   // --- Действия ---
+  const setEntered = (next: string) => {
+    const clean = next.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 3);
+    if (clean !== '' && Number(clean) > range.max) {
+      setHint(`Больше ${range.max} не бывает: 162 в картах + ${range.min} за слово`);
+      return;
+    }
+    setHint('');
+    setDigits(clean);
+  };
   const switchEntry = (t: TeamId) => {
-    if (t === entryTeam) return;
+    if (t === entryTeam || mode === 'closing') return;
     setEntryTeam(t);
-    // Числа на экране остаются теми же: в строке ввода теперь очки другой команды.
-    if (entered !== null && entered <= BASE_GAME_POINTS) setDigits(String(complementCards(entered)));
-    else setDigits('');
+    setDigits(entered === null ? '' : String(opponentTotal(word, entered)));
   };
   const choosePlaying = (t: TeamId) => {
     setPlaying(t);
-    switchEntry(t);
+    if (mode === 'normal' || mode === 'penalty') switchEntry(t);
   };
-  const pressDigit = (d: string) => {
+  const toggleMode = (m: Mode) => {
+    const next = mode === m ? 'normal' : m;
+    setMode(next);
+    setHint('');
+    if (next === 'closing') {
+      setDigits('');
+    } else if (mode === 'closing') {
+      setDigits('');
+      setEntryTeam(playing);
+    }
+  };
+  const addCombo = (t: TeamId, k: CombinationKind) => {
+    const check = canAddCombo(combos, t, k, rules);
+    if (!check.ok) {
+      setHint(check.reason);
+      haptic.warning();
+      return;
+    }
+    setHint('');
     haptic.tap();
-    setSki(null);
-    setDigits((cur) => (cur.length >= 3 ? cur : (cur === '0' ? '' : cur) + d));
+    setCombos((c) => ({ ...c, [t]: [...c[t], k] }));
   };
-  const toggleCombo = (t: TeamId, k: CombinationKind) =>
-    setCombos((c) => ({ ...c, [t]: c[t].includes(k) ? c[t].filter((x) => x !== k) : [...c[t], k] }));
-  const addCombo = (t: TeamId, k: CombinationKind) => setCombos((c) => ({ ...c, [t]: [...c[t], k] }));
-  const count = (t: TeamId, k: CombinationKind) => combos[t].filter((x) => x === k).length;
+  const removeCombo = (t: TeamId, k: CombinationKind) => {
+    setHint('');
+    setCombos((c) => {
+      const i = c[t].lastIndexOf(k);
+      return i < 0 ? c : { ...c, [t]: c[t].filter((_, j) => j !== i) };
+    });
+  };
   const cycleSki = () => setSki((s) => (s === null ? 'A' : s === 'A' ? 'B' : null));
 
   const save = () => {
-    if (!input || !row) return;
-    if (existing) updateHand(matchId, existing.id, input);
-    else addHand(matchId, input);
-    if (row.result.outcome === 'bait') haptic.warning();
+    if (!canSave || !row) return;
+    if (existing) updateHand(matchId, existing.id, draft);
+    else addHand(matchId, draft);
+    if (row.result.outcome === 'bait' || row.result.outcome === 'penalty') haptic.warning();
     else haptic.success();
     back();
-  };
-
-  /** Подпись под очками: «+ терц 20 + белла 20 = 152». */
-  const bonusLine = (t: TeamId) => {
-    if (!row || ski === t) return '';
-    const parts = combos[t].map((k) => `${COMBO_NAMES[k]} ${COMBINATION_POINTS[k]}`);
-    if (bella === t) parts.push(`белла ${BELLA_POINTS}`);
-    return parts.length === 0 ? '' : `+ ${parts.join(' + ')} = ${row.result.raw[t]}`;
   };
 
   return (
@@ -134,7 +197,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               Удалить сдачу
             </LinkButton>
           )}
-          <PrimaryButton disabled={!input} onClick={save}>
+          <PrimaryButton disabled={!canSave} onClick={save}>
             {existing ? 'Сохранить' : 'Записать'}
           </PrimaryButton>
         </>
@@ -150,90 +213,235 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       <SegmentedControl<TeamId>
         label="Кто играл"
         value={playing}
-        options={[
-          { value: 'A', label: teams.A.name },
-          { value: 'B', label: teams.B.name },
-        ]}
+        options={TEAMS.map((t) => ({ value: t, label: teams[t].name }))}
         onChange={choosePlaying}
       />
 
-      <div className="row-flex" style={{ alignItems: 'stretch' }}>
-        {(['A', 'B'] as const).map((t) => {
-          const active = t === entryTeam && ski === null;
-          const value = cards[t];
+      {/* --- За слово --- */}
+      <div className="label">За слово</div>
+      <div className="card">
+        {TEAMS.map((t) => {
+          const points = wordPoints(word, t);
           return (
-            <button
-              key={t}
-              className={active ? 'card card--active entry-card' : 'card entry-card'}
-              aria-label={`Вводить очки команды ${teams[t].name}`}
-              onClick={() => switchEntry(t)}
-            >
-              <div className="muted small">
-                {teams[t].name} ·{' '}
-                {ski !== null ? (ski === t ? 'лыжа' : 'все взятки') : active ? 'вводите' : `${BASE_GAME_POINTS} − ${entered ?? 'x'} · авто`}
+            <div key={t} className="combo-team">
+              <div className="combo-team__head">
+                <b>{teams[t].name}</b>
+                <span className={points > 0 ? 'word-pill' : 'word-pill word-pill--empty'}>
+                  {points > 0 ? `+${points}` : 'ничего'}
+                </span>
               </div>
-              <div className={active ? 'entry-card__value' : 'entry-card__value entry-card__value--auto'}>
-                {value ?? '—'}
-                {active && <span className="entry-card__caret">|</span>}
+              <div className="combo-team__chips">
+                {availableCombos(rules).map((k) => (
+                  <ComboChip
+                    key={k}
+                    kind={k}
+                    count={countCombo(combos[t], k)}
+                    blocked={!canAddCombo(combos, t, k, rules).ok}
+                    onAdd={() => addCombo(t, k)}
+                    onRemove={() => removeCombo(t, k)}
+                  />
+                ))}
+                <Chip on={bella === t} onClick={() => setBella(bella === t ? null : t)}>
+                  Белла 20
+                </Chip>
               </div>
-              <div className="muted small entry-card__sub">{bonusLine(t)}</div>
-            </button>
+            </div>
           );
         })}
       </div>
 
-      <div className="label">Комбинации</div>
-      {(['A', 'B'] as const).map((t) => (
-        <div key={t} className="row-flex wrap" style={{ gap: 6 }}>
-          <span className="combo-row__team">{teams[t].name}</span>
-          <Chip on={count(t, 'terz') > 0} onClick={() => toggleCombo(t, 'terz')}>
-            Терц{count(t, 'terz') > 1 && ` ×${count(t, 'terz')}`}
-          </Chip>
-          <Chip on={count(t, 'fifty') > 0} onClick={() => toggleCombo(t, 'fifty')}>
-            Полтина{count(t, 'fifty') > 1 && ` ×${count(t, 'fifty')}`}
-          </Chip>
-          <Chip on={bella === t} onClick={() => setBella(bella === t ? null : t)}>
-            Белла
-          </Chip>
-          <Chip on={more === t || count(t, 'hundred') > 0} onClick={() => setMore(more === t ? null : t)}>
-            Ещё…
-          </Chip>
-          {more === t && (
-            <div className="row-flex wrap" style={{ gap: 6, width: '100%' }}>
-              <span className="combo-row__team" />
-              <Chip on={count(t, 'hundred') > 0} onClick={() => toggleCombo(t, 'hundred')}>
-                Сотня
-              </Chip>
-              <Chip onClick={() => addCombo(t, 'terz')}>+ ещё терц</Chip>
-              <Chip onClick={() => addCombo(t, 'fifty')}>+ ещё полтина</Chip>
-            </div>
-          )}
-        </div>
-      ))}
-
-      <div className="row-flex" style={{ gap: 6 }}>
-        <Chip dashed on={ski !== null} onClick={cycleSki}>
-          {ski === null ? 'Лыжа' : `Лыжа у ${teams[ski].name}`}
+      {/* --- Особые случаи --- */}
+      <div className="row-flex wrap" style={{ gap: 8 }}>
+        <Chip dashed danger on={mode === 'bait'} onClick={() => toggleMode('bait')}>
+          {mode === 'bait' ? `Бэйт у ${teams[playing].name}` : 'Бэйт'}
         </Chip>
-        {/* TODO: ручной штраф (ренонс, срез) — нет в домене. */}
-        <Chip dashed onClick={() => notify('Скоро: ручной штраф (ренонс, срез)')}>
+        <Chip
+          dashed
+          on={activeSki !== null}
+          disabled={mode === 'bait' || mode === 'closing'}
+          onClick={cycleSki}
+        >
+          {activeSki === null ? 'Лыжа' : `Лыжа у ${teams[activeSki].name}`}
+        </Chip>
+        <Chip dashed danger on={mode === 'penalty'} onClick={() => toggleMode('penalty')}>
           Штраф
         </Chip>
-        {/* TODO: досрочное «Партия!» — нет в домене. */}
-        <Chip dashed onClick={() => notify('Скоро: досрочное «Партия!»')}>
-          Партия!
-        </Chip>
-        <span style={{ flex: 1 }} />
-        {/* TODO: «По картам» — помощник подсчёта для спорных сдач (следующий шаг по SPEC). */}
-        <LinkButton small onClick={() => notify('Скоро: подсчёт по картам')}>
-          По картам
-        </LinkButton>
+        {allowClosing && (
+          <Chip dashed on={mode === 'closing'} onClick={() => toggleMode('closing')}>
+            Партия!
+          </Chip>
+        )}
       </div>
 
-      <ResultBox match={match} row={row} errors={errors} />
+      {mode === 'bait' && (
+        <div className="muted small">
+          Очки можно не считать: {teams[other(playing)].name} получат всю игру — {gameNumber}.
+        </div>
+      )}
 
-      <Keypad onDigit={pressDigit} onClear={() => setDigits('')} onBackspace={() => setDigits((c) => c.slice(0, -1))} />
+      {mode === 'penalty' && (
+        <div className="card panel">
+          <SegmentedControl<TeamId>
+            label="Кому штраф"
+            value={penaltyTeam}
+            options={TEAMS.map((t) => ({ value: t, label: `Штраф ${teams[t].name}` }))}
+            onChange={setPenaltyTeam}
+          />
+          <div className="row-flex" style={{ justifyContent: 'space-between' }}>
+            <span>Сколько</span>
+            <Stepper
+              label="Размер штрафа"
+              value={penaltyPoints}
+              format={(n) => `−${n}`}
+              step={50}
+              min={50}
+              max={1000}
+              onChange={setPenaltyPoints}
+            />
+          </div>
+          {allowWithScore ? (
+            <SegmentedControl<'only' | 'score'>
+              label="Что со сдачей"
+              value={penaltyWithScore ? 'score' : 'only'}
+              options={[
+                { value: 'only', label: 'Пересдача' },
+                { value: 'score', label: 'Записать сдачу' },
+              ]}
+              onChange={(v) => setPenaltyWithScore(v === 'score')}
+            />
+          ) : (
+            <div className="muted small">Сдача не записывается — пересдача.</div>
+          )}
+        </div>
+      )}
+
+      {mode === 'closing' && (
+        <div className="card panel">
+          <SegmentedControl<TeamId>
+            label="Кто закрыл партию"
+            value={closingTeam}
+            options={TEAMS.map((t) => ({ value: t, label: `Закрыли ${teams[t].name}` }))}
+            onChange={(t) => {
+              setClosingTeam(t);
+              setDigits('');
+            }}
+          />
+          <div className="muted small">
+            Введите очки во взятках закрывших вместе с «за слово». Соперникам за эту сдачу ничего.
+          </div>
+        </div>
+      )}
+
+      {/* --- Очки --- */}
+      {needsPoints && (
+        <>
+          <div className="label">Очки с «за слово»</div>
+          <div className="row-flex" style={{ alignItems: 'stretch' }}>
+            {TEAMS.map((t) => {
+              const isEntry = t === pointsTeam;
+              if (mode === 'closing' && !isEntry) {
+                return (
+                  <div key={t} className="card entry-card">
+                    <div className="muted small">{teams[t].name} · за сдачу</div>
+                    <div className="entry-card__value entry-card__value--auto">0</div>
+                  </div>
+                );
+              }
+              if (isEntry) {
+                return (
+                  <label key={t} className="card card--active entry-card">
+                    <div className="muted small">{teams[t].name} · вводите</div>
+                    <input
+                      className="entry-input"
+                      type="text"
+                      inputMode={showKeypad ? 'none' : 'numeric'}
+                      pattern="[0-9]*"
+                      autoComplete="off"
+                      placeholder={`${range.min}–${range.max}`}
+                      aria-label={`Очки команды ${teams[t].name}`}
+                      value={digits}
+                      onChange={(e) => setEntered(e.target.value)}
+                    />
+                  </label>
+                );
+              }
+              return (
+                <button
+                  key={t}
+                  className="card entry-card"
+                  aria-label={`Вводить очки команды ${teams[t].name}`}
+                  onClick={() => switchEntry(t)}
+                >
+                  <div className="muted small">{teams[t].name} · авто</div>
+                  <div className="entry-card__value entry-card__value--auto">
+                    {entered === null ? '—' : opponentTotal(word, entered)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <div className={hint ? 'form-hint form-hint--warn' : 'form-hint'} aria-live="polite">
+        {hint || (needsPoints ? `Игра ${gameNumber}: от ${range.min} до ${range.max}` : '')}
+      </div>
+
+      <ResultBox match={match} row={row} errors={errors} forcedBait={mode === 'bait'} />
+
+      {showKeypad && needsPoints && (
+        <Keypad
+          onDigit={(d) => setEntered(digits + d)}
+          onClear={() => setEntered('')}
+          onBackspace={() => setEntered(digits.slice(0, -1))}
+        />
+      )}
     </Screen>
+  );
+}
+
+function initialMode(init: HandInput | undefined): Mode {
+  if (!init) return 'normal';
+  if (init.closing) return 'closing';
+  if (init.forcedBait) return 'bait';
+  if (init.penalty) return 'penalty';
+  return 'normal';
+}
+
+function initialDigits(init: HandInput | undefined): string {
+  if (!init) return '';
+  if (init.closing) return String(init.closing.cards + wordPoints(init, init.closing.team));
+  if (init.forcedBait || init.ski !== null || (init.penalty && !init.penalty.withScore)) return '';
+  return String(totalFromCardsA(init, init.playing));
+}
+
+/** Чип комбинации: «Терц 20», а когда выбрана — «Терц ×2 · 40» и кнопка «−». */
+function ComboChip(props: {
+  kind: CombinationKind;
+  count: number;
+  blocked: boolean;
+  onAdd: () => void;
+  onRemove: () => void;
+}) {
+  const { kind, count, blocked, onAdd, onRemove } = props;
+  const points = COMBINATION_POINTS[kind];
+  if (count === 0) {
+    return (
+      <Chip dimmed={blocked} onClick={onAdd}>
+        {COMBO_TITLES[kind]} {points}
+      </Chip>
+    );
+  }
+  return (
+    <span className="row-flex" style={{ gap: 4 }}>
+      <Chip on label={`${COMBO_TITLES[kind]}: ${count}, добавить ещё`} onClick={onAdd}>
+        {COMBO_TITLES[kind]}
+        {count > 1 && ` ×${count}`} · {points * count}
+      </Chip>
+      <button className="chip-minus" aria-label={`Убрать: ${COMBO_TITLES[kind]}`} onClick={onRemove}>
+        −
+      </button>
+    </span>
   );
 }
 
@@ -244,13 +452,20 @@ function previewRow(match: Match, index: number, input: HandInput, existingId?: 
   return computeMatch({ rules: match.rules, hands }).rows[index] ?? null;
 }
 
-/** Строка результата под очками: сыграли / бэйт / висяк и что станет со счётом. */
-function ResultBox({ match, row, errors }: { match: Match; row: ScoresheetRow | null; errors: string[] }) {
-  if (errors.length > 0) return <div className="result danger" aria-live="polite">{errors.join('. ')}</div>;
+/** Строка результата: сыграли / бэйт / висяк / партия / штраф и что станет со счётом. */
+function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }) {
+  const { match, row, errors, forcedBait } = props;
+  if (errors.length > 0) {
+    return (
+      <div className="result result--bait danger" aria-live="polite">
+        {errors.join('. ')}
+      </div>
+    );
+  }
   if (!row) {
     return (
       <div className="result muted" aria-live="polite">
-        Наберите очки в картах (с последом) — результат сдачи появится здесь
+        Введите очки — результат сдачи появится здесь
       </div>
     );
   }
@@ -260,54 +475,79 @@ function ResultBox({ match, row, errors }: { match: Match; row: ScoresheetRow | 
   const p = teams[playing].name;
   const o = teams[other(playing)].name;
   const willBe = `счёт станет ${totals.A} : ${totals.B}`;
-  const fines = (['A', 'B'] as const)
-    .filter((t) => result.penalties[t] > 0)
-    .map((t) => ` · штраф у ${teams[t].name} −${result.penalties[t]}`)
+  const fines = TEAMS.filter((t) => result.penalties[t] > 0)
+    .map((t) => ` · штраф ${teams[t].name} −${result.penalties[t]}`)
     .join('');
 
-  if (result.outcome === 'made') {
-    return (
-      <div className="result result--made" aria-live="polite">
-        <span className="result__title success">
-          <Icon name="check" size={18} stroke={3} />
-          {p} сыграли
-        </span>
-        Запишется{' '}
-        <b>
-          {result.scored.A} : {result.scored.B}
-        </b>
-        {fines} · {willBe}
-      </div>
-    );
+  switch (result.outcome) {
+    case 'made':
+      return (
+        <div className="result result--made" aria-live="polite">
+          <span className="result__title success">
+            <Icon name="check" size={18} stroke={3} />
+            {p} сыграли
+          </span>
+          Запишется{' '}
+          <b>
+            {result.scored.A} : {result.scored.B}
+          </b>
+          {fines} · {willBe}
+        </div>
+      );
+    case 'bait': {
+      const cell = (t: TeamId) => (t !== playing ? result.scored[t] : forcedBait ? '0' : `0 (${result.raw[t]})`);
+      const fined = baitNo !== null && baitNo >= rules.baitPenaltyFrom;
+      return (
+        <div className="result result--bait" aria-live="polite">
+          <b className="danger">Бэйт у {p}</b> — {result.scored[other(playing)]} уходят {o}.
+          <br />
+          Запишется{' '}
+          <b>
+            {cell('A')} : {cell('B')}
+          </b>{' '}
+          · у {p} будет{' '}
+          <b className="danger">
+            Б{baitNo}
+            {!fined && ` из ${rules.baitPenaltyFrom}`}
+          </b>
+          {fined ? `, штраф −${rules.baitPenalty}` : `, на ${rules.baitPenaltyFrom}-м −${rules.baitPenalty}`}
+          {fines} · {willBe}
+        </div>
+      );
+    }
+    case 'hanging':
+      return (
+        <div className="result result--hanging" aria-live="polite">
+          <b>Висяк</b> — очков поровну.
+          <br />
+          {o} запишут <b>{result.scored[other(playing)]}</b>, у {p} зависнет <b>{result.hangingOut?.points}</b> до
+          следующей сдачи{fines} · {willBe}
+        </div>
+      );
+    case 'closed': {
+      const c = TEAMS.find((t) => result.scored[t] > 0) ?? playing;
+      return (
+        <div className="result result--made" aria-live="polite">
+          <span className="result__title success">
+            <Icon name="check" size={18} stroke={3} />
+            Партия! Закрыли {teams[c].name}
+          </span>
+          Запишется{' '}
+          <b>
+            {result.scored.A} : {result.scored.B}
+          </b>{' '}
+          · {willBe}
+        </div>
+      );
+    }
+    case 'penalty':
+      return (
+        <div className="result result--bait" aria-live="polite">
+          <b className="danger">
+            Штраф {TEAMS.filter((t) => result.penalties[t] > 0).map((t) => `${teams[t].name} −${result.penalties[t]}`).join(', ')}
+          </b>{' '}
+          · сдача не записывается, пересдача · {willBe}
+        </div>
+      );
   }
-
-  if (result.outcome === 'bait') {
-    const cell = (t: TeamId) => (t === playing ? `0 (${result.raw[t]})` : result.scored[t]);
-    const fined = baitNo !== null && baitNo >= rules.baitPenaltyFrom;
-    return (
-      <div className="result result--bait" aria-live="polite">
-        <b className="danger">Бэйт у {p}</b> — {result.raw[playing]} уходят {o}.
-        <br />
-        Запишется{' '}
-        <b>
-          {cell('A')} : {cell('B')}
-        </b>{' '}
-        · у {p} будет{' '}
-        <b className="danger">
-          Б{baitNo}
-          {!fined && ` из ${rules.baitPenaltyFrom}`}
-        </b>
-        {fined ? `, штраф −${rules.baitPenalty}` : `, на ${rules.baitPenaltyFrom}-м −${rules.baitPenalty}`} · {willBe}
-      </div>
-    );
-  }
-
-  return (
-    <div className="result result--hanging" aria-live="polite">
-      <b>Висяк</b> — очков поровну.
-      <br />
-      {o} запишут <b>{result.scored[other(playing)]}</b>, у {p} зависнет <b>{result.hangingOut?.points}</b> до
-      следующей сдачи{fines} · {willBe}
-    </div>
-  );
 }

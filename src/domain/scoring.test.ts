@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_PRESETS } from './rules';
-import { computeMatch, decideWinner, scoreHand } from './scoring';
+import { computeMatch, decideWinner, scoreHand, validateHand } from './scoring';
 import type { Hand, HandInput, TeamId } from './types';
 
 const klabor = RULE_PRESETS[0]!.rules; // 1001, бэйт с 3-го −100, лыжа −100
@@ -98,5 +98,48 @@ describe('computeMatch', () => {
     expect(decideWinner(t(1010, 1020), 1001)).toBe('B');
     expect(decideWinner(t(1010, 1010), 1001)).toBeNull();
     expect(decideWinner(t(900, 1000), 1001)).toBeNull();
+  });
+});
+
+describe('особые сдачи', () => {
+  it('«Бэйт» без подсчёта: соперникам вся игра, бэйт засчитан', () => {
+    const r = scoreHand(input({ playing: 'A', forcedBait: true, combos: { A: ['terz'], B: [] } }), klabor);
+    expect(r.outcome).toBe('bait');
+    expect(r.scored).toEqual({ A: 0, B: 182 });
+    const s = computeMatch({ rules: klabor, hands: [hand({ forcedBait: true })] });
+    expect(s.baits.A).toBe(1);
+  });
+
+  it('«Партия!»: закрывшим их очки, соперникам ничего', () => {
+    const r = scoreHand(input({ closing: { team: 'B', cards: 40 }, combos: { A: [], B: ['terz'] } }), klabor);
+    expect(r.outcome).toBe('closed');
+    expect(r.scored).toEqual({ A: 0, B: 60 });
+  });
+
+  it('штраф без сдачи: только минус, висяк ждёт', () => {
+    const r = scoreHand(input({ penalty: { team: 'A', points: 100, withScore: false } }), klabor, { team: 'B', points: 81 });
+    expect(r.outcome).toBe('penalty');
+    expect(r.scored).toEqual({ A: 0, B: 0 });
+    expect(r.penalties).toEqual({ A: 100, B: 0 });
+    expect(r.hangingOut).toEqual({ team: 'B', points: 81 });
+  });
+
+  it('штраф вместе со сдачей', () => {
+    const r = scoreHand(input({ cardsA: 100, penalty: { team: 'B', points: 100, withScore: true } }), klabor);
+    expect(r.outcome).toBe('made');
+    expect(r.scored).toEqual({ A: 100, B: 62 });
+    expect(r.penalties.B).toBe(100);
+  });
+
+  it('валидация: штраф со сдачей — только если разрешён правилами', () => {
+    const i = input({ penalty: { team: 'B', points: 100, withScore: true } });
+    expect(validateHand(i, klabor)).toContain('Штраф вместе со сдачей выключен в правилах');
+    expect(validateHand(i, { ...klabor, penaltyWithScore: true })).toEqual([]);
+  });
+
+  it('валидация: комбинации обеим командам нельзя', () => {
+    expect(validateHand(input({ combos: { A: ['terz'], B: ['terz'] } }), klabor)).toContain(
+      'Комбинации засчитываются только одной команде',
+    );
   });
 });

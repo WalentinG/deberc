@@ -1,6 +1,5 @@
 import {
   BASE_GAME_POINTS,
-  BELLA_POINTS,
   COMBINATION_POINTS,
   other,
   type Hanging,
@@ -10,8 +9,10 @@ import {
   type Match,
   type Rules,
   type TeamId,
+  RULE_DEFAULTS,
 } from './types';
 import { applyHanging } from './hanging';
+import { entryRange, gameNumberOf, validateCombos, wordPoints } from './combos';
 
 const zero = (): Record<TeamId, number> => ({ A: 0, B: 0 });
 
@@ -24,64 +25,107 @@ export function complementCards(cardsA: number): number {
   return BASE_GAME_POINTS - cardsA;
 }
 
-export function validateHand(input: HandInput): string[] {
-  const errors: string[] = [];
-  if (input.ski === null) {
-    if (!Number.isInteger(input.cardsA)) errors.push('Очки должны быть целым числом');
-    if (input.cardsA < 0 || input.cardsA > BASE_GAME_POINTS) {
-      errors.push(`Очки в картах — от 0 до ${BASE_GAME_POINTS}`);
-    }
+const inCardsRange = (n: number) => Number.isInteger(n) && n >= 0 && n <= BASE_GAME_POINTS;
+
+/** Проверка ввода сдачи без учёта счёта партии. Пустой массив — всё в порядке. */
+export function validateHand(input: HandInput, rules: Rules): string[] {
+  const errors = validateCombos(input.combos, rules);
+  const modes = [input.forcedBait, input.closing, input.penalty && !input.penalty.withScore].filter(Boolean);
+  if (modes.length > 1) errors.push('Выберите что-то одно: бэйт, «Партия!» или штраф');
+
+  if (input.closing) {
+    if (!(rules.allowClosing ?? RULE_DEFAULTS.allowClosing)) errors.push('Досрочное закрытие выключено в правилах');
+    if (!inCardsRange(input.closing.cards)) errors.push(`Очки в картах — от 0 до ${BASE_GAME_POINTS}`);
+  } else if (input.penalty && !input.penalty.withScore) {
+    // только штраф — очки сдачи не нужны
+  } else if (!input.forcedBait && input.ski === null && !inCardsRange(input.cardsA)) {
+    const { min, max } = entryRange(input, input.playing);
+    errors.push(`Очки — от ${min} до ${max}`);
   }
-  return errors;
+
+  if (input.penalty) {
+    if (input.penalty.withScore && !(rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore)) {
+      errors.push('Штраф вместе со сдачей выключен в правилах');
+    }
+    if (!Number.isInteger(input.penalty.points) || input.penalty.points <= 0) errors.push('Штраф — больше нуля');
+  }
+  return [...new Set(errors)];
+}
+
+/** «Партия!» не засчитывается, если закрывшие так и не дошли до цели. */
+export function closingShortfall(totalAfter: number, target: number): number {
+  return Math.max(0, target - totalAfter);
 }
 
 /**
  * Подсчёт одной сдачи (2 на 2, клабор).
  *
- * - Каждая команда: карты + свои комбинации (комбинации — только если взяла хоть одну взятку) + белла.
+ * - Каждая команда: карты + «за слово» (комбинации — только если взяла хоть одну взятку, + белла).
  * - Играющие должны набрать строго больше соперника. Иначе:
  *   - меньше → бэйт: всё уходит соперникам, играющим 0;
  *   - поровну → висяк: соперники записывают своё, играющим пока 0.
+ * - «Бэйт» без подсчёта (forcedBait): соперникам вся игра (162 + за слово).
+ * - «Партия!» (closing): закрывшим — их карты + за слово, соперникам за сдачу ничего.
+ * - Штраф: только штраф (сдача не пишется) или штраф поверх обычной сдачи.
  * - Что делать с очками висяка — решает правило из hanging.ts (rules.hanging).
- * - Лыжа (ни одной взятки) — штраф rules.skiPenalty. Штраф за бэйты считается на уровне партии.
+ * - Лыжа — штраф rules.skiPenalty. Штраф за бэйты считается на уровне партии (computeMatch).
  */
 export function scoreHand(input: HandInput, rules: Rules, hangingIn: Hanging | null = null): HandResult {
-  const cards: Record<TeamId, number> =
-    input.ski === null
-      ? { A: input.cardsA, B: complementCards(input.cardsA) }
-      : input.ski === 'A'
-        ? { A: 0, B: BASE_GAME_POINTS }
-        : { A: BASE_GAME_POINTS, B: 0 };
-
-  const raw = zero();
-  let gameNumber = BASE_GAME_POINTS;
-  for (const t of ['A', 'B'] as const) {
-    const combos = input.ski === t ? 0 : combosPoints(input.combos[t]);
-    const bella = input.bella === t ? BELLA_POINTS : 0;
-    raw[t] = cards[t] + combos + bella;
-    gameNumber += combos + bella;
-  }
-
   const p = input.playing;
   const o = other(p);
+  const gameNumber = gameNumberOf(input);
+  const word = { A: wordPoints(input, 'A'), B: wordPoints(input, 'B') };
+  const raw = zero();
   const scored = zero();
   const penalties = zero();
   if (input.ski) penalties[input.ski] += rules.skiPenalty;
+  if (input.penalty) penalties[input.penalty.team] += input.penalty.points;
 
-  let outcome: HandOutcome;
-  if (raw[p] > raw[o]) {
-    outcome = 'made';
-    scored[p] = raw[p];
-    scored[o] = raw[o];
-  } else if (raw[p] < raw[o]) {
-    outcome = 'bait';
-    scored[o] = raw[p] + raw[o];
-  } else {
-    outcome = 'hanging';
-    scored[o] = raw[o];
+  // Только штраф: сдача переигрывается, висяк ждёт дальше.
+  if (input.penalty && !input.penalty.withScore) {
+    return { outcome: 'penalty', gameNumber, raw, scored, penalties, hangingOut: hangingIn };
   }
 
-  const { bonus, hangingOut } = applyHanging(rules.hanging, { outcome, playing: p, raw, hangingIn });
+  let outcome: HandOutcome;
+  if (input.closing) {
+    const c = input.closing.team;
+    raw[c] = input.closing.cards + word[c];
+    scored[c] = raw[c];
+    outcome = 'closed';
+  } else {
+    if (input.forcedBait) {
+      raw[p] = word[p];
+      raw[o] = gameNumber - raw[p];
+    } else {
+      const cards: Record<TeamId, number> =
+        input.ski === null
+          ? { A: input.cardsA, B: complementCards(input.cardsA) }
+          : input.ski === 'A'
+            ? { A: 0, B: BASE_GAME_POINTS }
+            : { A: BASE_GAME_POINTS, B: 0 };
+      raw.A = cards.A + word.A;
+      raw.B = cards.B + word.B;
+    }
+
+    if (!input.forcedBait && raw[p] > raw[o]) {
+      outcome = 'made';
+      scored[p] = raw[p];
+      scored[o] = raw[o];
+    } else if (input.forcedBait || raw[p] < raw[o]) {
+      outcome = 'bait';
+      scored[o] = raw[p] + raw[o];
+    } else {
+      outcome = 'hanging';
+      scored[o] = raw[o];
+    }
+  }
+
+  const { bonus, hangingOut } = applyHanging(rules.hanging, {
+    outcome,
+    playing: input.closing?.team ?? p,
+    raw,
+    hangingIn,
+  });
   scored.A += bonus.A;
   scored.B += bonus.B;
 

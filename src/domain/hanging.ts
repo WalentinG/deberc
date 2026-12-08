@@ -47,6 +47,15 @@ const carry: HangingPolicy = ({ outcome, playing, raw, hangingIn }) => {
   const owner = hangingIn?.team ?? null;
   const points = hangingIn?.points ?? 0;
 
+  if (outcome === 'penalty') {
+    // Сдача не состоялась — висяк ждёт следующую.
+    return { bonus, hangingOut: hangingIn };
+  }
+  if (outcome === 'closed') {
+    // «Партия!»: висяк забирают закрывшие, если он их; чужой висяк сгорает вместе с партией.
+    if (owner === playing) bonus[owner] += points;
+    return { bonus, hangingOut: null };
+  }
   if (outcome === 'made') {
     if (owner) bonus[owner] += points;
     return { bonus, hangingOut: null };

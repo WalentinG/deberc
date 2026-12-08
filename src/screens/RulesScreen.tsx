@@ -6,7 +6,7 @@ import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setTarget } from '../domain/rules';
-import type { Rules } from '../domain/types';
+import { RULE_DEFAULTS, type Rules } from '../domain/types';
 import { useStore } from '../store';
 
 const TARGETS = [301, 501, 1001];
@@ -75,12 +75,16 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
       <ListSection title="Партия">
         {/* TODO: выбор своего числа; пока по нажатию перебираем 301 → 501 → 1001. */}
         <Row label="Играем до" value={<b style={{ color: 'var(--dn-accent)' }}>{rules.target}</b>} onClick={nextTarget} />
-        {/* TODO: досрочное «Партия!» — нет в домене. */}
         <Row
           label="Можно закрыть досрочно"
           hint="«Партия!» до конца сдачи"
-          value={SOON}
-          right={<Toggle label="Можно закрыть досрочно" on={false} disabled />}
+          right={
+            <Toggle
+              label="Можно закрыть досрочно"
+              on={rules.allowClosing ?? RULE_DEFAULTS.allowClosing}
+              onChange={(allowClosing) => setRules({ ...rules, allowClosing })}
+            />
+          }
         />
       </ListSection>
 
@@ -168,30 +172,59 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
         Клабор: 20 очков тем, кто забрал взятку с беллой. Строгач — нужно взять обе карты.
       </div>
 
-      {/* TODO: все три пункта — заглушки; первый показывает текущее поведение домена. */}
-      <ListSection title={<span className="row-flex">Комбинации {SOON}</span>}>
+      <ListSection title="Комбинации">
+        {/* TODO: сейчас в домене всегда «да» — сделать настройкой. */}
         <Row
           label="Только если взяли взятку"
           hint="терц и полтина без взятки не пишутся"
+          value={SOON}
           right={<Toggle label="Комбинации только со взяткой" on disabled />}
         />
-        <Row label="Сотня — 5 подряд" right={<Toggle label="Сотня — 5 подряд" on={false} disabled />} />
+        <Row
+          label="Сотня — 5 подряд, 100"
+          right={
+            <Toggle
+              label="Сотня — 5 подряд"
+              on={rules.hundred ?? RULE_DEFAULTS.hundred}
+              onChange={(hundred) => setRules({ ...rules, hundred })}
+            />
+          }
+        />
+        {/* TODO: клабор/деберц как мгновенная победа — нет в домене. */}
         <Row
           label="Клабор / деберц = победа"
           hint="6 подряд с туза сразу при сдаче"
+          value={SOON}
           right={<Toggle label="Клабор / деберц = победа" on={false} disabled />}
         />
       </ListSection>
 
-      {/* TODO: ручные штрафы — нет ни в домене, ни во вводе сдачи (кнопка «Штраф»). */}
-      <ListSection title={<span className="row-flex">Штрафы (вводятся вручную) {SOON}</span>}>
+      <ListSection title="Штраф (кнопка «Штраф» при вводе сдачи)">
         <Row
-          label="Ренонс — не в масть"
-          right={<Stepper label="Штраф за ренонс" value={100} format={penalty} step={50} min={0} max={500} disabled />}
+          label="По умолчанию"
+          hint="ренонс, не дал на срез и т.п."
+          right={
+            <Stepper
+              label="Штраф по умолчанию"
+              value={rules.manualPenalty ?? RULE_DEFAULTS.manualPenalty}
+              format={penalty}
+              step={50}
+              min={50}
+              max={1000}
+              onChange={(manualPenalty) => setRules({ ...rules, manualPenalty })}
+            />
+          }
         />
         <Row
-          label="Не дал на срез"
-          right={<Stepper label="Штраф за срез" value={100} format={penalty} step={50} min={0} max={500} disabled />}
+          label="Можно записать и сдачу"
+          hint="иначе штраф и пересдача"
+          right={
+            <Toggle
+              label="Можно записать и сдачу"
+              on={rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore}
+              onChange={(penaltyWithScore) => setRules({ ...rules, penaltyWithScore })}
+            />
+          }
         />
       </ListSection>
     </Screen>

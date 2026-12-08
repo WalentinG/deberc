@@ -140,7 +140,10 @@ function Cell({ row, team, input }: { row: ScoresheetRow; team: TeamId; input: H
 
   let points = <b>{result.scored[team]}</b>;
   if (isPlaying && result.outcome === 'made') points = <b className="success">{result.scored[team]}</b>;
-  if (isPlaying && result.outcome === 'bait') points = <b className="danger">0 ({result.raw[team]})</b>;
+  if (isPlaying && result.outcome === 'bait') {
+    points = <b className="danger">{input.forcedBait ? '0' : `0 (${result.raw[team]})`}</b>;
+  }
+  if (result.outcome === 'closed' && result.scored[team] > 0) points = <b className="success">{result.scored[team]}</b>;
   if (isPlaying && result.outcome === 'hanging') points = <b className="muted">вис. {result.hangingOut?.points}</b>;
 
   // Теги комбинаций: у команды с лыжей комбинации не засчитываются.
@@ -159,6 +162,8 @@ function Cell({ row, team, input }: { row: ScoresheetRow; team: TeamId; input: H
           </span>
         ))}
         {input.ski === team && <span className="tag tag--danger">лыжа</span>}
+        {result.outcome === 'closed' && input.closing?.team === team && <span className="tag">партия!</span>}
+        {result.outcome === 'penalty' && input.penalty?.team === team && <span className="tag tag--danger">пересдача</span>}
         {penalty > 0 && <span className="tag tag--danger">−{penalty}</span>}
       </span>
       <span className="ledger__total">= {row.totals[team]}</span>

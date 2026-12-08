@@ -30,6 +30,8 @@ export interface AppSettings {
   haptics: boolean;
   /** Спрашивать подтверждение перед «Отменить последнюю сдачу». */
   confirmUndo: boolean;
+  /** Показывать свою цифровую клавиатуру при вводе сдачи (иначе — системная цифровая). */
+  showKeypad?: boolean;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -72,7 +74,7 @@ export const useStore = create<State>()(
     (set) => ({
       matches: [],
       themeId: TELEGRAM_THEME_ID,
-      settings: { haptics: true, confirmUndo: false },
+      settings: { haptics: true, confirmUndo: false, showKeypad: false },
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
       stack: [{ name: 'home' }],

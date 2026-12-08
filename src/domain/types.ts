@@ -37,7 +37,23 @@ export interface Rules {
   skiPenalty: number;
   /** Правило висяка (см. hanging.ts). Не задано — по умолчанию `carry`. */
   hanging?: HangingMode;
+  /** Играем ли «сотню» (5 карт подряд, 100). Не задано — нет. */
+  hundred?: boolean;
+  /** Можно ли закрыть партию досрочно («Партия!»). Не задано — да. */
+  allowClosing?: boolean;
+  /** Ручной штраф по умолчанию (ренонс, срез и т.п.). Не задано — 100. */
+  manualPenalty?: number;
+  /** Можно ли при штрафе всё равно записать сдачу. Не задано — нет (штраф и пересдача). */
+  penaltyWithScore?: boolean;
 }
+
+/** Значения необязательных правил по умолчанию — для старых партий без этих полей. */
+export const RULE_DEFAULTS = {
+  hundred: false,
+  allowClosing: true,
+  manualPenalty: 100,
+  penaltyWithScore: false,
+} as const;
 
 /** То, что пользователь вводит за одну сдачу. */
 export interface HandInput {
@@ -54,6 +70,21 @@ export interface HandInput {
   bella: TeamId | null;
   /** Команда, не взявшая ни одной взятки. */
   ski: TeamId | null;
+  /**
+   * «Бэйт» без подсчёта: играющие явно не набрали, очки в картах не вводим.
+   * Соперникам уходит вся игра (162 + комбинации). cardsA игнорируется.
+   */
+  forcedBait?: boolean;
+  /**
+   * «Партия!» — команда закрыла партию досрочно, не доигрывая сдачу.
+   * cards — очки в картах во взятках этой команды на момент закрытия. Соперникам за сдачу ничего.
+   */
+  closing?: { team: TeamId; cards: number } | null;
+  /**
+   * Ручной штраф. withScore = false — только штраф (пересдача, очки за сдачу не пишутся);
+   * true — сдача записывается как обычно, плюс штраф.
+   */
+  penalty?: { team: TeamId; points: number; withScore: boolean } | null;
 }
 
 /** Висячие очки, переходящие на следующую сдачу после «висяка». */
@@ -63,7 +94,11 @@ export interface Hanging {
   points: number;
 }
 
-export type HandOutcome = 'made' | 'bait' | 'hanging';
+/**
+ * made — играющие сыграли; bait — бэйт; hanging — висяк (поровну);
+ * closed — «Партия!» (закрыли досрочно); penalty — только штраф, сдача не записывается.
+ */
+export type HandOutcome = 'made' | 'bait' | 'hanging' | 'closed' | 'penalty';
 
 /** Результат подсчёта одной сдачи. */
 export interface HandResult {

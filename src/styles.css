@@ -727,3 +727,90 @@ button:disabled {
 .score-card.card--active {
   padding: 11px;
 }
+
+/* ---------- Ввод сдачи: комбинации, режимы, поле ввода ---------- */
+.chip--danger[aria-pressed='true'] {
+  background: var(--dn-danger);
+  border-color: var(--dn-danger);
+  color: var(--dn-accent-text);
+}
+.chip--dimmed,
+.chip:disabled {
+  opacity: 0.45;
+}
+.chip-minus {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--dn-border);
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font-size: 18px;
+  line-height: 1;
+  margin-left: -2px;
+}
+.combo-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.combo-team + .combo-team {
+  border-top: 1px solid var(--dn-separator);
+}
+.combo-team__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.combo-team__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.word-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.word-pill--empty {
+  background: var(--dn-track);
+  color: var(--dn-hint);
+  font-weight: 500;
+}
+.form-hint {
+  font-size: 13px;
+  color: var(--dn-hint);
+  min-height: 18px;
+}
+.form-hint--warn {
+  color: var(--dn-danger);
+}
+.entry-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 0;
+  outline: none;
+  caret-color: var(--dn-accent);
+}
+.entry-input::placeholder {
+  color: var(--dn-hint);
+  font-weight: 400;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}

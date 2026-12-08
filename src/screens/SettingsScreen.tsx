@@ -32,6 +32,17 @@ export function SettingsScreen() {
           label="Вибрация при записи"
           right={<Toggle label="Вибрация при записи" on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
         />
+        <Row
+          label="Своя цифровая клавиатура"
+          hint="иначе — цифровая клавиатура телефона"
+          right={
+            <Toggle
+              label="Своя цифровая клавиатура"
+              on={settings.showKeypad ?? false}
+              onChange={(showKeypad) => patchSettings({ showKeypad })}
+            />
+          }
+        />
         {/* TODO: другие языки интерфейса. */}
         <Row label="Язык" value="Русский" onClick={() => notify('Скоро: другие языки')} />
         <Row
