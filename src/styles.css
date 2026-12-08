@@ -1006,3 +1006,31 @@ button:disabled {
   color: var(--dn-accent);
   flex: none;
 }
+
+.icon-btn--danger {
+  color: var(--dn-danger);
+}
+/* Строка-партия с кнопкой удаления справа (две кнопки рядом, не вложенные). */
+.match-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 4px;
+}
+.match-row + .match-row {
+  border-top: 1px solid var(--dn-separator);
+}
+.match-row__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0 10px 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}

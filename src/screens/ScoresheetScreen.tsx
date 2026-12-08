@@ -7,6 +7,7 @@ import { DEFAULT_LEDGER_FORMAT, Ledger } from '../components/Ledger';
 import { DEFAULT_MARK_STYLE } from '../components/marks/icons';
 import { presetName } from '../format';
 import { useStore } from '../store';
+import { askDeleteMatch } from '../actions';
 import { confirmAction, haptic, notify } from '../telegram';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
@@ -17,6 +18,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const format = useStore((s) => s.settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT);
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
+  const goHome = useStore((s) => s.goHome);
   const removeHand = useStore((s) => s.removeHand);
   const finishMatch = useStore((s) => s.finishMatch);
 
@@ -57,10 +59,25 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       ? `победа «${teams[state.winner].name}»`
       : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
+  const deleteLink = (
+    <LinkButton
+      small
+      tone="danger"
+      style={{ alignSelf: 'center' }}
+      onClick={() => askDeleteMatch(match, goHome)}
+    >
+      Удалить партию
+    </LinkButton>
+  );
+
   const footer = finished ? (
-    <SecondaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</SecondaryButton>
+    <>
+      {deleteLink}
+      <SecondaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</SecondaryButton>
+    </>
   ) : (
     <>
+      {deleteLink}
       {lastHand && (
         <LinkButton small tone="muted" style={{ alignSelf: 'center' }} onClick={undoLast}>
           Отменить последнюю сдачу

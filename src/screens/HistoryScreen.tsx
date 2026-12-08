@@ -5,6 +5,8 @@ import { computeMatch } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { dayMonth, handsCount, presetName, shortDate } from '../format';
 import { useStore } from '../store';
+import { askDeleteMatch } from '../actions';
+import { IconButton } from '../components/Button';
 import { WinnerBadge } from './HomeScreen';
 
 type Filter = 'all' | TeamId;
@@ -86,7 +88,8 @@ function HistoryItem({ match, totals, winner }: ItemProps) {
       : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)} · ${presetName(match.rules)} до ${match.rules.target}`;
 
   return (
-    <button className="card history-item" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+    <div className="card match-row">
+      <button className="match-row__main" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
       <span className="history-item__date">
         <b style={{ display: 'block' }}>{day}</b>
         <span className="muted small">{month}</span>
@@ -100,6 +103,8 @@ function HistoryItem({ match, totals, winner }: ItemProps) {
         </span>
       </span>
       <WinnerBadge match={match} winner={winner} />
-    </button>
+      </button>
+      <IconButton icon="trash" danger label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+    </div>
   );
 }

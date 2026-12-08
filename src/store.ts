@@ -61,6 +61,8 @@ interface State {
   go(screen: Screen): void;
   back(): void;
   reset(screen: Screen): void;
+  /** На главную, без истории переходов. */
+  goHome(): void;
 
   /** Начинает черновик: пустой или «реванш» — с командами и правилами прошлой партии. */
   startDraft(rematchOf?: Match): void;
@@ -93,6 +95,7 @@ export const useStore = create<State>()(
       go: (screen) => set((s) => ({ stack: [...s.stack, screen] })),
       back: () => set((s) => ({ stack: s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack })),
       reset: (screen) => set({ stack: [{ name: 'home' }, screen] }),
+      goHome: () => set({ stack: [{ name: 'home' }] }),
 
       startDraft: (rematchOf) =>
         set((s) => ({

@@ -20,9 +20,16 @@ export function LinkButton({ tone, small, ...props }: Props & { tone?: 'muted' |
 }
 
 /** Квадратная кнопка 44×44 с иконкой. label обязателен — его читает скринридер. */
-export function IconButton({ icon, label, accent, ...props }: Props & { icon: IconName; label: string; accent?: boolean }) {
+export function IconButton({
+  icon,
+  label,
+  accent,
+  danger,
+  ...props
+}: Props & { icon: IconName; label: string; accent?: boolean; danger?: boolean }) {
+  const cls = ['icon-btn', accent && 'icon-btn--accent', danger && 'icon-btn--danger'].filter(Boolean).join(' ');
   return (
-    <button {...props} aria-label={label} className={accent ? 'icon-btn icon-btn--accent' : 'icon-btn'}>
+    <button {...props} aria-label={label} title={label} className={cls}>
       <Icon name={icon} />
     </button>
   );

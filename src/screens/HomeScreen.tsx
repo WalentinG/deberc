@@ -6,6 +6,7 @@ import { computeMatch } from '../domain/scoring';
 import type { Match } from '../domain/types';
 import { presetName, shortDate } from '../format';
 import { useStore } from '../store';
+import { askDeleteMatch } from '../actions';
 
 /** 01 · Главная: текущая партия, новая партия, недавние. */
 export function HomeScreen() {
@@ -13,7 +14,10 @@ export function HomeScreen() {
   const go = useStore((s) => s.go);
   const startDraft = useStore((s) => s.startDraft);
 
-  const current = matches.find((m) => m.finishedAt === null);
+  // Все незаконченные партии: самая свежая — большой карточкой, остальные — списком.
+  const unfinished = matches.filter((m) => m.finishedAt === null);
+  const current = unfinished[0];
+  const otherUnfinished = unfinished.slice(1);
   const recent = matches.filter((m) => m.finishedAt !== null).slice(0, 3);
 
   const newMatch = () => {
@@ -37,6 +41,17 @@ export function HomeScreen() {
       </div>
 
       {current && <CurrentMatchCard match={current} />}
+
+      {otherUnfinished.length > 0 && (
+        <>
+          <span className="label">Ещё не закончены</span>
+          <div className="card">
+            {otherUnfinished.map((m) => (
+              <MatchRow key={m.id} match={m} />
+            ))}
+          </div>
+        </>
+      )}
 
       {current ? (
         <SecondaryButton onClick={newMatch}>+ Новая партия</SecondaryButton>
@@ -76,8 +91,11 @@ function CurrentMatchCard({ match }: { match: Match }) {
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div className="row-flex between">
         <span className="label">Текущая партия</span>
-        <span className="muted small">
-          {presetName(rules)} · до {rules.target}
+        <span className="row-flex" style={{ gap: 0 }}>
+          <span className="muted small">
+            {presetName(rules)} · до {rules.target}
+          </span>
+          <IconButton icon="trash" danger label="Удалить партию" onClick={() => askDeleteMatch(match)} />
         </span>
       </div>
       <div className="row-flex between">
@@ -103,6 +121,30 @@ function CurrentMatchCard({ match }: { match: Match }) {
           : `Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`}
       </div>
       <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>Продолжить</PrimaryButton>
+    </div>
+  );
+}
+
+/** Незаконченная партия в списке: открыть или удалить. */
+function MatchRow({ match }: { match: Match }) {
+  const go = useStore((s) => s.go);
+  const state = computeMatch(match);
+  return (
+    <div className="match-row">
+      <button className="match-row__main" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+        <span className="muted" style={{ width: 60, fontSize: 13 }}>
+          {shortDate(match.createdAt)}
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <b style={{ fontSize: 16 }}>
+            {state.totals.A} : {state.totals.B}
+          </b>
+          <span className="muted small" style={{ display: 'block' }}>
+            {match.teams.A.name} — {match.teams.B.name} · сдача {match.hands.length + 1}
+          </span>
+        </span>
+      </button>
+      <IconButton icon="trash" danger label="Удалить партию" onClick={() => askDeleteMatch(match)} />
     </div>
   );
 }
