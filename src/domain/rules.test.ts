@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setBurn, setTarget } from './rules';
+import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setTarget } from './rules';
 
 describe('findPreset', () => {
   it('recognises every preset by its own rules', () => {
@@ -15,18 +15,8 @@ describe('findPreset', () => {
   });
 });
 
-describe('setTarget / setBurn', () => {
-  it('moves the burn threshold together with the target', () => {
-    expect(setTarget(DEFAULT_PRESET.rules, 501)).toMatchObject({ target: 501, burnAt: 500 });
-  });
-
-  it('keeps burning off when it was off', () => {
-    const off = setBurn(DEFAULT_PRESET.rules, false);
-    expect(off.burnAt).toBeNull();
-    expect(setTarget(off, 501).burnAt).toBeNull();
-  });
-
-  it('turns burning on at target − 1', () => {
-    expect(setBurn({ ...DEFAULT_PRESET.rules, burnAt: null }, true).burnAt).toBe(1000);
+describe('setTarget', () => {
+  it('changes only the target', () => {
+    expect(setTarget(DEFAULT_PRESET.rules, 501)).toEqual({ ...DEFAULT_PRESET.rules, target: 501 });
   });
 });

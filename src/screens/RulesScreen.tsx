@@ -5,7 +5,7 @@ import { Stepper, Toggle } from '../components/Controls';
 import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setBurn, setTarget } from '../domain/rules';
+import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setTarget } from '../domain/rules';
 import type { Rules } from '../domain/types';
 import { useStore } from '../store';
 
@@ -18,7 +18,7 @@ const SOON = <Badge>скоро</Badge>;
 /**
  * 03 · Правила игры: пресеты и тонкая настройка.
  *
- * Работают только пункты, которые уже есть в `Rules` (src/domain/types.ts): цель партии, сгорание,
+ * Работают только пункты, которые уже есть в `Rules` (src/domain/types.ts): цель партии,
  * штраф за бэйты и с какого бэйта, штраф за лыжу. Остальные пункты — заглушки с пометкой «скоро»:
  * они показывают, как приложение считает сейчас, и выключены. Чтобы оживить пункт, нужно добавить
  * поле в `Rules`, учесть его в scoring.ts (с тестом) и описать в docs/RULES.md.
@@ -75,11 +75,6 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
       <ListSection title="Партия">
         {/* TODO: выбор своего числа; пока по нажатию перебираем 301 → 501 → 1001. */}
         <Row label="Играем до" value={<b style={{ color: 'var(--dn-accent)' }}>{rules.target}</b>} onClick={nextTarget} />
-        <Row
-          label={`Сгорание на ровно ${rules.target - 1}`}
-          hint="счёт команды обнуляется"
-          right={<Toggle label="Сгорание" on={rules.burnAt !== null} onChange={(on) => setRules(setBurn(rules, on))} />}
-        />
         {/* TODO: досрочное «Партия!» — нет в домене. */}
         <Row
           label="Можно закрыть досрочно"

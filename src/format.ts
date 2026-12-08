@@ -16,7 +16,6 @@ export function ruleChips(rules: Rules): string[] {
     'висяк — победителю',
     'белла — взявшим',
   ];
-  if (rules.burnAt !== null) chips.push(`сгорание на ${rules.burnAt}`);
   return chips;
 }
 

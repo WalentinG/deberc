@@ -3,7 +3,7 @@ import { RULE_PRESETS } from './rules';
 import { computeMatch, decideWinner, scoreHand } from './scoring';
 import type { Hand, HandInput, TeamId } from './types';
 
-const klabor = RULE_PRESETS[0]!.rules; // 1001, бэйт с 3-го −100, лыжа −100, сгорает на 1000
+const klabor = RULE_PRESETS[0]!.rules; // 1001, бэйт с 3-го −100, лыжа −100
 
 const input = (over: Partial<HandInput> = {}): HandInput => ({
   playing: 'A',
@@ -82,19 +82,14 @@ describe('computeMatch', () => {
     expect(s.totals.B).toBe(162 * 4);
   });
 
-  it('ровно 1000 — сгорает', () => {
-    // 5 × 162 = 810, затем 190 (162 + сотня, соперник 0 после лыжи без штрафа) — ровно 1000
+  it('ровно 1000 — ничего не сгорает', () => {
+    // 5 × 162 = 810, затем 190 (90 в картах + сотня) — ровно 1000
     const hands = [
       ...Array.from({ length: 5 }, () => hand({ cardsA: 162 })),
       hand({ cardsA: 90, combos: { A: ['hundred'], B: [] } }),
     ];
     const s = computeMatch({ rules: klabor, hands });
-    expect(s.rows[5]!.result.scored.A).toBe(190);
-    expect(s.totals.A).toBe(0);
-    expect(s.rows[5]!.burned.A).toBe(true);
-
-    const noBurn = computeMatch({ rules: { ...klabor, burnAt: null }, hands });
-    expect(noBurn.totals.A).toBe(1000);
+    expect(s.totals.A).toBe(1000);
   });
 
   it('победитель — кто первым дошёл до цели', () => {

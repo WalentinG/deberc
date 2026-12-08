@@ -264,10 +264,6 @@ function ResultBox({ match, row, errors }: { match: Match; row: ScoresheetRow | 
     .filter((t) => result.penalties[t] > 0)
     .map((t) => ` · штраф у ${teams[t].name} −${result.penalties[t]}`)
     .join('');
-  const burned = (['A', 'B'] as const)
-    .filter((t) => row.burned[t])
-    .map((t) => ` · ${teams[t].name} сгорели`)
-    .join('');
 
   if (result.outcome === 'made') {
     return (
@@ -281,7 +277,6 @@ function ResultBox({ match, row, errors }: { match: Match; row: ScoresheetRow | 
           {result.scored.A} : {result.scored.B}
         </b>
         {fines} · {willBe}
-        {burned}
       </div>
     );
   }
@@ -303,7 +298,6 @@ function ResultBox({ match, row, errors }: { match: Match; row: ScoresheetRow | 
           {!fined && ` из ${rules.baitPenaltyFrom}`}
         </b>
         {fined ? `, штраф −${rules.baitPenalty}` : `, на ${rules.baitPenaltyFrom}-м −${rules.baitPenalty}`} · {willBe}
-        {burned}
       </div>
     );
   }

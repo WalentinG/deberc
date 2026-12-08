@@ -160,7 +160,6 @@ function Cell({ row, team, input }: { row: ScoresheetRow; team: TeamId; input: H
         ))}
         {input.ski === team && <span className="tag tag--danger">лыжа</span>}
         {penalty > 0 && <span className="tag tag--danger">−{penalty}</span>}
-        {row.burned[team] && <span className="tag tag--danger">сгорел</span>}
       </span>
       <span className="ledger__total">= {row.totals[team]}</span>
     </span>

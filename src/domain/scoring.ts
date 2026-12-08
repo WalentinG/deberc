@@ -104,8 +104,6 @@ export interface ScoresheetRow {
   baitNo: number | null;
   /** Нарастающий итог после сдачи. */
   totals: Record<TeamId, number>;
-  /** Сгорели ли очки команды в этой сдаче. */
-  burned: Record<TeamId, boolean>;
 }
 
 export interface MatchState {
@@ -138,18 +136,13 @@ export function computeMatch(match: Pick<Match, 'hands' | 'rules'>): MatchState 
       if (baits[p] >= rules.baitPenaltyFrom) extra[p] += rules.baitPenalty;
     }
 
-    const burned = { A: false, B: false };
     for (const t of ['A', 'B'] as const) {
       totals[t] += result.scored[t] - result.penalties[t] - extra[t];
-      if (rules.burnAt !== null && totals[t] === rules.burnAt) {
-        totals[t] = 0;
-        burned[t] = true;
-      }
     }
     result.penalties.A += extra.A;
     result.penalties.B += extra.B;
 
-    rows.push({ handId: hand.id, index, playing: hand.input.playing, result, baitNo, totals: { ...totals }, burned });
+    rows.push({ handId: hand.id, index, playing: hand.input.playing, result, baitNo, totals: { ...totals } });
 
     if (winner === null) winner = decideWinner(totals, rules.target);
   });
