@@ -982,3 +982,27 @@ button:disabled {
   border-radius: 12px;
   border: 1px solid var(--dn-border);
 }
+
+/* Превью на экранах «Формат счёта» / «Значки»: прилипает сверху, пока листаешь варианты. */
+.preview-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+  background: var(--dn-bg);
+}
+.preview-area .ledger__row {
+  min-height: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.option-check {
+  width: 24px;
+  display: flex;
+  justify-content: center;
+  color: var(--dn-accent);
+  flex: none;
+}

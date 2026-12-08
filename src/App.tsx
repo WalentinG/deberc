@@ -11,7 +11,7 @@ import { RulesScreen } from './screens/RulesScreen';
 import { EndScreen } from './screens/EndScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
-import { MarksScreen } from './screens/MarksScreen';
+import { LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
 import { ChangelogScreen } from './screens/ChangelogScreen';
 
 function useTheme() {
@@ -78,8 +78,10 @@ export function App() {
       return <SettingsScreen />;
     case 'appearance':
       return <AppearanceScreen />;
-    case 'marks':
-      return <MarksScreen />;
+    case 'ledgerFormat':
+      return <LedgerFormatScreen />;
+    case 'markStyle':
+      return <MarkStyleScreen />;
     case 'changelog':
       return <ChangelogScreen />;
   }

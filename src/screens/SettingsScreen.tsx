@@ -40,9 +40,13 @@ export function SettingsScreen() {
         <Row label="Играем до" value={defaultRules.target} onClick={openRules} />
       </ListSection>
 
+      <ListSection title="Вид записки">
+        <Row label="Формат счёта" value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
+        <Row label="Значки" value={markTitle} onClick={() => go({ name: 'markStyle' })} />
+      </ListSection>
+
       <ListSection title="Приложение">
         <Row label="Оформление" value={themeTitle} onClick={() => go({ name: 'appearance' })} />
-        <Row label="Вид записки" value={`${formatTitle} · ${markTitle}`} onClick={() => go({ name: 'marks' })} />
         <Row
           label="Вибрация при записи"
           right={<Toggle label="Вибрация при записи" on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}

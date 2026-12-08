@@ -17,7 +17,8 @@ export type Screen =
   | { name: 'history' }
   | { name: 'settings' }
   | { name: 'appearance' }
-  | { name: 'marks' }
+  | { name: 'ledgerFormat' }
+  | { name: 'markStyle' }
   | { name: 'changelog' };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
