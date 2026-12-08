@@ -1,3 +1,5 @@
+import type { HangingMode } from './hanging';
+
 // Доменная модель Deberts Notes. Режим MVP — 2 на 2 (команда A против команды B).
 
 export type TeamId = 'A' | 'B';
@@ -33,6 +35,8 @@ export interface Rules {
   baitPenalty: number;
   /** Штраф за «лыжу» — сдачу без единой взятки (клабор: 100, харьковский: 50). */
   skiPenalty: number;
+  /** Правило висяка (см. hanging.ts). Не задано — по умолчанию `carry`. */
+  hanging?: HangingMode;
 }
 
 /** То, что пользователь вводит за одну сдачу. */

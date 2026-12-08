@@ -5,11 +5,13 @@ import {
   other,
   type Hanging,
   type HandInput,
+  type HandOutcome,
   type HandResult,
   type Match,
   type Rules,
   type TeamId,
 } from './types';
+import { applyHanging } from './hanging';
 
 const zero = (): Record<TeamId, number> => ({ A: 0, B: 0 });
 
@@ -38,10 +40,9 @@ export function validateHand(input: HandInput): string[] {
  *
  * - Каждая команда: карты + свои комбинации (комбинации — только если взяла хоть одну взятку) + белла.
  * - Играющие должны набрать строго больше соперника. Иначе:
- *   - меньше → бэйт: всё (включая висячие очки) уходит соперникам, играющим 0;
- *   - поровну → висяк: соперники записывают своё, очки играющих зависают до следующей сдачи.
- * - Висячие очки с прошлой сдачи достаются команде, у которой они зависли, если она выиграла сдачу,
- *   и сопернику — если та получила бэйт.
+ *   - меньше → бэйт: всё уходит соперникам, играющим 0;
+ *   - поровну → висяк: соперники записывают своё, играющим пока 0.
+ * - Что делать с очками висяка — решает правило из hanging.ts (rules.hanging).
  * - Лыжа (ни одной взятки) — штраф rules.skiPenalty. Штраф за бэйты считается на уровне партии.
  */
 export function scoreHand(input: HandInput, rules: Rules, hangingIn: Hanging | null = null): HandResult {
@@ -67,30 +68,22 @@ export function scoreHand(input: HandInput, rules: Rules, hangingIn: Hanging | n
   const penalties = zero();
   if (input.ski) penalties[input.ski] += rules.skiPenalty;
 
-  const hang = hangingIn?.points ?? 0;
-  const hangOwner = hangingIn?.team ?? null;
-
-  let outcome: HandResult['outcome'];
-  let hangingOut: Hanging | null = null;
-
+  let outcome: HandOutcome;
   if (raw[p] > raw[o]) {
     outcome = 'made';
     scored[p] = raw[p];
     scored[o] = raw[o];
-    if (hangOwner) scored[hangOwner] += hang;
   } else if (raw[p] < raw[o]) {
     outcome = 'bait';
     scored[o] = raw[p] + raw[o];
-    // Висячие очки при бэйте уходят сопернику той команды, у которой они висели.
-    if (hangOwner) scored[other(hangOwner)] += hang;
   } else {
     outcome = 'hanging';
     scored[o] = raw[o];
-    // Очки играющих зависают и копятся вместе с прошлым висяком той же команды.
-    const carried = hangOwner === p ? hang : 0;
-    if (hangOwner && hangOwner !== p) scored[hangOwner] += hang;
-    hangingOut = { team: p, points: raw[p] + carried };
   }
+
+  const { bonus, hangingOut } = applyHanging(rules.hanging, { outcome, playing: p, raw, hangingIn });
+  scored.A += bonus.A;
+  scored.B += bonus.B;
 
   return { outcome, gameNumber, raw, scored, penalties, hangingOut };
 }

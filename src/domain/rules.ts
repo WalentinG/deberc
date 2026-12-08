@@ -1,3 +1,4 @@
+import { DEFAULT_HANGING_MODE } from './hanging';
 import type { Rules } from './types';
 
 export interface RulesPreset {
@@ -15,21 +16,21 @@ export const RULE_PRESETS: RulesPreset[] = [
     shortTitle: 'Клабор',
     title: 'Клабор, большая (1001)',
     description: 'Одесские правила: 3-й бэйт −100, лыжа −100.',
-    rules: { target: 1001, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 100 },
+    rules: { target: 1001, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 100, hanging: 'carry' },
   },
   {
     id: 'klabor-501',
     shortTitle: 'Клабор',
     title: 'Клабор, маленькая (501)',
     description: 'Одесские правила до 501: 3-й бэйт −100, лыжа −100.',
-    rules: { target: 501, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 100 },
+    rules: { target: 501, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 100, hanging: 'carry' },
   },
   {
     id: 'kharkiv-501',
     shortTitle: 'Харьков',
     title: 'Харьковский (501)',
     description: '3 байта −100, игра без взяток −50.',
-    rules: { target: 501, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 50 },
+    rules: { target: 501, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 50, hanging: 'carry' },
   },
 ];
 
@@ -45,7 +46,8 @@ export function findPreset(rules: Rules): RulesPreset | null {
       (p) =>
         p.rules.baitPenaltyFrom === rules.baitPenaltyFrom &&
         p.rules.baitPenalty === rules.baitPenalty &&
-        p.rules.skiPenalty === rules.skiPenalty,
+        p.rules.skiPenalty === rules.skiPenalty &&
+        (p.rules.hanging ?? DEFAULT_HANGING_MODE) === (rules.hanging ?? DEFAULT_HANGING_MODE),
     ) ?? null
   );
 }
