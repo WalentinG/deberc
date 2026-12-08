@@ -1,0 +1,29 @@
+import type { ButtonHTMLAttributes } from 'react';
+import { Icon, type IconName } from './Icon';
+
+type Props = ButtonHTMLAttributes<HTMLButtonElement>;
+
+/** Главная кнопка экрана: «Записать», «+ Сдача», «Начать партию». */
+export function PrimaryButton(props: Props) {
+  return <button {...props} className="btn" />;
+}
+
+/** Вторая по важности кнопка. plain — текст обычным цветом, а не акцентным. */
+export function SecondaryButton({ plain, ...props }: Props & { plain?: boolean }) {
+  return <button {...props} className={plain ? 'btn btn--secondary btn--plain' : 'btn btn--secondary'} />;
+}
+
+/** Кнопка-ссылка без фона: «Отмена», «Сброс», «Все». */
+export function LinkButton({ tone, small, ...props }: Props & { tone?: 'muted' | 'danger'; small?: boolean }) {
+  const cls = ['link', small && 'link--small', tone && `link--${tone}`].filter(Boolean).join(' ');
+  return <button {...props} className={cls} />;
+}
+
+/** Квадратная кнопка 44×44 с иконкой. label обязателен — его читает скринридер. */
+export function IconButton({ icon, label, accent, ...props }: Props & { icon: IconName; label: string; accent?: boolean }) {
+  return (
+    <button {...props} aria-label={label} className={accent ? 'icon-btn icon-btn--accent' : 'icon-btn'}>
+      <Icon name={icon} />
+    </button>
+  );
+}

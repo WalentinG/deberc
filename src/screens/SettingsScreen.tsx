@@ -1,25 +1,57 @@
+import { Toggle } from '../components/Controls';
+import { ListSection, Row } from '../components/List';
+import { Screen, TopBar } from '../components/Screen';
+import { presetName } from '../format';
 import { useStore } from '../store';
+import { notify } from '../telegram';
 import { THEMES } from '../themes/themes';
 
+/** 09 · Настройки (меню). */
 export function SettingsScreen() {
+  const go = useStore((s) => s.go);
+  const defaultRules = useStore((s) => s.defaultRules);
+  const settings = useStore((s) => s.settings);
+  const patchSettings = useStore((s) => s.patchSettings);
   const themeId = useStore((s) => s.themeId);
-  const setTheme = useStore((s) => s.setTheme);
+  const themeTitle = THEMES.find((t) => t.id === themeId)?.title ?? THEMES[0]!.title;
+
+  const openRules = () => go({ name: 'rules', scope: 'defaults' });
 
   return (
-    <div>
-      <h1>Настройки</h1>
-      <h2>Оформление</h2>
-      <div className="section">
-        {THEMES.map((t) => (
-          <button key={t.id} className="row" aria-pressed={t.id === themeId} onClick={() => setTheme(t.id)}>
-            <span className="grow">{t.title}</span>
-            {t.id === themeId && <span aria-hidden="true">✓</span>}
-          </button>
-        ))}
-      </div>
-      <p className="hint" style={{ margin: '8px 16px' }}>
-        «Как в Telegram» подстраивается под светлую и тёмную тему вашего Telegram.
-      </p>
-    </div>
+    <Screen footer={<div className="muted small center">Deberts Notes · версия 0.1</div>}>
+      <TopBar title="Настройки" />
+
+      <ListSection title="Игра">
+        <Row label="Правила по умолчанию" value={presetName(defaultRules)} onClick={openRules} />
+        <Row label="Играем до" value={defaultRules.target} onClick={openRules} />
+      </ListSection>
+
+      <ListSection title="Приложение">
+        <Row label="Оформление" value={themeTitle} onClick={() => go({ name: 'appearance' })} />
+        <Row
+          label="Вибрация при записи"
+          right={<Toggle label="Вибрация при записи" on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
+        />
+        {/* TODO: другие языки интерфейса. */}
+        <Row label="Язык" value="Русский" onClick={() => notify('Скоро: другие языки')} />
+        <Row
+          label="Спрашивать перед «Отменить»"
+          right={
+            <Toggle
+              label="Спрашивать перед «Отменить»"
+              on={settings.confirmUndo}
+              onChange={(confirmUndo) => patchSettings({ confirmUndo })}
+            />
+          }
+        />
+      </ListSection>
+
+      {/* TODO: справочные экраны и ссылка на автора. */}
+      <ListSection title="Справка">
+        <Row label="Как вести записку" onClick={() => notify('Скоро: как вести записку')} />
+        <Row label="Правила деберца и клабора" onClick={() => notify('Скоро: правила деберца и клабора')} />
+        <Row label="Написать автору" onClick={() => notify('Скоро: написать автору')} />
+      </ListSection>
+    </Screen>
   );
 }

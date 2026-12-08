@@ -1,35 +1,39 @@
 import { useState } from 'react';
-import { RULE_PRESETS } from '../domain/rules';
-import type { Team, TeamId } from '../domain/types';
-import { useStore } from '../store';
+import { LinkButton, PrimaryButton } from '../components/Button';
+import { Badge } from '../components/Chip';
+import { Screen, TopBar } from '../components/Screen';
+import { SegmentedControl } from '../components/SegmentedControl';
+import { setTarget } from '../domain/rules';
+import type { TeamId } from '../domain/types';
+import { presetName, ruleChips } from '../format';
+import { splitPlayers, useStore } from '../store';
 import { haptic } from '../telegram';
 
+const TARGETS = [301, 501, 1001];
+
+/** 02 · Новая партия: команды, до скольки играем, кто сдаёт первым, правила. */
 export function NewMatchScreen() {
+  const draft = useStore((s) => s.draft);
+  const patchDraft = useStore((s) => s.patchDraft);
   const createMatch = useStore((s) => s.createMatch);
+  const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
+  // «Своё» — цель не из списка; тогда показываем поле для числа.
+  const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
-  const [teams, setTeams] = useState<Record<TeamId, Team>>({
-    A: { name: 'Мы', players: ['', ''] },
-    B: { name: 'Вы', players: ['', ''] },
-  });
-  const [presetId, setPresetId] = useState(RULE_PRESETS[0]!.id);
-  const [firstDealer, setFirstDealer] = useState<TeamId>('A');
-  const preset = RULE_PRESETS.find((p) => p.id === presetId) ?? RULE_PRESETS[0]!;
+  // Черновик создаётся перед переходом сюда (startDraft). Его нет только после перезагрузки страницы.
+  if (!draft) return <Screen><TopBar title="Новая партия" /></Screen>;
 
-  const setTeam = (id: TeamId, patch: Partial<Team>) => setTeams((t) => ({ ...t, [id]: { ...t[id], ...patch } }));
-  const setPlayer = (id: TeamId, i: 0 | 1, name: string) => {
-    const players = [...teams[id].players] as [string, string];
-    players[i] = name;
-    setTeam(id, { players });
-  };
+  const { names, players, rules, firstDealer } = draft;
+  const teamName = (t: TeamId) => names[t].trim() || (t === 'A' ? 'Мы' : 'Вы');
 
   const start = () => {
     const id = createMatch(
       {
-        A: { ...teams.A, name: teams.A.name.trim() || 'Мы' },
-        B: { ...teams.B, name: teams.B.name.trim() || 'Вы' },
+        A: { name: teamName('A'), players: splitPlayers(players.A) },
+        B: { name: teamName('B'), players: splitPlayers(players.B) },
       },
-      { ...preset.rules },
+      { ...rules },
       firstDealer,
     );
     haptic.success();
@@ -37,63 +41,84 @@ export function NewMatchScreen() {
   };
 
   return (
-    <div>
-      <h1>Новая партия</h1>
+    <Screen footer={<PrimaryButton disabled={!(rules.target > 0)} onClick={start}>Начать партию</PrimaryButton>}>
+      <TopBar title="Новая партия" />
 
-      {(['A', 'B'] as const).map((id) => (
-        <div key={id}>
-          <h2 className={id === 'A' ? 'team-a' : 'team-b'}>Команда {id === 'A' ? '1' : '2'}</h2>
-          <div className="section">
-            <label className="row">
-              <span className="hint">Название</span>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+        {(['A', 'B'] as const).map((t) => (
+          <div key={t} className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <label className="label field">
+              Команда {t === 'A' ? 1 : 2}
               <input
+                className="input input--strong"
                 type="text"
-                value={teams[id].name}
-                onChange={(e) => setTeam(id, { name: e.target.value })}
-                aria-label={`Название команды ${id === 'A' ? '1' : '2'}`}
+                maxLength={12}
+                value={names[t]}
+                onChange={(e) => patchDraft({ names: { ...names, [t]: e.target.value } })}
               />
             </label>
-            {([0, 1] as const).map((i) => (
-              <label key={i} className="row">
-                <span className="hint">Игрок {i + 1}</span>
-                <input
-                  type="text"
-                  value={teams[id].players[i]}
-                  placeholder="необязательно"
-                  onChange={(e) => setPlayer(id, i, e.target.value)}
-                />
-              </label>
-            ))}
+            <label className="label field">
+              Игроки (необязательно)
+              <input
+                className="input"
+                type="text"
+                placeholder="Имена через запятую"
+                value={players[t]}
+                onChange={(e) => patchDraft({ players: { ...players, [t]: e.target.value } })}
+              />
+            </label>
           </div>
+        ))}
+      </div>
+
+      <div className="label">Играем до</div>
+      <SegmentedControl<number | 'custom'>
+        label="Играем до"
+        value={custom ? 'custom' : rules.target}
+        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: 'Своё' }]}
+        onChange={(v) => {
+          setCustom(v === 'custom');
+          if (v !== 'custom') patchDraft({ rules: setTarget(rules, v) });
+        }}
+      />
+      {custom && (
+        <input
+          className="input input--strong"
+          type="text"
+          inputMode="numeric"
+          aria-label="Своя цель партии"
+          placeholder="Например, 751"
+          value={rules.target || ''}
+          onChange={(e) => patchDraft({ rules: setTarget(rules, Number(e.target.value.replace(/\D/g, '').slice(0, 4))) })}
+        />
+      )}
+
+      <div className="label">Первыми сдают</div>
+      <SegmentedControl<TeamId>
+        label="Первыми сдают"
+        value={firstDealer}
+        options={[
+          { value: 'A', label: teamName('A') },
+          { value: 'B', label: teamName('B') },
+        ]}
+        onChange={(v) => patchDraft({ firstDealer: v })}
+      />
+
+      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span className="row-flex between">
+          <b>Правила: {presetName(rules)}</b>
+          <LinkButton small onClick={() => go({ name: 'rules', scope: 'draft' })}>
+            Изменить ›
+          </LinkButton>
+        </span>
+        <div className="row-flex wrap" style={{ gap: 6 }}>
+          {ruleChips(rules).map((c) => (
+            <Badge key={c} tone="plain">
+              {c}
+            </Badge>
+          ))}
         </div>
-      ))}
-
-      <h2>Правила</h2>
-      <div className="section">
-        {RULE_PRESETS.map((p) => (
-          <button key={p.id} className="row" aria-pressed={p.id === presetId} onClick={() => setPresetId(p.id)}>
-            <span className="grow">
-              {p.title}
-              <div className="hint">{p.description}</div>
-            </span>
-            {p.id === presetId && <span aria-hidden="true">✓</span>}
-          </button>
-        ))}
       </div>
-
-      <h2>Первыми сдают</h2>
-      <div className="seg" role="group" aria-label="Первыми сдают">
-        {(['A', 'B'] as const).map((id) => (
-          <button key={id} aria-pressed={firstDealer === id} onClick={() => setFirstDealer(id)}>
-            {teams[id].name || (id === 'A' ? 'Мы' : 'Вы')}
-          </button>
-        ))}
-      </div>
-
-      <div className="spacer" />
-      <button className="btn" onClick={start}>
-        Начать
-      </button>
-    </div>
+    </Screen>
   );
 }

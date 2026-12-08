@@ -25,6 +25,9 @@ export interface TelegramWebApp {
   onEvent(event: 'themeChanged', cb: () => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
+  isVersionAtLeast?(version: string): boolean;
+  showAlert?(message: string): void;
+  showConfirm?(message: string, cb: (ok: boolean) => void): void;
 }
 
 declare global {
@@ -43,8 +46,31 @@ export function initTelegram(): void {
   tg?.expand();
 }
 
+// Вибрацию можно выключить в настройках; App синхронизирует флаг со стором.
+let hapticsEnabled = true;
+export function setHapticsEnabled(on: boolean): void {
+  hapticsEnabled = on;
+}
+
+const hf = () => (hapticsEnabled ? tg?.HapticFeedback : undefined);
+
 export const haptic = {
-  tap: () => tg?.HapticFeedback?.impactOccurred('light'),
-  success: () => tg?.HapticFeedback?.notificationOccurred('success'),
-  warning: () => tg?.HapticFeedback?.notificationOccurred('warning'),
+  tap: () => hf()?.impactOccurred('light'),
+  success: () => hf()?.notificationOccurred('success'),
+  warning: () => hf()?.notificationOccurred('warning'),
 };
+
+// Всплывающие окна Telegram появились в версии 6.2; в браузере — обычные alert/confirm.
+const hasPopups = isInTelegram && Boolean(tg?.isVersionAtLeast?.('6.2'));
+
+/** Короткое сообщение пользователю (например, «скоро» для ещё не готовых функций). */
+export function notify(message: string): void {
+  if (hasPopups && tg?.showAlert) tg.showAlert(message);
+  else window.alert(message);
+}
+
+/** Спрашивает подтверждение и вызывает onOk, если пользователь согласился. */
+export function confirmAction(message: string, onOk: () => void): void {
+  if (hasPopups && tg?.showConfirm) tg.showConfirm(message, (ok) => ok && onOk());
+  else if (window.confirm(message)) onOk();
+}

@@ -1,0 +1,54 @@
+import type { MatchState } from '../domain/scoring';
+import type { Match, TeamId } from '../domain/types';
+import { joinPlayers } from '../store';
+
+/** Точки бэйтов ●●○: закрашено столько, сколько бэйтов; всего точек — до штрафного бэйта. */
+export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: number }) {
+  const total = Math.max(penaltyFrom, count);
+  return (
+    <span className="bait-dots" role="img" aria-label={`Бэйтов: ${count} из ${penaltyFrom}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={i < count ? 'bait-dots__dot bait-dots__dot--on' : 'bait-dots__dot'} />
+      ))}
+    </span>
+  );
+}
+
+/** Полоса прогресса до цели партии. */
+export function ProgressBar({ value, target, team }: { value: number; target: number; team: TeamId }) {
+  const pct = Math.max(0, Math.min(100, (value / target) * 100));
+  return (
+    <div className="progress">
+      <div className={team === 'A' ? 'progress__bar' : 'progress__bar progress__bar--b'} style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+/** Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом. */
+export function ScoreHeader({ match, state }: { match: Match; state: MatchState }) {
+  const { totals } = state;
+  const leader: TeamId | null = totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B';
+
+  return (
+    <div className="score-header">
+      {(['A', 'B'] as const).map((t) => {
+        const left = Math.max(0, match.rules.target - totals[t]);
+        const players = joinPlayers(match.teams[t]);
+        return (
+          <div key={t} className={leader === t ? 'card card--active score-card' : 'card score-card'}>
+            <div className="row-flex between">
+              <b>{match.teams[t].name}</b>
+              <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />
+            </div>
+            <div className="score-card__total">{totals[t]}</div>
+            <ProgressBar value={totals[t]} target={match.rules.target} team={t} />
+            <div className="muted small">
+              до победы {left}
+              {players && ` · ${players}`}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { Badge, Chip } from '../components/Chip';
+import { Screen, TopBar } from '../components/Screen';
+import { computeMatch } from '../domain/scoring';
+import type { Match, TeamId } from '../domain/types';
+import { dayMonth, handsCount, presetName, shortDate } from '../format';
+import { useStore } from '../store';
+import { WinnerBadge } from './HomeScreen';
+
+type Filter = 'all' | TeamId;
+
+/** 08 · История: все партии, фильтр по победителю, итог по партиям. */
+export function HistoryScreen() {
+  const matches = useStore((s) => s.matches);
+  const [filter, setFilter] = useState<Filter>('all');
+
+  // Записку каждой партии считает домен; экран только фильтрует по победителю.
+  const items = matches.map((match) => ({ match, state: computeMatch(match) }));
+  const shown = items.filter(
+    ({ match, state }) => filter === 'all' || (match.finishedAt !== null && state.winner === filter),
+  );
+  // Команды в разных партиях могут называться по-разному — берём имена из последней.
+  const names = matches[0]?.teams ?? { A: { name: 'Мы' }, B: { name: 'Вы' } };
+
+  return (
+    <Screen>
+      <TopBar title="История" />
+
+      <div className="row-flex">
+        <Chip on={filter === 'all'} onClick={() => setFilter('all')}>
+          Все
+        </Chip>
+        <Chip on={filter === 'A'} onClick={() => setFilter('A')}>
+          Победы {names.A.name}
+        </Chip>
+        <Chip on={filter === 'B'} onClick={() => setFilter('B')}>
+          Победы {names.B.name}
+        </Chip>
+      </div>
+
+      {/*
+        TODO: итоги истории. Счёт по партиям и общее число бэйтов — заглушки:
+        нужна чистая функция в src/domain (с тестом), экран сам не считает.
+      */}
+      <div className="card card--pad row-flex">
+        <span className="stat">
+          <b className="stat__value">— : —</b>
+          <span className="muted small">
+            {names.A.name} : {names.B.name} по партиям
+          </span>
+        </span>
+        <span className="stat">
+          <b className="stat__value">{matches.length}</b>
+          <span className="muted small">партий</span>
+        </span>
+        <span className="stat">
+          <b className="stat__value danger">—</b>
+          <span className="muted small">бэйтов всего</span>
+        </span>
+      </div>
+      <div className="row-flex" style={{ justifyContent: 'center' }}>
+        <Badge>итоги — скоро</Badge>
+      </div>
+
+      {shown.length === 0 && <div className="muted center">Партий пока нет</div>}
+      {shown.map(({ match, state }) => (
+        <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} />
+      ))}
+    </Screen>
+  );
+}
+
+interface ItemProps {
+  match: Match;
+  totals: Record<TeamId, number>;
+  winner: TeamId | null;
+}
+
+function HistoryItem({ match, totals, winner }: ItemProps) {
+  const go = useStore((s) => s.go);
+  const { day, month } = dayMonth(match.createdAt);
+  const time = new Date(match.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const details =
+    match.finishedAt === null
+      ? `${shortDate(match.createdAt)}, ${time} · идёт · сдача ${match.hands.length + 1}`
+      : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)} · ${presetName(match.rules)} до ${match.rules.target}`;
+
+  return (
+    <button className="card history-item" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+      <span className="history-item__date">
+        <b style={{ display: 'block' }}>{day}</b>
+        <span className="muted small">{month}</span>
+      </span>
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <b style={{ fontSize: 18 }}>
+          {totals.A} : {totals.B}
+        </b>
+        <span className="muted small" style={{ display: 'block' }}>
+          {details}
+        </span>
+      </span>
+      <WinnerBadge match={match} winner={winner} />
+    </button>
+  );
+}

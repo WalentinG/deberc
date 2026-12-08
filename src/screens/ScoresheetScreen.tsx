@@ -1,132 +1,168 @@
-import { computeMatch } from '../domain/scoring';
-import type { TeamId } from '../domain/types';
+import { IconButton, LinkButton, PrimaryButton, SecondaryButton } from '../components/Button';
+import { ScoreHeader } from '../components/ScoreHeader';
+import { Screen, TopBar } from '../components/Screen';
+import { dealerOf } from '../domain/match';
+import { computeMatch, type ScoresheetRow } from '../domain/scoring';
+import type { CombinationKind, HandInput, TeamId } from '../domain/types';
+import { presetName } from '../format';
 import { useStore } from '../store';
+import { confirmAction, haptic, notify } from '../telegram';
 
+const COMBO_TAGS: Record<CombinationKind, string> = { terz: 'терц', fifty: 'полтина', hundred: 'сотня' };
+
+/** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
+  const confirmUndo = useStore((s) => s.settings.confirmUndo);
   const go = useStore((s) => s.go);
+  const reset = useStore((s) => s.reset);
+  const removeHand = useStore((s) => s.removeHand);
   const finishMatch = useStore((s) => s.finishMatch);
-  if (!match) return <p className="hint">Партия не найдена</p>;
+
+  if (!match) {
+    return (
+      <Screen>
+        <TopBar title="Записка" />
+        <div className="muted center">Партия не найдена</div>
+      </Screen>
+    );
+  }
 
   const state = computeMatch(match);
-  const { teams, rules } = match;
-  const winner = state.winner;
+  const { teams, rules, hands } = match;
+  const finished = match.finishedAt !== null;
+  const lastHand = hands[hands.length - 1];
+  const dealer = teams[dealerOf(match.firstDealer, hands.length)].name;
+
+  const undoLast = () => {
+    if (!lastHand) return;
+    const undo = () => {
+      removeHand(matchId, lastHand.id);
+      haptic.warning();
+    };
+    if (confirmUndo) confirmAction(`Отменить сдачу ${hands.length}?`, undo);
+    else undo();
+  };
+
+  const finish = () => {
+    finishMatch(matchId);
+    haptic.success();
+    reset({ name: 'end', matchId });
+  };
+
+  const subtitle = finished
+    ? 'партия окончена'
+    : state.winner
+      ? `победа «${teams[state.winner].name}»`
+      : `сдача ${hands.length + 1} · сдают ${dealer}`;
+
+  const footer = finished ? (
+    <SecondaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</SecondaryButton>
+  ) : (
+    <>
+      {lastHand && (
+        <LinkButton small tone="muted" style={{ alignSelf: 'center' }} onClick={undoLast}>
+          Отменить последнюю сдачу
+        </LinkButton>
+      )}
+      {state.winner ? (
+        <PrimaryButton onClick={finish}>Завершить партию</PrimaryButton>
+      ) : (
+        <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>+ Сдача</PrimaryButton>
+      )}
+    </>
+  );
 
   return (
-    <div>
-      <h1>Записка</h1>
+    <Screen footer={footer}>
+      <TopBar
+        small
+        title={`До ${rules.target} · ${presetName(rules)}`}
+        subtitle={subtitle}
+        // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
+        right={<IconButton icon="share" label="Поделиться" onClick={() => notify('Скоро: поделиться запиской в чат')} />}
+      />
 
-      <div className="section" style={{ padding: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, textAlign: 'center' }}>
-          {(['A', 'B'] as const).map((t) => (
-            <div key={t}>
-              <div className={t === 'A' ? 'team-a' : 'team-b'}>{teams[t].name}</div>
-              <div style={{ fontSize: 40, fontWeight: 700 }}>{state.totals[t]}</div>
-              <Baits count={state.baits[t]} from={rules.baitPenaltyFrom} />
-              <Progress value={state.totals[t]} target={rules.target} team={t} />
-            </div>
-          ))}
+      <ScoreHeader match={match} state={state} />
+
+      {state.hanging && (
+        <div className="muted small center">
+          Висяк: {state.hanging.points} у «{teams[state.hanging.team].name}» — решится в следующей сдаче
         </div>
-        {state.hanging && (
-          <p className="hint" style={{ textAlign: 'center', marginBottom: 0 }}>
-            Висяк: {state.hanging.points} у «{teams[state.hanging.team].name}»
-          </p>
-        )}
-      </div>
+      )}
 
-      {winner && (
-        <>
-          <div className="spacer" />
-          <div className="section" style={{ padding: 16, textAlign: 'center' }}>
-            <strong className="success">Победа: {teams[winner].name}</strong>
+      <div className="card list">
+        <div className="ledger__row ledger__row--head">
+          <span>#</span>
+          <span>{teams.A.name}</span>
+          <span>{teams.B.name}</span>
+        </div>
+        {state.rows.length === 0 && (
+          <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
+            Пока ни одной сдачи
           </div>
-        </>
-      )}
-
-      <h2>Сдачи · до {rules.target}</h2>
-      <div className="section">
-        {state.rows.length === 0 && <div className="row hint">Пока ни одной сдачи</div>}
-        {state.rows.map((row) => (
-          <button key={row.handId} className="row" onClick={() => go({ name: 'hand', matchId, handId: row.handId })}>
-            <span className="hint" style={{ width: 24 }}>
-              {row.index + 1}
-            </span>
-            {(['A', 'B'] as const).map((t) => (
-              <span key={t} className="grow" style={{ textAlign: 'center' }}>
-                <Cell row={row} team={t} />
-                <div className="hint">{row.totals[t]}</div>
-              </span>
-            ))}
-            <span className="hint" style={{ width: 40, textAlign: 'right' }}>
-              {row.result.gameNumber}
-            </span>
-          </button>
-        ))}
+        )}
+        {state.rows.map((row) => {
+          const isLast = row.index === state.rows.length - 1;
+          return (
+            <button
+              key={row.handId}
+              className={isLast ? 'ledger__row ledger__row--last' : 'ledger__row'}
+              disabled={finished}
+              aria-label={`Сдача ${row.index + 1}, исправить`}
+              onClick={() => go({ name: 'hand', matchId, handId: row.handId })}
+            >
+              <span className="muted small">{row.index + 1}</span>
+              <Cell row={row} team="A" input={hands[row.index]!.input} />
+              <Cell row={row} team="B" input={hands[row.index]!.input} />
+            </button>
+          );
+        })}
       </div>
 
-      <div className="spacer" />
-      {!match.finishedAt && (
-        <button className="btn" onClick={() => go({ name: 'hand', matchId })}>
-          Записать сдачу
-        </button>
-      )}
-      {winner && !match.finishedAt && (
-        <button className="btn secondary" onClick={() => finishMatch(matchId)}>
-          Завершить партию
-        </button>
-      )}
-    </div>
+      <div className="legend">
+        <span className="row-flex" style={{ gap: 4 }}>
+          <span className="dot" />
+          играли
+        </span>
+        <span className="success">зелёный — сыграли</span>
+        <span className="danger">0 (56) — бэйт</span>
+      </div>
+    </Screen>
   );
 }
 
-type Row = ReturnType<typeof computeMatch>['rows'][number];
-
-function Cell({ row, team }: { row: Row; team: TeamId }) {
-  const { result, playing } = row;
-  const isPlaying = playing === team;
+/** Ячейка записки: очки команды за сдачу, теги и нарастающий итог. Все числа — из computeMatch. */
+function Cell({ row, team, input }: { row: ScoresheetRow; team: TeamId; input: HandInput }) {
+  const { result } = row;
+  const isPlaying = row.playing === team;
   const penalty = result.penalties[team];
-  const baited = result.outcome === 'bait' && isPlaying;
-  const hung = result.outcome === 'hanging' && isPlaying;
+
+  let points = <b>{result.scored[team]}</b>;
+  if (isPlaying && result.outcome === 'made') points = <b className="success">{result.scored[team]}</b>;
+  if (isPlaying && result.outcome === 'bait') points = <b className="danger">0 ({result.raw[team]})</b>;
+  if (isPlaying && result.outcome === 'hanging') points = <b className="muted">вис. {result.hangingOut?.points}</b>;
+
+  // Теги комбинаций: у команды с лыжей комбинации не засчитываются.
+  const tags = input.ski === team ? [] : input.combos[team].map((k) => COMBO_TAGS[k]);
+  if (input.bella === team) tags.push('белла');
 
   return (
     <span>
-      {isPlaying && <span aria-label="играли">• </span>}
-      {baited ? (
-        <span className="danger">
-          0 ({result.raw[team]}) Б{row.baitNo}
-        </span>
-      ) : hung ? (
-        <span className="hint">вис. {result.hangingOut?.points}</span>
-      ) : (
-        result.scored[team]
-      )}
-      {penalty > 0 && <span className="danger"> −{penalty}</span>}
-      {row.burned[team] && <span className="danger"> сгорел</span>}
+      <span className="ledger__points">
+        {isPlaying && <span className="dot" role="img" aria-label="играли" />}
+        {points}
+        {row.baitNo !== null && isPlaying && <span className="tag tag--danger">Б{row.baitNo}</span>}
+        {tags.map((tag, i) => (
+          <span key={i} className="tag">
+            {tag}
+          </span>
+        ))}
+        {input.ski === team && <span className="tag tag--danger">лыжа</span>}
+        {penalty > 0 && <span className="tag tag--danger">−{penalty}</span>}
+        {row.burned[team] && <span className="tag tag--danger">сгорел</span>}
+      </span>
+      <span className="ledger__total">= {row.totals[team]}</span>
     </span>
-  );
-}
-
-function Baits({ count, from }: { count: number; from: number }) {
-  const dots = Array.from({ length: Math.max(from, count) }, (_, i) => (i < count ? '●' : '○')).join('');
-  return (
-    <div className={count >= from ? 'danger' : 'hint'} aria-label={`Бэйтов: ${count}`}>
-      {dots}
-    </div>
-  );
-}
-
-function Progress({ value, target, team }: { value: number; target: number; team: TeamId }) {
-  const pct = Math.max(0, Math.min(100, (value / target) * 100));
-  return (
-    <div style={{ height: 4, background: 'var(--dn-separator)', borderRadius: 2, marginTop: 8 }}>
-      <div
-        style={{
-          width: `${pct}%`,
-          height: '100%',
-          borderRadius: 2,
-          background: team === 'A' ? 'var(--dn-team-a)' : 'var(--dn-team-b)',
-        }}
-      />
-    </div>
   );
 }

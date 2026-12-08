@@ -7,21 +7,53 @@ import { TELEGRAM_THEME_ID } from './themes/themes';
 export type Screen =
   | { name: 'home' }
   | { name: 'newMatch' }
+  /** scope: чьи правила правим — черновика новой партии или «по умолчанию» из настроек. */
+  | { name: 'rules'; scope: 'draft' | 'defaults' }
   | { name: 'scoresheet'; matchId: string }
   | { name: 'hand'; matchId: string; handId?: string }
-  | { name: 'settings' };
+  | { name: 'end'; matchId: string }
+  | { name: 'history' }
+  | { name: 'settings' }
+  | { name: 'appearance' };
+
+/** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
+export interface MatchDraft {
+  names: Record<TeamId, string>;
+  /** Имена игроков одной строкой через запятую (необязательно). */
+  players: Record<TeamId, string>;
+  rules: Rules;
+  firstDealer: TeamId;
+}
+
+export interface AppSettings {
+  /** Вибрация при записи сдачи. */
+  haptics: boolean;
+  /** Спрашивать подтверждение перед «Отменить последнюю сдачу». */
+  confirmUndo: boolean;
+}
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 interface State {
   matches: Match[];
   themeId: string;
+  settings: AppSettings;
+  /** Правила, с которыми создаётся новая партия. */
+  defaultRules: Rules;
+  /** Черновик новой партии. Не сохраняется. */
+  draft: MatchDraft | null;
   /** Стек экранов: последний — текущий. Не сохраняется. */
   stack: Screen[];
 
   go(screen: Screen): void;
   back(): void;
   reset(screen: Screen): void;
+
+  /** Начинает черновик: пустой или «реванш» — с командами и правилами прошлой партии. */
+  startDraft(rematchOf?: Match): void;
+  patchDraft(patch: Partial<MatchDraft>): void;
+  setDefaultRules(rules: Rules): void;
+  patchSettings(patch: Partial<AppSettings>): void;
 
   createMatch(teams: Record<TeamId, Team>, rules: Rules, firstDealer: TeamId): string;
   addHand(matchId: string, input: HandInput): void;
@@ -40,11 +72,29 @@ export const useStore = create<State>()(
     (set) => ({
       matches: [],
       themeId: TELEGRAM_THEME_ID,
+      settings: { haptics: true, confirmUndo: false },
+      defaultRules: { ...DEFAULT_PRESET.rules },
+      draft: null,
       stack: [{ name: 'home' }],
 
       go: (screen) => set((s) => ({ stack: [...s.stack, screen] })),
       back: () => set((s) => ({ stack: s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack })),
       reset: (screen) => set({ stack: [{ name: 'home' }, screen] }),
+
+      startDraft: (rematchOf) =>
+        set((s) => ({
+          draft: rematchOf
+            ? {
+                names: { A: rematchOf.teams.A.name, B: rematchOf.teams.B.name },
+                players: { A: joinPlayers(rematchOf.teams.A), B: joinPlayers(rematchOf.teams.B) },
+                rules: { ...rematchOf.rules },
+                firstDealer: rematchOf.firstDealer,
+              }
+            : { names: { A: 'Мы', B: 'Вы' }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A' },
+        })),
+      patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
+      setDefaultRules: (defaultRules) => set({ defaultRules }),
+      patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
       createMatch: (teams, rules, firstDealer) => {
         const id = uid();
@@ -79,9 +129,23 @@ export const useStore = create<State>()(
       name: 'deberts-notes',
       version: 1,
       // Навигацию не сохраняем — после перезапуска открываемся на главной.
-      partialize: (s) => ({ matches: s.matches, themeId: s.themeId }),
+      partialize: (s) => ({
+        matches: s.matches,
+        themeId: s.themeId,
+        settings: s.settings,
+        defaultRules: s.defaultRules,
+      }),
     },
   ),
 );
 
-export const defaultRules = (): Rules => ({ ...DEFAULT_PRESET.rules });
+/** Игроки команды одной строкой: «Я, Дима». */
+export function joinPlayers(team: Team): string {
+  return team.players.filter(Boolean).join(', ');
+}
+
+/** «Я, Дима» → ['Я', 'Дима']; лишние имена отбрасываем. */
+export function splitPlayers(text: string): [string, string] {
+  const [a = '', b = ''] = text.split(',').map((p) => p.trim()).filter(Boolean);
+  return [a, b];
+}

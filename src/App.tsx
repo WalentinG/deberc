@@ -1,12 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
-import { tg } from './telegram';
+import { setHapticsEnabled, tg } from './telegram';
 import { applyTokens, telegramTokens, THEMES } from './themes/themes';
 import { HomeScreen } from './screens/HomeScreen';
 import { NewMatchScreen } from './screens/NewMatchScreen';
 import { ScoresheetScreen } from './screens/ScoresheetScreen';
 import { HandScreen } from './screens/HandScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
+import { RulesScreen } from './screens/RulesScreen';
+import { EndScreen } from './screens/EndScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
+import { AppearanceScreen } from './screens/AppearanceScreen';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
@@ -17,7 +21,8 @@ function useTheme() {
   }, []);
 
   useEffect(() => {
-    const theme = THEMES.find((t) => t.id === themeId) ?? THEMES[0]!;
+    // Неготовая тема («скоро») или неизвестный id — показываем «Как в Telegram».
+    const theme = THEMES.find((t) => t.id === themeId && !t.comingSoon) ?? THEMES[0]!;
     const scheme = tg?.colorScheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const tokens = theme.tokens ?? telegramTokens(tg?.themeParams, scheme);
     applyTokens(tokens);
@@ -41,7 +46,16 @@ function useBackButton() {
 export function App() {
   useTheme();
   useBackButton();
+  const haptics = useStore((s) => s.settings.haptics);
+  useEffect(() => {
+    setHapticsEnabled(haptics);
+  }, [haptics]);
+
   const screen = useStore((s) => s.stack[s.stack.length - 1]!);
+  // Каждый экран открывается с начала страницы.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen]);
 
   switch (screen.name) {
     case 'home':
@@ -52,7 +66,15 @@ export function App() {
       return <ScoresheetScreen matchId={screen.matchId} />;
     case 'hand':
       return <HandScreen matchId={screen.matchId} handId={screen.handId} />;
+    case 'rules':
+      return <RulesScreen scope={screen.scope} />;
+    case 'end':
+      return <EndScreen matchId={screen.matchId} />;
+    case 'history':
+      return <HistoryScreen />;
     case 'settings':
       return <SettingsScreen />;
+    case 'appearance':
+      return <AppearanceScreen />;
   }
 }

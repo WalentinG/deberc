@@ -1,71 +1,131 @@
+import { IconButton, LinkButton, PrimaryButton, SecondaryButton } from '../components/Button';
+import { Badge } from '../components/Chip';
+import { Screen } from '../components/Screen';
+import { dealerOf } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
+import type { Match } from '../domain/types';
+import { presetName, shortDate } from '../format';
 import { useStore } from '../store';
 
+/** 01 · Главная: текущая партия, новая партия, недавние. */
 export function HomeScreen() {
   const matches = useStore((s) => s.matches);
   const go = useStore((s) => s.go);
+  const startDraft = useStore((s) => s.startDraft);
+
   const current = matches.find((m) => m.finishedAt === null);
-  const recent = matches.filter((m) => m !== current).slice(0, 10);
+  const recent = matches.filter((m) => m.finishedAt !== null).slice(0, 3);
+
+  const newMatch = () => {
+    startDraft();
+    go({ name: 'newMatch' });
+  };
 
   return (
-    <div>
-      <h1>Deberts Notes</h1>
+    <Screen footer={<div className="muted small center">Партии сохраняются на этом устройстве</div>}>
+      <div className="topbar">
+        <span className="row-flex" style={{ gap: 10 }}>
+          <span className="brand">Д</span>
+          <span>
+            <b style={{ fontSize: 18 }}>Деберц</b>
+            <span className="muted small" style={{ display: 'block' }}>
+              записка для пары на пару
+            </span>
+          </span>
+        </span>
+        <IconButton icon="menu" label="Настройки" onClick={() => go({ name: 'settings' })} />
+      </div>
 
-      {current && (
-        <>
-          <h2>Текущая партия</h2>
-          <div className="section">
-            <MatchRow matchId={current.id} />
-          </div>
-          <div className="spacer" />
-          <button className="btn" onClick={() => go({ name: 'scoresheet', matchId: current.id })}>
-            Продолжить
-          </button>
-        </>
+      {current && <CurrentMatchCard match={current} />}
+
+      {current ? (
+        <SecondaryButton onClick={newMatch}>+ Новая партия</SecondaryButton>
+      ) : (
+        <PrimaryButton onClick={newMatch}>+ Новая партия</PrimaryButton>
       )}
 
-      <div className="spacer" />
-      <button className={current ? 'btn secondary' : 'btn'} onClick={() => go({ name: 'newMatch' })}>
-        Новая партия
-      </button>
+      <div className="row-flex between" style={{ marginTop: 8 }}>
+        <span className="label">Недавние партии</span>
+        <LinkButton small onClick={() => go({ name: 'history' })}>
+          Все
+        </LinkButton>
+      </div>
+      <div className="card list">
+        {recent.length === 0 && (
+          <div className="list-row muted">Сыгранных партий пока нет</div>
+        )}
+        {recent.map((m) => (
+          <RecentRow key={m.id} match={m} />
+        ))}
+      </div>
+    </Screen>
+  );
+}
 
-      {recent.length > 0 && (
-        <>
-          <h2>Недавние партии</h2>
-          <div className="section">
-            {recent.map((m) => (
-              <MatchRow key={m.id} matchId={m.id} />
-            ))}
-          </div>
-        </>
-      )}
+function CurrentMatchCard({ match }: { match: Match }) {
+  const go = useStore((s) => s.go);
+  const state = computeMatch(match);
+  const { teams, rules } = match;
+  const dealer = teams[dealerOf(match.firstDealer, match.hands.length)].name;
+  const baits = (['A', 'B'] as const)
+    .filter((t) => state.baits[t] > 0)
+    .map((t) => ` · у ${teams[t].name} Б${state.baits[t]}`)
+    .join('');
 
-      <div className="spacer" />
-      <button className="btn secondary" onClick={() => go({ name: 'settings' })}>
-        Настройки
-      </button>
+  return (
+    <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="row-flex between">
+        <span className="label">Текущая партия</span>
+        <span className="muted small">
+          {presetName(rules)} · до {rules.target}
+        </span>
+      </div>
+      <div className="row-flex between">
+        <span>
+          <span className="muted" style={{ fontSize: 13 }}>
+            {teams.A.name}
+          </span>
+          <div className="big-score">{state.totals.A}</div>
+        </span>
+        <span className="muted" style={{ fontSize: 20 }}>
+          :
+        </span>
+        <span style={{ textAlign: 'right' }}>
+          <span className="muted" style={{ fontSize: 13 }}>
+            {teams.B.name}
+          </span>
+          <div className="big-score">{state.totals.B}</div>
+        </span>
+      </div>
+      <div className="muted" style={{ fontSize: 13 }}>
+        {state.winner
+          ? `Победа «${teams[state.winner].name}» — осталось завершить партию`
+          : `Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`}
+      </div>
+      <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>Продолжить</PrimaryButton>
     </div>
   );
 }
 
-function MatchRow({ matchId }: { matchId: string }) {
-  const match = useStore((s) => s.matches.find((m) => m.id === matchId));
+function RecentRow({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
-  if (!match) return null;
   const state = computeMatch(match);
-  const date = new Date(match.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
-
   return (
-    <button className="row" onClick={() => go({ name: 'scoresheet', matchId })}>
-      <span className="grow">
-        <span className="team-a">{match.teams.A.name}</span> — <span className="team-b">{match.teams.B.name}</span>
-        <div className="hint">
-          {date} · до {match.rules.target} · сдач: {match.hands.length}
-        </div>
+    <button className="list-row" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+      <span className="muted" style={{ width: 60, fontSize: 13 }}>
+        {shortDate(match.createdAt)}
       </span>
-      <strong>
+      <b style={{ flex: 1, fontSize: 16 }}>
         {state.totals.A} : {state.totals.B}
-      </strong>
+      </b>
+      <WinnerBadge match={match} winner={state.winner} />
     </button>
   );
+}
+
+/** Бэйдж итога партии: победа первой команды — акцентом, второй — нейтральным. */
+export function WinnerBadge({ match, winner }: { match: Match; winner: 'A' | 'B' | null }) {
+  if (match.finishedAt === null) return <Badge tone="warning">идёт</Badge>;
+  if (winner === null) return <Badge>без победителя</Badge>;
+  return <Badge tone={winner === 'A' ? 'accent' : undefined}>победа {match.teams[winner].name}</Badge>;
 }
