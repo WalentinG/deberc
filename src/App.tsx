@@ -11,6 +11,7 @@ import { RulesScreen } from './screens/RulesScreen';
 import { EndScreen } from './screens/EndScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
+import { MarksScreen } from './screens/MarksScreen';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
@@ -76,5 +77,7 @@ export function App() {
       return <SettingsScreen />;
     case 'appearance':
       return <AppearanceScreen />;
+    case 'marks':
+      return <MarksScreen />;
   }
 }

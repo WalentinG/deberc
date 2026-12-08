@@ -5,6 +5,8 @@ import { presetName } from '../format';
 import { useStore } from '../store';
 import { notify } from '../telegram';
 import { THEMES } from '../themes/themes';
+import { DEFAULT_MARK_STYLE, MARK_STYLES } from '../components/marks/icons';
+import { DEFAULT_LEDGER_FORMAT, LEDGER_FORMATS } from '../components/Ledger';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -13,6 +15,9 @@ export function SettingsScreen() {
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const themeId = useStore((s) => s.themeId);
+  const markStyle = settings.markStyle ?? DEFAULT_MARK_STYLE;
+  const formatTitle = LEDGER_FORMATS.find((f) => f.id === (settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT))?.title ?? '';
+  const markTitle = MARK_STYLES.find((m) => m.id === markStyle)?.title ?? '';
   const themeTitle = THEMES.find((t) => t.id === themeId)?.title ?? THEMES[0]!.title;
 
   const openRules = () => go({ name: 'rules', scope: 'defaults' });
@@ -28,6 +33,7 @@ export function SettingsScreen() {
 
       <ListSection title="Приложение">
         <Row label="Оформление" value={themeTitle} onClick={() => go({ name: 'appearance' })} />
+        <Row label="Вид записки" value={`${formatTitle} · ${markTitle}`} onClick={() => go({ name: 'marks' })} />
         <Row
           label="Вибрация при записи"
           right={<Toggle label="Вибрация при записи" on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}

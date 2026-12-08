@@ -1,0 +1,55 @@
+import { ICONS, MARK_NAMES, MARK_TONES, type MarkKind, type MarkStyle, type MarkTone } from './icons';
+
+/** Тон тега в режиме «Словами»: красная рамка для плохого, мягкая подложка для остального. */
+const WORD_DANGER: Partial<Record<MarkKind, true>> = { ski: true, bait: true, penalty: true };
+
+interface MarkProps {
+  kind: MarkKind;
+  style: MarkStyle;
+  /** Сколько раз (2 терца → «2×»). Значок рисуется один раз. */
+  count?: number;
+  /** Подпись после значка: номер бэйта, «−100». В режиме «Словами» заменяет название. */
+  suffix?: string;
+  /** Текст для режима «Словами» вместо названия по умолчанию. */
+  word?: string;
+}
+
+/** Пометка в строке записки: значок выбранного набора или слово. */
+export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
+  const name = MARK_NAMES[kind];
+  const times = count > 1 ? `${count}×` : '';
+
+  if (style === 'words') {
+    return (
+      <span className={WORD_DANGER[kind] ? 'tag tag--danger' : 'tag'}>
+        {times}
+        {word ?? name}
+      </span>
+    );
+  }
+
+  const tone: MarkTone = MARK_TONES[style][kind];
+  const label = `${count > 1 ? `${count} × ` : ''}${name}${suffix ? ` ${suffix}` : ''}`;
+  return (
+    <span className={`mark mark--${tone}`} role="img" aria-label={label} title={label}>
+      {times && <span className="mark__count">{times}</span>}
+      <MarkIcon kind={kind} style={style} size={16} />
+      {suffix && <span className="mark__suffix">{suffix}</span>}
+    </span>
+  );
+}
+
+/** Голый значок (для легенды и превью). */
+export function MarkIcon({ kind, style, size }: { kind: MarkKind; style: Exclude<MarkStyle, 'words'>; size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      style={{ flex: 'none' }}
+      // Значки — статичные строки из icons.ts, пользовательских данных в них нет.
+      dangerouslySetInnerHTML={{ __html: ICONS[style][kind] }}
+    />
+  );
+}

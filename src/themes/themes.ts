@@ -198,3 +198,15 @@ export function applyTokens(tokens: ThemeTokens): void {
     root.setProperty(`--dn-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value);
   }
 }
+
+/** Токены светлой и тёмной темы — для превью (например, на экране «Значки в записке»). */
+export const PREVIEW_TOKENS: Record<'light' | 'dark', ThemeTokens> = { light: FALLBACK_LIGHT, dark: FALLBACK_DARK };
+
+/** Токены как inline-стиль: CSS-переменные --dn-* действуют только внутри элемента. */
+export function tokensStyle(tokens: ThemeTokens): Record<string, string> {
+  const style: Record<string, string> = {};
+  for (const [key, value] of Object.entries(tokens)) {
+    style[`--dn-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`] = value;
+  }
+  return style;
+}

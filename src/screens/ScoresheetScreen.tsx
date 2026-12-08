@@ -2,18 +2,19 @@ import { IconButton, LinkButton, PrimaryButton, SecondaryButton } from '../compo
 import { ScoreHeader } from '../components/ScoreHeader';
 import { Screen, TopBar } from '../components/Screen';
 import { dealerOf } from '../domain/match';
-import { computeMatch, type ScoresheetRow } from '../domain/scoring';
-import type { CombinationKind, HandInput, TeamId } from '../domain/types';
+import { computeMatch } from '../domain/scoring';
+import { DEFAULT_LEDGER_FORMAT, Ledger } from '../components/Ledger';
+import { DEFAULT_MARK_STYLE } from '../components/marks/icons';
 import { presetName } from '../format';
 import { useStore } from '../store';
 import { confirmAction, haptic, notify } from '../telegram';
-
-const COMBO_TAGS: Record<CombinationKind, string> = { terz: 'терц', fifty: 'полтина', hundred: 'сотня' };
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const confirmUndo = useStore((s) => s.settings.confirmUndo);
+  const markStyle = useStore((s) => s.settings.markStyle ?? DEFAULT_MARK_STYLE);
+  const format = useStore((s) => s.settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT);
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
   const removeHand = useStore((s) => s.removeHand);
@@ -91,34 +92,13 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      <div className="card list">
-        <div className="ledger__row ledger__row--head">
-          <span>#</span>
-          <span>{teams.A.name}</span>
-          <span>{teams.B.name}</span>
-        </div>
-        {state.rows.length === 0 && (
-          <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
-            Пока ни одной сдачи
-          </div>
-        )}
-        {state.rows.map((row) => {
-          const isLast = row.index === state.rows.length - 1;
-          return (
-            <button
-              key={row.handId}
-              className={isLast ? 'ledger__row ledger__row--last' : 'ledger__row'}
-              disabled={finished}
-              aria-label={`Сдача ${row.index + 1}, исправить`}
-              onClick={() => go({ name: 'hand', matchId, handId: row.handId })}
-            >
-              <span className="muted small">{row.index + 1}</span>
-              <Cell row={row} team="A" input={hands[row.index]!.input} />
-              <Cell row={row} team="B" input={hands[row.index]!.input} />
-            </button>
-          );
-        })}
-      </div>
+      <Ledger
+        match={match}
+        state={state}
+        markStyle={markStyle}
+        format={format}
+        onRowClick={finished ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
+      />
 
       <div className="legend">
         <span className="row-flex" style={{ gap: 4 }}>
@@ -129,44 +109,5 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         <span className="danger">0 (56) — бэйт</span>
       </div>
     </Screen>
-  );
-}
-
-/** Ячейка записки: очки команды за сдачу, теги и нарастающий итог. Все числа — из computeMatch. */
-function Cell({ row, team, input }: { row: ScoresheetRow; team: TeamId; input: HandInput }) {
-  const { result } = row;
-  const isPlaying = row.playing === team;
-  const penalty = result.penalties[team];
-
-  let points = <b>{result.scored[team]}</b>;
-  if (isPlaying && result.outcome === 'made') points = <b className="success">{result.scored[team]}</b>;
-  if (isPlaying && result.outcome === 'bait') {
-    points = <b className="danger">{input.forcedBait ? '0' : `0 (${result.raw[team]})`}</b>;
-  }
-  if (result.outcome === 'closed' && result.scored[team] > 0) points = <b className="success">{result.scored[team]}</b>;
-  if (isPlaying && result.outcome === 'hanging') points = <b className="muted">вис. {result.hangingOut?.points}</b>;
-
-  // Теги комбинаций: у команды с лыжей комбинации не засчитываются.
-  const tags = input.ski === team ? [] : input.combos[team].map((k) => COMBO_TAGS[k]);
-  if (input.bella === team) tags.push('белла');
-
-  return (
-    <span>
-      <span className="ledger__points">
-        {isPlaying && <span className="dot" role="img" aria-label="играли" />}
-        {points}
-        {row.baitNo !== null && isPlaying && <span className="tag tag--danger">Б{row.baitNo}</span>}
-        {tags.map((tag, i) => (
-          <span key={i} className="tag">
-            {tag}
-          </span>
-        ))}
-        {input.ski === team && <span className="tag tag--danger">лыжа</span>}
-        {result.outcome === 'closed' && input.closing?.team === team && <span className="tag">партия!</span>}
-        {result.outcome === 'penalty' && input.penalty?.team === team && <span className="tag tag--danger">пересдача</span>}
-        {penalty > 0 && <span className="tag tag--danger">−{penalty}</span>}
-      </span>
-      <span className="ledger__total">= {row.totals[team]}</span>
-    </span>
   );
 }

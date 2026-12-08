@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
 import type { HandInput, Match, Rules, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
+import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
+import { DEFAULT_LEDGER_FORMAT, type LedgerFormat } from './components/Ledger';
 
 export type Screen =
   | { name: 'home' }
@@ -14,7 +16,8 @@ export type Screen =
   | { name: 'end'; matchId: string }
   | { name: 'history' }
   | { name: 'settings' }
-  | { name: 'appearance' };
+  | { name: 'appearance' }
+  | { name: 'marks' };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
 export interface MatchDraft {
@@ -32,6 +35,10 @@ export interface AppSettings {
   confirmUndo: boolean;
   /** Показывать свою цифровую клавиатуру при вводе сдачи (иначе — системная цифровая). */
   showKeypad?: boolean;
+  /** Пометки в записке: словами или значками (см. components/marks). Не задано — игривые. */
+  markStyle?: MarkStyle;
+  /** Формат записки (см. components/Ledger). Не задано — «прибавка над итогом». */
+  ledgerFormat?: LedgerFormat;
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -74,7 +81,7 @@ export const useStore = create<State>()(
     (set) => ({
       matches: [],
       themeId: TELEGRAM_THEME_ID,
-      settings: { haptics: true, confirmUndo: false, showKeypad: false },
+      settings: { haptics: true, confirmUndo: false, showKeypad: false, markStyle: DEFAULT_MARK_STYLE, ledgerFormat: DEFAULT_LEDGER_FORMAT },
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
       stack: [{ name: 'home' }],
