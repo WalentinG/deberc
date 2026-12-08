@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import { RULE_PRESETS } from './rules';
+import { computeMatch, decideWinner, scoreHand } from './scoring';
+import type { Hand, HandInput, TeamId } from './types';
+
+const klabor = RULE_PRESETS[0]!.rules; // 1001, бэйт с 3-го −100, лыжа −100, сгорает на 1000
+
+const input = (over: Partial<HandInput> = {}): HandInput => ({
+  playing: 'A',
+  cardsA: 100,
+  combos: { A: [], B: [] },
+  bella: null,
+  ski: null,
+  ...over,
+});
+
+let seq = 0;
+const hand = (over: Partial<HandInput> = {}): Hand => ({ id: String(++seq), input: input(over), createdAt: 0 });
+
+describe('scoreHand', () => {
+  it('обычная сдача: играющие набрали больше', () => {
+    const r = scoreHand(input({ cardsA: 100 }), klabor);
+    expect(r.outcome).toBe('made');
+    expect(r.gameNumber).toBe(162);
+    expect(r.scored).toEqual({ A: 100, B: 62 });
+  });
+
+  it('комбинации и белла увеличивают номер игры', () => {
+    const r = scoreHand(input({ cardsA: 90, combos: { A: ['terz'], B: ['fifty'] }, bella: 'A' }), klabor);
+    expect(r.gameNumber).toBe(162 + 20 + 50 + 20);
+    expect(r.raw).toEqual({ A: 90 + 20 + 20, B: 72 + 50 });
+    expect(r.outcome).toBe('made');
+  });
+
+  it('бэйт: всё уходит соперникам', () => {
+    const r = scoreHand(input({ playing: 'A', cardsA: 56 }), klabor);
+    expect(r.outcome).toBe('bait');
+    expect(r.scored).toEqual({ A: 0, B: 162 });
+  });
+
+  it('висяк: соперники пишут своё, очки играющих зависают', () => {
+    const r = scoreHand(input({ playing: 'B', cardsA: 81 }), klabor);
+    expect(r.outcome).toBe('hanging');
+    expect(r.scored).toEqual({ A: 81, B: 0 });
+    expect(r.hangingOut).toEqual({ team: 'B', points: 81 });
+  });
+
+  it('висячие очки достаются команде, если она выиграла следующую сдачу', () => {
+    const r = scoreHand(input({ playing: 'B', cardsA: 60 }), klabor, { team: 'B', points: 81 });
+    expect(r.scored).toEqual({ A: 60, B: 102 + 81 });
+  });
+
+  it('висячие очки уходят сопернику при бэйте', () => {
+    const r = scoreHand(input({ playing: 'B', cardsA: 100 }), klabor, { team: 'B', points: 81 });
+    expect(r.outcome).toBe('bait');
+    expect(r.scored).toEqual({ A: 162 + 81, B: 0 });
+  });
+
+  it('лыжа: 0 в картах, комбинации не засчитываются, штраф', () => {
+    const r = scoreHand(input({ playing: 'A', ski: 'B', combos: { A: [], B: ['terz'] } }), klabor);
+    expect(r.raw).toEqual({ A: 162, B: 0 });
+    expect(r.penalties).toEqual({ A: 0, B: 100 });
+  });
+});
+
+describe('computeMatch', () => {
+  it('нарастающий итог', () => {
+    const s = computeMatch({ rules: klabor, hands: [hand({ cardsA: 100 }), hand({ playing: 'B', cardsA: 40 })] });
+    expect(s.totals).toEqual({ A: 140, B: 184 });
+    expect(s.rows.map((r) => r.totals)).toEqual([
+      { A: 100, B: 62 },
+      { A: 140, B: 184 },
+    ]);
+  });
+
+  it('третий бэйт — минус 100, четвёртый — ещё минус 100', () => {
+    const bait = () => hand({ playing: 'A', cardsA: 50 });
+    const s = computeMatch({ rules: klabor, hands: [bait(), bait(), bait(), bait()] });
+    expect(s.baits.A).toBe(4);
+    expect(s.rows.map((r) => r.baitNo)).toEqual([1, 2, 3, 4]);
+    expect(s.totals.A).toBe(-200);
+    expect(s.totals.B).toBe(162 * 4);
+  });
+
+  it('ровно 1000 — сгорает', () => {
+    // 5 × 162 = 810, затем 190 (162 + сотня, соперник 0 после лыжи без штрафа) — ровно 1000
+    const hands = [
+      ...Array.from({ length: 5 }, () => hand({ cardsA: 162 })),
+      hand({ cardsA: 90, combos: { A: ['hundred'], B: [] } }),
+    ];
+    const s = computeMatch({ rules: klabor, hands });
+    expect(s.rows[5]!.result.scored.A).toBe(190);
+    expect(s.totals.A).toBe(0);
+    expect(s.rows[5]!.burned.A).toBe(true);
+
+    const noBurn = computeMatch({ rules: { ...klabor, burnAt: null }, hands });
+    expect(noBurn.totals.A).toBe(1000);
+  });
+
+  it('победитель — кто первым дошёл до цели', () => {
+    const t = (A: number, B: number): Record<TeamId, number> => ({ A, B });
+    expect(decideWinner(t(1001, 500), 1001)).toBe('A');
+    expect(decideWinner(t(1010, 1020), 1001)).toBe('B');
+    expect(decideWinner(t(1010, 1010), 1001)).toBeNull();
+    expect(decideWinner(t(900, 1000), 1001)).toBeNull();
+  });
+});

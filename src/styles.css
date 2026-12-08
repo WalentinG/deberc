@@ -1,0 +1,171 @@
+/* Базовые стили. Цвета — только через токены --dn-* (см. src/themes/themes.ts). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--dn-bg);
+  color: var(--dn-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#root {
+  min-height: 100vh;
+  padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+h1 {
+  font-size: 22px;
+  margin: 8px 4px 16px;
+}
+
+h2 {
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--dn-hint);
+  margin: 20px 16px 6px;
+}
+
+.section {
+  background: var(--dn-surface);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--dn-separator);
+  width: 100%;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.row:last-child {
+  border-bottom: 0;
+}
+button.row {
+  cursor: pointer;
+}
+.row .grow {
+  flex: 1;
+  min-width: 0;
+}
+.hint {
+  color: var(--dn-hint);
+  font-size: 14px;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--dn-accent);
+  color: var(--dn-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.btn.secondary {
+  background: var(--dn-surface);
+  color: var(--dn-accent);
+}
+.btn + .btn {
+  margin-top: 8px;
+}
+
+input[type='text'],
+select {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.seg {
+  display: flex;
+  background: var(--dn-bg);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--dn-surface);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.chip {
+  border: 1px solid var(--dn-separator);
+  background: transparent;
+  color: var(--dn-text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] {
+  background: var(--dn-accent);
+  border-color: var(--dn-accent);
+  color: var(--dn-accent-text);
+}
+
+.team-a {
+  color: var(--dn-team-a);
+}
+.team-b {
+  color: var(--dn-team-b);
+}
+.danger {
+  color: var(--dn-danger);
+}
+.success {
+  color: var(--dn-success);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.spacer {
+  height: 16px;
+}
