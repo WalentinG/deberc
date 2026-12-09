@@ -1,7 +1,6 @@
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
-import { useMemo, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useMemo, useState } from 'react';
 import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
@@ -24,8 +23,6 @@ import {
 } from '../domain/combos';
 import {
   computeMatch,
-  decideWinner,
-  pointsNeeded,
   suspectedSki,
   validateHand,
   type ScoresheetRow,
@@ -94,8 +91,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
-  /** Поле очков: при нажатии на карточку другой пары фокус ставим сразу — клавиатура открывается с первого нажатия. */
-  const entryInput = useRef<HTMLInputElement>(null);
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
@@ -401,7 +396,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </div>
       )}
 
-      <div className="label">{tr("Кто играл")}</div>
       <SegmentedControl<TeamId>
         label={tr("Кто играл")}
         value={playing}
@@ -409,19 +403,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         onChange={choosePlaying}
       />
 
-      {/* --- За слово --- */}
-      <div className="label">{tr("За слово")}</div>
-      <div className="card">
+      {/* --- За слово: по строке на пару — имя, короткие теги, сумма справа --- */}
+      <div className="card" role="group" aria-label={tr('За слово')}>
         {TEAMS.map((t) => {
           const points = wordPoints(word, t);
           return (
-            <div key={t} className="combo-team">
-              <div className="combo-team__head">
-                <b>{teams[t].name}</b>
-                <span className={points > 0 ? 'word-pill' : 'word-pill word-pill--empty'}>
-                  {points > 0 ? `+${points}` : tr('ничего')}
-                </span>
-              </div>
+            <div key={t} className="combo-team combo-team--row">
+              <b className="combo-team__name">{teams[t].name}</b>
               <div className="combo-team__chips">
                 {availableCombos(rules).map((k) => (
                   <ComboChip
@@ -436,12 +424,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                 <Chip
                   on={bella === t}
                   disabled={activeSki === t}
-                  label={activeSki === t ? tr('Белла 20 — у пары с лыжей беллы не бывает') : undefined}
+                  label={activeSki === t ? tr('Белла 20 — у пары с лыжей беллы не бывает') : tr('Белла 20')}
                   onClick={() => changeWord({ combos, bella: bella === t ? null : t, ski })}
                 >
-                  {tr("Белла 20")}
+                  {tr("Белла")}
                 </Chip>
               </div>
+              {points > 0 && <span className="word-pill">+{points}</span>}
             </div>
           );
         })}
@@ -510,7 +499,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {/* --- Очки только для чтения: бэйт, лыжа, штраф со сдачей без ввода --- */}
       {!needsPoints && !(mode === 'penalty' && !penaltyWithScore) && (
         <>
-          <div className="label">{tr("Очки за сдачу")}</div>
           <div className="row-flex" style={{ alignItems: 'stretch' }}>
             {TEAMS.map((t) => (
               <div key={t} className="card entry-card" aria-label={tr(`${teams[t].name} получат`)}>
@@ -525,51 +513,41 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {/* --- Очки --- */}
       {needsPoints && (
         <>
-          <div className="label">{tr("Очки с «за слово»")}</div>
           <div className="row-flex" style={{ alignItems: 'stretch' }}>
             {TEAMS.map((t) => {
               const isEntry = t === pointsTeam;
-              if (isEntry) {
-                return (
-                  <label key={t} className="card card--active entry-card">
-                    <div className="muted small">{teams[t].name} {tr("· вводите")}</div>
-                    <input
-                      ref={entryInput}
-                      className="entry-input"
-                      type="text"
-                      inputMode={showKeypad ? 'none' : 'numeric'}
-                      pattern="[0-9]*"
-                      enterKeyHint="done"
-                      data-enter="submit"
-                      autoComplete="off"
-                      placeholder={`${range.min}–${range.max}`}
-                      aria-label={tr(`Очки команды ${teams[t].name}`)}
-                      value={digits}
-                      onChange={(e) => {
-                        setEntered(e.target.value);
-                        setFresh(false);
-                      }}
-                    />
-                  </label>
-                );
-              }
+              // Обе карточки — одинаковые поля ввода (один и тот же элемент остаётся на месте). Нажали на поле
+              // второй пары — фокус просто переходит в него, клавиатура не закрывается и экран не прокручивается;
+              // ввод переключается на эту пару (её число выделено — новая цифра заменяет).
               return (
-                <button
-                  key={t}
-                  className="card entry-card"
-                  aria-label={tr(`Вводить очки команды ${teams[t].name}`)}
-                  onClick={() => {
-                    // Поле появляется в этой карточке после перерисовки; фокус — в том же нажатии,
-                    // иначе телефон не откроет клавиатуру и придётся нажимать второй раз.
-                    flushSync(() => switchEntry(t));
-                    if (!showKeypad) entryInput.current?.focus();
-                  }}
-                >
-                  <div className="muted small">{teams[t].name} {tr("· авто")}</div>
-                  <div className="entry-card__value entry-card__value--auto">
-                    {entered === null ? '—' : opponentTotal(word, entered)}
+                <label key={t} className={isEntry ? 'card card--active entry-card' : 'card entry-card'}>
+                  <div className="muted small">
+                    {teams[t].name}
                   </div>
-                </button>
+                  <input
+                    className={isEntry ? 'entry-input' : 'entry-input entry-input--auto'}
+                    type="text"
+                    inputMode={showKeypad ? 'none' : 'numeric'}
+                    pattern="[0-9]*"
+                    enterKeyHint="done"
+                    data-enter="submit"
+                    autoComplete="off"
+                    placeholder={isEntry ? `${range.min}–${range.max}` : '—'}
+                    aria-label={isEntry ? tr(`Очки команды ${teams[t].name}`) : tr(`Вводить очки команды ${teams[t].name}`)}
+                    value={isEntry ? digits : entered === null ? '' : String(opponentTotal(word, entered))}
+                    onFocus={() => {
+                      if (!isEntry) {
+                        switchEntry(t);
+                        setFresh(true);
+                      }
+                    }}
+                    onChange={(e) => {
+                      if (!isEntry) return;
+                      setEntered(e.target.value);
+                      setFresh(false);
+                    }}
+                  />
+                </label>
               );
             })}
           </div>
@@ -577,7 +555,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       )}
 
       <div className={hint ? 'form-hint form-hint--warn' : 'form-hint'} aria-live="polite">
-        {tr(hint) || (needsPoints ? tr(`Игра ${gameNumber}: от ${range.min} до ${range.max}`) : '')}
+        {tr(hint)}
       </div>
 
       <ResultBox match={match} row={row} errors={errors} forcedBait={mode === 'bait'} />
@@ -619,7 +597,7 @@ function initialDigits(init: HandInput | undefined): string {
   return String(totalFromCardsA(init, init.playing));
 }
 
-/** Чип комбинации: «Терц 20», а когда выбрана — «Терц ×2 · 40» и кнопка «−». */
+/** Чип комбинации: короткий тег «Терц» (очки — в подписи для диктора и в сумме пары), выбрана — «Терц ×2» и «−». */
 function ComboChip(props: {
   kind: CombinationKind;
   count: number;
@@ -631,8 +609,8 @@ function ComboChip(props: {
   const points = COMBINATION_POINTS[kind];
   if (count === 0) {
     return (
-      <Chip dimmed={blocked} onClick={onAdd}>
-        {tr(COMBO_TITLES[kind])} {points}
+      <Chip dimmed={blocked} label={`${tr(COMBO_TITLES[kind])} ${points}`} onClick={onAdd}>
+        {tr(COMBO_TITLES[kind])}
       </Chip>
     );
   }
@@ -640,7 +618,7 @@ function ComboChip(props: {
     <span className="row-flex" style={{ gap: 4 }}>
       <Chip on label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
         {tr(COMBO_TITLES[kind])}
-        {count > 1 && ` ×${count}`} · {points * count}
+        {count > 1 && ` ×${count}`}
       </Chip>
       <button className="chip-minus" aria-label={tr(`Убрать: ${COMBO_TITLES[kind]}`)} onClick={onRemove}>
         −
@@ -678,10 +656,7 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
   const { rules, teams } = match;
   const p = teams[playing].name;
   const o = teams[other(playing)].name;
-  // «Сколько надо» после этой сдачи; сдача приносит победу — не пишем.
-  const needed = pointsNeeded({ totals, winner: decideWinner(totals, rules.target) }, rules.target);
-  const willBe =
-    tr(`счёт станет ${totals.A} : ${totals.B}`) + (needed ? ' · ' + tr(`до победы ${needed.A} : ${needed.B}`) : '');
+  const willBe = tr(`счёт станет ${totals.A} : ${totals.B}`);
   const fines = TEAMS.filter((t) => result.penalties[t] > 0)
     .map((t) => ` · штраф ${teams[t].name} −${result.penalties[t]}`)
     .join('');

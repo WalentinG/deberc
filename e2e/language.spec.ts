@@ -60,7 +60,7 @@ test.describe('язык интерфейса', () => {
       await expect(app.hand.gameBadge).toHaveText(/^Гра 162( ·|$)/);
       await app.hand.combo('Мы', 'Терц');
       await app.hand.bella('Вы');
-      await expect(app.hand.hint).toHaveText('Гра 202: від 20 до 182');
+      await expect(app.hand.pointsInput).toHaveAttribute('placeholder', '20–182');
       await app.hand.points(180);
       await expect(app.hand.result).toContainText('Ми зіграли');
       await expect(app.hand.result).toContainText('рахунок стане 180 : 22');

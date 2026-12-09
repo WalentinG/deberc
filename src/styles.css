@@ -996,6 +996,32 @@ html.keyboard-open .screen__footer {
   gap: 8px;
   padding: 12px;
 }
+.combo-team--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.combo-team__name {
+  flex: 0 0 auto;
+  min-width: 28px;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.combo-team--row .combo-team__chips {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+/* Короткие теги в одну строку: чуть уже обычных чипов (касание по-прежнему ≥ 44px за счёт ::after). */
+.combo-team--row .chip {
+  padding: 0 10px;
+}
+.combo-team--row .chip-minus {
+  width: 30px;
+}
 .combo-team + .combo-team {
   border-top: 1px solid var(--dn-separator);
 }
@@ -1027,7 +1053,9 @@ html.keyboard-open .screen__footer {
 .form-hint {
   font-size: 13px;
   color: var(--dn-hint);
-  min-height: 18px;
+}
+.form-hint:empty {
+  display: none;
 }
 .form-hint--warn {
   color: var(--dn-danger);
@@ -1044,6 +1072,9 @@ html.keyboard-open .screen__footer {
   padding: 0;
   outline: none;
   caret-color: var(--dn-accent);
+}
+.entry-input--auto {
+  color: var(--dn-hint);
 }
 .entry-input::placeholder {
   color: var(--dn-hint);

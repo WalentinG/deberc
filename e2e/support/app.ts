@@ -437,7 +437,7 @@ class HandPage {
     return this.page.getByRole('group', { name: L(label) });
   }
   private word(team: string): Locator {
-    return this.page.locator('.combo-team').filter({ has: this.page.locator('.combo-team__head b', { hasText: new RegExp(`^${esc(L(team))}$`) }) });
+    return this.page.locator('.combo-team').filter({ has: this.page.locator('.combo-team__name', { hasText: new RegExp(`^${esc(L(team))}$`) }) });
   }
   async expectOpen(n: number) {
     await expect(this.page.locator('.topbar__title')).toHaveText(L(`Сдача ${n}`));
@@ -469,15 +469,15 @@ class HandPage {
   async tap(name: Special, times = 1) {
     for (let i = 0; i < times; i++) await this.special(name).click();
   }
-  /** Поле очков (оно на экране одно — у команды, чьи очки вводим). */
+  /** Поле очков той пары, за которую вводим (поле второй пары показывает её авто-итог). */
   get pointsInput(): Locator {
-    return this.page.locator('.entry-input');
+    return this.page.locator('.entry-input:not(.entry-input--auto)');
   }
   async points(value: number | string) {
     await this.pointsInput.fill(String(value));
   }
   async enterFor(team: string) {
-    await this.page.getByRole('button', { name: L(`Вводить очки команды ${L(team)}`) }).click();
+    await this.page.getByLabel(L(`Вводить очки команды ${L(team)}`), { exact: true }).click();
   }
   async penaltyTo(team: string) {
     await this.group('Кому штраф').getByRole('button', { name: L(`Штраф ${L(team)}`) }).click();
