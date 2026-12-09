@@ -1,0 +1,204 @@
+import { expect, test, type App } from './support/app';
+
+// Правила партии меняют ввод сдачи. Каждое правило проверяем в обе стороны: выключено и включено.
+
+/** Новая партия с правилами, изменёнными на экране «Правила игры». */
+async function matchWithRules(app: App, change: (app: App) => Promise<void>) {
+  await app.open();
+  await app.startMatch(async () => {
+    await app.newMatch.openRules();
+    await change(app);
+    await app.rules.save();
+  });
+}
+
+test.describe('правило «Сотня»', () => {
+  test('выключена (по умолчанию): чипа «Сотня» нет', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await expect(app.hand.comboChip('Мы', 'Терц')).toBeVisible();
+    await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(0);
+  });
+
+  test('включена: сотню можно записать, но не больше двух', async ({ app }) => {
+    await matchWithRules(app, () => app.rules.set('Сотня — 5 подряд', true));
+    await app.sheet.addHand();
+    await app.hand.combo('Мы', 'Сотня');
+    await app.hand.combo('Мы', 'Сотня');
+    await expect(app.hand.gameBadge).toHaveText('Игра 362');
+    await app.hand.combo('Мы', 'Сотня');
+    await expect(app.hand.hint).toHaveText('Не больше 2 сотен у команды');
+    await app.hand.points(250);
+    await app.hand.save();
+    await app.sheet.expectScore(250, 112);
+    await expect(app.sheet.ledger.getByRole('img', { name: '2 × сотня' })).toBeVisible();
+  });
+});
+
+test.describe('правило «Можно закрыть досрочно»', () => {
+  test('включено (по умолчанию): кнопка «Партия!» есть', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await expect(app.hand.special('Партия!')).toBeVisible();
+  });
+
+  test('выключено: кнопки «Партия!» нет, остальные особые случаи на месте', async ({ app }) => {
+    await matchWithRules(app, () => app.rules.set('Можно закрыть досрочно', false));
+    await app.sheet.addHand();
+    await expect(app.hand.special('Бэйт')).toBeVisible();
+    await expect(app.hand.special('Лыжа')).toBeVisible();
+    await expect(app.hand.special('Штраф')).toBeVisible();
+    await expect(app.hand.special('Партия!')).toHaveCount(0);
+  });
+});
+
+test.describe('правило «Штраф: можно записать и сдачу»', () => {
+  test('выключено (по умолчанию): штраф — всегда пересдача', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.tap('Штраф');
+    await expect(app.page.getByText('Сдача не записывается — пересдача.')).toBeVisible();
+    await expect(app.page.getByRole('group', { name: 'Что со сдачей' })).toHaveCount(0);
+    await expect(app.hand.pointsInput).toBeHidden();
+    await app.hand.save();
+    await app.sheet.expectScore(-100, 0);
+  });
+
+  test('включено: можно выбрать «Записать сдачу» — очки и штраф вместе', async ({ app }) => {
+    await matchWithRules(app, () => app.rules.set('Можно записать и сдачу', true));
+    await app.sheet.addHand();
+    await app.hand.tap('Штраф');
+    await app.hand.penaltyTo('Вы');
+    await app.hand.penaltyKind('Записать сдачу');
+    await expect(app.hand.saveButton).toBeDisabled();
+    await app.hand.points(100);
+    await expect(app.hand.result).toContainText('Запишется 100 : 62');
+    await expect(app.hand.result).toContainText('штраф Вы −100');
+    await app.hand.save();
+    await app.sheet.expectScore(100, -38);
+  });
+});
+
+test.describe('штрафы из правил', () => {
+  test('свои штрафы: бэйт со 2-го −150, лыжа −50, ручной штраф −200', async ({ app }) => {
+    await matchWithRules(app, async () => {
+      await app.rules.step('Штраф за бэйты', 'Больше');
+      await app.rules.step('На каком бэйте штраф', 'Меньше');
+      await app.rules.step('Штраф за лыжу', 'Меньше');
+      await app.rules.step('Штраф по умолчанию', 'Больше', 2);
+    });
+    await app.sheet.expectTitle('До 1001 · Свои');
+    await expect(app.sheet.baitDots(0)).toHaveAccessibleName('Бэйтов: 0 из 2');
+
+    await app.playHand('Мы', 50);
+    await app.sheet.addHand();
+    await app.hand.points(50);
+    await expect(app.hand.result).toContainText('Б2, штраф −150');
+    await app.hand.save();
+    await app.sheet.expectScore(-150, 324);
+
+    await app.sheet.addHand();
+    await app.hand.tap('Лыжа', 2);
+    await expect(app.hand.result).toContainText('штраф Вы −50');
+    await app.hand.save();
+    await app.sheet.expectScore(12, 274);
+
+    await app.sheet.addHand();
+    await app.hand.tap('Штраф');
+    await expect(app.hand.result).toContainText('Штраф Мы −200');
+    await app.hand.save();
+    await app.sheet.expectScore(-188, 274);
+  });
+
+  test('пресет «Харьков»: лыжа −50', async ({ app }) => {
+    await matchWithRules(app, () => app.rules.preset('Харьков'));
+    await app.sheet.expectTitle('До 501 · Харьков');
+    await app.sheet.addHand();
+    await app.hand.tap('Лыжа', 2);
+    await app.hand.save();
+    await app.sheet.expectScore(162, -50);
+  });
+});
+
+test.describe('правила по умолчанию (Настройки)', () => {
+  test('новые партии берут их, уже идущая партия не меняется', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.back();
+
+    await app.home.openSettings();
+    await app.settings.open('Правила по умолчанию');
+    await app.rules.set('Сотня — 5 подряд', true);
+    await app.rules.set('Можно закрыть досрочно', false);
+    await app.rules.save();
+    await app.back();
+
+    await test.step('старая партия — по своим правилам', async () => {
+      await app.home.continueMatch();
+      await app.sheet.addHand();
+      await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(0);
+      await expect(app.hand.special('Партия!')).toBeVisible();
+      await app.hand.cancel();
+      await app.back();
+    });
+
+    await test.step('новая партия — по новым, и после перезапуска тоже', async () => {
+      await app.restart();
+      await app.startMatch();
+      await app.sheet.addHand();
+      await expect(app.hand.comboChip('Мы', 'Сотня')).toBeVisible();
+      await expect(app.hand.special('Партия!')).toHaveCount(0);
+    });
+  });
+});
+
+test.describe('ограничения ввода', () => {
+  test('очки вне диапазона ввести нельзя; комбинации только одной команде и не больше четырёх', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+
+    await app.hand.pointsInput.pressSequentially('163');
+    await expect(app.hand.pointsInput).toHaveValue('16');
+    await expect(app.hand.hint).toHaveText('Больше 162 не бывает: 162 в картах + 0 за слово');
+
+    await app.hand.combo('Мы', 'Терц');
+    await app.hand.combo('Вы', 'Полтина');
+    await expect(app.hand.hint).toHaveText('Комбинации уже записаны соперникам');
+    for (let i = 0; i < 4; i++) await app.hand.combo('Мы', 'Терц');
+    await expect(app.hand.hint).toHaveText('Не больше 4 комбинаций у команды');
+    await expect(app.hand.gameBadge).toHaveText('Игра 242');
+
+    await expect(app.hand.result).toContainText('У Мы не меньше 80 — столько сказали за слово');
+    await expect(app.hand.saveButton).toBeDisabled();
+    await app.hand.points(180);
+    await app.hand.save();
+    await app.sheet.expectScore(180, 62);
+  });
+
+  test('можно ввести очки соперников — свои посчитаются сами', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.enterFor('Вы');
+    await app.hand.points(62);
+    await expect(app.hand.result).toContainText('Запишется 100 : 62');
+    await app.hand.save();
+    await app.sheet.expectScore(100, 62);
+  });
+
+  test('удаление сдачи с экрана исправления', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.playHand('Мы', 100);
+    await app.playHand('Вы', 100);
+    await app.sheet.expectScore(162, 162);
+    await app.sheet.editHand(1);
+    await app.hand.remove();
+    await app.sheet.expectScore(62, 100);
+    await app.sheet.expectHands(1);
+  });
+});

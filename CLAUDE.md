@@ -16,7 +16,8 @@ MVP: только режим **2 на 2** (пара против пары), кл
 - Vite + React 18 + TypeScript (strict), без UI-фреймворков.
 - Состояние — zustand с `persist` (localStorage). Telegram CloudStorage — позже.
 - Telegram WebApp SDK подключается скриптом в `index.html`; обёртка — `src/telegram.ts`.
-- Тесты — vitest. Деплой — GitHub Pages через `.github/workflows/ci.yml`.
+- Тесты — vitest (логика и компоненты, jsdom + Testing Library) и Playwright (приёмочные) — см. `docs/TESTING.md`.
+  Деплой — GitHub Pages через `.github/workflows/ci.yml` (только после всех тестов).
 
 ## Структура
 
@@ -30,7 +31,10 @@ src/
   changelog.ts «Что нового» — история релизов (экран в настройках)
   version.ts   версия приложения (из package.json при сборке)
   components/  общие компоненты; Ledger — записка, marks/ — значки пометок
+  test/        помощники тестов: строители данных, подготовка стора, рендер экранов
+e2e/           приёмочные тесты (Playwright): page objects в support/, матрица настроек
 docs/
+  TESTING.md   как устроены тесты и чек-лист «добавил настройку — добавь тесты»
   SPEC.md      что делает приложение, экраны, решения
   RULES.md     как приложение считает очки (выжимка правил клабора)
 ```
@@ -59,13 +63,18 @@ docs/
     новые возможности — MINOR, только исправления — PATCH) и добавить запись СВЕРХУ в `src/changelog.ts` —
     коротко, языком игрока, что изменилось. Для заметных изменений — скриншот в `public/changelog/<версия>-<что>.jpg`
     (ширина ~600px). Тест `changelog.test.ts` упадёт, если версия и changelog разошлись.
+12. **Каждая новая возможность, настройка или правило — сразу с тестами**: тест логики/экрана (`npm test`)
+    и приёмочный сценарий (`npm run test:e2e`); новая настройка или правило добавляется в матрицу настроек.
+    Что именно дописать — чек-лист в `docs/TESTING.md`.
 
 ## Команды
 
 ```bash
 npm install
 npm run dev        # локально, http://localhost:5173
-npm test           # тесты подсчёта
+npm test           # быстрые тесты: логика + компоненты
+npm run test:e2e   # приёмочные тесты в браузере (PW_CHROME=/путь/к/chrome, если браузер Playwright не скачан)
+npm run test:all   # всё подряд
 npm run build      # typecheck + сборка в dist/
 ```
 

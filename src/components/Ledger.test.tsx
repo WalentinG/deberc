@@ -1,0 +1,194 @@
+import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { computeMatch } from '../domain/scoring';
+import type { HandInput } from '../domain/types';
+import { hands, match } from '../test/builders';
+import { Ledger } from './Ledger';
+import { LEDGER_FORMATS, resolveLedgerView, type LedgerFormat } from './ledgerView';
+import { ICONS, MARK_STYLES, MARK_TONES, type MarkStyle } from './marks/icons';
+
+// Записка во ВСЕХ форматах × ВСЕХ наборах значков. Списки берутся из настроек приложения,
+// поэтому новый формат или набор значков попадает в матрицу сам.
+const FORMATS = LEDGER_FORMATS.map((f) => f.id);
+const MARKS = MARK_STYLES.map((m) => m.id);
+const MATRIX = FORMATS.flatMap((format) => MARKS.map((markStyle) => ({ format, markStyle })));
+const isPaper = (format: LedgerFormat) => LEDGER_FORMATS.find((f) => f.id === format)!.paper === true;
+
+/**
+ * Пример партии: 2 терца + белла (160 : 62), бэйт у «Вы» с полтиной (372 : 62, Б1), лыжа у «Вы» (534 : −38).
+ */
+const SAMPLE: Partial<HandInput>[] = [
+  { playing: 'A', cardsA: 100, combos: { A: ['terz', 'terz'], B: [] }, bella: 'A' },
+  { playing: 'B', cardsA: 110, combos: { A: [], B: ['fifty'] } },
+  { playing: 'A', ski: 'B' },
+];
+const TOTALS = { A: [160, 372, 534], B: [62, 62, -38] };
+
+function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE, onRowClick?: () => void) {
+  const m = match(list);
+  // Как на экране записки: вид проходит через resolveLedgerView (бумажные форматы — всегда словами).
+  const view = resolveLedgerView({ ledgerFormat: format, markStyle });
+  const utils = render(
+    <Ledger match={m} state={computeMatch(m)} markStyle={view.markStyle} format={view.format} fontFamily={view.font.family} onRowClick={onRowClick} />,
+  );
+  return { ...utils, root: utils.container.firstElementChild as HTMLElement };
+}
+
+/** Итоги команды по строкам — как их видит пользователь в этом формате. */
+function shownTotals(root: HTMLElement, format: LedgerFormat): { A: string[]; B: string[] } {
+  const texts = (nodes: Iterable<Element>) => [...nodes].map((n) => n.textContent ?? '');
+  if (format === 'paper') {
+    const [a, b] = [...root.querySelectorAll('.paper__col')];
+    return { A: texts(a!.querySelectorAll('.paper__total')), B: texts(b!.querySelectorAll('.paper__total')) };
+  }
+  const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+  const cell = (row: Element, i: number): string => {
+    const c = row.children[i]!;
+    if (format === 'symbols') return c.querySelector('svg[role="img"]')?.getAttribute('aria-label') ?? c.querySelector('b')!.textContent!;
+    if (format === 'classic') return c.querySelector('.ledger__total')!.textContent!.replace('= ', '');
+    return c.querySelector('.lcell__total')!.textContent!;
+  };
+  return { A: rows.map((r) => cell(r, 1)), B: rows.map((r) => cell(r, 2)) };
+}
+
+describe.each(MATRIX)('записка: формат $format × значки $markStyle', ({ format, markStyle }) => {
+  const paper = isPaper(format);
+
+  it('названия команд и нарастающие итоги обеих команд', () => {
+    const { root, getByText } = renderLedger(format, markStyle);
+    expect(getByText('Мы')).toBeTruthy();
+    expect(getByText('Вы')).toBeTruthy();
+    expect(shownTotals(root, format)).toEqual({ A: TOTALS.A.map(String), B: TOTALS.B.map(String) });
+  });
+
+  it('бэйт помечен «Б1» именно у получившей его команды', () => {
+    const { root } = renderLedger(format, markStyle);
+    const icons = !paper && markStyle !== 'words';
+    if (icons) {
+      const mark = root.querySelector('[aria-label="бэйт 1"]')!;
+      expect(mark.querySelector('.mark__suffix')!.textContent).toBe('1');
+      expect(root.textContent).not.toContain('Б1');
+    } else {
+      expect(root.textContent!.match(/Б1/g)).toHaveLength(1);
+    }
+    // Пометка стоит в колонке «Вы», в строке второй сдачи.
+    const holder = (icons ? root.querySelector('[aria-label="бэйт 1"]') : [...root.querySelectorAll('*')].find((n) => n.children.length === 0 && n.textContent!.includes('Б1')))!;
+    if (format === 'paper') {
+      expect(holder.closest('.paper__col')!.querySelector('.paper__name')!.textContent).toBe('Вы');
+    } else {
+      const row = holder.closest('.ledger__row')!;
+      expect(row.firstElementChild!.textContent).toBe('2');
+      expect(row.children[2]!.contains(holder)).toBe(true);
+    }
+  });
+
+  it(paper ? 'бумажный формат: значков нет никогда' : markStyle === 'words' ? 'пометки словами' : 'пометки значками выбранного набора', () => {
+    const { root } = renderLedger(format, markStyle);
+    const marks = [...root.querySelectorAll('.mark')];
+    if (paper) {
+      expect(marks).toHaveLength(0);
+      expect(root.querySelectorAll('.tag')).toHaveLength(0);
+      return;
+    }
+    if (markStyle === 'words') {
+      expect(marks).toHaveLength(0);
+      expect([...root.querySelectorAll('.tag')].map((t) => t.textContent).filter((t) => !t!.startsWith('−'))).toEqual(['2×терц', 'белла', 'Б1', 'полтина', 'лыжа']);
+      return;
+    }
+    expect(marks.map((m) => m.getAttribute('aria-label'))).toEqual(['2 × терц', 'белла', 'бэйт 1', 'полтина', 'лыжа']);
+    expect(marks[0]!.querySelector('.mark__count')!.textContent).toBe('2×');
+    // Значок — из выбранного набора.
+    expect(marks[0]!.querySelector('svg')!.innerHTML).toBe(render(<svg dangerouslySetInnerHTML={{ __html: ICONS[markStyle].terz }} />).container.querySelector('svg')!.innerHTML);
+    expect(marks[4]!.className).toContain(`mark--${MARK_TONES[markStyle].ski}`);
+  });
+
+  it('шрифт: бумажные — рукописный, остальные — выбранный', () => {
+    const { root } = renderLedger(format, markStyle);
+    expect(root.style.fontFamily).toContain(paper ? 'Caveat' : 'apple-system');
+  });
+
+  it('сдачу можно открыть нажатием — только если передан обработчик', async () => {
+    const onRowClick = vi.fn();
+    const clickable = renderLedger(format, markStyle, SAMPLE, onRowClick);
+    const rowButtons = clickable.getAllByRole('button', { name: 'Сдача 2, исправить' });
+    // «Как на бумаге» — по кнопке в каждом столбике, остальные — одна строка.
+    expect(rowButtons).toHaveLength(format === 'paper' ? 2 : 1);
+    await userEvent.click(rowButtons[0]!);
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    expect(onRowClick.mock.calls[0]![0]).toMatchObject({ index: 1, baitNo: 1 });
+    clickable.unmount();
+
+    expect(renderLedger(format, markStyle).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('пустая партия: шапка и «Пока ни одной сдачи»', () => {
+    const { getByText, root } = renderLedger(format, markStyle, []);
+    expect(getByText('Пока ни одной сдачи')).toBeTruthy();
+    expect(root.querySelectorAll('.ledger__row:not(.ledger__row--head)')).toHaveLength(0);
+  });
+});
+
+describe('записка: содержимое клеток по форматам', () => {
+  const cellsOf = (format: LedgerFormat, list: Partial<HandInput>[], markStyle: MarkStyle = 'words') => {
+    const { root } = renderLedger(format, markStyle, list);
+    return [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')].map((r) => [...r.children].map((c) => c.textContent));
+  };
+
+  it('stacked: прибавка над итогом', () => {
+    expect(cellsOf('stacked', [hands.made(), hands.bait()])).toEqual([
+      ['1', '+100100', '+6262'],
+      ['2', '0 (50)Б1100', '+162224'],
+    ]);
+  });
+
+  it('side: итог и прибавка рядом, пометки отдельной строкой', () => {
+    expect(cellsOf('side', [hands.made(), hands.bait()])).toEqual([
+      ['1', '100+100', '62+62'],
+      ['2', '1000 (50)Б1', '224+162'],
+    ]);
+  });
+
+  it('classic: очки за сдачу и «= итог», штраф отдельным тегом', () => {
+    expect(cellsOf('classic', [hands.made(), hands.ski()])).toEqual([
+      ['1', '100= 100', '62= 62'],
+      ['2', '162= 262', '0лыжа−100= -38'],
+    ]);
+  });
+
+  it('третий бэйт: в записке видно −100', () => {
+    const three = [hands.bait(), hands.bait(), hands.bait()];
+    expect(cellsOf('stacked', three)[2]).toEqual(['3', '−100Б3-100', '+162486']);
+    expect(cellsOf('classic', three)[2]).toEqual(['3', '0 (50)Б3−100= -100', '162= 486']);
+  });
+
+  it('висяк: «вис. 81» у играющих', () => {
+    expect(cellsOf('stacked', [hands.hanging()])[0]).toEqual(['1', 'вис. 810', '+8181']);
+    expect(cellsOf('classic', [hands.hanging()])[0]).toEqual(['1', 'вис. 81= 0', '81= 81']);
+  });
+
+  it('symbols: отрицательный итог — числом, старые строки бледнее последней', () => {
+    const { root } = renderLedger('symbols', 'playful');
+    const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+    expect(rows[2]!.children[2]!.querySelector('b.danger')!.textContent).toBe('-38');
+    expect(rows[0]!.querySelectorAll('.lcell--old')).toHaveLength(2);
+    expect(rows[2]!.querySelectorAll('.lcell--old')).toHaveLength(0);
+  });
+
+  it('paper: последний итог крупно, рядом прибавка с бэйтом', () => {
+    const { root } = renderLedger('paper', 'fill');
+    const [a, b] = [...root.querySelectorAll('.paper__col')];
+    expect(a!.querySelectorAll('.paper__total--last')).toHaveLength(1);
+    expect(a!.querySelector('.paper__total--last')!.textContent).toBe('534');
+    expect([...b!.querySelectorAll('.paper__delta')].map((d) => d.textContent)).toEqual(['+62', '0 (102) Б1', '−100']);
+  });
+
+  it('последняя сдача подсвечена (и подсветку можно выключить)', () => {
+    const m = match(SAMPLE);
+    const on = render(<Ledger match={m} state={computeMatch(m)} markStyle="words" />);
+    expect(on.container.querySelectorAll('.ledger__row--last')).toHaveLength(1);
+    on.unmount();
+    const off = render(<Ledger match={m} state={computeMatch(m)} markStyle="words" highlightLast={false} />);
+    expect(off.container.querySelectorAll('.ledger__row--last')).toHaveLength(0);
+  });
+});
