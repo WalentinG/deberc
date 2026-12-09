@@ -83,6 +83,17 @@ export function SettingsScreen() {
           }
         />
         <Row
+          label={tr("Голосовой ввод")}
+          hint={tr("кнопка «Сказать сдачу» — диктовка с клавиатуры телефона")}
+          right={
+            <Toggle
+              label={tr("Голосовой ввод")}
+              on={settings.voiceInput ?? false}
+              onChange={(voiceInput) => patchSettings({ voiceInput })}
+            />
+          }
+        />
+        <Row
           label="Язык"
           right={
             <SegmentedControl<Lang>

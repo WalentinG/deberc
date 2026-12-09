@@ -806,6 +806,22 @@ button:disabled {
   color: var(--dn-hint);
   font-weight: 400;
 }
+.voice-input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--dn-border);
+  border-radius: 12px;
+  background: var(--dn-bg);
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 17px;
+  padding: 0 12px;
+  outline: none;
+  caret-color: var(--dn-accent);
+}
+.voice-input:focus {
+  border-color: var(--dn-accent);
+}
 .panel {
   display: flex;
   flex-direction: column;

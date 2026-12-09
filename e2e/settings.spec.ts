@@ -380,3 +380,21 @@ test.describe('старые сохранения', () => {
     await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(0);
   });
 });
+
+test.describe('голосовой ввод', () => {
+  test('выключен по умолчанию; включили — фраза заполняет сдачу и она записывается', async ({ app }) => {
+    await app.open({ matches: [match()] });
+    await app.home.openSettings();
+    await expect(app.page.getByRole('button', { name: 'Голосовой ввод', exact: true })).toHaveAttribute('aria-pressed', 'false');
+    await app.settings.toggle('Голосовой ввод', true);
+    await app.back();
+    await app.home.continueMatch();
+    await app.sheet.addHand();
+    await app.hand.say('мы сто двенадцать терц');
+    await expect(app.hand.pointsInput).toHaveValue('112');
+    await expect(app.hand.gameBadge).toContainText('182');
+    await expect(app.hand.result).toContainText('Запишется 112 : 70');
+    await app.hand.save();
+    await app.sheet.expectScore(112, 70);
+  });
+});

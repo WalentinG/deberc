@@ -1,7 +1,7 @@
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
 import { useMemo, useState } from 'react';
-import { LinkButton, PrimaryButton } from '../components/Button';
+import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
 import { Icon } from '../components/Icon';
@@ -31,6 +31,7 @@ import {
   type Match,
   type TeamId,
 } from '../domain/types';
+import { isEmptyParse, parseVoice } from '../domain/voice';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
 
@@ -48,6 +49,7 @@ const TEAMS = ['A', 'B'] as const;
 export function HandScreen({ matchId, handId }: { matchId: string; handId?: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const showKeypad = useStore((s) => s.settings.showKeypad ?? false);
+  const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
   const addHand = useStore((s) => s.addHand);
   const updateHand = useStore((s) => s.updateHand);
   const removeHand = useStore((s) => s.removeHand);
@@ -84,6 +86,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? hangingOwner ?? dealer ?? 'A');
   const [digits, setDigits] = useState(() => initialDigits(init));
   const [hint, setHint] = useState('');
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceText, setVoiceText] = useState('');
+  const [voiceHeard, setVoiceHeard] = useState('');
 
   if (!match || !rules) {
     return (
@@ -207,6 +212,70 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     changeWord({ combos, bella, ski: next });
   };
 
+  /** Голосовой ввод: разбираем фразу и заполняем форму. Что поняли — показываем строкой. */
+  const applyVoice = () => {
+    const p = parseVoice(voiceText, { A: teams.A.name, B: teams.B.name });
+    setVoiceOpen(false);
+    if (isEmptyParse(p)) {
+      setVoiceHeard('');
+      setHint(tr('Не разобрал фразу. Скажите, например: «мы сто двенадцать терц»'));
+      haptic.warning();
+      return;
+    }
+    const nextPlaying = p.playing ?? playing;
+    const nextMode: Mode = p.bait ? 'bait' : p.closing ? 'closing' : 'normal';
+    const touchedWord = p.combos.A.length + p.combos.B.length > 0 || p.bella !== null || p.ski !== null;
+    // Комбинации добавляем по одной, с теми же проверками, что и кнопки.
+    let nextCombos = touchedWord ? { A: [] as CombinationKind[], B: [] as CombinationKind[] } : combos;
+    const rejected: string[] = [];
+    if (touchedWord) {
+      for (const t of TEAMS) {
+        for (const k of p.combos[t]) {
+          const check = canAddCombo(nextCombos, t, k, rules);
+          if (check.ok) nextCombos = { ...nextCombos, [t]: [...nextCombos[t], k] };
+          else rejected.push(check.reason);
+        }
+      }
+    }
+    const nextBella = touchedWord ? p.bella : bella;
+    const nextSki = touchedWord ? (nextMode === 'bait' ? (p.ski === nextPlaying ? p.ski : null) : p.ski) : ski;
+    setPlaying(nextPlaying);
+    setMode(nextMode);
+    setCombos(nextCombos);
+    setBella(nextBella);
+    setSki(nextSki);
+
+    const pointsTeam = nextMode === 'closing' ? (p.closing ?? nextPlaying) : (p.points?.team ?? nextPlaying);
+    if (nextMode === 'closing') setClosingTeam(pointsTeam);
+    else setEntryTeam(pointsTeam);
+    let digitsHint = '';
+    if (p.points && nextMode !== 'bait') {
+      const r = entryRange({ combos: nextCombos, bella: nextBella, ski: null }, pointsTeam);
+      if (p.points.value >= r.min && p.points.value <= r.max) setDigits(String(p.points.value));
+      else {
+        setDigits('');
+        digitsHint = tr(`${p.points.value} не подходит: у ${teams[pointsTeam].name} от ${r.min} до ${r.max}`);
+      }
+    } else if (!p.points && pointsTeam !== (mode === 'closing' ? closingTeam : entryTeam)) {
+      // Сменилась команда, чьи очки вводим, — старое число относилось к другой команде.
+      setDigits('');
+    }
+
+    const heard: string[] = [];
+    if (p.playing) heard.push(tr(`играли ${teams[p.playing].name}`));
+    if (p.points) heard.push(`${teams[p.points.team].name} ${p.points.value}`);
+    for (const t of TEAMS) for (const k of nextCombos[t]) if (touchedWord) heard.push(`${tr(COMBO_TITLES[k]).toLowerCase()} ${teams[t].name}`);
+    if (nextBella) heard.push(tr(`белла ${teams[nextBella].name}`));
+    if (p.bait) heard.push(tr('бэйт'));
+    if (nextSki) heard.push(tr(`лыжа ${teams[nextSki].name}`));
+    if (p.closing) heard.push(tr('партия!'));
+    setVoiceHeard(heard.join(' · '));
+    const problems = [digitsHint, ...rejected, p.unknown.length ? tr(`не понял: ${p.unknown.join(' ')}`) : ''].filter(Boolean);
+    setHint(problems.join('. '));
+    if (problems.length) haptic.warning();
+    else haptic.tap();
+  };
+
   const commit = (input: HandInput, r: ScoresheetRow) => {
     if (existing) updateHand(matchId, existing.id, input);
     else addHand(matchId, input);
@@ -275,6 +344,59 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
         right={<Badge tone="outline">{tr("Игра ")}{gameNumber}</Badge>}
       />
+
+      {voiceInput && !voiceOpen && (
+        <SoftButton
+          onClick={() => {
+            setVoiceText('');
+            setVoiceOpen(true);
+          }}
+        >
+          <span className="row-flex" style={{ gap: 8, justifyContent: 'center' }}>
+            <Icon name="mic" size={20} />
+            {tr('Сказать сдачу')}
+          </span>
+        </SoftButton>
+      )}
+      {voiceInput && voiceOpen && (
+        <form
+          className="card panel"
+          onSubmit={(e) => {
+            e.preventDefault();
+            applyVoice();
+          }}
+        >
+          <label className="label" htmlFor="voice-text">
+            {tr('Скажите сдачу')}
+          </label>
+          <input
+            id="voice-text"
+            className="voice-input"
+            type="text"
+            autoFocus
+            enterKeyHint="done"
+            autoComplete="off"
+            placeholder={tr('мы сто двенадцать терц')}
+            value={voiceText}
+            onChange={(e) => setVoiceText(e.target.value)}
+          />
+          <div className="muted small">
+            {tr('Нажмите микрофон на клавиатуре телефона и скажите, например: «мы сто двенадцать терц» или «вы пятьдесят шесть бэйт».')}
+          </div>
+          <div className="row-flex" style={{ justifyContent: 'space-between' }}>
+            <LinkButton type="button" onClick={() => setVoiceOpen(false)}>
+              {tr('Отмена')}
+            </LinkButton>
+            <SoftButton type="submit">{tr('Готово')}</SoftButton>
+          </div>
+        </form>
+      )}
+      {voiceInput && voiceHeard && !voiceOpen && (
+        <div className="muted small" aria-live="polite">
+          {tr('Понял: ')}
+          {voiceHeard}
+        </div>
+      )}
 
       <div className="label">{tr("Кто играл")}</div>
       <SegmentedControl<TeamId>

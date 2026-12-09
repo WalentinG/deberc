@@ -316,6 +316,16 @@ class HandPage {
   get keypad(): Locator {
     return this.group('Цифры');
   }
+  /** Кнопка голосового ввода (есть, только если включено в настройках). */
+  get voiceButton(): Locator {
+    return this.page.getByRole('button', { name: L('Сказать сдачу') });
+  }
+  /** Голосовой ввод: открыть поле, «продиктовать» фразу (в тесте — набрать) и нажать «Готово». */
+  async say(phrase: string) {
+    await this.voiceButton.click();
+    await this.page.getByLabel(L('Скажите сдачу')).fill(phrase);
+    await this.page.getByRole('button', { name: L('Готово') }).click();
+  }
   get result(): Locator {
     return this.page.locator('.result');
   }

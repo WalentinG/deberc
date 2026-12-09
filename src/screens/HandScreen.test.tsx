@@ -939,3 +939,61 @@ describe('неизвестная партия', () => {
     expect(screen.getByText('Партия не найдена')).toBeTruthy();
   });
 });
+
+describe('голосовой ввод', () => {
+  const sayHand = async (user: ReturnType<typeof openHand>['user'], phrase: string) => {
+    await user.click(button('Сказать сдачу'));
+    await user.type(screen.getByLabelText('Скажите сдачу'), phrase);
+    await user.click(button('Готово'));
+  };
+
+  it('по умолчанию выключен — кнопки «Сказать сдачу» нет', () => {
+    openHand();
+    expect(queryButton('Сказать сдачу')).toBeNull();
+  });
+
+  it('«мы сто двенадцать терц» заполняет форму: играли Мы, терц, 112', async () => {
+    setSettings({ voiceInput: true });
+    const { user, saved } = openHand();
+    await sayHand(user, 'мы сто двенадцать терц');
+    expect(points().value).toBe('112');
+    expect(screen.getByText('Игра 182')).toBeTruthy();
+    expect(result()).toContain('Мы сыграли');
+    expect(result()).toContain('Запишется 112 : 70');
+    expect(screen.getByText(/Понял:/).textContent).toContain('играли Мы');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ playing: 'A', combos: { A: ['terz'], B: [] } });
+  });
+
+  it('«вы пятьдесят шесть бэйт» — бэйт у Вы', async () => {
+    setSettings({ voiceInput: true });
+    const { user } = openHand();
+    await sayHand(user, 'вы пятьдесят шесть бэйт');
+    expect(result()).toContain('Бэйт у Вы');
+  });
+
+  it('непонятная фраза — подсказка, форма не меняется', async () => {
+    setSettings({ voiceInput: true });
+    const { user } = openHand();
+    await sayHand(user, 'привет как дела');
+    expect(hint()).toContain('Не разобрал фразу');
+    expect(points().value).toBe('');
+  });
+
+  it('число вне диапазона — подсказка, очки не подставляются', async () => {
+    setSettings({ voiceInput: true });
+    const { user } = openHand();
+    await sayHand(user, 'мы двести');
+    expect(hint()).toContain('200 не подходит');
+    expect(points().value).toBe('');
+  });
+
+  it('«Отмена» закрывает поле, ничего не меняя', async () => {
+    setSettings({ voiceInput: true });
+    const { user } = openHand();
+    await user.click(button('Сказать сдачу'));
+    const form = screen.getByLabelText('Скажите сдачу').closest('form') as HTMLElement;
+    await user.click(within(form).getByRole('button', { name: 'Отмена' }));
+    expect(button('Сказать сдачу')).toBeTruthy();
+  });
+});

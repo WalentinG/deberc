@@ -42,6 +42,8 @@ export interface AppSettings {
   confirmUndo: boolean;
   /** Показывать свою цифровую клавиатуру при вводе сдачи (иначе — системная цифровая). */
   showKeypad?: boolean;
+  /** Голосовой ввод сдачи (диктовка с клавиатуры телефона). Не задано — выключен. */
+  voiceInput?: boolean;
   /** Пометки в записке: словами или значками (см. components/marks). Не задано — игривые. */
   markStyle?: MarkStyle;
   /** Формат записки (см. components/Ledger). Не задано — «прибавка над итогом». */
