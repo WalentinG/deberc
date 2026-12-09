@@ -13,7 +13,7 @@ import { haptic } from '../telegram';
 
 const TARGETS = [301, 501, 1001];
 
-/** 02 · Новая партия: команды, до скольки играем, кто сдаёт первым, правила. */
+/** 02 · Новая партия: команды, до скольки играем, правила, начальный счёт, кто сдаёт первым. */
 export function NewMatchScreen() {
   const draft = useStore((s) => s.draft);
   const patchDraft = useStore((s) => s.patchDraft);
@@ -96,16 +96,21 @@ export function NewMatchScreen() {
         />
       )}
 
-      <div className="label">{tr("Первыми сдают")}</div>
-      <SegmentedControl<TeamId>
-        label={tr("Первыми сдают")}
-        value={firstDealer}
-        options={[
-          { value: 'A', label: teamName('A') },
-          { value: 'B', label: teamName('B') },
-        ]}
-        onChange={(v) => patchDraft({ firstDealer: v })}
-      />
+      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span className="row-flex between">
+          <b>{tr("Правила: ")}{presetName(rules)}</b>
+          <LinkButton small onClick={() => go({ name: 'rules', scope: 'draft' })}>
+            {tr("Изменить ›")}
+          </LinkButton>
+        </span>
+        <div className="row-flex wrap" style={{ gap: 6 }}>
+          {ruleChips(rules).map((c) => (
+            <Badge key={c} tone="plain">
+              {c}
+            </Badge>
+          ))}
+        </div>
+      </div>
 
       <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <span className="row-flex between">
@@ -143,21 +148,16 @@ export function NewMatchScreen() {
         )}
       </div>
 
-      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span className="row-flex between">
-          <b>{tr("Правила: ")}{presetName(rules)}</b>
-          <LinkButton small onClick={() => go({ name: 'rules', scope: 'draft' })}>
-            {tr("Изменить ›")}
-          </LinkButton>
-        </span>
-        <div className="row-flex wrap" style={{ gap: 6 }}>
-          {ruleChips(rules).map((c) => (
-            <Badge key={c} tone="plain">
-              {c}
-            </Badge>
-          ))}
-        </div>
-      </div>
+      <div className="label">{tr("Первыми сдают")}</div>
+      <SegmentedControl<TeamId>
+        label={tr("Первыми сдают")}
+        value={firstDealer}
+        options={[
+          { value: 'A', label: teamName('A') },
+          { value: 'B', label: teamName('B') },
+        ]}
+        onChange={(v) => patchDraft({ firstDealer: v })}
+      />
     </Screen>
   );
 }

@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.19.1',
+    date: '2026-12-09',
+    title: 'Новая партия по порядку',
+    items: ['Новая партия: «Играем до» → правила → начальный счёт → кто сдаёт первым.'],
+  },
+  {
     version: '0.19.0',
     date: '2026-12-09',
     title: 'Начальный счёт',
