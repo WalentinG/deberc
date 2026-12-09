@@ -1226,3 +1226,52 @@ button:disabled {
   line-height: 1;
   color: var(--dn-accent);
 }
+
+/* Кто сдавал: «номером сбоку» — номер слева от «Мы» или справа от «Вы». */
+.ledger--num-side .ledger__row {
+  grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 22px;
+}
+.ledger__num--right {
+  justify-content: flex-end;
+}
+/* Стрелка — маленькая и спокойная. */
+.dealer-arrow {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.75;
+  margin: 0 1px;
+}
+
+/* Кто сдавал: обводка — своя у каждого формата. */
+.lcol--outline {
+  align-self: stretch;
+  justify-content: center;
+  margin: -4px 4px -4px -6px;
+  padding: 3px 5px;
+  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--dn-hint) 45%, transparent);
+}
+/* Символами — пунктир, как карандашная рамка. */
+.ledger--symbols .lcol--outline {
+  border-style: dashed;
+  border-radius: 6px;
+}
+/* «Очки за сдачу» — тонкая прямоугольная рамка. */
+.ledger--classic .lcol--outline {
+  border-radius: 6px;
+  border-width: 1px;
+}
+/* На бумаге — строку «обвели ручкой»: неровный овал с лёгким наклоном. */
+.paper__line--outline {
+  margin: 2px -8px;
+  padding: 0 8px;
+  border: 1.5px solid color-mix(in srgb, var(--dn-text) 55%, transparent);
+  border-radius: 48% 52% 44% 56% / 58% 46% 54% 42%;
+  transform: rotate(-1.2deg);
+}
+.paper__line--tint {
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dn-hint) 11%, transparent);
+}

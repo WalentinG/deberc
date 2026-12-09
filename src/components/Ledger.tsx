@@ -35,6 +35,8 @@ interface LedgerProps {
 export function Ledger(props: LedgerProps) {
   const { match, state, markStyle, format = DEFAULT_LEDGER_FORMAT, fontFamily, onRowClick, highlightLast = true } = props;
   const rows = props.newestFirst ? [...state.rows].reverse() : state.rows;
+  // «Номером сбоку»: номер сдачи — в колонке со стороны сдававших (слева от «Мы» или справа от «Вы»).
+  const numSide = props.dealerStyle === 'number' && props.dealers !== undefined;
   const { teams, hands } = match;
   const style: CSSProperties | undefined = fontFamily ? { fontFamily } : undefined;
 
@@ -43,11 +45,15 @@ export function Ledger(props: LedgerProps) {
   }
 
   return (
-    <div className={`card list ledger ledger--${format} ledger--align-${props.align ?? 'left'}`} style={style}>
+    <div
+      className={`card list ledger ledger--${format} ledger--align-${props.align ?? 'left'}${numSide ? ' ledger--num-side' : ''}`}
+      style={style}
+    >
       <div className="ledger__row ledger__row--head">
-        <span>#</span>
+        <span>{numSide ? '' : '#'}</span>
         <span className="lcol lcol--A">{teams.A.name}</span>
         <span className="lcol lcol--B">{teams.B.name}</span>
+        {numSide && <span />}
       </div>
       {state.rows.length === 0 && (
         <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
@@ -62,12 +68,13 @@ export function Ledger(props: LedgerProps) {
         const style = props.dealerStyle ?? 'icon';
         // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
         const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined };
-        const tint = (team: TeamId) => (style === 'tint' && dealer === team ? ' lcol--dealer' : '');
+        const tint = (team: TeamId) =>
+          dealer !== team ? '' : style === 'tint' ? ' lcol--dealer' : style === 'outline' ? ' lcol--outline' : '';
         const cells = (
           <>
             <span className="muted small ledger__num">
               {style === 'arrow' && dealer === 'A' && <span className="dealer-arrow" aria-label={tr('сдавали')}>‹</span>}
-              {row.index + 1}
+              {!numSide || dealer === 'A' ? row.index + 1 : ''}
               {style === 'arrow' && dealer === 'B' && <span className="dealer-arrow" aria-label={tr('сдавали')}>›</span>}
             </span>
             <span className={`lcol lcol--A${tint('A')}`}>
@@ -76,6 +83,7 @@ export function Ledger(props: LedgerProps) {
             <span className={`lcol lcol--B${tint('B')}`}>
               <Cell {...cellProps} team="B" />
             </span>
+            {numSide && <span className="muted small ledger__num ledger__num--right">{dealer === 'B' ? row.index + 1 : ''}</span>}
           </>
         );
         return onRowClick ? (
@@ -228,7 +236,7 @@ function Cell(props: {
 }
 
 /** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
-function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align }: LedgerProps) {
+function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle }: LedgerProps) {
   const rows = newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;
   const column = (team: TeamId) =>
@@ -237,7 +245,10 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       const p = handPoints(row, state.rows[row.index - 1], team, input);
       const last = row.index === state.rows.length - 1;
       const bait = row.baitNo !== null && row.playing === team ? ` Б${row.baitNo}` : '';
-      const dealt = dealers?.[row.index] === team ? ` ${tr('с')}` : '';
+      const isDealer = dealers?.[row.index] === team;
+      // На бумаге: фон и обводка — у строки, остальные способы — буквой «с».
+      const lineMark = isDealer && dealerStyle === 'tint' ? ' paper__line--tint' : isDealer && dealerStyle === 'outline' ? ' paper__line--outline' : '';
+      const dealt = isDealer && !lineMark ? ` ${tr('с')}` : '';
       const content = (
         <>
           <span className={last ? 'paper__total paper__total--last' : 'paper__total'}>{row.totals[team]}</span>
@@ -251,14 +262,14 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       return onRowClick ? (
         <button
           key={row.handId}
-          className="paper__line"
+          className={`paper__line${lineMark}`}
           aria-label={tr(`Сдача ${row.index + 1}, исправить`)}
           onClick={() => onRowClick(row)}
         >
           {content}
         </button>
       ) : (
-        <div key={row.handId} className="paper__line">
+        <div key={row.handId} className={`paper__line${lineMark}`}>
           {content}
         </div>
       );
