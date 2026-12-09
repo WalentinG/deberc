@@ -13,7 +13,7 @@ import { RulesScreen } from './screens/RulesScreen';
 import { EndScreen } from './screens/EndScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
-import { LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
+import { DealerStyleScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
 import { ChangelogScreen } from './screens/ChangelogScreen';
 
 function useTheme() {
@@ -99,6 +99,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <MarkStyleScreen />;
     case 'ledgerFont':
       return <LedgerFontScreen />;
+    case 'dealerStyle':
+      return <DealerStyleScreen />;
     case 'changelog':
       return <ChangelogScreen />;
   }

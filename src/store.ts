@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import type { HandInput, Match, Rules, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
-import { DEFAULT_LEDGER_FORMAT, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
+import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
   | { name: 'home' }
@@ -21,6 +21,7 @@ export type Screen =
   | { name: 'ledgerFormat' }
   | { name: 'markStyle' }
   | { name: 'ledgerFont' }
+  | { name: 'dealerStyle' }
   | { name: 'changelog' };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
@@ -49,6 +50,8 @@ export interface AppSettings {
   newestFirst?: boolean;
   /** Помечать в записке, кто сдавал. Не задано — нет. */
   showDealer?: boolean;
+  /** Как показывать, кто сдавал. Не задано — не показывать. */
+  dealerStyle?: DealerStyle;
   /** Расположение цифр в записке. Не задано — слева. */
   ledgerAlign?: LedgerAlign;
   /** Язык интерфейса. Не задано — по языку Telegram. */

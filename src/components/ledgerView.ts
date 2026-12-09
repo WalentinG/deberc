@@ -49,6 +49,15 @@ export const LEDGER_ALIGNS: { id: LedgerAlign; title: string }[] = [
   { id: 'center', title: 'По центру' },
 ];
 
+/** Как показывать, кто сдавал: не показывать, значком, фоном ячейки, стрелкой у номера сдачи. */
+export type DealerStyle = 'off' | 'icon' | 'tint' | 'arrow';
+export const DEALER_STYLES: { id: DealerStyle; title: string; description: string }[] = [
+  { id: 'off', title: 'Не показывать', description: 'Только подзаголовок «сдают …» для следующей сдачи.' },
+  { id: 'icon', title: 'Значком', description: 'Значок колоды у сдававшей пары (в бумажных форматах — буква «с»).' },
+  { id: 'tint', title: 'Фоном', description: 'Мягкая серая подложка у ячейки сдававшей пары.' },
+  { id: 'arrow', title: 'Стрелкой у номера', description: 'Маленькая стрелка у номера сдачи — в сторону сдававших. Ячейки остаются чистыми.' },
+];
+
 export type LedgerFontId = 'system' | 'manrope' | 'rubik' | 'oswald' | 'mono' | 'neucha' | 'caveat';
 export const DEFAULT_LEDGER_FONT: LedgerFontId = 'system';
 
@@ -104,7 +113,9 @@ export interface LedgerViewSettings {
   markStyle?: MarkStyle;
   ledgerFont?: LedgerFontId;
   newestFirst?: boolean;
+  /** Старое значение (до 0.14): true = значком. */
   showDealer?: boolean;
+  dealerStyle?: DealerStyle;
   ledgerAlign?: LedgerAlign;
 }
 
@@ -115,8 +126,8 @@ export interface LedgerView {
   paper: boolean;
   /** Новые сдачи сверху (по умолчанию да). */
   newestFirst: boolean;
-  /** Помечать, кто сдавал (по умолчанию нет). */
-  showDealer: boolean;
+  /** Как показывать, кто сдавал (по умолчанию не показывать). */
+  dealerStyle: DealerStyle;
   /** Расположение цифр в колонках. */
   align: LedgerAlign;
 }
@@ -132,7 +143,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     font: LEDGER_FONTS.find((f) => f.id === fontId) ?? LEDGER_FONTS[0]!,
     paper,
     newestFirst: s.newestFirst ?? true,
-    showDealer: s.showDealer ?? false,
+    dealerStyle: DEALER_STYLES.some((d) => d.id === s.dealerStyle) ? s.dealerStyle! : s.showDealer ? 'icon' : 'off',
     align: LEDGER_ALIGNS.some((a) => a.id === s.ledgerAlign) ? s.ledgerAlign! : 'left',
   };
 }

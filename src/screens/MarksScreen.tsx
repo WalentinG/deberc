@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { Ledger } from '../components/Ledger';
 import {
   LEDGER_FONTS,
+  DEALER_STYLES,
   LEDGER_ALIGNS,
   LEDGER_FORMATS,
   loadFont,
@@ -89,7 +90,8 @@ function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView
             fontFamily={props.view.font.family}
             newestFirst={props.view.newestFirst}
             align={props.view.align}
-            dealers={props.view.showDealer ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
+            dealers={props.view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
+            dealerStyle={props.view.dealerStyle}
             highlightLast={false}
           />
         </div>
@@ -228,6 +230,26 @@ export function LedgerFontScreen() {
           onSelect={() => patchSettings({ ledgerFont: f.id })}
         />,
       ])}
+    </PreviewLayout>
+  );
+}
+
+/** Настройки → Вид записки → Кто сдавал. */
+export function DealerStyleScreen() {
+  const view = useLedgerView();
+  const patchSettings = useStore((s) => s.patchSettings);
+  // В превью показываем выбранный способ; «не показывать» — превью без пометок.
+  return (
+    <PreviewLayout title="Кто сдавал" hint="Как отмечать в записке пару, которая сдавала." view={view}>
+      {DEALER_STYLES.map((d) => (
+        <OptionRow
+          key={d.id}
+          title={d.title}
+          description={d.description}
+          selected={d.id === view.dealerStyle}
+          onSelect={() => patchSettings({ dealerStyle: d.id })}
+        />
+      ))}
     </PreviewLayout>
   );
 }
