@@ -4,7 +4,7 @@
 // Stories и shareMessage в Telegram требуют сервера — их здесь нет.
 
 import { resolveLedgerView } from '../components/ledgerView';
-import type { SeriesSummary } from '../domain/series';
+import { resolveSeriesPrefs, type SeriesSummary } from '../domain/series';
 import type { Match } from '../domain/types';
 import { useStore } from '../store';
 import { notify } from '../telegram';
@@ -39,8 +39,12 @@ export function shareMatchImage(match: Match): Promise<void> {
 
 /** «Поделиться» на экране итогов: картинка как сам экран — итог, статистика пар, ачивки, расчёт, серия (без сдач). */
 export function shareEndImage(match: Match, matches: readonly Match[]): Promise<void> {
-  const { markStyle } = resolveLedgerView(useStore.getState().settings);
-  return shareImageModel(endImageModel(match, matches, Date.now(), markStyle));
+  const settings = useStore.getState().settings;
+  const { markStyle } = resolveLedgerView(settings);
+  // Серии выключены в настройках — на картинке, как и на экране, блока «Серия» нет (seriesId в сторе не трогаем).
+  const seriesOn = resolveSeriesPrefs(settings).enabled;
+  const list = seriesOn ? matches : matches.map((m) => (m.seriesId ? { ...m, seriesId: undefined } : m));
+  return shareImageModel(endImageModel(list.find((m) => m.id === match.id) ?? match, list, Date.now(), markStyle));
 }
 
 /** Итог серии (счёт по партиям, общий расчёт, партии) — одной картинкой. */

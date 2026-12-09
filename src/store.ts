@@ -2,7 +2,7 @@ import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
-import type { SeriesLink } from './domain/series';
+import type { SeriesAutoClose, SeriesLink } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
@@ -23,6 +23,8 @@ export type Screen =
   | { name: 'series'; seriesId: string }
   | { name: 'history' }
   | { name: 'settings' }
+  /** Настройки → Серии партий. */
+  | { name: 'seriesSettings' }
   | { name: 'appearance' }
   | { name: 'ledgerFormat' }
   | { name: 'markStyle' }
@@ -97,6 +99,17 @@ export interface AppSettings {
   language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */
   seenVersion?: string;
+  // Серии партий (см. domain/series.ts: resolveSeriesPrefs). Не задано — как до этих настроек.
+  /** Серии вообще. Не задано — включены. Выключены — серий нигде нет, но seriesId партий не стираются. */
+  seriesEnabled?: boolean;
+  /** «Реванш продолжает серию»: тумблер «Продолжить серию» в новой партии по умолчанию. Не задано — включён. */
+  seriesRematch?: boolean;
+  /** Серия заканчивается сама через 3 / 6 / 12 / 24 часа без событий или никогда. Не задано — 12. */
+  seriesAutoClose?: SeriesAutoClose;
+  /** Показывать общий расчёт серии. Не задано — да. */
+  seriesTotals?: boolean;
+  /** Чип серии в записке. Не задано — да. */
+  seriesLedgerLine?: boolean;
 }
 
 /** off — облака нет (браузер, старый Telegram); ok — синхронизируется; error — облако не ответило. */

@@ -7,7 +7,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StakeCard } from '../components/StakeCard';
 import { setTarget, validateStart } from '../domain/rules';
-import { seriesToContinue } from '../domain/series';
+import { resolveSeriesPrefs, seriesToContinue } from '../domain/series';
 import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
 import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
@@ -25,6 +25,7 @@ export function NewMatchScreen() {
   const reset = useStore((s) => s.reset);
   const lastStake = useStore((s) => s.settings.lastStake);
   const matches = useStore((s) => s.matches);
+  const seriesPrefs = resolveSeriesPrefs(useStore((s) => s.settings));
   // «Своё» — цель не из списка; тогда показываем поле для числа.
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
@@ -40,8 +41,12 @@ export function NewMatchScreen() {
   const ready = rules.target > 0 && startErrors.length === 0 && (stake === null || isStakeValid(stake));
 
   // Серия: есть незакрытая серия тех же пар (или это реванш) — предлагаем продолжить; тумблер включён, пока не выключат.
-  const seriesLink = seriesToContinue(matches, [teamName('A'), teamName('B')], Date.now(), draft.rematchOf);
-  const continueSeries = draft.continueSeries ?? true;
+  // Серии выключены в настройках — партия всегда сама по себе, тумблера нет.
+  // Положение тумблера по умолчанию — настройка «Реванш продолжает серию».
+  const seriesLink = seriesPrefs.enabled
+    ? seriesToContinue(matches, [teamName('A'), teamName('B')], Date.now(), draft.rematchOf, seriesPrefs.idleMs)
+    : null;
+  const continueSeries = draft.continueSeries ?? seriesPrefs.rematch;
 
   const start = () => {
     if (!ready) return;

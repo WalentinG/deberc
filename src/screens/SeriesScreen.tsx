@@ -1,20 +1,23 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
-import { SecondaryButton } from '../components/Button';
+import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
-import { SeriesTotals } from '../components/SeriesBits';
-import { seriesSummary } from '../domain/series';
-import { matchesCount } from '../format';
-import { useStore } from '../store';
+import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
+import { seriesRows, seriesSummary, type SeriesMatchRow, type SeriesSummary } from '../domain/series';
+import { duration, matchesCount, seriesAutoCloseTitle, seriesWhen } from '../format';
+import { matchScreen, useStore } from '../store';
 import { askCloseSeries } from '../actions';
 import { shareSeriesImage } from '../share/shareImage';
-import { MatchRow } from './HomeScreen';
 
-/** 09 · Серия: счёт по партиям, общий расчёт и партии серии. Всё считает домен (seriesSummary) из партий. */
+/**
+ * 09 · Серия: шапка (пары, когда играли, сколько партий, идёт/закончена), крупный счёт по партиям,
+ * общий расчёт отдельной карточкой и партии серии компактными строками. Всё считает домен (seriesSummary) из партий.
+ */
 export function SeriesScreen({ seriesId }: { seriesId: string }) {
   const matches = useStore((s) => s.matches);
-  const series = seriesSummary(matches, seriesId, Date.now());
+  const prefs = useSeriesPrefs();
+  const series = seriesSummary(matches, seriesId, Date.now(), undefined, prefs.idleMs);
 
   if (!series) {
     return (
@@ -26,9 +29,9 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   }
 
   const closed = series.closedAt !== null;
-  const lead = series.wins[0] === series.wins[1] ? null : series.wins[0] > series.wins[1] ? 0 : 1;
-  // «Поделиться» — главная кнопка внизу; вверху — одно действие, значком.
+  // Вверху — капсула значков: «Поделиться» картинкой и «Закончить серию» (с подтверждением).
   const actions: BarAction[] = [
+    { icon: 'share', label: tr('Поделиться'), hint: tr('итог серии картинкой'), onClick: () => void shareSeriesImage(series) },
     {
       icon: 'flag',
       label: tr('Закончить серию'),
@@ -37,50 +40,98 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
       onClick: () => askCloseSeries(series.id),
     },
   ];
+  const rows = seriesRows(series);
 
   return (
-    <Screen
-      footer={
-        <SecondaryButton plain onClick={() => void shareSeriesImage(series)}>
-          <span style={{ color: 'var(--dn-accent)', display: 'flex' }}>
-            <Icon name="share" size={20} />
-          </span>
-          {tr('Поделиться')}
-        </SecondaryButton>
-      }
-    >
+    <Screen>
       <TopBar
         small
         title={tr('Серия')}
         subtitle={`${matchesCount(series.matches.length)} · ${closed ? tr('закончена') : tr('идёт')}`}
-        right={<ActionBar actions={actions} />}
+        right={<ActionBar actions={actions} title={`${series.names[0]} — ${series.names[1]}`} />}
       />
 
-      <section className="card row-flex" role="group" aria-label={tr('Счёт по партиям')} style={{ justifyContent: 'space-around', padding: 16 }}>
-        {([0, 1] as const).map((p) => (
-          <span key={p} className="center" style={{ order: p === 0 ? 0 : 2, minWidth: 0 }}>
-            <span className="label">{series.names[p]}</span>
-            <div className={lead === p ? 'success' : undefined} style={{ fontSize: 48, fontWeight: 800, lineHeight: 1 }}>
-              {series.wins[p]}
-            </div>
-          </span>
-        ))}
-        <span className="muted" style={{ fontSize: 24, order: 1 }}>
-          :
-        </span>
-      </section>
+      <SeriesHero series={series} closed={closed} autoClose={prefs.autoClose} />
 
-      <section className="card card--pad center series-card" role="group" aria-label={tr('Общий расчёт')}>
-        <span className="label">{tr('Общий расчёт')}</span>
-        <SeriesTotals series={series} />
-      </section>
+      {prefs.totals && (
+        <section className="card card--pad series-card" role="group" aria-label={tr('Общий расчёт')}>
+          <span className="label">{tr('Общий расчёт')}</span>
+          <SeriesTotals series={series} />
+        </section>
+      )}
 
       <span className="label">{tr(`Партии · ${series.matches.length}`)}</span>
-      <div className="card list">
-        {series.matches.map((m, i) => (
-          <MatchRow key={m.id} match={m} no={i + 1} />
+      <div className="card list series-matches">
+        {rows.map((row) => (
+          <SeriesMatchLine key={row.match.id} row={row} names={series.names} />
         ))}
       </div>
     </Screen>
+  );
+}
+
+/** Шапка: пары, когда играли, крупный счёт по партиям; лидер (победитель закрытой серии) — зелёным. */
+function SeriesHero({ series, closed, autoClose }: { series: SeriesSummary; closed: boolean; autoClose: number | 'never' }) {
+  const lead = series.wins[0] === series.wins[1] ? null : series.wins[0] > series.wins[1] ? 0 : 1;
+  const note = closed
+    ? lead === null
+      ? tr('Серия закончилась вничью')
+      : tr(`Серию выиграли «${series.names[lead]}»`)
+    : autoClose === 'never'
+      ? tr('Закончится, когда нажмёте «Закончить серию»')
+      : tr(`Закончится сама через ${seriesAutoCloseTitle(autoClose)} без новых партий`);
+  return (
+    <section className="card series-hero">
+      <div className="series-hero__head">
+        <span className="series-hero__when">{seriesWhen(series.createdAt)}</span>
+        {closed ? <Badge>{tr('закончена')}</Badge> : <Badge tone="warning">{tr('идёт')}</Badge>}
+      </div>
+      <div className="series-hero__score" role="group" aria-label={tr('Счёт по партиям')}>
+        {([0, 1] as const).map((p) => (
+          <span key={p} className={p === 0 ? 'series-hero__pair' : 'series-hero__pair series-hero__pair--right'}>
+            <span className="series-hero__name">{series.names[p]}</span>
+            <div className={lead === p ? 'series-hero__wins success' : 'series-hero__wins'}>{series.wins[p]}</div>
+          </span>
+        ))}
+        <span className="series-hero__colon" aria-hidden="true">
+          :
+        </span>
+      </div>
+      <div className={closed && lead !== null ? 'series-hero__note success' : 'series-hero__note'}>{note}</div>
+    </section>
+  );
+}
+
+/** Партия серии строкой: номер, счёт (в парах серии), победитель точкой, длительность. Нажатие — итоги или записка. */
+function SeriesMatchLine({ row, names }: { row: SeriesMatchRow; names: readonly [string, string] }) {
+  const go = useStore((s) => s.go);
+  const { match, no, totals, winner } = row;
+  const going = match.finishedAt === null;
+  const result = going ? tr('идёт') : winner === null ? tr('без победителя') : `${tr('победа ')}${names[winner]}`;
+  return (
+    <button className="list-row series-match" onClick={() => go(matchScreen(match))} aria-label={`${tr(`Партия ${no}`)}: ${totals[0]} : ${totals[1]}, ${result}`}>
+      <span className="series-match__no" aria-hidden="true">
+        {no}
+      </span>
+      <b className="series-match__score">
+        <span className={winner === 1 ? 'series-match__lost' : undefined}>{totals[0]}</span>
+        <span className="series-match__colon"> : </span>
+        <span className={winner === 0 ? 'series-match__lost' : undefined}>{totals[1]}</span>
+      </b>
+      <span className="series-match__result">
+        {going ? (
+          <Badge tone="warning">{tr('идёт')}</Badge>
+        ) : (
+          <>
+            {winner !== null && <span className="series-match__dot" aria-hidden="true" />}
+            {winner === null ? tr('без победителя') : names[winner]}
+          </>
+        )}
+      </span>
+      <span className="series-match__time muted small">{going ? '' : duration(match.finishedAt! - match.createdAt)}</span>
+      <span className="list-row__chevron">
+        <Icon name="chevron" size={18} />
+      </span>
+    </button>
   );
 }

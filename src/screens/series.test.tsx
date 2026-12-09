@@ -1,3 +1,4 @@
+import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seriesSummary, SERIES_IDLE_MS } from '../domain/series';
 import type { HandInput } from '../domain/types';
@@ -48,7 +49,7 @@ describe('как появляется серия', () => {
     expect(second.seriesId).toBeTruthy();
     expect(seriesIdOf(first)).toBe(second.seriesId);
     // Сразу в записке реванша — строка серии: вторая партия, 1 : 0.
-    expect(seriesLine().textContent).toBe('серия: партия 2 · 1 : 0');
+    expect(seriesLine().textContent).toBe('Серия · партия 2 · 1 : 0');
   });
 
   it('«Реванш» с выключенным тумблером — обычная партия, серии нет', async () => {
@@ -70,7 +71,7 @@ describe('как появляется серия', () => {
     expect(isOn(seriesToggle()!)).toBe(true);
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBe(seriesId);
-    expect(seriesLine().textContent).toBe('серия: партия 3 · 1 : 1');
+    expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
   });
 
   it('новая партия: пары поменяли местами — та же серия; другое название — тумблера нет', async () => {
@@ -89,7 +90,7 @@ describe('как появляется серия', () => {
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBe(seriesId);
     // В этой партии слева «вы» — счёт серии показан с их стороны.
-    expect(seriesLine().textContent).toBe('серия: партия 3 · 0 : 2');
+    expect(seriesLine().textContent).toBe('Серия · партия 3 · 0 : 2');
   });
 
   it('новая партия без серий и после одиночной партии — тумблера нет', () => {
@@ -125,11 +126,11 @@ describe('как появляется серия', () => {
 });
 
 describe('где видна серия', () => {
-  it('записка: неяркая строка под счётом, нажатие открывает экран серии; у партии без серии строки нет', async () => {
+  it('записка: небольшой чип под счётом, нажатие открывает экран серии', async () => {
     const { ids, seriesId } = seedSeries([game(won), game(won), { rules: to301, hands: [big] }]);
     const user = renderApp({ name: 'scoresheet', matchId: ids[2]! });
-    expect(seriesLine().textContent).toBe('серия: партия 3 · 2 : 0');
-    expect(seriesLine().className).toBe('series-line');
+    expect(seriesLine().textContent).toBe('Серия · партия 3 · 2 : 0');
+    expect(seriesLine().className).toBe('series-chip');
     await user.click(seriesLine());
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
   });
@@ -162,11 +163,12 @@ describe('где видна серия', () => {
     expect(block.getByText('Партий с расчётом пока нет')).toBeTruthy();
   });
 
-  it('главная: у текущей партии — «партия 3 серии» со счётом, нажатие открывает серию', async () => {
+  it('главная: у текущей партии — тот же чип серии со счётом, нажатие открывает серию; недавние партии серии помечены', async () => {
     const { seriesId } = seedSeries([game(won), game(lost), { rules: to301, hands: [big] }]);
     const user = renderApp();
     expect(screen.getByText('Текущая партия')).toBeTruthy();
-    expect(seriesLine().textContent).toBe('партия 3 серии · 1 : 1');
+    expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
+    expect([...document.querySelectorAll('.home-recent .series-mark')].map((m) => m.textContent)).toEqual(['серия · партия 2', 'серия · партия 1']);
     await user.click(seriesLine());
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
   });
@@ -177,14 +179,20 @@ describe('где видна серия', () => {
     expect(screen.queryByTestId('series-line')).toBeNull();
   });
 
-  it('история: у партий серии — пометка с номером партии, она же вход на экран серии; у остальных пометки нет', async () => {
+  it('история: партии серии — одной группой под заголовком серии (вход на экран серии); остальные — сами по себе', async () => {
     const { seriesId } = seedSeries([game(won), game(lost)]);
     seedMatch(game(won));
     const user = renderApp({ name: 'history' });
-    // В истории новые партии первыми: одиночная, потом вторая и первая партии серии.
-    const lines = screen.getAllByTestId('series-line');
-    expect(lines.map((l) => l.textContent)).toEqual(['серия: партия 2 · 1 : 1', 'серия: партия 1 · 1 : 1']);
-    await user.click(lines[0]!);
+    // В истории новые партии первыми: одиночная, потом группа серии — вторая и первая партии.
+    const groups = screen.getAllByRole('group', { name: 'Серия' });
+    expect(groups).toHaveLength(1);
+    const head = within(groups[0]!).getByTestId('series-head');
+    expect(head.textContent).toBe('Серия · Мы — Вы2 партии · идёт1 : 1');
+    const items = [...groups[0]!.querySelectorAll('.match-row')].map((r) => r.textContent!);
+    expect(items).toEqual([expect.stringContaining('0 : 324партия 2 · '), expect.stringContaining('324 : 0партия 1 · ')]);
+    expect(document.querySelectorAll('.match-row').length).toBe(3);
+    expect(screen.queryByTestId('series-line')).toBeNull();
+    await user.click(head);
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
   });
 });
@@ -196,7 +204,7 @@ describe('экран серии', () => {
   };
   const score = () => within(screen.getByRole('group', { name: 'Счёт по партиям' }));
   const totals = () => within(screen.getByRole('group', { name: 'Общий расчёт' }));
-  const rows = () => [...document.querySelectorAll('.home-row')].map((r) => r.textContent);
+  const rows = () => [...document.querySelectorAll('.series-match')].map((r) => r.getAttribute('aria-label'));
 
   it('счёт по партиям, общий расчёт со взаимозачётом и партии по порядку', () => {
     open([game(won, price(100)), game(lost, price(60)), game(won, price(100)), { rules: to301, hands: [big], stake: price(100) }]);
@@ -208,11 +216,15 @@ describe('экран серии', () => {
     expect(totals().getByText('по 70 грн с игрока')).toBeTruthy();
     expect(screen.getByText('Партии · 4')).toBeTruthy();
     expect(rows()).toEqual([
-      'Мы — Выпартия 1 · Сегодня · победа Мы324 : 0',
-      'Мы — Выпартия 2 · Сегодня · победа Вы0 : 324',
-      'Мы — Выпартия 3 · Сегодня · победа Мы324 : 0',
-      'Мы — Выпартия 4 · Сегодня · сдача 2162 : 0',
+      'Партия 1: 324 : 0, победа Мы',
+      'Партия 2: 0 : 324, победа Вы',
+      'Партия 3: 324 : 0, победа Мы',
+      'Партия 4: 162 : 0, идёт',
     ]);
+    // Шапка: когда играли и статус; лидер — зелёным.
+    expect(document.querySelector('.series-hero__when')!.textContent).toMatch(/^(утро|день|вечер|ночь на) \d+ [а-я]+$/);
+    expect(score().getByText('2').className).toContain('success');
+    expect(score().getByText('1').className).not.toContain('success');
   });
 
   it('разные валюты — по строке на каждую; поровну — «в расчёте»', () => {
@@ -237,7 +249,7 @@ describe('экран серии', () => {
 
   it('нажатие на законченную партию открывает её итоги; «Назад» возвращает к серии', async () => {
     const { ids, seriesId, user } = open([game(won), game(lost)]);
-    await user.click(screen.getByRole('button', { name: /партия 2/ }));
+    await user.click(screen.getByRole('button', { name: /Партия 2/ }));
     expect(currentScreen()).toEqual({ name: 'end', matchId: ids[1]! });
     store().back();
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
@@ -249,10 +261,10 @@ describe('экран серии', () => {
     expect(await screen.findByText('Вы → Мы: 200 грн')).toBeTruthy();
     expect(score().getByText('Вы').nextElementSibling!.textContent).toBe('0');
     expect(screen.getByText('Партии · 2')).toBeTruthy();
-    expect(rows().map((r) => r!.slice(0, 16))).toEqual(['Мы — Выпартия 1 ', 'Мы — Выпартия 2 ']);
+    expect(rows()).toEqual(['Партия 1: 324 : 0, победа Мы', 'Партия 2: 324 : 0, победа Мы']);
   });
 
-  it('значок «Закончить серию» вверху (одно действие — без «⋯»): подтверждение; после него серия закончена и новые партии в неё не попадают', async () => {
+  it('значок «Закончить серию» вверху (два значка — без «⋯»): подтверждение; после него серия закончена и новые партии в неё не попадают', async () => {
     const { ids, seriesId, user } = open([game(won), game(won)]);
     expect(queryButton('Ещё')).toBeNull();
     await user.click(button('Закончить серию'));
@@ -294,5 +306,143 @@ describe('экран серии', () => {
   it('серии нет (все партии удалили) — спокойное «Серия не найдена»', () => {
     renderApp({ name: 'series', seriesId: 'нет такой' });
     expect(screen.getByText('Серия не найдена')).toBeTruthy();
+  });
+});
+
+describe('Настройки → Серии партий', () => {
+  const HOUR = 60 * 60 * 1000;
+  const set = (patch: Parameters<ReturnType<typeof store>['patchSettings']>[0]) => store().patchSettings(patch);
+  /** Открыть экран, а потом убрать его со страницы — чтобы в одном тесте посмотреть несколько экранов. */
+  const renderAppUnmountable = (at?: Parameters<typeof renderApp>[0]) => {
+    renderApp(at);
+    return { unmount: cleanup };
+  };
+
+  it('отдельный экран из «Настроек»: всё включено, 12 ч; каждое значение сохраняется в настройках', async () => {
+    const user = renderApp({ name: 'settings' });
+    const row = screen.getByRole('button', { name: /Серии партий/ });
+    expect(row.textContent).toContain('включены');
+    await user.click(row);
+    expect(currentScreen()).toEqual({ name: 'seriesSettings' });
+    for (const label of ['Серии партий', 'Реванш продолжает серию', 'Общий расчёт в серии', 'Строка серии в записке']) {
+      expect(isOn(button(label))).toBe(true);
+    }
+    const close = within(screen.getByRole('group', { name: 'Серия заканчивается сама через' }));
+    expect(close.getAllByRole('button').map((b) => b.textContent)).toEqual(['3 ч', '6 ч', '12 ч', '24 ч', 'никогда']);
+    expect(isOn(close.getByRole('button', { name: '12 ч' }))).toBe(true);
+
+    await user.click(close.getByRole('button', { name: 'никогда' }));
+    await user.click(button('Реванш продолжает серию'));
+    await user.click(button('Общий расчёт в серии'));
+    await user.click(button('Строка серии в записке'));
+    expect(store().settings).toMatchObject({ seriesAutoClose: 'never', seriesRematch: false, seriesTotals: false, seriesLedgerLine: false });
+
+    // Выключили серии — остальные настройки серий прячутся.
+    await user.click(button('Серии партий'));
+    expect(store().settings.seriesEnabled).toBe(false);
+    expect(queryButton('Реванш продолжает серию')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Серия заканчивается сама через' })).toBeNull();
+  });
+
+  it('серии выключены: нигде не видны, реванш и новая партия не продолжают; включили — всё вернулось', async () => {
+    const { ids, seriesId } = seedSeries([game(won, price(100)), game(lost, price(60)), { rules: to301, hands: [big] }]);
+    set({ seriesEnabled: false });
+
+    // Записка и главная — без чипа.
+    const { unmount } = renderAppUnmountable({ name: 'scoresheet', matchId: ids[2]! });
+    expect(screen.queryByTestId('series-line')).toBeNull();
+    unmount();
+    const r2 = renderAppUnmountable({ name: 'home' });
+    expect(screen.queryByTestId('series-line')).toBeNull();
+    expect(document.querySelector('.series-mark')).toBeNull();
+    r2.unmount();
+    // История — без группы серии.
+    const r3 = renderAppUnmountable({ name: 'history' });
+    expect(screen.queryByRole('group', { name: 'Серия' })).toBeNull();
+    expect(screen.queryByTestId('series-head')).toBeNull();
+    r3.unmount();
+    // Итоги — без блока «Серия»; реванш — без тумблера и без серии.
+    const user = renderApp({ name: 'end', matchId: ids[1]! });
+    expect(screen.queryByRole('group', { name: 'Серия' })).toBeNull();
+    await user.click(button('Реванш'));
+    expect(seriesToggle()).toBeNull();
+    await user.click(button('Начать партию'));
+    expect(store().matches[0]!.seriesId).toBeUndefined();
+    expect(screen.queryByTestId('series-line')).toBeNull();
+    // Номера серий у старых партий не стёрты.
+    expect(ids.map(seriesIdOf)).toEqual([seriesId, seriesId, seriesId]);
+
+    // Включили обратно — серия на месте.
+    set({ seriesEnabled: true });
+    store().reset({ name: 'scoresheet', matchId: ids[2]! });
+    expect((await screen.findByTestId('series-line')).textContent).toBe('Серия · партия 3 · 1 : 1');
+  });
+
+  it('«Реванш продолжает серию» выключено: тумблер в реванше и новой партии сначала выключен, включить можно', async () => {
+    const first = seedMatch(game(won));
+    set({ seriesRematch: false });
+    const user = renderApp({ name: 'end', matchId: first });
+    await user.click(button('Реванш'));
+    expect(isOn(seriesToggle()!)).toBe(false);
+    await user.click(button('Начать партию'));
+    expect(store().matches[0]!.seriesId).toBeUndefined();
+
+    // Включили тумблер руками — партия в серии.
+    store().startDraft(matchById(first));
+    store().reset({ name: 'newMatch' });
+    await user.click(await screen.findByRole('button', { name: 'Продолжить серию' }));
+    expect(isOn(seriesToggle()!)).toBe(true);
+    await user.click(button('Начать партию'));
+    expect(store().matches[0]!.seriesId).toBeTruthy();
+  });
+
+  it.each([
+    [3, 4 * HOUR, true],
+    [3, 2 * HOUR, false],
+    [24, 13 * HOUR, false],
+    [24, 25 * HOUR, true],
+    ['never', 1000 * HOUR, false],
+  ] as const)('заканчивается сама через %s: спустя %i мс закончена — %s', (autoClose, later, closed) => {
+    const { seriesId } = seedSeries([game(won), game(won)]);
+    set({ seriesAutoClose: autoClose });
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + later);
+    const r = renderAppUnmountable({ name: 'series', seriesId });
+    expect(screen.getByText(closed ? '2 партии · закончена' : '2 партии · идёт')).toBeTruthy();
+    r.unmount();
+    // Новая партия тех же пар продолжает только открытую серию.
+    store().startDraft();
+    renderApp({ name: 'newMatch' });
+    expect(seriesToggle() === null).toBe(closed);
+  });
+
+  it('«Никогда»: в шапке серии — подсказка, что закончить можно только вручную', () => {
+    const { seriesId } = seedSeries([game(won), game(won)]);
+    set({ seriesAutoClose: 'never' });
+    renderApp({ name: 'series', seriesId });
+    expect(screen.getByText('Закончится, когда нажмёте «Закончить серию»')).toBeTruthy();
+  });
+
+  it('«Общий расчёт в серии» выключено: на экране серии и на итогах — только счёт по партиям', () => {
+    const { ids, seriesId } = seedSeries([game(won, price(100)), game(lost, price(60))]);
+    set({ seriesTotals: false });
+    const r = renderAppUnmountable({ name: 'series', seriesId });
+    expect(screen.queryByRole('group', { name: 'Общий расчёт' })).toBeNull();
+    expect(screen.queryByText('Вы → Мы: 40 грн')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Счёт по партиям' })).toBeTruthy();
+    r.unmount();
+    renderApp({ name: 'end', matchId: ids[1]! });
+    const block = within(screen.getByRole('group', { name: 'Серия' }));
+    expect(block.getByText('Мы 1 : 1 Вы')).toBeTruthy();
+    expect(block.queryByText('Вы → Мы: 40 грн')).toBeNull();
+  });
+
+  it('«Строка серии в записке» выключено: в записке чипа нет, на главной — есть', () => {
+    const { ids } = seedSeries([game(won), game(lost), { rules: to301, hands: [big] }]);
+    set({ seriesLedgerLine: false });
+    const r = renderAppUnmountable({ name: 'scoresheet', matchId: ids[2]! });
+    expect(screen.queryByTestId('series-line')).toBeNull();
+    r.unmount();
+    renderApp({ name: 'home' });
+    expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
   });
 });

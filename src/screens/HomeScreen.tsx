@@ -5,8 +5,8 @@ import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch, pointsNeeded } from '../domain/scoring';
-import { lastActivity, matchSeries } from '../domain/series';
-import { SeriesLine } from '../components/SeriesBits';
+import { lastActivity, matchSeries, type SeriesSummary } from '../domain/series';
+import { SeriesChip, useSeriesPrefs } from '../components/SeriesBits';
 import type { Match } from '../domain/types';
 import { presetName, shortDate, storageNote } from '../format';
 import { matchScreen, useStore } from '../store';
@@ -27,6 +27,9 @@ export function HomeScreen() {
   const otherUnfinished = unfinished.filter((m) => m !== current);
   const recent = matches.filter((m) => m.finishedAt !== null).slice(0, 3);
   const firstLaunch = matches.length === 0;
+  // Серии выключены в настройках — ни чипа, ни пометок «серия · партия N».
+  const seriesPrefs = useSeriesPrefs();
+  const seriesOf = (m: Match) => (seriesPrefs.enabled ? matchSeries(matches, m, Date.now(), seriesPrefs.idleMs) : null);
 
   const newMatch = () => {
     startDraft();
@@ -52,14 +55,14 @@ export function HomeScreen() {
         </p>
       )}
 
-      {current && <CurrentMatchCard match={current} />}
+      {current && <CurrentMatchCard match={current} inSeries={seriesOf(current)} />}
 
       {otherUnfinished.length > 0 && (
         <>
           <span className="label">{tr("Ещё не закончены")}</span>
           <div className="card list">
             {otherUnfinished.map((m) => (
-              <MatchRow key={m.id} match={m} />
+              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} />
             ))}
           </div>
         </>
@@ -89,7 +92,7 @@ export function HomeScreen() {
           </div>
           <div className="card list home-recent">
             {recent.map((m) => (
-              <MatchRow key={m.id} match={m} />
+              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} />
             ))}
           </div>
         </>
@@ -98,12 +101,10 @@ export function HomeScreen() {
   );
 }
 
-function CurrentMatchCard({ match }: { match: Match }) {
+function CurrentMatchCard({ match, inSeries }: { match: Match; inSeries: { series: SeriesSummary; no: number } | null }) {
   const go = useStore((s) => s.go);
-  const matches = useStore((s) => s.matches);
   const state = computeMatch(match);
   const { teams, rules } = match;
-  const inSeries = matchSeries(matches, match, Date.now());
   const needed = pointsNeeded(state, rules.target);
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
   const baits = (['A', 'B'] as const)
@@ -141,7 +142,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
           ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
           : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`)}
       </div>
-      {inSeries && <SeriesLine series={inSeries.series} no={inSeries.no} wording="home" />}
+      {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
       <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>{tr("Продолжить")}</SoftButton>
     </div>
   );
@@ -151,7 +152,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
  * Партия строкой — одна раскладка и для незаконченных, и для недавних:
  * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку, а законченную партию — её итоги.
  */
-export function MatchRow({ match, no }: { match: Match; no?: number }) {
+export function MatchRow({ match, seriesNo }: { match: Match; /** Номер партии в серии — пометка «серия · партия 2». */ seriesNo?: number }) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams } = match;
@@ -168,7 +169,7 @@ export function MatchRow({ match, no }: { match: Match; no?: number }) {
           {teams.A.name} — {teams.B.name}
         </span>
         <span className="list-row__hint">
-          {no !== undefined && `${tr(`партия ${no}`)} · `}
+          {seriesNo !== undefined && <span className="series-mark">{tr(`серия · партия ${seriesNo}`)}</span>}
           {shortDate(match.createdAt)} · {status}
         </span>
       </span>

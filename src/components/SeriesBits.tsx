@@ -1,10 +1,21 @@
 import { tr } from '../i18n';
-import type { SeriesSummary } from '../domain/series';
+import { resolveSeriesPrefs, type SeriesPrefs, type SeriesSummary } from '../domain/series';
 import { seriesTotalText } from '../format';
 import { useStore } from '../store';
 
-/** Общий расчёт серии: по строке на валюту — «Вы → Мы: 140 грн» и «по 70 грн с игрока». Суммы считает домен. */
+/** Настройки серий (Настройки → Серии) со значениями по умолчанию. */
+export function useSeriesPrefs(): SeriesPrefs {
+  const settings = useStore((s) => s.settings);
+  return resolveSeriesPrefs(settings);
+}
+
+/**
+ * Общий расчёт серии: по строке на валюту — «Вы → Мы: 140 грн» и «по 70 грн с игрока». Суммы считает домен.
+ * Общий расчёт выключен в настройках — ничего не показывает.
+ */
 export function SeriesTotals({ series }: { series: SeriesSummary }) {
+  const { totals } = useSeriesPrefs();
+  if (!totals) return null;
   if (series.totals.length === 0) return <span className="muted small">{tr('Партий с расчётом пока нет')}</span>;
   return (
     <>
@@ -21,16 +32,20 @@ export function SeriesTotals({ series }: { series: SeriesSummary }) {
   );
 }
 
+/** Подпись чипа серии: «Серия · партия 3 · 2 : 1». Счёт — со сторон партии, рядом с которой стоит чип. */
+export const seriesChipText = (series: Pick<SeriesSummary, 'wins'>, no: number): string =>
+  tr(`Серия · партия ${no} · ${series.wins[0]} : ${series.wins[1]}`);
+
 /**
- * Неяркая строка-ссылка на экран серии: «серия: партия 3 · 2 : 0».
- * Счёт — со сторон партии, рядом с которой стоит строка (слева её первая пара).
+ * Небольшой спокойный чип-ссылка на экран серии: «Серия · партия 3 · 2 : 1» — в записке и на главной.
+ * Счёт — со сторон партии, рядом с которой стоит чип (слева её первая пара).
  */
-export function SeriesLine({ series, no, wording = 'line' }: { series: SeriesSummary; no: number; wording?: 'line' | 'home' }) {
+export function SeriesChip({ series, no }: { series: SeriesSummary; no: number }) {
   const go = useStore((s) => s.go);
-  const score = `${series.wins[0]} : ${series.wins[1]}`;
   return (
-    <button className="series-line" data-testid="series-line" onClick={() => go({ name: 'series', seriesId: series.id })}>
-      {wording === 'home' ? tr(`партия ${no} серии · ${score}`) : tr(`серия: партия ${no} · ${score}`)}
+    <button type="button" className="series-chip" data-testid="series-line" onClick={() => go({ name: 'series', seriesId: series.id })}>
+      <span className="series-chip__dot" aria-hidden="true" />
+      {seriesChipText(series, no)}
     </button>
   );
 }

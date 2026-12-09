@@ -11,10 +11,59 @@ import type { Match, TeamId } from './types';
 //
 //   счёт по партиям — только законченные партии с победителем;
 //   общий расчёт    — сумма платежей партий (matchTransfer) по каждой валюте отдельно, встречные — взаимозачётом;
-//   закрыта         — вручную (seriesClosedAt хотя бы у одной партии) или 12 часов без событий в серии.
+//   закрыта         — вручную (seriesClosedAt хотя бы у одной партии) или сама: N часов без событий в серии
+//                     (N — настройка «Серия заканчивается сама через…»: 3, 6, 12 — по умолчанию, 24 или «никогда»).
 
-/** Через сколько без новых партий и сдач серия закрывается сама. */
+/** Через сколько часов без новых партий и сдач серия закрывается сама; «never» — только вручную. */
+export const SERIES_AUTO_CLOSE = [3, 6, 12, 24, 'never'] as const;
+export type SeriesAutoClose = (typeof SERIES_AUTO_CLOSE)[number];
+export const DEFAULT_SERIES_AUTO_CLOSE: SeriesAutoClose = 12;
+
+/** Через сколько без новых партий и сдач серия закрывается сама (по умолчанию). */
 export const SERIES_IDLE_MS = 12 * 60 * 60 * 1000;
+
+/** Настройка «заканчивается сама через…» → миллисекунды; null — не закрывается сама. Неизвестное значение — по умолчанию. */
+export function seriesIdleMs(autoClose: SeriesAutoClose | undefined): number | null {
+  if (autoClose === 'never') return null;
+  const hours = typeof autoClose === 'number' && SERIES_AUTO_CLOSE.includes(autoClose) ? autoClose : (DEFAULT_SERIES_AUTO_CLOSE as number);
+  return hours * 60 * 60 * 1000;
+}
+
+/** Настройки серий как их хранят (поля AppSettings; не задано — по умолчанию). */
+export interface SeriesSettingsInput {
+  seriesEnabled?: boolean;
+  seriesRematch?: boolean;
+  seriesAutoClose?: SeriesAutoClose;
+  seriesTotals?: boolean;
+  seriesLedgerLine?: boolean;
+}
+
+/** Настройки серий со значениями по умолчанию. */
+export interface SeriesPrefs {
+  /** Серии вообще: выключены — партии не встают в серии и серии нигде не видны (seriesId партий не трогаем). */
+  enabled: boolean;
+  /** Тумблер «Продолжить серию» в новой партии (и реванше) по умолчанию включён. */
+  rematch: boolean;
+  autoClose: SeriesAutoClose;
+  /** Через сколько серия закрывается сама; null — только вручную. */
+  idleMs: number | null;
+  /** Показывать общий расчёт серии. */
+  totals: boolean;
+  /** Чип серии в записке. */
+  ledgerLine: boolean;
+}
+
+export function resolveSeriesPrefs(s: SeriesSettingsInput): SeriesPrefs {
+  const autoClose = s.seriesAutoClose !== undefined && SERIES_AUTO_CLOSE.includes(s.seriesAutoClose) ? s.seriesAutoClose : DEFAULT_SERIES_AUTO_CLOSE;
+  return {
+    enabled: s.seriesEnabled ?? true,
+    rematch: s.seriesRematch ?? true,
+    autoClose,
+    idleMs: seriesIdleMs(autoClose),
+    totals: s.seriesTotals ?? true,
+    ledgerLine: s.seriesLedgerLine ?? true,
+  };
+}
 
 /** Пара в серии: 0 и 1 — в том порядке, в каком пары стоят (A, B) в опорной партии. */
 export type PairIndex = 0 | 1;
@@ -96,8 +145,15 @@ export function seriesMatches(matches: readonly Match[], seriesId: string): Matc
 /**
  * Итоги серии из списка партий. null — партий с таким `seriesId` нет (например, все удалили).
  * `anchor` — партия, со сторон которой смотрим (её A — пара 0, B — пара 1); не задана — последняя партия серии.
+ * `idleMs` — через сколько без событий серия закрывается сама; null — только вручную.
  */
-export function seriesSummary(matches: readonly Match[], seriesId: string, now: number, anchor?: Pick<Match, 'teams'>): SeriesSummary | null {
+export function seriesSummary(
+  matches: readonly Match[],
+  seriesId: string,
+  now: number,
+  anchor?: Pick<Match, 'teams'>,
+  idleMs: number | null = SERIES_IDLE_MS,
+): SeriesSummary | null {
   const list = seriesMatches(matches, seriesId);
   const last = list[list.length - 1];
   if (!last) return null;
@@ -128,7 +184,7 @@ export function seriesSummary(matches: readonly Match[], seriesId: string, now: 
 
   const activity = Math.max(...list.map(lastActivity));
   const manual = Math.max(0, ...list.map((m) => m.seriesClosedAt ?? 0));
-  const closedAt = manual > 0 ? manual : now - activity >= SERIES_IDLE_MS ? activity + SERIES_IDLE_MS : null;
+  const closedAt = manual > 0 ? manual : idleMs !== null && now - activity >= idleMs ? activity + idleMs : null;
   return { id: seriesId, matches: list, names, wins, totals, createdAt: list[0]!.createdAt, lastActivity: activity, closedAt };
 }
 
@@ -164,18 +220,23 @@ export function seriesRows(series: Pick<SeriesSummary, 'matches' | 'names'>): Se
 }
 
 /** Серия партии: итоги со сторон этой партии и номер партии в серии (с единицы). null — партия не в серии. */
-export function matchSeries(matches: readonly Match[], match: Match, now: number): { series: SeriesSummary; no: number } | null {
+export function matchSeries(
+  matches: readonly Match[],
+  match: Match,
+  now: number,
+  idleMs: number | null = SERIES_IDLE_MS,
+): { series: SeriesSummary; no: number } | null {
   if (!match.seriesId) return null;
-  const series = seriesSummary(matches, match.seriesId, now, match);
+  const series = seriesSummary(matches, match.seriesId, now, match, idleMs);
   if (!series) return null;
   return { series, no: series.matches.findIndex((m) => m.id === match.id) + 1 };
 }
 
 /** Все серии в списке партий; последние по событиям — первыми. */
-export function allSeries(matches: readonly Match[], now: number): SeriesSummary[] {
+export function allSeries(matches: readonly Match[], now: number, idleMs: number | null = SERIES_IDLE_MS): SeriesSummary[] {
   const ids = [...new Set(matches.map((m) => m.seriesId).filter((id): id is string => Boolean(id)))];
   return ids
-    .map((id) => seriesSummary(matches, id, now)!)
+    .map((id) => seriesSummary(matches, id, now, undefined, idleMs)!)
     .sort((a, b) => b.lastActivity - a.lastActivity);
 }
 
@@ -199,8 +260,9 @@ export function seriesToContinue(
   names: readonly [string, string],
   now: number,
   rematchOf?: string,
+  idleMs: number | null = SERIES_IDLE_MS,
 ): SeriesLink | null {
-  const open = allSeries(matches, now).filter((s) => s.closedAt === null && samePairs(s.names, names));
+  const open = allSeries(matches, now, idleMs).filter((s) => s.closedAt === null && samePairs(s.names, names));
   const source = rematchOf ? matches.find((m) => m.id === rematchOf) : undefined;
   if (source && samePairs(teamNames(source), names)) {
     if (!source.seriesId) return { kind: 'start', withMatch: source.id };

@@ -4,10 +4,12 @@ import { Chip } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
 import { matchSeries, type SeriesSummary } from '../domain/series';
+import type { MatchState } from '../domain/scoring';
 import { historyTotals } from '../domain/stats';
-import { SeriesLine } from '../components/SeriesBits';
+import { useSeriesPrefs } from '../components/SeriesBits';
+import { Icon } from '../components/Icon';
 import type { Match, TeamId } from '../domain/types';
-import { dayMonth, handsCount, presetName, shortDate } from '../format';
+import { dayMonth, handsCount, matchesCount, presetName, shortDate } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { IconButton } from '../components/Button';
@@ -20,6 +22,7 @@ export function HistoryScreen() {
   const matches = useStore((s) => s.matches);
   const [filter, setFilter] = useState<Filter>('all');
   const now = Date.now();
+  const seriesPrefs = useSeriesPrefs();
 
   // Записку каждой партии считает домен; экран только фильтрует по победителю.
   const items = matches.map((match) => ({ match, state: computeMatch(match) }));
@@ -70,10 +73,66 @@ export function HistoryScreen() {
       </div>
 
       {shown.length === 0 && <div className="muted center">{tr("Партий пока нет")}</div>}
-      {shown.map(({ match, state }) => (
-        <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} inSeries={matchSeries(matches, match, now)} />
-      ))}
+      {groupBySeries(shown, (m) => (seriesPrefs.enabled ? matchSeries(matches, m, now, seriesPrefs.idleMs) : null)).map((group) =>
+        group.series ? (
+          <section key={group.series.id + group.items[0]!.match.id} className="series-group" role="group" aria-label={tr('Серия')}>
+            <SeriesHead series={group.series} />
+            {group.items.map(({ match, state, no }) => (
+              <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} seriesNo={no} />
+            ))}
+          </section>
+        ) : (
+          group.items.map(({ match, state }) => <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} />)
+        ),
+      )}
     </Screen>
+  );
+}
+
+interface Grouped {
+  /** Серия группы; null — партии сами по себе (каждая отдельно). */
+  series: SeriesSummary | null;
+  items: { match: Match; state: MatchState; no?: number }[];
+}
+
+/** Подряд идущие партии одной серии — в одну группу под заголовком серии; остальные — как есть. */
+function groupBySeries(
+  items: { match: Match; state: MatchState }[],
+  seriesOf: (m: Match) => { series: SeriesSummary; no: number } | null,
+): Grouped[] {
+  const groups: Grouped[] = [];
+  for (const item of items) {
+    const inSeries = seriesOf(item.match);
+    const last = groups[groups.length - 1];
+    if (inSeries && last?.series?.id === inSeries.series.id) last.items.push({ ...item, no: inSeries.no });
+    else if (inSeries) groups.push({ series: inSeries.series, items: [{ ...item, no: inSeries.no }] });
+    else if (last && last.series === null) last.items.push(item);
+    else groups.push({ series: null, items: [item] });
+  }
+  return groups;
+}
+
+/** Заголовок серии в истории: «Серия · Мы — Вы», когда, сколько партий, счёт по партиям. Нажатие — экран серии. */
+function SeriesHead({ series }: { series: SeriesSummary }) {
+  const go = useStore((s) => s.go);
+  const closed = series.closedAt !== null;
+  return (
+    <button type="button" className="series-head" data-testid="series-head" onClick={() => go({ name: 'series', seriesId: series.id })}>
+      <span className="series-head__text">
+        <span className="series-head__title">
+          {tr('Серия')} · {series.names[0]} — {series.names[1]}
+        </span>
+        <span className="muted small">
+          {matchesCount(series.matches.length)} · {closed ? tr('закончена') : tr('идёт')}
+        </span>
+      </span>
+      <b className="series-head__score">
+        {series.wins[0]} : {series.wins[1]}
+      </b>
+      <span className="list-row__chevron">
+        <Icon name="chevron" size={18} />
+      </span>
+    </button>
   );
 }
 
@@ -81,11 +140,11 @@ interface ItemProps {
   match: Match;
   totals: Record<TeamId, number>;
   winner: TeamId | null;
-  /** Серия партии и номер партии в ней; null — партия сама по себе. */
-  inSeries: { series: SeriesSummary; no: number } | null;
+  /** Номер партии в серии (партия под заголовком серии); нет — партия сама по себе. */
+  seriesNo?: number;
 }
 
-function HistoryItem({ match, totals, winner, inSeries }: ItemProps) {
+function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
   const go = useStore((s) => s.go);
   const { day, month } = dayMonth(match.createdAt);
   const time = new Date(match.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -93,6 +152,7 @@ function HistoryItem({ match, totals, winner, inSeries }: ItemProps) {
     match.finishedAt === null
       ? `${shortDate(match.createdAt)}, ${time} · ${tr('идёт')} · ${tr(`сдача ${match.hands.length + 1}`)}`
       : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)} · ${presetName(match.rules)} до ${match.rules.target}`;
+  const prefix = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ` : '';
 
   return (
     <div className="card match-row">
@@ -106,13 +166,13 @@ function HistoryItem({ match, totals, winner, inSeries }: ItemProps) {
           {totals.A} : {totals.B}
         </b>
         <span className="muted small" style={{ display: 'block' }}>
+          {prefix}
           {details}
         </span>
       </span>
       <WinnerBadge match={match} winner={winner} />
       </button>
       <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
-      {inSeries && <SeriesLine series={inSeries.series} no={inSeries.no} />}
     </div>
   );
 }

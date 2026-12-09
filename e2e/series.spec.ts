@@ -33,7 +33,7 @@ test.describe('серия партий', () => {
       await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
       await app.newMatch.start();
       await app.sheet.expectOpen();
-      await expect(app.seriesLine).toHaveText('серия: партия 2 · 1 : 0');
+      await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
     });
 
     await test.step('вторая партия: победа «Вы» — по партиям 1 : 1, по деньгам в расчёте', async () => {
@@ -46,7 +46,7 @@ test.describe('серия партий', () => {
     await test.step('третья партия: победа «Мы» — 2 : 1, общий расчёт со взаимозачётом', async () => {
       await app.rematch();
       await app.newMatch.start();
-      await expect(app.seriesLine).toHaveText('серия: партия 3 · 1 : 1');
+      await expect(app.seriesLine).toHaveText('Серия · партия 3 · 1 : 1');
       await win('Мы');
       await expect(app.endSeries).toContainText('Мы 2 : 1 Вы');
       await expect(app.endSeries).toContainText('Вы → Мы: 100 грн');
@@ -59,14 +59,12 @@ test.describe('серия партий', () => {
       await app.series.expectScore(2, 1);
       await expect(app.series.totals).toContainText('Вы → Мы: 100 грн');
       await expect(app.series.rows).toHaveCount(3);
-      await expect(app.series.rows.nth(1)).toContainText('партия 2');
-      await expect(app.series.rows.nth(1)).toContainText('победа Вы');
-      await expect(app.series.rows.nth(1)).toContainText('0 : 324');
+      await expect(app.series.rows.nth(1)).toHaveAccessibleName('Партия 2: 0 : 324, победа Вы');
       await app.series.openMatch(2);
       await app.expectEnd('Победа «Вы»');
       await app.endOpenSheet();
       await app.sheet.expectScore(0, 324);
-      await expect(app.seriesLine).toHaveText('серия: партия 2 · 2 : 1');
+      await expect(app.seriesLine).toHaveText('Серия · партия 2 · 2 : 1');
       await app.back();
       await app.expectEnd('Победа «Вы»');
       await app.endClose();
@@ -79,11 +77,13 @@ test.describe('серия партий', () => {
       await app.series.expectOpen('3 партии · идёт');
     });
 
-    await test.step('после перезапуска серия на месте: история ведёт на экран серии', async () => {
+    await test.step('после перезапуска серия на месте: в истории партии серии — под одним заголовком, он ведёт на экран серии', async () => {
       await app.restart();
       await app.home.openHistory();
-      await expect(app.seriesLine).toHaveText(['серия: партия 3 · 2 : 1', 'серия: партия 2 · 2 : 1', 'серия: партия 1 · 2 : 1']);
-      await app.seriesLine.first().click();
+      await expect(app.seriesHead).toHaveCount(1);
+      await expect(app.seriesHead).toContainText('3 партии · идёт');
+      await expect(app.seriesHead).toContainText('2 : 1');
+      await app.seriesHead.click();
       await app.series.expectOpen('3 партии · идёт');
       await app.series.expectScore(2, 1);
     });
@@ -97,10 +97,10 @@ test.describe('серия партий', () => {
       await expect(app.newMatch.seriesToggle).toHaveCount(0);
       await app.newMatch.teamName(2, 'Вы');
       await app.newMatch.start();
-      await expect(app.seriesLine).toHaveText('серия: партия 4 · 2 : 1');
+      await expect(app.seriesLine).toHaveText('Серия · партия 4 · 2 : 1');
       await app.page.goto('/');
       await app.home.expectOpen();
-      await expect(app.seriesLine).toHaveText('партия 4 серии · 2 : 1');
+      await expect(app.seriesLine).toHaveText('Серия · партия 4 · 2 : 1');
     });
 
     await test.step('«⋯» → «Закончить серию»: серия закончена, следующая партия — уже не в ней', async () => {
@@ -134,6 +134,47 @@ test.describe('серия партий', () => {
     await expect(app.seriesLine).toHaveCount(0);
   });
 
+  test('выключили серии в настройках — реванш без серии, строк серии нет, номера серий целы', async ({ app }) => {
+    await app.open();
+    await app.startMatch((a) => a.newMatch.playTo(301));
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await app.rematch();
+    await app.newMatch.start();
+    await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
+
+    await app.page.goto('/');
+    await app.home.expectOpen();
+    await app.home.openSettings();
+    await app.settings.open('Серии партий');
+    await app.settings.toggle('Серии партий', false);
+    await expect(app.page.getByRole('button', { name: 'Реванш продолжает серию' })).toHaveCount(0);
+
+    await app.page.goto('/');
+    await app.home.expectOpen();
+    await expect(app.seriesLine).toHaveCount(0);
+    await app.home.openHistory();
+    await expect(app.seriesHead).toHaveCount(0);
+
+    // Реванш после второй партии — без тумблера и без серии.
+    await app.page.goto('/');
+    await app.home.expectOpen();
+    await app.home.continueMatch();
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await expect(app.endSeries).toHaveCount(0);
+    await app.rematch();
+    await expect(app.newMatch.seriesToggle).toHaveCount(0);
+    await app.newMatch.start();
+    await app.sheet.expectOpen();
+    await expect(app.seriesLine).toHaveCount(0);
+    const saved = await app.saved();
+    // Номера серий у первых двух партий не стёрты.
+    expect(saved.matches!.map((m) => Boolean(m.seriesId))).toEqual([false, true, true]);
+  });
+
   test('серия по-украински: экран серии без непереведённых строк', async ({ app }) => {
     app.useLang('uk');
     await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk' } });
@@ -149,7 +190,7 @@ test.describe('серия партий', () => {
     await app.rematch();
     expect(await app.untranslated()).toEqual([]);
     await app.newMatch.start();
-    await expect(app.seriesLine).toHaveText('серія: партія 2 · 1 : 0');
+    await expect(app.seriesLine).toHaveText('Серія · партія 2 · 1 : 0');
     await app.seriesLine.click();
     await app.series.expectOpen('2 партії · триває');
     await expect(app.series.totals).toContainText('Київ → Одеса: 100 грн');

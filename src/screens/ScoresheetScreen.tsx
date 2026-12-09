@@ -5,8 +5,8 @@ import { ActionBar, type BarAction } from '../components/ActionBar';
 import { Screen, TopBar } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
-import { matchSeries } from '../domain/series';
-import { SeriesLine } from '../components/SeriesBits';
+import { matchSeries, resolveSeriesPrefs } from '../domain/series';
+import { SeriesChip } from '../components/SeriesBits';
 import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { presetName, stakeSummary } from '../format';
@@ -45,7 +45,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const state = computeMatch(match);
   const { teams, rules, hands } = match;
   const finished = match.finishedAt !== null;
-  const inSeries = matchSeries(matches, match, Date.now());
+  // Чип серии — если серии включены и «Строка серии в записке» не выключена (Настройки → Серии).
+  const seriesPrefs = resolveSeriesPrefs(settings);
+  const inSeries = seriesPrefs.enabled && seriesPrefs.ledgerLine ? matchSeries(matches, match, Date.now(), seriesPrefs.idleMs) : null;
   const lastHand = hands[hands.length - 1];
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
 
@@ -142,7 +144,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      {inSeries && <SeriesLine series={inSeries.series} no={inSeries.no} />}
+      {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
 
       {match.stake && (
         <div className="muted small center" data-testid="stake-line">

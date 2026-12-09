@@ -162,16 +162,16 @@ class SeriesPage {
   get totals(): Locator {
     return this.page.getByRole('group', { name: L('Общий расчёт') });
   }
-  /** Партии серии по порядку игры. */
+  /** Партии серии по порядку игры (компактные строки: номер, счёт, победитель, длительность). */
   get rows(): Locator {
-    return this.page.locator('.home-row');
+    return this.page.locator('.series-match');
   }
   async openMatch(n: number) {
     await this.rows.nth(n - 1).click();
   }
-  /** «Поделиться»: итог серии одной картинкой (см. ShareImagePage — куда она уходит). */
+  /** Значок «Поделиться» вверху: итог серии одной картинкой (см. ShareImagePage — куда она уходит). */
   async share() {
-    await this.page.getByRole('button', { name: L('Поделиться'), exact: true }).click();
+    await this.page.getByRole('group', { name: L('Действия') }).getByRole('button', { name: L('Поделиться'), exact: true }).click();
   }
   /** Значок «Закончить серию» вверху → подтвердить. */
   async close() {
@@ -739,9 +739,14 @@ export class App {
     return this.page.getByRole('group', { name: L('Серия'), exact: true });
   }
 
-  /** Неяркая строка серии («серия: партия 3 · 2 : 0») — в записке, на главной и в истории; нажатие открывает экран серии. */
+  /** Чип серии («Серия · партия 3 · 2 : 0») — в записке и на главной; нажатие открывает экран серии. */
   get seriesLine(): Locator {
     return this.page.getByTestId('series-line');
+  }
+
+  /** Заголовок серии в истории (над партиями серии): «Серия · Мы — Вы», сколько партий, счёт; нажатие — экран серии. */
+  get seriesHead(): Locator {
+    return this.page.getByTestId('series-head');
   }
 
   /** «Реванш» на экране итогов: открывает «Новую партию» с теми же парами. */

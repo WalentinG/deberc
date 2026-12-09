@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { baitsCount, bellasCount, duration, handsCount, terzesCount, presetName, ruleChips, shortDate } from '../format';
 import { detectLang, getLang, LANGS, setLang, t } from '../i18n';
@@ -361,11 +362,18 @@ describe('украинский интерфейс: ключевые экраны
 
     for (const at of [{ name: 'scoresheet', matchId: ids[2]! }, { name: 'end', matchId: ids[1]! }, { name: 'home' }, { name: 'history' }] as Screen[]) {
       store().reset(at);
-      expect((await screen.findAllByTestId('series-line')).length + screen.queryAllByRole('group', { name: 'Серія' }).length).toBeGreaterThan(0);
+      await waitFor(() =>
+        expect(screen.queryAllByTestId('series-line').length + screen.queryAllByRole('group', { name: 'Серія' }).length).toBeGreaterThan(0),
+      );
       expect(untranslated()).toEqual([]);
     }
     store().goHome();
-    expect((await screen.findByTestId('series-line')).textContent).toBe('партія 3 серії · 2 : 0');
+    expect((await screen.findByTestId('series-line')).textContent).toBe('Серія · партія 3 · 2 : 0');
+    expect(document.querySelector('.series-mark')!.textContent).toBe('серія · партія 2');
+
+    store().reset({ name: 'seriesSettings' });
+    expect(await screen.findByRole('button', { name: 'Реванш продовжує серію' })).toBeTruthy();
+    expect(untranslated()).toEqual([]);
 
     store().startDraft(store().matches.find((m) => m.id === ids[1]));
     store().reset({ name: 'newMatch' });

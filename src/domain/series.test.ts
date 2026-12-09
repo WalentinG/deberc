@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { allSeries, matchSeries, samePairs, SERIES_IDLE_MS, seriesMatches, seriesRows, seriesSummary, seriesToContinue } from './series';
+import {
+  allSeries,
+  matchSeries,
+  resolveSeriesPrefs,
+  samePairs,
+  SERIES_AUTO_CLOSE,
+  SERIES_IDLE_MS,
+  seriesIdleMs,
+  seriesMatches,
+  seriesRows,
+  seriesSummary,
+  seriesToContinue,
+} from './series';
 import type { Match, Stake, TeamId } from './types';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 
@@ -223,6 +235,53 @@ describe('закрытие серии', () => {
   it('allSeries: все серии, последние по событиям — первыми', () => {
     const list = [played({ series: 'old', at: NOW - 30 * HOUR }), played({ at: NOW - 2 * HOUR }), played({ series: 'new', at: NOW - HOUR })];
     expect(allSeries(list, NOW).map((s) => [s.id, s.closedAt === null])).toEqual([['new', true], ['s', true], ['old', false]]);
+  });
+});
+
+describe('закрытие по времени: настройка «Серия заканчивается сама через…»', () => {
+  const names = ['Мы', 'Вы'] as const;
+
+  it('часы → миллисекунды; «никогда» — null; не задано или неизвестное — 12 ч', () => {
+    expect(SERIES_AUTO_CLOSE).toEqual([3, 6, 12, 24, 'never']);
+    expect(seriesIdleMs(3)).toBe(3 * HOUR);
+    expect(seriesIdleMs(6)).toBe(6 * HOUR);
+    expect(seriesIdleMs(12)).toBe(SERIES_IDLE_MS);
+    expect(seriesIdleMs(24)).toBe(24 * HOUR);
+    expect(seriesIdleMs('never')).toBeNull();
+    expect(seriesIdleMs(undefined)).toBe(12 * HOUR);
+    expect(seriesIdleMs(5 as never)).toBe(12 * HOUR);
+  });
+
+  it.each([3, 6, 12, 24] as const)('%i ч: идёт до N часов без событий, потом закрывается сама', (hours) => {
+    const list = [played({ at: NOW - 100 * HOUR })];
+    const last = NOW - 100 * HOUR + 1;
+    const idle = seriesIdleMs(hours);
+    const at = (now: number) => seriesSummary(list, 's', now, undefined, idle)!.closedAt;
+    expect(at(last + hours * HOUR - 1)).toBeNull();
+    expect(at(last + hours * HOUR)).toBe(last + hours * HOUR);
+    // Продолжить можно только открытую серию.
+    expect(seriesToContinue(list, names, last + hours * HOUR - 1, undefined, idle)).toEqual({ kind: 'join', seriesId: 's' });
+    expect(seriesToContinue(list, names, last + hours * HOUR, undefined, idle)).toBeNull();
+  });
+
+  it('«никогда»: сама не закрывается даже через неделю, только вручную', () => {
+    const old = played({ at: NOW - 7 * 24 * HOUR });
+    expect(seriesSummary([old], 's', NOW, undefined, null)!.closedAt).toBeNull();
+    expect(matchSeries([old], old, NOW, null)!.series.closedAt).toBeNull();
+    expect(allSeries([old], NOW, null)[0]!.closedAt).toBeNull();
+    expect(seriesToContinue([old], names, NOW, old.id, null)).toEqual({ kind: 'join', seriesId: 's' });
+    const closed = played({ at: NOW - 7 * 24 * HOUR, over: { seriesClosedAt: NOW - 5 } });
+    expect(seriesSummary([closed], 's', NOW, undefined, null)!.closedAt).toBe(NOW - 5);
+  });
+
+  it('настройки серий: не задано — всё включено и 12 ч; заданное берётся как есть', () => {
+    expect(resolveSeriesPrefs({})).toEqual({ enabled: true, rematch: true, autoClose: 12, idleMs: 12 * HOUR, totals: true, ledgerLine: true });
+    expect(
+      resolveSeriesPrefs({ seriesEnabled: false, seriesRematch: false, seriesAutoClose: 'never', seriesTotals: false, seriesLedgerLine: false }),
+    ).toEqual({ enabled: false, rematch: false, autoClose: 'never', idleMs: null, totals: false, ledgerLine: false });
+    expect(resolveSeriesPrefs({ seriesAutoClose: 3 }).idleMs).toBe(3 * HOUR);
+    // Неизвестное значение (например, из облака с другой версии) — по умолчанию.
+    expect(resolveSeriesPrefs({ seriesAutoClose: 48 as never }).autoClose).toBe(12);
   });
 });
 

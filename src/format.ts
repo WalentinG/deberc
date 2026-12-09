@@ -123,6 +123,23 @@ export const matchesCount = (n: number) =>
 export const seriesScore = (s: Pick<SeriesSummary, 'names' | 'wins'>): string =>
   `${s.names[0]} ${s.wins[0]} : ${s.wins[1]} ${s.names[1]}`;
 
+const MONTHS_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const MONTHS_GEN_UK = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+
+/** Когда играли серию — «вечер 9 декабря», «утро 10 декабря». Ночь (0–4 ч) — «ночь на 10 декабря». */
+export function seriesWhen(ts: number): string {
+  const d = new Date(ts);
+  const h = d.getHours();
+  const uk = getLang() === 'uk';
+  const date = `${d.getDate()} ${(uk ? MONTHS_GEN_UK : MONTHS_GEN)[d.getMonth()]}`;
+  if (h < 5) return `${uk ? 'ніч на' : 'ночь на'} ${date}`;
+  const part = h < 12 ? (uk ? 'ранок' : 'утро') : h < 17 ? (uk ? 'день' : 'день') : uk ? 'вечір' : 'вечер';
+  return `${part} ${date}`;
+}
+
+/** Через сколько серия заканчивается сама — подпись настройки: «12 ч», «никогда». */
+export const seriesAutoCloseTitle = (hours: number | 'never'): string => (hours === 'never' ? t('никогда') : t(`${hours} ч`));
+
 /** Строка общего расчёта серии в одной валюте. */
 export function seriesTotalText(total: SeriesTotal, names: readonly [string, string]) {
   if (total.from === null || total.to === null) {

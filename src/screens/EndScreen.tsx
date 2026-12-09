@@ -8,7 +8,7 @@ import { MatchChart } from '../components/MatchChart';
 import { Mark } from '../components/marks/Mark';
 import type { MarkStyle } from '../components/marks/icons';
 import { TROPHY_SVG } from '../components/trophy';
-import { SeriesTotals } from '../components/SeriesBits';
+import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
 import type { Match } from '../domain/types';
 import { useStore } from '../store';
@@ -27,6 +27,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
   const startDraft = useStore((s) => s.startDraft);
   // Значки — по настройке записки; скрытые в записке пометки здесь всё равно показываем (это итоги).
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
+  const seriesOn = useSeriesPrefs().enabled;
 
   if (!match) {
     return (
@@ -110,7 +111,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
         </section>
       )}
 
-      {sum.series && (
+      {sum.series && seriesOn && (
         <section className="card card--pad center series-card" role="group" aria-label={tr('Серия')}>
           <span className="label">{sum.series.label}</span>
           <b className="settlement__main">{sum.series.score}</b>

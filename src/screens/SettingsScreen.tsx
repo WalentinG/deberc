@@ -15,6 +15,7 @@ import { openExternal } from '../telegram';
 import { AUTHOR_LINK } from '../links';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
+import { useSeriesPrefs } from '../components/SeriesBits';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
@@ -31,6 +32,8 @@ export function SettingsScreen() {
   const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
   const markTitle = view.paper ? 'словами' : (MARK_STYLES.find((m) => m.id === view.markStyle)?.title ?? '');
   const fontTitle = view.paper ? 'рукописный' : view.font.title;
+  const seriesPrefs = useSeriesPrefs();
+  const seriesValue = seriesPrefs.enabled ? tr('включены') : tr('выключены');
   const themeTitle = THEMES.find((t) => t.id === themeId)?.title ?? THEMES[0]!.title;
 
   const openRules = () => go({ name: 'rules', scope: 'defaults' });
@@ -58,6 +61,7 @@ export function SettingsScreen() {
 
       <ListSection title={tr("Игра")}>
         <Row label={tr("Правила по умолчанию")} value={presetName(defaultRules)} onClick={openRules} />
+        <Row label={tr("Серии партий")} value={seriesValue} onClick={() => go({ name: 'seriesSettings' })} />
       </ListSection>
 
       <ListSection title={tr("Вид записки")}>
