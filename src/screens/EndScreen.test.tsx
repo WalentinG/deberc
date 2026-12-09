@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
-import { hands, rulesWith, stakeWith } from '../test/builders';
+import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch } from '../test/store';
 import { button, freshApp, renderApp, screen, within } from '../test/ui';
 
@@ -197,6 +197,22 @@ describe('Конец партии: расчёт', () => {
     // 325 : 200 — разница 125 → 12,5 → 13 грн.
     openStaked({ start: { A: 1, B: 200 } });
     expect(lines().slice(1)).toEqual(['Вы → Мы: 13 грн', 'разница 125 · 1 грн за 10 очков = 13 грн', 'по 6,5 грн с игрока']);
+  });
+
+  it('за партию: цена партии, марс ×2 и что получилось; по половине с игрока', () => {
+    openStaked({ stake: stakeByMatch() });
+    expect(lines()).toEqual(['Расчёт', 'Вы → Мы: 200 грн', 'за партию 100 грн · марс ×2 = 200 грн', 'по 100 грн с игрока']);
+  });
+
+  it('за партию без марса: только цена партии', () => {
+    // 324 : 200 — не марс.
+    openStaked({ stake: stakeByMatch(), start: { A: 0, B: 200 } });
+    expect(lines()).toEqual(['Расчёт', 'Вы → Мы: 100 грн', 'за партию 100 грн', 'по 50 грн с игрока']);
+  });
+
+  it('за партию, без победителя — рассчитываться не за что', () => {
+    openStaked({ stake: stakeByMatch(), hands: [hands.made()] });
+    expect(lines()).toEqual(['Расчёт', 'Победителя нет — рассчитываться не за что', '100 грн за партию · марс ×2']);
   });
 
   it('партию завершили без победителя — рассчитываться не за что', () => {

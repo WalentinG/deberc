@@ -13,6 +13,9 @@ export const rulesWith = (over: Partial<Rules> = {}): Rules => ({ ...klabor, ...
 /** Расчёт: 1 грн за 10 очков, марс ×2 — если не сказано иначе. Партии: `match(hands, { stake: stakeWith() })`. */
 export const stakeWith = (over: Partial<Stake> = {}): Stake => ({ ...DEFAULT_STAKE, ...over });
 
+/** Расчёт «за партию»: 100 грн, марс ×2 — если не сказано иначе. */
+export const stakeByMatch = (over: Partial<Stake> = {}): Stake => stakeWith({ mode: 'match', matchAmount: 100, ...over });
+
 /** Сдача: играли A, у A 100 в картах, без комбинаций. */
 export const input = (over: Partial<HandInput> = {}): HandInput => ({
   playing: 'A',

@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
-import { isStakeValid, STAKE_PER_POINTS, stakeExamples } from '../domain/stake';
-import type { Stake } from '../domain/types';
+import { isStakeValid, matchPrice, matchStakeExample, STAKE_MODES, STAKE_PER_POINTS, stakeExamples, stakeMode } from '../domain/stake';
+import type { Stake, StakeMode } from '../domain/types';
 import { money, pointsCount, stakeMars } from '../format';
 import { Toggle } from './Controls';
 import { SegmentedControl } from './SegmentedControl';
@@ -17,10 +17,17 @@ interface Props {
 
 const digits = (text: string, max: number) => Number(text.replace(/\D/g, '').slice(0, max));
 
-/** «Расчёт» — игра на интерес: ставка, за сколько очков, марс. Суммы считает domain/stake.ts. */
+/** «Расчёт» — игра на интерес: способ (за очки / за партию), ставка или цена партии, марс. Суммы считает domain/stake.ts. */
 export function StakeCard({ stake, onChange, initial, target }: Props) {
   const patch = (over: Partial<Stake>) => stake && onChange({ ...stake, ...over });
+  const mode = stake ? stakeMode(stake) : 'points';
+  const byMatch = mode === 'match';
   const examples = stakeExamples(stake, target);
+  const matchExample = matchStakeExample(stake);
+  const modeLabels: Record<StakeMode, string> = { points: tr('За очки'), match: tr('За партию') };
+  // Цену партии кладём в расчёт сразу при выборе «за партию» — чтобы в партии лежало то, что видел игрок.
+  const setMode = (next: StakeMode) =>
+    stake && patch(next === 'match' ? { mode: 'match', matchAmount: matchPrice(stake) } : { mode: 'points' });
 
   return (
     <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -35,19 +42,40 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
       </span>
       {stake && (
         <>
+          <SegmentedControl<StakeMode>
+            label={tr('Способ расчёта')}
+            value={mode}
+            options={STAKE_MODES.map((m) => ({ value: m, label: modeLabels[m] }))}
+            onChange={setMode}
+          />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-            <label className="label field">
-              {tr('Ставка')}
-              <input
-                className={stake.amount > 0 ? 'input input--strong' : 'input input--strong input--error'}
-                aria-invalid={!(stake.amount > 0)}
-                type="text"
-                inputMode="numeric"
-                placeholder="1"
-                value={stake.amount || ''}
-                onChange={(e) => patch({ amount: digits(e.target.value, 5) })}
-              />
-            </label>
+            {byMatch ? (
+              <label className="label field">
+                {tr('Цена партии')}
+                <input
+                  className={matchPrice(stake) > 0 ? 'input input--strong' : 'input input--strong input--error'}
+                  aria-invalid={!(matchPrice(stake) > 0)}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="100"
+                  value={matchPrice(stake) || ''}
+                  onChange={(e) => patch({ matchAmount: digits(e.target.value, 6) })}
+                />
+              </label>
+            ) : (
+              <label className="label field">
+                {tr('Ставка')}
+                <input
+                  className={stake.amount > 0 ? 'input input--strong' : 'input input--strong input--error'}
+                  aria-invalid={!(stake.amount > 0)}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="1"
+                  value={stake.amount || ''}
+                  onChange={(e) => patch({ amount: digits(e.target.value, 5) })}
+                />
+              </label>
+            )}
             <label className="label field">
               {tr('Валюта')}
               <input
@@ -60,12 +88,14 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
               />
             </label>
           </div>
-          <SegmentedControl<number>
-            label={tr('За сколько очков')}
-            value={stake.perPoints}
-            options={STAKE_PER_POINTS.map((n) => ({ value: n, label: `${tr('за')} ${pointsCount(n)}` }))}
-            onChange={(perPoints) => patch({ perPoints })}
-          />
+          {!byMatch && (
+            <SegmentedControl<number>
+              label={tr('За сколько очков')}
+              value={stake.perPoints}
+              options={STAKE_PER_POINTS.map((n) => ({ value: n, label: `${tr('за')} ${pointsCount(n)}` }))}
+              onChange={(perPoints) => patch({ perPoints })}
+            />
+          )}
           <SegmentedControl<Stake['mars']>
             label={tr('Марс')}
             value={stake.mars}
@@ -89,7 +119,16 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
               />
             </label>
           )}
-          {isStakeValid(stake) ? (
+          {!isStakeValid(stake) ? (
+            <div className="small danger" role="alert">
+              {byMatch ? tr('Укажите цену партии — больше нуля') : tr('Укажите ставку — больше нуля')}
+            </div>
+          ) : matchExample ? (
+            <div className="muted small" data-testid="stake-example">
+              {tr('Проиграли')} — {money(matchExample.plain.total, stake)}
+              {matchExample.mars.marsExtra > 0 && `, ${tr('с марсом')} — ${money(matchExample.mars.total, stake)}`}
+            </div>
+          ) : (
             examples.length > 0 && (
               <div className="muted small" data-testid="stake-example">
                 {tr('Например')}:{' '}
@@ -98,10 +137,6 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
                   .join(' · ')}
               </div>
             )
-          ) : (
-            <div className="small danger" role="alert">
-              {tr('Укажите ставку — больше нуля')}
-            </div>
           )}
         </>
       )}

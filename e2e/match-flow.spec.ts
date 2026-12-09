@@ -345,6 +345,83 @@ test.describe('расчёт: игра на интерес', () => {
   });
 });
 
+test.describe('расчёт: за партию', () => {
+  test('фиксированная цена: способ в новой партии → строка в записке → смена цены в «⋯» → победа с марсом → кто кому сколько → реванш', async ({ app }) => {
+    await app.open();
+    await app.home.newMatch();
+    await app.newMatch.playTo(301);
+    await app.newMatch.stake();
+    await expect(app.newMatch.stakeMode).toHaveText('За очки');
+    await app.newMatch.stake({ mode: 'За партию' });
+    await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 100 грн, с марсом — 200 грн');
+    await app.newMatch.start();
+    await app.sheet.expectOpen();
+    await expect(app.sheet.stakeLine).toHaveText('Расчёт: 100 грн за партию · марс ×2');
+
+    await test.step('⋯ → «Расчёт»: за столом передоговорились — 150 за партию', async () => {
+      await app.playHand('Мы', 162, 'Нет, записать так');
+      await app.sheet.openMenu();
+      await app.sheet.menuItem('Расчёт').click();
+      await expect(app.newMatch.stakeMode).toHaveText('За партию');
+      await app.newMatch.stake({ price: 150 });
+      await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 150 грн, с марсом — 300 грн');
+      await app.page.getByRole('button', { name: 'Сохранить' }).click();
+      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
+    });
+
+    // 324 : 0 — марс: цена партии 150, ×2 → 300.
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await expect(app.endSettlement).toContainText('Вы → Мы: 300 грн');
+    await expect(app.endSettlement).toContainText('за партию 150 грн · марс ×2 = 300 грн');
+    await expect(app.endSettlement).toContainText('по 150 грн с игрока');
+
+    await test.step('после перезапуска расчёт на месте; реванш — тем же способом; новая партия помнит способ', async () => {
+      await app.restart();
+      await app.home.openHistory();
+      await app.page.locator('.match-row__main').click();
+      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
+      await app.page.getByRole('button', { name: 'Итоги партии' }).click();
+      await expect(app.endSettlement).toContainText('Вы → Мы: 300 грн');
+      await app.page.getByRole('button', { name: 'Реванш' }).click();
+      await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(app.newMatch.stakeMode).toHaveText('За партию');
+      await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 150 грн, с марсом — 300 грн');
+      await app.newMatch.start();
+      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
+    });
+  });
+
+  test('старое сохранение с расчётом без способа открывается как «за очки»', async ({ app }) => {
+    await app.open();
+    await app.home.newMatch();
+    await app.newMatch.playTo(301);
+    await app.newMatch.stake({ amount: 2 });
+    await app.newMatch.start();
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    // Так расчёт сохраняли прежние версии: без способа и цены партии.
+    await app.page.evaluate(() => {
+      for (const key of Object.keys(localStorage)) {
+        const saved = JSON.parse(localStorage.getItem(key)!);
+        if (!saved?.state?.matches) continue;
+        for (const m of saved.state.matches) if (m.stake) (delete m.stake.mode, delete m.stake.matchAmount);
+        if (saved.state.settings?.lastStake) (delete saved.state.settings.lastStake.mode, delete saved.state.settings.lastStake.matchAmount);
+        localStorage.setItem(key, JSON.stringify(saved));
+      }
+    });
+    await app.restart();
+    await app.home.continueMatch();
+    await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+    await app.sheet.openMenu();
+    await app.sheet.menuItem('Расчёт').click();
+    await expect(app.newMatch.stakeMode).toHaveText('За очки');
+    await app.page.getByRole('button', { name: 'Назад' }).click();
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await expect(app.endSettlement).toContainText('Вы → Мы: 130 грн');
+  });
+});
+
 test.describe('главная: какая партия текущая', () => {
   test('текущая — та, с которой работали последней; если последнюю завершили — большой карточки нет', async ({ app }) => {
     await app.open();

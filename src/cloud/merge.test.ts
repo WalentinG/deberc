@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Match } from '../domain/types';
-import { klabor, match, rulesWith } from '../test/builders';
+import { settlement } from '../domain/stake';
+import type { AppSettings } from '../store';
+import { hands, klabor, match, rulesWith, stakeByMatch } from '../test/builders';
 import type { CloudSnapshot, Snapshot } from './codec';
 import { matchStamp, merge, TOMBSTONE_TTL } from './merge';
 
@@ -57,6 +59,38 @@ describe('merge: партии', () => {
     const old = m('a', { createdAt: 10 });
     expect(merge(local({ matches: [old] }), cloud({ matches: [m('a', { createdAt: 10, updatedAt: 99 })] }), NOW).matches[0]!.updatedAt).toBe(99);
     expect(merge(local({ matches: [old] }), cloud({ matches: [m('a', { createdAt: 10, updatedAt: 5 })] }), NOW).matches[0]).toBe(old);
+  });
+});
+
+describe('merge: расчёт «за очки» / «за партию»', () => {
+  // Так расчёт выглядел до появления способа: поля mode нет.
+  const oldStake = { amount: 1, perPoints: 10, mars: 'double' as const, marsBonus: 100, currency: 'грн' };
+  const big = hands.made({ cardsA: 162 });
+  const played = (over: Partial<Match>) => match([big, big], { id: 'a', rules: rulesWith({ target: 301 }), finishedAt: 1, ...over });
+
+  it('в облаке старая партия без способа, здесь её уже перевели на «за партию» — побеждает более новая, расчёт целиком', () => {
+    const mine = played({ updatedAt: 9, stake: stakeByMatch() });
+    const theirs = played({ updatedAt: 5, stake: oldStake });
+    const merged = merge(local({ matches: [mine] }), cloud({ matches: [theirs] }), NOW).matches[0]!;
+    expect(merged.stake).toEqual(stakeByMatch());
+    expect(settlement(merged)).toMatchObject({ mode: 'match', total: 200 });
+  });
+
+  it('партия из облака без способа (писала старая версия) — «за очки», считается как раньше', () => {
+    const merged = merge(local({ matches: [played({ updatedAt: 5, stake: stakeByMatch() })] }), cloud({ matches: [played({ updatedAt: 9, stake: oldStake })] }), NOW).matches[0]!;
+    expect(merged.stake).toEqual(oldStake);
+    expect(settlement(merged)).toMatchObject({ mode: 'points', base: 32, total: 64 });
+    // Совсем новое устройство: партии только из облака.
+    const fresh = merge(local(), cloud({ matches: [played({ stake: oldStake }), played({ id: 'b', stake: stakeByMatch({ mars: 'none' }) })] }), NOW);
+    expect(fresh.matches.map((m) => settlement(m)!.total).sort((x, y) => x - y)).toEqual([64, 100]);
+  });
+
+  it('последний расчёт в настройках: берётся целиком с той стороны, что новее, — способ и цена не смешиваются', () => {
+    const withLast = (lastStake: AppSettings['lastStake']) => ({ ...prefs, settings: { ...prefs.settings, lastStake } as AppSettings });
+    const fromCloud = merge(local({ prefs: withLast(stakeByMatch({ matchAmount: 250 })), prefsAt: 5 }), cloud({ prefs: withLast(oldStake), prefsAt: 9 }), NOW);
+    expect(fromCloud.prefs.settings.lastStake).toEqual(oldStake);
+    const fromLocal = merge(local({ prefs: withLast(stakeByMatch({ matchAmount: 250 })), prefsAt: 9 }), cloud({ prefs: withLast(oldStake), prefsAt: 5 }), NOW);
+    expect(fromLocal.prefs.settings.lastStake).toEqual(stakeByMatch({ matchAmount: 250 }));
   });
 });
 

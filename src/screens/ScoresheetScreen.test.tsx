@@ -4,7 +4,7 @@ import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedg
 import { MARK_STYLES } from '../components/marks/icons';
 import type { HandInput } from '../domain/types';
 import { DEFAULT_STAKE } from '../domain/stake';
-import { hands, rulesWith, stakeWith } from '../test/builders';
+import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
@@ -478,6 +478,43 @@ describe('записка: расчёт (игра на интерес)', () => {
     await user.click(button('Сохранить'));
     expect(matchById(matchId).stake).toBeNull();
     expect(line()).toBeUndefined();
+  });
+
+  it('⋯ → «Расчёт»: сменить способ на «за партию» посреди партии — и обратно', async () => {
+    const { user, matchId } = openSheet({ stake: stakeWith() });
+    await user.click(await openStakeMenu(user));
+    const mode = () => within(screen.getByRole('group', { name: 'Способ расчёта' }));
+    await user.click(mode().getByRole('button', { name: 'За партию' }));
+    expect(screen.getByTestId('stake-example').textContent).toBe('Проиграли — 100 грн, с марсом — 200 грн');
+    // Пока не сохранили — в партии старый расчёт.
+    expect(matchById(matchId).stake).toEqual(stakeWith());
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).stake).toEqual(stakeByMatch());
+    expect(line()).toBe('Расчёт: 100 грн за партию · марс ×2');
+    expect(store().settings.lastStake).toEqual(stakeByMatch());
+    expect((await openStakeMenu(user)).textContent).toBe('Расчёт100 грн за партию · марс ×2');
+
+    await user.click(menuItem(/^Расчёт/));
+    await user.click(mode().getByRole('button', { name: 'За очки' }));
+    await user.click(button('Сохранить'));
+    expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
+    expect(store().settings.lastStake!.mode).toBe('points');
+  });
+
+  it('⋯ → «Расчёт»: без цены партии сохранить нельзя', async () => {
+    const { user, matchId } = openSheet({ stake: stakeByMatch() });
+    await user.click(await openStakeMenu(user));
+    await user.clear(screen.getByLabelText('Цена партии'));
+    expect(button('Сохранить')).toHaveProperty('disabled', true);
+    await user.click(button('Назад'));
+    expect(matchById(matchId).stake).toEqual(stakeByMatch());
+  });
+
+  it('в оконченной партии «за партию» способ уже не поменять', async () => {
+    const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true, stake: stakeByMatch() });
+    const item = await openStakeMenu(user);
+    expect(item).toHaveProperty('disabled', true);
+    expect(line()).toBe('Расчёт: 100 грн за партию · марс ×2');
   });
 
   it('⋯ → «Расчёт»: без ставки сохранить нельзя; «Назад» ничего не меняет', async () => {

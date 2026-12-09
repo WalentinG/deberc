@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { useStore } from '../store';
 import { DEFAULT_STAKE } from '../domain/stake';
-import { hands, input, klabor, rulesWith, stakeWith } from '../test/builders';
+import { hands, input, klabor, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
@@ -386,6 +386,8 @@ describe('Новая партия', () => {
       await user.click(stakeToggle());
       expect(field('Ставка').value).toBe('1');
       expect(field('Валюта').value).toBe('грн');
+      expect(pressed('Способ расчёта')).toBe('За очки');
+      expect(group('Способ расчёта').getAllByRole('button').map((b) => b.textContent)).toEqual(['За очки', 'За партию']);
       expect(pressed('За сколько очков')).toBe('за 10 очков');
       expect(group('За сколько очков').getAllByRole('button').map((b) => b.textContent)).toEqual(['за 1 очко', 'за 10 очков', 'за 100 очков']);
       expect(pressed('Марс')).toBe('марс ×2');
@@ -414,6 +416,84 @@ describe('Новая партия', () => {
       expect(example()).toBe('Например: 1001 : 700 → 15 $ · 1001 : 400 → 180 $ (марс +150 $)');
       await user.click(button('Начать партию'));
       expect(created().stake).toEqual({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150, currency: '$' });
+    });
+
+    it('«За партию»: цена партии вместо ставки, пример «Проиграли — …, с марсом — …», партия с этим расчётом', async () => {
+      const user = open();
+      await user.click(stakeToggle());
+      await user.click(group('Способ расчёта').getByRole('button', { name: 'За партию' }));
+      expect(pressed('Способ расчёта')).toBe('За партию');
+      // Ставки и «за сколько очков» больше нет — только цена партии, валюта и марс.
+      expect(screen.queryByLabelText('Ставка')).toBeNull();
+      expect(screen.queryByRole('group', { name: 'За сколько очков' })).toBeNull();
+      expect(field('Цена партии').value).toBe('100');
+      expect(field('Валюта').value).toBe('грн');
+      expect(pressed('Марс')).toBe('марс ×2');
+      expect(example()).toBe('Проиграли — 100 грн, с марсом — 200 грн');
+      // От цели партии пример не зависит.
+      await user.click(group('Играем до').getByRole('button', { name: '301' }));
+      expect(example()).toBe('Проиграли — 100 грн, с марсом — 200 грн');
+      await retype(user, field('Цена партии'), '50x');
+      expect(example()).toBe('Проиграли — 50 грн, с марсом — 100 грн');
+      await user.click(group('Марс').getByRole('button', { name: 'марс + сумма' }));
+      await retype(user, field('Доплата за марс'), '30');
+      expect(example()).toBe('Проиграли — 50 грн, с марсом — 80 грн');
+      await user.click(group('Марс').getByRole('button', { name: 'без марса' }));
+      expect(example()).toBe('Проиграли — 50 грн');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual(stakeWith({ mode: 'match', matchAmount: 50, mars: 'none', marsBonus: 30 }));
+      expect(screen.getByTestId('stake-line').textContent).toBe('Расчёт: 50 грн за партию · без марса');
+    });
+
+    it('переключили способ туда и обратно — ставка за очки и цена партии не теряются', async () => {
+      const user = open();
+      await user.click(stakeToggle());
+      await retype(user, field('Ставка'), '5');
+      await user.click(group('Способ расчёта').getByRole('button', { name: 'За партию' }));
+      await retype(user, field('Цена партии'), '300');
+      await user.click(group('Способ расчёта').getByRole('button', { name: 'За очки' }));
+      expect(field('Ставка').value).toBe('5');
+      expect(example()).toBe('Например: 1001 : 700 → 151 грн · 1001 : 400 → 602 грн (марс ×2)');
+      await user.click(group('Способ расчёта').getByRole('button', { name: 'За партию' }));
+      expect(field('Цена партии').value).toBe('300');
+    });
+
+    it('цену партии стёрли — подсказка, начать нельзя; стёртая ставка «за очки» цене партии не мешает', async () => {
+      const user = open();
+      await user.click(stakeToggle());
+      await user.clear(field('Ставка'));
+      await user.click(group('Способ расчёта').getByRole('button', { name: 'За партию' }));
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(button('Начать партию')).toHaveProperty('disabled', false);
+      await user.clear(field('Цена партии'));
+      expect(screen.getByRole('alert').textContent).toBe('Укажите цену партии — больше нуля');
+      expect(example()).toBeUndefined();
+      expect(button('Начать партию')).toHaveProperty('disabled', true);
+    });
+
+    it('последний способ запоминается: играли «за партию» — при включении снова «за партию» с той же ценой', async () => {
+      seedMatch({ stake: stakeByMatch({ matchAmount: 250, mars: 'none' }) });
+      const user = open();
+      expect(isOn(stakeToggle())).toBe(false);
+      await user.click(stakeToggle());
+      expect(pressed('Способ расчёта')).toBe('За партию');
+      expect(field('Цена партии').value).toBe('250');
+      expect(example()).toBe('Проиграли — 250 грн');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual(stakeByMatch({ matchAmount: 250, mars: 'none' }));
+    });
+
+    it('«Реванш» после партии «за партию» — тот же способ и цена, уже включены', async () => {
+      const stake = stakeByMatch({ matchAmount: 200 });
+      const matchId = seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true, stake });
+      seedMatch({ stake: stakeWith({ amount: 9 }) });
+      const user = renderApp({ name: 'end', matchId });
+      await user.click(button('Реванш'));
+      expect(isOn(stakeToggle())).toBe(true);
+      expect(pressed('Способ расчёта')).toBe('За партию');
+      expect(field('Цена партии').value).toBe('200');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual(stake);
     });
 
     it('ставку стёрли — подсказка, «Начать партию» недоступна; выключили расчёт — можно начинать', async () => {

@@ -4,7 +4,7 @@ import { detectLang, getLang, LANGS, setLang, t } from '../i18n';
 import { UK } from '../i18n/uk';
 import { DISPUTES } from '../help/disputes';
 import type { Screen } from '../store';
-import { hands, klabor, rulesWith, stakeWith } from '../test/builders';
+import { hands, klabor, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 
@@ -284,6 +284,35 @@ describe('украинский интерфейс: ключевые экраны
     await user.click(button(/^Розрахунок/));
     expect(currentScreen().name).toBe('stake');
     expect(button('Зберегти')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('расчёт «за партию»: новая партия, записка и итоги', async () => {
+    const user = openUk();
+    await user.click(button('+ Нова партія'));
+    await user.click(button('Розрахунок'));
+    expect(group('Спосіб розрахунку').getAllByRole('button').map((b) => b.textContent)).toEqual(['За очки', 'За партію']);
+    await user.click(group('Спосіб розрахунку').getByRole('button', { name: 'За партію' }));
+    expect(screen.getByTestId('stake-example').textContent).toBe('Програли — 100 грн, з марсом — 200 грн');
+    expect(untranslated()).toEqual([]);
+    await user.clear(screen.getByLabelText('Ціна партії'));
+    expect(screen.getByRole('alert').textContent).toBe('Вкажіть ціну партії — більше нуля');
+    await user.type(screen.getByLabelText('Ціна партії'), '100');
+    await user.click(button('Почати партію'));
+    expect(screen.getByTestId('stake-line').textContent).toBe('Розрахунок: 100 грн за партію · марс ×2');
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('расчёт «за партию» на экране итогов', () => {
+    const big = hands.made({ cardsA: 162 });
+    const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeByMatch() });
+    openUk({ name: 'end', matchId });
+    expect([...screen.getByRole('group', { name: 'Розрахунок' }).children].map((n) => n.textContent)).toEqual([
+      'Розрахунок',
+      'Київ → Одеса: 200 грн',
+      'за партію 100 грн · марс ×2 = 200 грн',
+      'по 100 грн з гравця',
+    ]);
     expect(untranslated()).toEqual([]);
   });
 

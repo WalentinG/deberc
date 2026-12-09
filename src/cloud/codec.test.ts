@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { klabor, match, stakeWith } from '../test/builders';
+import { klabor, match, stakeByMatch, stakeWith } from '../test/builders';
 import { CHUNK_SIZE, decode, diff, encode, fromChunks, isOurKey, toChunks, type Snapshot } from './codec';
 
 const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false }, defaultRules: klabor };
@@ -39,6 +39,21 @@ describe('encode / decode', () => {
       expect(value.length).toBeLessThanOrEqual(4096);
     }
     expect(CHUNK_SIZE).toBeLessThan(4090);
+  });
+
+  it('расчёт «за партию» уходит в облако и возвращается как есть; старый, без способа, — тоже без изменений', () => {
+    const fixed = stakeByMatch({ matchAmount: 250, mars: 'bonus', marsBonus: 50 });
+    const old = { amount: 1, perPoints: 10, mars: 'double' as const, marsBonus: 100, currency: 'грн' };
+    const s = snapshot({
+      matches: [match([{}], { id: 'fixed', createdAt: 2, stake: fixed }), match([{}], { id: 'old', createdAt: 1, stake: old })],
+      prefs: { ...prefs, settings: { ...prefs.settings, lastStake: fixed } },
+    });
+    const back = decode(encode(s)).snapshot;
+    expect(back.matches.find((m) => m.id === 'fixed')!.stake).toEqual(fixed);
+    const oldBack = back.matches.find((m) => m.id === 'old')!.stake!;
+    expect(oldBack).toEqual(old);
+    expect('mode' in oldBack).toBe(false);
+    expect(back.prefs!.settings.lastStake).toEqual(fixed);
   });
 
   it('расчёт партии и последний расчёт из настроек уходят в облако и возвращаются как есть', () => {

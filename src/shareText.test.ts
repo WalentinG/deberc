@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setLang } from './i18n';
 import { matchShareText } from './shareText';
-import { hands, match, rulesWith, stakeWith } from './test/builders';
+import { hands, match, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 
 // Текст для «Поделиться»: итог партии и короткие строки по сдачам.
 
@@ -168,6 +168,12 @@ describe('расчёт (игра на интерес)', () => {
     expect(matchShareText({ ...finished(), stake: stakeWith({ amount: 5, mars: 'bonus', marsBonus: 150, currency: '₴' }) }).split('\n')[2]).toBe(
       'расчёт: Вы → Мы: 301 ₴ (по 150,5 ₴ с игрока)',
     );
+  });
+
+  it('расчёт «за партию»: та же строка, сумма — цена партии (с марсом)', () => {
+    expect(matchShareText({ ...finished(), stake: stakeByMatch() }).split('\n')[2]).toBe('расчёт: Вы → Мы: 200 грн (по 100 грн с игрока)');
+    expect(matchShareText({ ...finished(), stake: stakeByMatch({ mars: 'none' }) }).split('\n')[2]).toBe('расчёт: Вы → Мы: 100 грн (по 50 грн с игрока)');
+    expect(matchShareText(match([hands.made()], { finishedAt: 1, stake: stakeByMatch() }))).not.toContain('расчёт');
   });
 
   it('без расчёта, без победителя или пока партия идёт — строки нет', () => {

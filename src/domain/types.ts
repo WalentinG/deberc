@@ -118,11 +118,21 @@ export interface HandResult {
   hangingOut: Hanging | null;
 }
 
+/** Способ расчёта: за очки разницы или фиксированная цена за партию. */
+export type StakeMode = 'points' | 'match';
+
 /**
- * «Расчёт» — игра на интерес: `amount` единиц валюты за каждые `perPoints` очков разницы в итоговом счёте
- * (1 за 1, 1 за 10, 5 за 100…). Считает `settlement` в stake.ts, правило — в docs/RULES.md.
+ * «Расчёт» — игра на интерес. «За очки»: `amount` единиц валюты за каждые `perPoints` очков разницы в итоговом счёте
+ * (1 за 1, 1 за 10, 5 за 100…). «За партию»: проигравшие платят `matchAmount`. Считает `settlement` в stake.ts, правило — в docs/RULES.md.
  */
 export interface Stake {
+  /**
+   * Способ расчёта: `points` — за очки разницы (`amount` за `perPoints`), `match` — фиксированная цена партии
+   * (`matchAmount`). Поля нет (старые сохранения) — «за очки». Читай через `stakeMode()` из stake.ts.
+   */
+  mode?: StakeMode;
+  /** Цена партии при `mode: 'match'`: сколько проигравшая пара платит победившей. Читай через `matchPrice()`. */
+  matchAmount?: number;
   /** Сколько платим за `perPoints` очков разницы. */
   amount: number;
   /** За сколько очков разницы платится `amount`: 1, 10, 100. */

@@ -114,16 +114,23 @@ class NewMatchPage {
   }
   /**
    * Включает «Расчёт» и задаёт условия; что не указано — остаётся как предложило приложение.
+   * mode — «За очки» / «За партию»; price — цена партии (для «За партию»);
    * per — «за 1 очко» / «за 10 очков» / «за 100 очков»; mars — «без марса» / «марс ×2» / «марс + сумма».
    */
-  async stake(options: { amount?: number; per?: string; mars?: string; bonus?: number } = {}) {
+  async stake(options: { mode?: string; price?: number; amount?: number; per?: string; mars?: string; bonus?: number } = {}) {
     if ((await this.stakeToggle.getAttribute('aria-pressed')) !== 'true') await this.stakeToggle.click();
+    if (options.mode) await this.group('Способ расчёта').getByRole('button', { name: L(options.mode), exact: true }).click();
+    if (options.price !== undefined) await this.page.getByLabel(L('Цена партии')).fill(String(options.price));
     if (options.amount !== undefined) await this.page.getByLabel(L('Ставка')).fill(String(options.amount));
     if (options.per) await this.group('За сколько очков').getByRole('button', { name: options.per, exact: true }).click();
     if (options.mars) await this.group('Марс').getByRole('button', { name: options.mars, exact: true }).click();
     if (options.bonus !== undefined) await this.page.getByLabel(L('Доплата за марс')).fill(String(options.bonus));
   }
-  /** Строка-пример под расчётом: «Например: 1001 : 700 → 30 грн · …». */
+  /** Выбранный способ расчёта: «За очки» / «За партию». */
+  get stakeMode(): Locator {
+    return this.group('Способ расчёта').locator('[aria-pressed="true"]');
+  }
+  /** Строка-пример под расчётом: «Например: 1001 : 700 → 30 грн · …» или «Проиграли — 100 грн, с марсом — 200 грн». */
   get stakeExample(): Locator {
     return this.page.getByTestId('stake-example');
   }

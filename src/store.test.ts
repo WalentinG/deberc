@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import { computeMatch } from './domain/scoring';
 import { settlement } from './domain/stake';
 import { joinPlayers, splitPlayers, useStore } from './store';
-import { input, klabor, rulesWith, stakeWith } from './test/builders';
+import { input, klabor, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 import { resetStore } from './test/store';
 
 const STORAGE_KEY = 'deberts-notes';
@@ -307,6 +307,34 @@ describe('сохранение (localStorage)', () => {
     expect(store().settings.lastStake).toBeUndefined();
     store().startDraft(old);
     expect(store().draft!.stake).toBeNull();
+  });
+
+  it('старый расчёт без поля способа (и в партии, и «последний») — это «за очки»: считается как раньше, реванш — тоже', async () => {
+    const hands = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `h${n}`, createdAt: n, input: input({ cardsA: 162 }) }));
+    const oldStake = { amount: 1, perPoints: 10, mars: 'double', marsBonus: 100, currency: 'грн' };
+    await loadSaved({
+      matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands, finishedAt: 9, stake: oldStake }],
+      settings: { lastStake: oldStake },
+    });
+    const old = store().matches[0]!;
+    expect(old.stake).toEqual(oldStake);
+    // 1134 : 0 → 113 грн, марс ×2 → 226.
+    expect(settlement(old)).toMatchObject({ mode: 'points', points: 1134, base: 113, total: 226 });
+    expect(store().settings.lastStake).toEqual(oldStake);
+    store().startDraft(old);
+    expect(store().draft!.stake).toEqual(oldStake);
+  });
+
+  it('расчёт «за партию» и последний способ переживают «перезапуск»', async () => {
+    const stake = stakeByMatch({ matchAmount: 250 });
+    store().createMatch(teams(), klabor, 'A', null, stake);
+    const snapshot = saved().state;
+    resetStore();
+    await loadSaved(snapshot);
+    expect(store().matches[0]!.stake).toEqual(stake);
+    expect(store().settings.lastStake).toEqual(stake);
+    store().startDraft(store().matches[0]!);
+    expect(store().draft!.stake).toEqual(stake);
   });
 
   it('расчёт партии и последний расчёт переживают «перезапуск»', async () => {
