@@ -84,7 +84,7 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
           <input aria-label="очки сдачи" inputMode="numeric" data-enter="submit" />
           <div className="screen__footer">
             <button className="btn btn--secondary">другое</button>
-            <button className="btn" disabled={!canSave} onClick={save}>Записать</button>
+            <button data-submit="" disabled={!canSave} onClick={save}>Записать</button>
           </div>
         </div>
       );

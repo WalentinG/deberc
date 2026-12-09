@@ -70,10 +70,10 @@ export function useKeyboardOpen(): void {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !opensKeyboard(e.target) || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
       const el = e.target as HTMLInputElement;
-      // Очки сдачи: «Готово» — это сразу «Записать» (главная кнопка внизу экрана), если записать уже можно.
+      // Очки сдачи: «Готово» — это сразу «Записать» (кнопка экрана с data-submit), если записать уже можно.
       if (el.dataset.enter === 'submit') {
         e.preventDefault();
-        const main = el.closest('.screen')?.querySelector<HTMLButtonElement>('.screen__footer .btn:not(.btn--soft):not(.btn--secondary)');
+        const main = el.closest('.screen')?.querySelector<HTMLButtonElement>('[data-submit]');
         el.blur();
         if (main && !main.disabled) main.click();
         return;

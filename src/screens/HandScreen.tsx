@@ -1,8 +1,8 @@
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
 import { useMemo, useState } from 'react';
-import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
-import { Badge, Chip } from '../components/Chip';
+import { LinkButton, SoftButton } from '../components/Button';
+import { Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
@@ -93,8 +93,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
-  /** Открыта клавиатура телефона в поле очков — «Записать» показываем прямо под полем, а не внизу экрана. */
-  const [typing, setTyping] = useState(false);
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
@@ -315,8 +313,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   return (
     <Screen
       footer={
-        <>
-          {existing && (
+        existing && (
+          <>
+            {existing && (
             <LinkButton
               small
               tone="danger"
@@ -328,17 +327,23 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             >
               {tr("Удалить сдачу")}
             </LinkButton>
-          )}
-          <PrimaryButton disabled={!canSave} onClick={save}>
-            {existing ? tr('Сохранить') : tr('Записать')}
-          </PrimaryButton>
-        </>
+            )}
+          </>
+        )
       }
     >
+      {/* «Записать» — вверху и всегда на виду: клавиатура телефона снизу её не закрывает и ничего не прыгает. */}
       <TopBar
+        sticky
+        small
         title={tr(`Сдача ${handIndex + 1}`)}
+        subtitle={tr(`Игра ${gameNumber}`)}
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
-        right={<Badge tone="outline">{tr("Игра ")}{gameNumber}</Badge>}
+        right={
+          <button type="button" className="topbar-save" data-submit disabled={!canSave} onClick={save}>
+            {existing ? tr('Сохранить') : tr('Записать')}
+          </button>
+        }
       />
 
       {voiceInput && !voiceOpen && (
@@ -541,8 +546,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                         setEntered(e.target.value);
                         setFresh(false);
                       }}
-                      onFocus={() => setTyping(true)}
-                      onBlur={() => setTyping(false)}
                     />
                   </label>
                 );
@@ -562,24 +565,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               );
             })}
           </div>
-          {typing && !showKeypad && (
-            // Пока открыта клавиатура, нижняя «Записать» уезжает вниз (чтобы не закрывать поле) —
-            // поэтому та же кнопка стоит прямо под полем. Нажатие не снимает фокус с поля, иначе кнопка исчезнет до «клика».
-            <button
-              type="button"
-              className="btn entry-save"
-              // Дубль нижней «Записать» для пальца: экранному диктору и клавиатуре хватает нижней кнопки.
-              aria-hidden="true"
-              tabIndex={-1}
-              data-testid="entry-save"
-              disabled={!canSave}
-              onPointerDown={(e) => e.preventDefault()}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={save}
-            >
-              {existing ? tr('Сохранить') : tr('Записать')}
-            </button>
-          )}
         </>
       )}
 

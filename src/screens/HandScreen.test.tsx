@@ -57,25 +57,16 @@ describe('обычная сдача', () => {
     expect(points().placeholder).toBe('0–162');
   });
 
-  it('пока вводите очки — «Записать» прямо под полем: одно нажатие записывает сдачу', async () => {
+  it('«Записать» — в шапке, всегда на виду: одно нажатие записывает сдачу', async () => {
     const { user, matchId, saved } = openHand();
-    expect(screen.queryByTestId('entry-save')).toBeNull();
-    await user.click(points());
-    const inline = screen.getByTestId('entry-save') as HTMLButtonElement;
-    expect(inline.disabled).toBe(true);
-    await user.keyboard('100');
-    expect(inline.disabled).toBe(false);
-    expect(document.activeElement).toBe(points());
-    await user.click(inline);
+    const save = saveButton();
+    expect(save.closest('.topbar')).not.toBeNull();
+    expect(save.disabled).toBe(true);
+    await user.type(points(), '100');
+    expect(save.disabled).toBe(false);
+    await user.click(save);
     expect(saved()[0]).toMatchObject({ playing: 'A', cardsA: 100 });
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
-  });
-
-  it('своя цифровая клавиатура — кнопки под полем нет (нижняя «Записать» и так видна)', async () => {
-    setSettings({ showKeypad: true });
-    const { user } = openHand();
-    await user.click(points());
-    expect(screen.queryByTestId('entry-save')).toBeNull();
   });
 
   it('«Готово» на клавиатуре телефона в поле очков — сразу «Записать», без лишнего нажатия', async () => {

@@ -24,11 +24,13 @@ interface TopBarProps {
   right?: ReactNode;
   /** Заголовок поменьше — когда есть подзаголовок (как в записке). */
   small?: boolean;
+  /** Шапка прилипает к верху при прокрутке (ввод сдачи: «Записать» всегда на виду). */
+  sticky?: boolean;
 }
 
-export function TopBar({ title, subtitle, left, right, small }: TopBarProps) {
+export function TopBar({ title, subtitle, left, right, small, sticky }: TopBarProps) {
   return (
-    <div className="topbar">
+    <div className={sticky ? 'topbar topbar--sticky' : 'topbar'}>
       <div className="topbar__side">{left === undefined ? <BackArrow /> : left}</div>
       <div className="topbar__center">
         <div className={small ? 'topbar__title topbar__title--small' : 'topbar__title'}>{tn(title)}</div>

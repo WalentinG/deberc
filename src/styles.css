@@ -44,6 +44,17 @@ button:disabled {
   gap: 12px;
 }
 /* Полноэкранный режим Telegram: сверху его кнопки «закрыть/меню» и вырез экрана, снизу — полоска «домой». */
+html.is-fullscreen body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--dn-inset-top, 0px);
+  background: var(--dn-bg);
+  z-index: 20;
+  pointer-events: none;
+}
 html.is-fullscreen .screen {
   padding-top: calc(16px + var(--dn-inset-top, 0px));
 }
@@ -72,6 +83,40 @@ html.keyboard-open .screen__footer {
   padding: 4px 0 calc(16px + env(safe-area-inset-bottom));
 }
 
+/* Прилипающая шапка (ввод сдачи): фон экрана под ней, чтобы прокрученное не просвечивало. */
+.topbar--sticky {
+  position: sticky;
+  top: var(--dn-inset-top, 0px);
+  z-index: 5;
+  background: var(--dn-bg);
+  margin: -16px -16px 0;
+  padding: 16px 16px 8px;
+}
+/* «Записать» в шапке ввода сдачи: тот же мягкий стиль, что у кнопок внизу, — пилюлей. */
+.topbar-save {
+  min-height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 18px;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  /* цель касания 44px — за счёт невидимого поля вокруг */
+  position: relative;
+}
+.topbar-save::after {
+  content: '';
+  position: absolute;
+  inset: -4px -2px;
+}
+.topbar-save:disabled {
+  background: var(--dn-track);
+  color: var(--dn-hint);
+  cursor: default;
+}
 .topbar {
   display: flex;
   align-items: center;
@@ -615,10 +660,6 @@ html.keyboard-open .screen__footer {
 }
 
 /* ---------- Ввод сдачи ---------- */
-/* «Записать» прямо под полем очков, пока открыта клавиатура телефона. */
-.entry-save {
-  margin-top: 8px;
-}
 .entry-card {
   flex: 1;
   min-width: 0;

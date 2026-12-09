@@ -512,7 +512,7 @@ class HandPage {
     return this.page.locator('.form-hint');
   }
   get gameBadge(): Locator {
-    return this.page.locator('.topbar .badge');
+    return this.page.locator('.topbar__subtitle');
   }
   get saveButton(): Locator {
     return this.page.getByRole('button', { name: new RegExp(`^(${esc(L('Записать'))}|${esc(L('Сохранить'))})$`) });
