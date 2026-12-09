@@ -14,6 +14,8 @@ import { askDeleteMatch, shareApp } from '../actions';
 import { refreshData } from '../cloud';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { PullIndicator } from '../components/PullIndicator';
+import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
+import { RoundRobinChip } from '../components/RoundRobinBits';
 
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
 export function HomeScreen() {
@@ -23,6 +25,7 @@ export function HomeScreen() {
   const startDraft = useStore((s) => s.startDraft);
   // Потянули вниз в самом верху — перечитываем сохранённое и облако Telegram.
   const pull = usePullToRefresh(refreshData);
+  const startRoundRobinDraft = useStore((s) => s.startRoundRobinDraft);
 
   // Текущая — последняя партия, с которой что-то делали, если она ещё идёт.
   // Если последней закончили другую — незаконченные остаются в списке «Ещё не закончены».
@@ -36,6 +39,11 @@ export function HomeScreen() {
   const seriesPrefs = useSeriesPrefs();
   const seriesOf = (m: Match) => (seriesPrefs.enabled ? matchSeries(matches, m, Date.now(), seriesPrefs.idleMs) : null);
 
+  const rrOf = (m: Match) => matchRoundRobin(matches, m);
+  const newRoundRobin = () => {
+    startRoundRobinDraft();
+    go({ name: 'newRoundRobin' });
+  };
   const newMatch = () => {
     startDraft();
     go({ name: 'newMatch' });
@@ -54,6 +62,7 @@ export function HomeScreen() {
         </span>
         <ActionBar
           actions={[
+            { icon: 'roundRobin', label: tr('Круговая'), hint: tr('4 игрока, пары меняются'), onClick: newRoundRobin },
             { icon: 'share', label: tr('Поделиться приложением'), hint: tr('ссылка в чат — откроется сразу в Telegram'), onClick: () => void shareApp() },
             { icon: 'settings', label: tr('Настройки'), onClick: () => go({ name: 'settings' }) },
           ]}
@@ -66,14 +75,14 @@ export function HomeScreen() {
         </p>
       )}
 
-      {current && <CurrentMatchCard match={current} inSeries={seriesOf(current)} />}
+      {current && <CurrentMatchCard match={current} inSeries={seriesOf(current)} inRoundRobin={rrOf(current)} />}
 
       {otherUnfinished.length > 0 && (
         <>
           <span className="label">{tr("Ещё не закончены")}</span>
           <div className="card list">
             {otherUnfinished.map((m) => (
-              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} />
+              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} roundRobinNo={rrOf(m)?.no} />
             ))}
           </div>
         </>
@@ -103,7 +112,7 @@ export function HomeScreen() {
           </div>
           <div className="card list home-recent">
             {recent.map((m) => (
-              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} />
+              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} roundRobinNo={rrOf(m)?.no} />
             ))}
           </div>
         </>
@@ -112,7 +121,15 @@ export function HomeScreen() {
   );
 }
 
-function CurrentMatchCard({ match, inSeries }: { match: Match; inSeries: { series: SeriesSummary; no: number } | null }) {
+function CurrentMatchCard({
+  match,
+  inSeries,
+  inRoundRobin,
+}: {
+  match: Match;
+  inSeries: { series: SeriesSummary; no: number } | null;
+  inRoundRobin: { summary: RoundRobinSummary; no: number } | null;
+}) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams, rules } = match;
@@ -154,6 +171,7 @@ function CurrentMatchCard({ match, inSeries }: { match: Match; inSeries: { serie
           : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`)}
       </div>
       {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
+      {inRoundRobin && <RoundRobinChip summary={inRoundRobin.summary} no={inRoundRobin.no} />}
       <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>{tr("Продолжить")}</SoftButton>
     </div>
   );
@@ -163,7 +181,17 @@ function CurrentMatchCard({ match, inSeries }: { match: Match; inSeries: { serie
  * Партия строкой — одна раскладка и для незаконченных, и для недавних:
  * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку, а законченную партию — её итоги.
  */
-export function MatchRow({ match, seriesNo }: { match: Match; /** Номер партии в серии — пометка «серия · партия 2». */ seriesNo?: number }) {
+export function MatchRow({
+  match,
+  seriesNo,
+  roundRobinNo,
+}: {
+  match: Match;
+  /** Номер партии в серии — пометка «серия · партия 2». */
+  seriesNo?: number;
+  /** Номер партии в круговой — пометка «круговая · партия 2». */
+  roundRobinNo?: number;
+}) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams } = match;
@@ -181,6 +209,7 @@ export function MatchRow({ match, seriesNo }: { match: Match; /** Номер п�
         </span>
         <span className="list-row__hint">
           {seriesNo !== undefined && <span className="series-mark">{tr(`серия · партия ${seriesNo}`)}</span>}
+          {roundRobinNo !== undefined && <span className="series-mark">{tr(`круговая · партия ${roundRobinNo}`)}</span>}
           {shortDate(match.createdAt)} · {status}
         </span>
       </span>

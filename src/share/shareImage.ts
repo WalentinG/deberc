@@ -13,6 +13,8 @@ import { endImageModel } from './endImage';
 import { matchImageModel, type ShareImageModel } from './imageModel';
 import { paintShareImage, type ImageStyle } from './paintImage';
 import { seriesImageModel } from './seriesImage';
+import { roundRobinImageModel } from './roundRobinImage';
+import type { RoundRobinSummary } from '../domain/roundRobin';
 
 export const IMAGE_FILE_NAME = 'deberts-notes.png';
 
@@ -50,6 +52,11 @@ export function shareEndImage(match: Match, matches: readonly Match[]): Promise<
 /** Итог серии (счёт по партиям, общий расчёт, партии) — одной картинкой. */
 export function shareSeriesImage(series: SeriesSummary): Promise<void> {
   return shareImageModel(seriesImageModel(series));
+}
+
+/** Итог круговой (таблица игроков, «кто кому») — одной картинкой. */
+export function shareRoundRobinImage(summary: RoundRobinSummary): Promise<void> {
+  return shareImageModel(roundRobinImageModel(summary));
 }
 
 async function shareImageModel(model: ShareImageModel): Promise<void> {

@@ -384,13 +384,13 @@ export function seriesToContinue(
 ): SeriesLink | null {
   const open = allSeries(matches, now, idleMs).filter((s) => s.closedAt === null && samePairs(s.names, names));
   const source = rematchOf ? matches.find((m) => m.id === rematchOf) : undefined;
-  if (source && samePairs(teamNames(source), names)) {
+  if (source && !source.roundRobin && samePairs(teamNames(source), names)) {
     if (!source.seriesId) return { kind: 'start', withMatch: source.id };
     if (open.some((s) => s.id === source.seriesId)) return { kind: 'join', seriesId: source.seriesId };
   }
   const recentWindow = idleMs ?? SERIES_IDLE_MS;
   const alone = matches
-    .filter((m) => !m.seriesId && m.finishedAt !== null && samePairs(teamNames(m), names) && now - lastActivity(m) < recentWindow)
+    .filter((m) => !m.seriesId && !m.roundRobin && m.finishedAt !== null && samePairs(teamNames(m), names) && now - lastActivity(m) < recentWindow)
     .sort((a, b) => lastActivity(b) - lastActivity(a))[0];
   const series = [...open].sort((a, b) => freshness(b) - freshness(a))[0];
   if (alone && (!series || lastActivity(alone) > freshness(series))) return { kind: 'start', withMatch: alone.id };

@@ -2281,3 +2281,99 @@ html.keyboard-open .screen__footer {
     transform: rotate(360deg);
   }
 }
+
+/* ---- Круговая: выбор пары, таблица игроков, «кто кому», партии строками. ---- */
+.rr-pair {
+  gap: 8px;
+  color: var(--dn-text);
+}
+.rr-pair__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.rr-hero__players {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--dn-text);
+}
+.rr-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.rr-table th,
+.rr-table td {
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 14px;
+  border-top: 1px solid var(--dn-separator);
+}
+.rr-table thead th {
+  border-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dn-hint);
+}
+.rr-table__place {
+  width: 28px;
+  color: var(--dn-hint);
+}
+.rr-table .rr-table__name {
+  text-align: left;
+  font-weight: 600;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rr-table__lead .rr-table__name {
+  color: var(--dn-success);
+}
+.rr-table__money {
+  text-align: right;
+  font-weight: 700;
+}
+.rr-table__money span {
+  display: block;
+  white-space: nowrap;
+}
+.rr-table th:last-child,
+.rr-table td:last-child {
+  padding-right: 12px;
+}
+.rr-table th:first-child,
+.rr-table td:first-child {
+  padding-left: 12px;
+}
+.rr-debts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+}
+.rr-match__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.rr-match__pairs {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.rr-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

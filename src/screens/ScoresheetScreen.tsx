@@ -7,6 +7,8 @@ import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import { matchSeries, resolveSeriesPrefs } from '../domain/series';
 import { SeriesChip } from '../components/SeriesBits';
+import { RoundRobinChip } from '../components/RoundRobinBits';
+import { matchRoundRobin } from '../domain/roundRobin';
 import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { presetName, stakeSummary } from '../format';
@@ -48,6 +50,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   // Чип серии — если серии включены и «Строка серии в записке» не выключена (Настройки → Серии).
   const seriesPrefs = resolveSeriesPrefs(settings);
   const inSeries = seriesPrefs.enabled && seriesPrefs.ledgerLine ? matchSeries(matches, match, Date.now(), seriesPrefs.idleMs) : null;
+  const inRoundRobin = matchRoundRobin(matches, match);
   const lastHand = hands[hands.length - 1];
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
 
@@ -99,8 +102,15 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     {
       icon: 'coins',
       label: tr('Расчёт'),
-      hint: finished ? tr('партия окончена') : match.stake ? stakeSummary(match.stake) : tr('играем без расчёта'),
-      disabled: finished,
+      hint: match.roundRobin
+        ? tr('задано для всей круговой')
+        : finished
+          ? tr('партия окончена')
+          : match.stake
+            ? stakeSummary(match.stake)
+            : tr('играем без расчёта'),
+      // В круговой расчёт задан для всех партий — экран покажет его только для чтения.
+      disabled: finished && !match.roundRobin,
       onClick: () => go({ name: 'stake', matchId }),
     },
     {
@@ -151,6 +161,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       )}
 
       {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
+      {inRoundRobin && <RoundRobinChip summary={inRoundRobin.summary} no={inRoundRobin.no} />}
 
       {match.stake && (
         <div className="muted small center" data-testid="stake-line">

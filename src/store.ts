@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
 import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesOptions, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
+import type { LayoutIndex, RoundRobinMatchSetup, RoundRobinSummary } from './domain/roundRobin';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
@@ -21,6 +22,10 @@ export type Screen =
   | { name: 'stake'; matchId: string }
   /** Серия партий: счёт по партиям, список партий, общий расчёт. */
   | { name: 'series'; seriesId: string }
+  /** Новая круговая: 4 игрока, правила, расчёт, первая пара. */
+  | { name: 'newRoundRobin' }
+  /** Круговая: таблица игроков, кто кому, партии. */
+  | { name: 'roundRobin'; id: string }
   | { name: 'history' }
   | { name: 'settings' }
   /** Настройки → Серии партий. */
@@ -60,6 +65,8 @@ export interface MatchDraft {
   series?: SeriesDraft;
   /** С какой партии уже подставили правила и расчёт продолжаемой серии — чтобы не подставлять поверх правок ещё раз. */
   prefilledFrom?: string;
+  /** Черновик «Новой круговой»: имена четырёх игроков и первая пара (правила, расчёт, кто сдаёт — общие поля выше). */
+  roundRobin?: { players: string[]; layout: LayoutIndex };
 }
 
 export interface AppSettings {
@@ -176,6 +183,8 @@ interface State {
   /** Начинает черновик: пустой или «реванш» — с командами и правилами прошлой партии. */
   startDraft(rematchOf?: Match): void;
   patchDraft(patch: Partial<MatchDraft>): void;
+  /** Черновик новой круговой: пустой или «Сыграть ещё такую же» — те же игроки, правила и расчёт. */
+  startRoundRobinDraft(from?: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake'>): void;
   setDefaultRules(rules: Rules): void;
   patchSettings(patch: Partial<AppSettings>): void;
 
@@ -190,6 +199,11 @@ interface State {
     /** Свои настройки серии — записываются новой партии (действуют настройки самой поздней партии серии). */
     seriesOptions?: SeriesOptions,
   ): string;
+  /** Партия круговой (первая или следующая) — см. domain/roundRobin.ts. Возвращает id партии. */
+  createRoundRobinMatch(setup: RoundRobinMatchSetup): string;
+  /** «Закончить круговую» / «Возобновить»: отметка во всех партиях круговой. */
+  closeRoundRobin(id: string): void;
+  reopenRoundRobin(id: string): void;
   /** «Закончить серию»: отметка во всех партиях серии — новые партии в неё больше не попадут. */
   closeSeries(seriesId: string): void;
   /** «Возобновить серию»: снимает закрытие, ставит отметку возобновления; другая идущая серия тех же пар закрывается. */
@@ -209,6 +223,14 @@ interface State {
 /** Меняет партию и отмечает время изменения. */
 const patchMatch = (matches: Match[], id: string, fn: (m: Match) => Match) =>
   matches.map((m) => (m.id === id ? { ...fn(m), updatedAt: Date.now() } : m));
+
+/** Отметка «закончили» / «возобновили» круговую — во все её партии (действует более поздняя). */
+const stampRoundRobin = (matches: Match[], id: string, field: 'closedAt' | 'reopenedAt') => {
+  // Строго позже прежних отметок — даже если нажали дважды в одну миллисекунду.
+  const own = matches.filter((m) => m.roundRobin?.id === id);
+  const now = Math.max(Date.now(), ...own.map((m) => Math.max(m.roundRobin?.closedAt ?? 0, m.roundRobin?.reopenedAt ?? 0) + 1));
+  return matches.map((m) => (m.roundRobin?.id === id ? { ...m, roundRobin: { ...m.roundRobin, [field]: now }, updatedAt: now } : m));
+};
 
 /** Последний использованный расчёт — в настройках: вместе с ними сохраняется и уходит в облако. */
 const rememberStake = (s: Pick<State, 'settings'>, stake: Stake | null | undefined) =>
@@ -266,6 +288,17 @@ export const useStore = create<State>()(
               }
             : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
         })),
+      startRoundRobinDraft: (from) =>
+        set((s) => ({
+          draft: {
+            names: { A: '', B: '' },
+            players: { A: '', B: '' },
+            rules: { ...(from?.rules ?? s.defaultRules) },
+            firstDealer: 'A',
+            stake: from?.stake ? { ...from.stake } : null,
+            roundRobin: { players: from ? [...from.players] : ['', '', '', ''], layout: 0 },
+          },
+        })),
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
       setDefaultRules: (defaultRules) => set({ defaultRules, settingsAt: Date.now() }),
       patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, settingsAt: Date.now() })),
@@ -300,6 +333,26 @@ export const useStore = create<State>()(
         });
         return id;
       },
+      createRoundRobinMatch: (setup) => {
+        const id = uid();
+        const now = Date.now();
+        const match: Match = {
+          id,
+          createdAt: now,
+          teams: setup.teams,
+          rules: { ...setup.rules },
+          firstDealer: setup.firstDealer,
+          hands: [],
+          finishedAt: null,
+          updatedAt: now,
+          roundRobin: { ...setup.roundRobin },
+        };
+        if (setup.stake) match.stake = { ...setup.stake };
+        set((s) => ({ matches: [match, ...s.matches], ...rememberStake(s, setup.stake) }));
+        return id;
+      },
+      closeRoundRobin: (id) => set((s) => ({ matches: stampRoundRobin(s.matches, id, 'closedAt') })),
+      reopenRoundRobin: (id) => set((s) => ({ matches: stampRoundRobin(s.matches, id, 'reopenedAt') })),
       closeSeries: (seriesId) =>
         set((s) => {
           const now = Date.now();

@@ -153,3 +153,23 @@ export function seriesTotalText(total: SeriesTotal, names: readonly [string, str
     perPlayer: `${t('по')} ${money(total.perPlayer, total)} ${t('с игрока')}`,
   };
 }
+
+// ---- Круговая. Таблицу и суммы считает domain/roundRobin.ts, здесь — только слова. ----
+
+/** Сумма со знаком: «+50 грн», «−16,5 грн», «0 грн». */
+export function signedMoney(amount: number, currency: string): string {
+  const sign = amount > 0 ? '+' : amount < 0 ? '−' : '';
+  return `${sign}${money(Math.abs(amount), { currency })}`;
+}
+
+/** Разница очков со знаком: «+324», «−162», «0». */
+export const signedPoints = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+
+/** Перевод между игроками: «Дима → Вася: 50 грн». */
+export const debtText = (d: { from: number; to: number; amount: number; currency: string }, players: readonly string[]): string =>
+  `${players[d.from]} → ${players[d.to]}: ${money(d.amount, d)}`;
+
+/** Подпись круговой: «Круговая · партия 3 · лидер Вася» (лидера нет — без него). */
+export function roundRobinLine(no: number, leader: string | null): string {
+  return leader ? t(`Круговая · партия ${no} · лидер ${leader}`) : t(`Круговая · партия ${no}`);
+}

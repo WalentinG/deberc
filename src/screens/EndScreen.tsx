@@ -9,6 +9,10 @@ import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
 import { TeamStatsCard } from '../components/TeamStatsCard';
 import { useStore } from '../store';
+import { matchRoundRobin, playerTransfers } from '../domain/roundRobin';
+import { NextPairList, roundRobinChipText } from '../components/RoundRobinBits';
+import { askCloseRoundRobin, playNextRoundRobin } from '../actions';
+import { debtText } from '../format';
 import { shareEndImage } from '../share/shareImage';
 
 /**
@@ -43,8 +47,22 @@ export function EndScreen({ matchId }: { matchId: string }) {
     go({ name: 'newMatch' });
   };
 
+  // Партия круговой: вместо «Реванша» — выбор следующей пары (или продолжить идущую партию круговой).
+  const rr = matchRoundRobin(matches, match);
+  const rrOpen = rr !== null && rr.summary.closedAt === null;
+  const rrOngoing = rr?.summary.ongoing ?? null;
+  const footer = !rr ? (
+    <PrimaryButton onClick={rematch}>{tr('Реванш')}</PrimaryButton>
+  ) : rrOpen && rrOngoing ? (
+    <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: rrOngoing.id })}>
+      {tr(`Продолжить партию ${rr.summary.matches.indexOf(rrOngoing) + 1}`)}
+    </PrimaryButton>
+  ) : !rrOpen ? (
+    <PrimaryButton onClick={() => go({ name: 'roundRobin', id: rr.summary.id })}>{tr('Таблица круговой')}</PrimaryButton>
+  ) : undefined;
+
   return (
-    <Screen footer={<PrimaryButton onClick={rematch}>{tr("Реванш")}</PrimaryButton>}>
+    <Screen footer={footer}>
       {/*
         Вверху: слева «Закрыть» (туда, откуда пришли), справа — капсула со значками «Поделиться» и «Записка».
         Капсула — общий ActionBar: действий меньше трёх — без «⋯».
@@ -106,6 +124,31 @@ export function EndScreen({ matchId }: { matchId: string }) {
             </span>
           ))}
         </section>
+      )}
+
+      {rr && (
+        <section className="card card--pad center series-card" role="group" aria-label={tr('Круговая')}>
+          <span className="label">{roundRobinChipText(rr.summary, rr.no)}</span>
+          {playerTransfers(match).length > 0 && (
+            <span className="small">{playerTransfers(match).map((d) => debtText(d, rr.summary.players)).join(' · ')}</span>
+          )}
+          {!rrOpen && <span className="muted small">{tr('Круговая закончена')}</span>}
+          <LinkButton small onClick={() => go({ name: 'roundRobin', id: rr.summary.id })}>
+            {tr('Таблица круговой ›')}
+          </LinkButton>
+        </section>
+      )}
+
+      {rr && rrOpen && !rrOngoing && (
+        <>
+          <div className="label">{tr('Следующая партия')}</div>
+          <NextPairList summary={rr.summary} onPick={(layout) => playNextRoundRobin(rr.summary, layout)} />
+          <div className="center">
+            <LinkButton small tone="muted" onClick={() => askCloseRoundRobin(rr.summary.id)}>
+              {tr('Закончить круговую')}
+            </LinkButton>
+          </div>
+        </>
       )}
 
       {sum.series && seriesOn && (

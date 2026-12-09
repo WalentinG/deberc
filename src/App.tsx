@@ -15,6 +15,8 @@ import { EndScreen } from './screens/EndScreen';
 import { StakeScreen } from './screens/StakeScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { SeriesScreen } from './screens/SeriesScreen';
+import { NewRoundRobinScreen } from './screens/NewRoundRobinScreen';
+import { RoundRobinScreen } from './screens/RoundRobinScreen';
 import { SeriesSettingsScreen } from './screens/SeriesSettingsScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
 import { DealerStyleScreen, HandOrderScreen, ScoreHeaderScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
@@ -110,6 +112,10 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <StakeScreen matchId={screen.matchId} />;
     case 'series':
       return <SeriesScreen seriesId={screen.seriesId} />;
+    case 'newRoundRobin':
+      return <NewRoundRobinScreen />;
+    case 'roundRobin':
+      return <RoundRobinScreen id={screen.id} />;
     case 'history':
       return <HistoryScreen />;
     case 'settings':

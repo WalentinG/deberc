@@ -6,6 +6,7 @@ import { StakeCard } from '../components/StakeCard';
 import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
 import type { Stake } from '../domain/types';
 import { useStore } from '../store';
+import { RoundRobinTerms } from '../components/RoundRobinBits';
 
 /** Расчёт идущей партии: включить, изменить или убрать. Открывается из меню «⋯» записки. */
 export function StakeScreen({ matchId }: { matchId: string }) {
@@ -21,6 +22,16 @@ export function StakeScreen({ matchId }: { matchId: string }) {
       <Screen>
         <TopBar title={tr('Расчёт')} />
         <div className="muted center">{tr('Партия не найдена')}</div>
+      </Screen>
+    );
+  }
+
+  // Круговая: правила, цель и расчёт заданы один раз для всей круговой — здесь только посмотреть.
+  if (match.roundRobin) {
+    return (
+      <Screen>
+        <TopBar title={tr('Расчёт')} subtitle={`${match.teams.A.name} — ${match.teams.B.name}`} />
+        <RoundRobinTerms summary={{ rules: match.rules, stake: match.stake ?? null }} />
       </Screen>
     );
   }

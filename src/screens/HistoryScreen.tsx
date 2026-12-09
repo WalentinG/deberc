@@ -14,6 +14,7 @@ import { matchScreen, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { IconButton } from '../components/Button';
 import { WinnerBadge } from './HomeScreen';
+import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 
 type Filter = 'all' | TeamId;
 
@@ -73,8 +74,19 @@ export function HistoryScreen() {
       </div>
 
       {shown.length === 0 && <div className="muted center">{tr("Партий пока нет")}</div>}
-      {groupBySeries(shown, (m) => (seriesPrefs.enabled ? matchSeries(matches, m, now, seriesPrefs.idleMs) : null)).map((group) =>
-        group.series ? (
+      {groupBySeries(
+        shown,
+        (m) => (seriesPrefs.enabled ? matchSeries(matches, m, now, seriesPrefs.idleMs) : null),
+        (m) => matchRoundRobin(matches, m),
+      ).map((group) =>
+        group.rr ? (
+          <section key={group.rr.id + group.items[0]!.match.id} className="series-group" role="group" aria-label={tr('Круговая')}>
+            <RoundRobinHead summary={group.rr} />
+            {group.items.map(({ match, state, no }) => (
+              <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} seriesNo={no} />
+            ))}
+          </section>
+        ) : group.series ? (
           <section key={group.series.id + group.items[0]!.match.id} className="series-group" role="group" aria-label={tr('Серия')}>
             <SeriesHead series={group.series} />
             {group.items.map(({ match, state, no }) => (
@@ -92,21 +104,31 @@ export function HistoryScreen() {
 interface Grouped {
   /** Серия группы; null — партии сами по себе (каждая отдельно). */
   series: SeriesSummary | null;
+  /** Круговая группы (партии круговой собраны под её заголовком). */
+  rr?: RoundRobinSummary;
   items: { match: Match; state: MatchState; no?: number }[];
 }
 
-/** Подряд идущие партии одной серии — в одну группу под заголовком серии; остальные — как есть. */
+/** Подряд идущие партии одной серии (или круговой) — в одну группу под её заголовком; остальные — как есть. */
 function groupBySeries(
   items: { match: Match; state: MatchState }[],
   seriesOf: (m: Match) => { series: SeriesSummary; no: number } | null,
+  rrOf: (m: Match) => { summary: RoundRobinSummary; no: number } | null,
 ): Grouped[] {
   const groups: Grouped[] = [];
   for (const item of items) {
+    const inRr = rrOf(item.match);
+    const last0 = groups[groups.length - 1];
+    if (inRr) {
+      if (last0?.rr?.id === inRr.summary.id) last0.items.push({ ...item, no: inRr.no });
+      else groups.push({ series: null, rr: inRr.summary, items: [{ ...item, no: inRr.no }] });
+      continue;
+    }
     const inSeries = seriesOf(item.match);
     const last = groups[groups.length - 1];
     if (inSeries && last?.series?.id === inSeries.series.id) last.items.push({ ...item, no: inSeries.no });
     else if (inSeries) groups.push({ series: inSeries.series, items: [{ ...item, no: inSeries.no }] });
-    else if (last && last.series === null) last.items.push(item);
+    else if (last && last.series === null && !last.rr) last.items.push(item);
     else groups.push({ series: null, items: [item] });
   }
   return groups;
@@ -129,6 +151,29 @@ function SeriesHead({ series }: { series: SeriesSummary }) {
       <b className="series-head__score">
         {series.wins[0]} : {series.wins[1]}
       </b>
+      <span className="list-row__chevron">
+        <Icon name="chevron" size={18} />
+      </span>
+    </button>
+  );
+}
+
+/** Заголовок круговой в истории: «Круговая · Вася, Петя, Дима, Коля», сколько партий, лидер. Нажатие — экран круговой. */
+function RoundRobinHead({ summary }: { summary: RoundRobinSummary }) {
+  const go = useStore((s) => s.go);
+  const closed = summary.closedAt !== null;
+  const leader = summary.leader !== null ? summary.players[summary.leader] : null;
+  return (
+    <button type="button" className="series-head" data-testid="rr-head" onClick={() => go({ name: 'roundRobin', id: summary.id })}>
+      <span className="series-head__text">
+        <span className="series-head__title">
+          {tr('Круговая')} · {summary.players.join(', ')}
+        </span>
+        <span className="muted small">
+          {matchesCount(summary.matches.length)} · {closed ? tr('закончена') : tr('идёт')}
+          {leader && ` · ${tr(`лидер ${leader}`)}`}
+        </span>
+      </span>
       <span className="list-row__chevron">
         <Icon name="chevron" size={18} />
       </span>

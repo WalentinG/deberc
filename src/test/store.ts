@@ -1,5 +1,6 @@
 // Помощники для тестов, которым нужен стор приложения.
 
+import { firstRoundRobinMatch, nextRoundRobinMatch, roundRobinSummary, type LayoutIndex } from '../domain/roundRobin';
 import type { SeriesLink, SeriesOptions, SeriesStart } from '../domain/series';
 import type { HandInput, Rules, Stake, TeamId } from '../domain/types';
 import { useStore, type AppSettings, type Screen } from '../store';
@@ -67,4 +68,29 @@ export function openScreen(screen: Screen): void {
 
 export function setSettings(patch: Partial<AppSettings>): void {
   useStore.getState().patchSettings(patch);
+}
+
+/**
+ * Создаёт круговую: игроки и партии по порядку (расклад 0/1/2, сдачи, закончена ли). Возвращает id партий и круговой.
+ * Первая партия — с правилами и расчётом из options, следующие — как «Сыграть следующую».
+ */
+export function seedRoundRobin(
+  players: string[],
+  games: { layout: LayoutIndex; hands?: Partial<HandInput>[]; finished?: boolean }[],
+  options: { rules?: Rules; stake?: Stake | null; firstDealer?: TeamId } = {},
+): { ids: string[]; id: string } {
+  const s = useStore.getState();
+  const id = 'rr1';
+  const ids: string[] = [];
+  games.forEach((game, i) => {
+    const setup =
+      i === 0
+        ? firstRoundRobinMatch(id, players, game.layout, options.firstDealer ?? 'A', options.rules ?? klabor, options.stake ?? null)
+        : nextRoundRobinMatch(roundRobinSummary(useStore.getState().matches, id)!, game.layout);
+    const matchId = s.createRoundRobinMatch(setup);
+    for (const h of game.hands ?? []) s.addHand(matchId, input(h));
+    if (game.finished) s.finishMatch(matchId);
+    ids.push(matchId);
+  });
+  return { ids, id };
 }

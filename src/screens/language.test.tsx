@@ -6,7 +6,7 @@ import { UK } from '../i18n/uk';
 import { DISPUTES } from '../help/disputes';
 import type { Screen } from '../store';
 import { hands, klabor, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
-import { seedMatch, seedSeries, setSettings } from '../test/store';
+import { seedMatch, seedRoundRobin, seedSeries, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 
 // Язык интерфейса: переключатель в настройках и украинский перевод ключевых экранов.
@@ -388,6 +388,39 @@ describe('украинский интерфейс: ключевые экраны
     store().startDraft(store().matches.find((m) => m.id === ids[1]));
     store().reset({ name: 'newMatch' });
     expect(await screen.findByRole('button', { name: 'Продовжити серію' })).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+});
+
+describe('украинский интерфейс: круговая', () => {
+  it('новая круговая, итоги с выбором пары, экран круговой, расчёт только для чтения, главная, история', async () => {
+    const players = ['Олег', 'Петро', 'Іван', 'Юрій'];
+    const big = (team: 'A' | 'B') => hands.made({ playing: team, cardsA: team === 'A' ? 162 : 0 });
+    const { ids, id } = seedRoundRobin(players, [{ layout: 0, hands: [big('A'), big('A')], finished: true }, { layout: 1, hands: [big('B')] }], {
+      rules: rulesWith({ target: 301 }),
+      stake: stakeByMatch({ mars: 'none' }),
+    });
+    store().startRoundRobinDraft();
+    const user = openUk({ name: 'newRoundRobin' });
+    expect(screen.getByText('Нова кругова')).toBeTruthy();
+    await user.click(button('Розрахунок'));
+    expect(untranslated()).toEqual([]);
+
+    for (const at of [
+      { name: 'end', matchId: ids[0]! },
+      { name: 'roundRobin', id },
+      { name: 'stake', matchId: ids[1]! },
+      { name: 'scoresheet', matchId: ids[1]! },
+      { name: 'home' },
+      { name: 'history' },
+    ] as Screen[]) {
+      store().reset(at);
+      await waitFor(() => expect(currentScreen()).toEqual(at));
+      expect(untranslated()).toEqual([]);
+    }
+    store().reset({ name: 'roundRobin', id });
+    await user.click(await screen.findByRole('button', { name: 'Закінчити кругову' }));
+    expect(screen.getByText('Закінчити кругову?')).toBeTruthy();
     expect(untranslated()).toEqual([]);
   });
 });

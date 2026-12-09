@@ -1,3 +1,4 @@
+import type { RoundRobinLink } from './roundRobin';
 import type { SeriesOptions } from './series';
 import type { HangingMode } from './hanging';
 
@@ -177,4 +178,6 @@ export interface Match {
   seriesReopenedAt?: number;
   /** Свои настройки серии (автозакрытие, общий расчёт), выбранные в новой партии. Нет — как у прошлых партий серии или глобальные. */
   seriesOptions?: SeriesOptions;
+  /** Партия «Круговой» (4 игрока, пары меняются): id круговой, игроки, кто с кем. Нет — обычная партия. См. domain/roundRobin.ts. */
+  roundRobin?: RoundRobinLink;
 }

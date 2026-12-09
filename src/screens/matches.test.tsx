@@ -183,10 +183,10 @@ describe('Главная', () => {
     expect(currentScreen()).toEqual({ name: 'home' });
   });
 
-  it('вверху главной — «Поделиться приложением» и «Настройки» одной капсулой', async () => {
+  it('вверху главной — «Круговая», «Поделиться приложением» и «Настройки» одной капсулой', async () => {
     const user = renderApp();
     const bar = within(screen.getByRole('group', { name: 'Действия' }));
-    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться приложением', 'Настройки']);
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Круговая', 'Поделиться приложением', 'Настройки']);
     await user.click(button('Настройки'));
     expect(currentScreen()).toEqual({ name: 'settings' });
   });

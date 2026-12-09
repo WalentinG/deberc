@@ -1,5 +1,6 @@
 // Действия с подтверждением, общие для нескольких экранов.
 
+import { nextRoundRobinMatch, type LayoutIndex, type RoundRobinSummary } from './domain/roundRobin';
 import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
 import { reopenConflicts, resolveSeriesPrefs, seriesMatches } from './domain/series';
@@ -94,6 +95,27 @@ export function askReopenSeries(seriesId: string): void {
     okLabel: 'Возобновить',
     onOk: () => {
       useStore.getState().reopenSeries(seriesId);
+      haptic.success();
+    },
+  });
+}
+
+/** Следующая партия круговой с выбранной парой: сразу открывается её записка (правила и расчёт — те же). */
+export function playNextRoundRobin(summary: RoundRobinSummary, layout: LayoutIndex): void {
+  const s = useStore.getState();
+  const id = s.createRoundRobinMatch(nextRoundRobinMatch(summary, layout));
+  haptic.success();
+  s.reset({ name: 'scoresheet', matchId: id });
+}
+
+/** «Закончить круговую»: с подтверждением. Партии и расчёт остаются; круговую можно возобновить. */
+export function askCloseRoundRobin(id: string): void {
+  useStore.getState().ask({
+    title: 'Закончить круговую?',
+    text: 'Таблица и расчёт останутся в истории. Круговую можно возобновить.',
+    okLabel: 'Закончить',
+    onOk: () => {
+      useStore.getState().closeRoundRobin(id);
       haptic.success();
     },
   });
