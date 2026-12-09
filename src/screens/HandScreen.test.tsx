@@ -63,10 +63,10 @@ describe('обычная сдача', () => {
     expect(document.activeElement).toBe(points('Вы'));
   });
 
-  it('«Записать» — в шапке, всегда на виду: одно нажатие записывает сдачу', async () => {
+  it('«Записать» — внизу экрана: одно нажатие записывает сдачу', async () => {
     const { user, matchId, saved } = openHand();
     const save = saveButton();
-    expect(save.closest('.topbar')).not.toBeNull();
+    expect(save.closest('.screen__footer')).not.toBeNull();
     expect(save.disabled).toBe(true);
     await user.type(points(), '100');
     expect(save.disabled).toBe(false);

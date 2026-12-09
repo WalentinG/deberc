@@ -2,7 +2,7 @@ import { dealers } from '../domain/match';
 import { tr } from '../i18n';
 import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { LinkButton, SoftButton } from '../components/Button';
+import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
 import { Icon } from '../components/Icon';
@@ -316,9 +316,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   return (
     <Screen
       footer={
-        existing && (
-          <>
-            {existing && (
+        <>
+          {existing && (
             <LinkButton
               small
               tone="danger"
@@ -330,28 +329,23 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             >
               {tr("Удалить сдачу")}
             </LinkButton>
-            )}
-          </>
-        )
+          )}
+          <PrimaryButton data-submit disabled={!canSave} onClick={save}>
+            {existing ? tr('Сохранить') : tr('Записать')}
+          </PrimaryButton>
+        </>
       }
     >
-      {/* «Записать» — вверху и всегда на виду: клавиатура телефона снизу её не закрывает и ничего не прыгает. */}
       <TopBar
-        sticky
-        small
         title={tr(`Сдача ${handIndex + 1}`)}
-        // Под заголовком — что запишется и каким станет счёт: видно, даже когда клавиатура закрыла низ экрана.
+        // Под заголовком — что запишется и каким станет счёт.
         subtitle={
           row
             ? tr(`Игра ${gameNumber} · ${row.result.scored.A} : ${row.result.scored.B} → ${row.totals.A} : ${row.totals.B}`)
             : tr(`Игра ${gameNumber}`)
         }
+        small
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
-        right={
-          <button type="button" className="topbar-save" data-submit disabled={!canSave} onClick={save}>
-            {existing ? tr('Сохранить') : tr('Записать')}
-          </button>
-        }
       />
 
       {voiceInput && !voiceOpen && (

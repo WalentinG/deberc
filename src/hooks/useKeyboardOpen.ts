@@ -4,7 +4,6 @@ import { useEffect } from 'react';
 // (класс keyboard-open на <html>, см. styles.css), а само поле прокручивается в середину видимой части —
 // иначе «Записать» над клавиатурой закрывает то, что вводишь.
 // Убрать клавиатуру: «Готово»/Enter на клавиатуре или нажатие на пустое место экрана.
-// В поле с data-enter="submit" (очки сдачи) «Готово» — сразу «Записать».
 // В числовом поле прежнее значение при фокусе выделяется целиком — новая цифра его заменяет.
 
 /** Поле, для которого телефон открывает клавиатуру (не наша цифровая: у неё inputMode="none"). */
@@ -53,7 +52,7 @@ export function useKeyboardOpen(): void {
         if (document.activeElement !== el) return;
         const r = el.getBoundingClientRect();
         const h = window.visualViewport?.height ?? window.innerHeight;
-        if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
       }, 300);
     };
     // Возвращаем нижние кнопки не сразу: поле теряет фокус уже при нажатии на кнопку, и если экран
@@ -70,7 +69,7 @@ export function useKeyboardOpen(): void {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !opensKeyboard(e.target) || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
       const el = e.target as HTMLInputElement;
-      // Очки сдачи: «Готово» — это сразу «Записать» (кнопка экрана с data-submit), если записать уже можно.
+      // Очки сдачи: «Готово» (где оно есть на клавиатуре) — сразу «Записать», если записать уже можно.
       if (el.dataset.enter === 'submit') {
         e.preventDefault();
         const main = el.closest('.screen')?.querySelector<HTMLButtonElement>('[data-submit]');
