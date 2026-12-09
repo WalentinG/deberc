@@ -360,6 +360,7 @@ describe('украинский интерфейс: ключевые экраны
     const big = hands.made({ cardsA: 162 });
     const names = { A: 'Одеса', B: 'Київ' };
     const game = (over: Parameters<typeof seedMatch>[0] = {}) => ({ names, rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeByMatch({ mars: 'none' }), ...over });
+    setSettings({ seriesEnabled: true });
     const { ids, seriesId } = seedSeries([game(), game(), game({ hands: [big], finished: false })]);
     const user = openUk({ name: 'series', seriesId });
     expect(screen.getByText('Серія')).toBeTruthy();

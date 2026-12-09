@@ -100,7 +100,7 @@ export interface SeriesPrefs {
 export function resolveSeriesPrefs(s: SeriesSettingsInput): SeriesPrefs {
   const autoClose = s.seriesAutoClose !== undefined && SERIES_AUTO_CLOSE.includes(s.seriesAutoClose) ? s.seriesAutoClose : DEFAULT_SERIES_AUTO_CLOSE;
   return {
-    enabled: s.seriesEnabled ?? true,
+    enabled: s.seriesEnabled ?? false,
     rematch: s.seriesRematch ?? true,
     autoClose,
     idleMs: seriesIdleMs(autoClose),

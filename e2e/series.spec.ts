@@ -1,5 +1,8 @@
 import { expect, test } from './support/app';
 
+/** Серии по умолчанию выключены — в этих сценариях включаем их в настройках. */
+const SERIES_ON = { settings: { haptics: true, confirmUndo: false, seriesEnabled: true } };
+
 // Серия партий: реванш за реваншем — общий счёт по партиям и общий расчёт.
 
 test.describe('серия партий', () => {
@@ -12,7 +15,7 @@ test.describe('серия партий', () => {
     };
 
     await app.shareImage.withSystemShare();
-    await app.open();
+    await app.open(SERIES_ON);
     await app.home.newMatch();
     // Серий ещё нет — продолжать нечего: «Серия» выключена.
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
@@ -123,7 +126,7 @@ test.describe('серия партий', () => {
   });
 
   test('реванш с выключенной «Серией» — обычная партия', async ({ app }) => {
-    await app.open();
+    await app.open(SERIES_ON);
     await app.startMatch((a) => a.newMatch.playTo(301));
     await app.playHand('Мы', 162, 'Нет, записать так');
     await app.playHand('Мы', 162, 'Нет, записать так');
@@ -136,7 +139,7 @@ test.describe('серия партий', () => {
   });
 
   test('серия с первой партии: включили «Серию» в новой партии, донастроили; следующая партия продолжает её сама', async ({ app }) => {
-    await app.open();
+    await app.open(SERIES_ON);
     await app.home.newMatch();
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(app.newMatch.seriesHint).toHaveText('Общий счёт по партиям и общий расчёт');
@@ -184,7 +187,7 @@ test.describe('серия партий', () => {
   });
 
   test('выключили серии в настройках — реванш без серии, строк серии нет, номера серий целы', async ({ app }) => {
-    await app.open();
+    await app.open(SERIES_ON);
     await app.startMatch((a) => a.newMatch.playTo(301));
     await app.playHand('Мы', 162, 'Нет, записать так');
     await app.playHand('Мы', 162, 'Нет, записать так');
@@ -226,7 +229,7 @@ test.describe('серия партий', () => {
 
   test('серия по-украински: экран серии без непереведённых строк', async ({ app }) => {
     app.useLang('uk');
-    await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk' } });
+    await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk', seriesEnabled: true } });
     await app.startMatch(async (a) => {
       await a.newMatch.teamName(1, 'Одеса');
       await a.newMatch.teamName(2, 'Київ');

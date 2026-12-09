@@ -5,7 +5,7 @@ import type { HandInput } from '../domain/types';
 import { paintShareImage } from '../share/paintImage';
 import { seriesImageModel } from '../share/seriesImage';
 import { hands, rulesWith, stakeByMatch } from '../test/builders';
-import { seedMatch, seedSeries } from '../test/store';
+import { seedMatch, seedSeries, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 // Серия партий на экранах: как появляется (карточка «Серия» в новой партии: реванш, продолжить, новая), где видна (записка, итоги, главная, история),
@@ -18,6 +18,8 @@ vi.mock('../share/paintImage', () => ({
 
 beforeEach(() => {
   freshApp();
+  // Серии по умолчанию выключены — здесь проверяем их работу, поэтому включаем.
+  setSettings({ seriesEnabled: true });
   vi.mocked(window.alert).mockClear();
 });
 afterEach(() => vi.restoreAllMocks());

@@ -279,8 +279,8 @@ describe('закрытие по времени: настройка «Серия 
     expect(seriesSummary([closed], 's', NOW, undefined, null)!.closedAt).toBe(NOW - 5);
   });
 
-  it('настройки серий: не задано — всё включено и 12 ч; заданное берётся как есть', () => {
-    expect(resolveSeriesPrefs({})).toEqual({ enabled: true, rematch: true, autoClose: 12, idleMs: 12 * HOUR, totals: true, ledgerLine: true });
+  it('настройки серий: не задано — серии выключены, остальное включено и 12 ч; заданное берётся как есть', () => {
+    expect(resolveSeriesPrefs({})).toEqual({ enabled: false, rematch: true, autoClose: 12, idleMs: 12 * HOUR, totals: true, ledgerLine: true });
     expect(
       resolveSeriesPrefs({ seriesEnabled: false, seriesRematch: false, seriesAutoClose: 'never', seriesTotals: false, seriesLedgerLine: false }),
     ).toEqual({ enabled: false, rematch: false, autoClose: 'never', idleMs: null, totals: false, ledgerLine: false });
@@ -353,7 +353,7 @@ describe('новая партия: продолжить серию?', () => {
 
 describe('карточка «Серия» в новой партии: что продолжить и какие настройки подставить', () => {
   const names = ['Мы', 'Вы'] as const;
-  const prefs = resolveSeriesPrefs({});
+  const prefs = resolveSeriesPrefs({ seriesEnabled: true });
 
   it('реванш → продолжить: номер партии, счёт со сторон новой партии, правила и расчёт прошлой', () => {
     const first = played({ price: 100, over: { seriesId: undefined } });
@@ -398,7 +398,7 @@ describe('карточка «Серия» в новой партии: что п�
   });
 
   it('продолжать нечего, включили → новая серия с этой партии, настройки — глобальные по умолчанию', () => {
-    const g = resolveSeriesPrefs({ seriesAutoClose: 6, seriesTotals: false });
+    const g = resolveSeriesPrefs({ seriesEnabled: true, seriesAutoClose: 6, seriesTotals: false });
     expect(seriesChoice(null, { on: true }, g)).toEqual({
       on: true,
       mode: 'new',
@@ -430,7 +430,7 @@ describe('карточка «Серия» в новой партии: что п�
   });
 
   it('«Реванш продолжает серию» выключено: есть что продолжить, но тумблер выключен, пока не включат', () => {
-    const off = resolveSeriesPrefs({ seriesRematch: false });
+    const off = resolveSeriesPrefs({ seriesEnabled: true, seriesRematch: false });
     const c = seriesCandidate([played()], names, NOW, off)!;
     expect(seriesChoice(c, undefined, off)).toMatchObject({ on: false, start: null });
     expect(seriesChoice(c, { on: true }, off)).toMatchObject({ on: true, mode: 'continue', start: { kind: 'join', seriesId: 's' } });
@@ -440,7 +440,7 @@ describe('карточка «Серия» в новой партии: что п�
     expect(ownSeriesOptions([{ seriesOptions: { autoClose: 3 } }, {}, { seriesOptions: { totals: false } }, {}])).toEqual({ totals: false });
     expect(ownSeriesOptions([{ seriesOptions: { autoClose: 48 as never, totals: 'да' as never } }])).toEqual({});
     expect(ownSeriesOptions([{}])).toEqual({});
-    const g = resolveSeriesPrefs({ seriesAutoClose: 'never', seriesTotals: false });
+    const g = resolveSeriesPrefs({ seriesEnabled: true, seriesAutoClose: 'never', seriesTotals: false });
     expect(resolveSeriesOptions(undefined, g)).toEqual({ autoClose: 'never', totals: false });
     expect(resolveSeriesOptions({ autoClose: 6 }, g)).toEqual({ autoClose: 6, totals: false });
   });
