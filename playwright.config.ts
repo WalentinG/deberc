@@ -6,6 +6,7 @@ import { defineConfig } from '@playwright/test';
 // Переменные окружения:
 //   PW_CHROME   — путь к установленному Chrome/Chromium (если браузеры Playwright не скачаны);
 //   E2E_PORT    — порт preview-сервера (по умолчанию 4317, чтобы не мешать `npm run preview` на 4173);
+//   E2E_FULL    — 1: полная матрица настроек (все сочетания); по умолчанию — выборка, см. e2e/support/matrix.ts;
 //   E2E_VISUAL  — 1: сравнивать скриншоты матрицы настроек с эталонами (по умолчанию только сохраняем).
 
 const PORT = Number(process.env.E2E_PORT ?? 4317);
@@ -17,6 +18,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
+  // В CI занимаем все ядра: тесты независимы, сервер — статический preview.
+  workers: CI ? '100%' : undefined,
   reporter: CI ? [['list'], ['html', { open: 'never' }], ['github']] : [['list'], ['html', { open: 'never' }]],
   expect: { timeout: 5_000 },
   // Эталоны для попиксельного сравнения (только при E2E_VISUAL=1) — рядом со спеками.

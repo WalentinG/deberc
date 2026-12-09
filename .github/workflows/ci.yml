@@ -35,7 +35,7 @@ jobs:
   # Приёмочные тесты в настоящем браузере против собранного приложения.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,7 +43,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Браузер Playwright кэшируется между запусками (ключ — lock-файл); системные библиотеки на раннере уже есть.
+      - uses: actions/cache@v4
+        id: pw
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.pw.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      # Обычный прогон: все сценарии + выборка из матрицы настроек. Полная матрица — e2e-full.yml.
       - run: npm run test:e2e
       # Отчёт (с трассами упавших тестов) и скриншоты матрицы настроек — смотреть глазами.
       - uses: actions/upload-artifact@v4

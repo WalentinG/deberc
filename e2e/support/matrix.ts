@@ -86,3 +86,33 @@ export function rgb(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
 }
+
+/** Полный перебор матрицы: `npm run test:e2e:full` (E2E_FULL=1). По умолчанию — выборка, см. lean(). */
+export const FULL_MATRIX = process.env.E2E_FULL === '1';
+
+/**
+ * Выборка из сочетаний для обычного прогона: каждое значение каждого измерения встречается хотя бы раз.
+ * Берём по одному сочетанию, которое закрывает больше всего ещё не встречавшихся значений (порядок
+ * детерминированный — выборка одна и та же на любой машине). При E2E_FULL=1 возвращает все сочетания.
+ * Полный перебор «каждый с каждым» — на уровне компонентов (Ledger.test.tsx), там он занимает секунды.
+ */
+export function lean<T>(cases: T[], ...dims: Array<(c: T) => unknown>): T[] {
+  if (FULL_MATRIX) return cases;
+  const seen = dims.map(() => new Set<unknown>());
+  const gain = (c: T) => dims.filter((d, i) => !seen[i]!.has(d(c))).length;
+  const picked: T[] = [];
+  for (;;) {
+    let best: T | undefined;
+    let bestGain = 0;
+    for (const c of cases) {
+      const g = gain(c);
+      if (g > bestGain) {
+        best = c;
+        bestGain = g;
+      }
+    }
+    if (best === undefined) return picked;
+    picked.push(best);
+    dims.forEach((d, i) => seen[i]!.add(d(best as T)));
+  }
+}
