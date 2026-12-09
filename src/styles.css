@@ -1617,6 +1617,11 @@ html.keyboard-open .screen__footer {
 .ledger--align-inward .lcol--A {
   align-items: flex-end;
   text-align: right;
+  /* Зазор у линии между колонками, чтобы цифры пар не слипались. */
+  padding-right: 18px;
+}
+.ledger--align-inward .lcol--B {
+  padding-left: 18px;
 }
 .ledger--align-inward .lcol--A :is(.lcell, .lcell__delta, .lcell__side, .lcell__marks, .ledger__points, .paper__line) {
   align-items: flex-end;
