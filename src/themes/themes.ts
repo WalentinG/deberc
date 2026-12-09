@@ -38,15 +38,43 @@ export type ThemeTokens = {
 export type BaseTokens = Pick<ThemeTokens, 'bg' | 'surface' | 'text' | 'hint' | 'accent' | 'accentText'> &
   Partial<ThemeTokens>;
 
+/**
+ * Декор темы — класс `theme-<decor>` на <html>. По нему CSS показывает декоративные элементы (шапочки, гирлянду),
+ * а `ThemeDecor` в App рисует снег. Компоненты про конкретные темы не знают. Новый декор — новое значение здесь
+ * и раздел в styles.css «Темы с характером».
+ */
+export type ThemeDecor = 'newyear';
+
+/** Шрифты темы: цифры счёта и записки, заголовки. Подгружаются только когда тема выбрана. */
+export interface ThemeFonts {
+  /** CSS font-family цифр (`--dn-font-num`): крупный счёт; записка и картинка — если в «Шрифте» оставлен «Системный». */
+  num?: string;
+  /** CSS font-family заголовков (`--dn-font-head`): названия пар, заголовок экрана. */
+  head?: string;
+  /** Ссылки на CSS Google Fonts (css2). */
+  links?: string[];
+}
+
 export interface Theme {
   id: string;
   title: string;
-  /** null — токены берутся из themeParams Telegram (тема «Как в Telegram»). */
+  /**
+   * null — токены берутся из themeParams Telegram (тема «Как в Telegram»;
+   * с `overTelegram` — поверх них, как «Новогодняя»).
+   */
   tokens: ThemeTokens | null;
-  /** Цвета превью на экране «Оформление». null — превью рисуется текущими токенами. */
-  preview: { bg: string; text: string; accent: string } | null;
+  /** Тема поверх цветов Telegram: подправляет токены светлой/тёмной схемы (акценты и т. п.). */
+  overTelegram?: (base: ThemeTokens, scheme: 'light' | 'dark') => ThemeTokens;
+  /** Превью на экране «Оформление»; чего нет — рисуется текущими токенами. null — целиком текущими. */
+  preview: { bg?: string; text?: string; accent?: string } | null;
   /** Тема показана в списке, но ещё не готова. */
   comingSoon?: boolean;
+  /** Схема темы со своими цветами (для статус-бара и проверки контраста). У тем поверх Telegram — как в Telegram. */
+  scheme?: 'light' | 'dark';
+  fonts?: ThemeFonts;
+  decor?: ThemeDecor;
+  /** Свои CSS-переменные декора (`--dn-decor-*`), например цвета шапочки. Можно свой набор для светлой/тёмной схемы. */
+  vars?: Record<string, string> | ((scheme: 'light' | 'dark') => Record<string, string>);
 }
 
 /** Смешивает два hex-цвета: t = 0 → a, t = 1 → b. Если цвет не hex — возвращает a как есть. */
@@ -107,24 +135,54 @@ const soon = (id: string, title: string, bg: string, text: string, accent: strin
   comingSoon: true,
 });
 
+/** «Новогодняя»: цвета Telegram, акценты — мягкие красный, зелёный, золотой. */
+const newYearTokens = (base: ThemeTokens, scheme: 'light' | 'dark'): ThemeTokens => {
+  const dark = scheme === 'dark';
+  const accent = dark ? '#e8776c' : '#b23a30';
+  const success = dark ? '#74d08a' : '#2b7a3d';
+  return {
+    ...base,
+    accent,
+    accentText: dark ? '#1c1012' : '#ffffff',
+    accentSoft: mix(base.surface, accent, dark ? 0.16 : 0.12),
+    success,
+    successSoft: mix(base.surface, success, dark ? 0.2 : 0.12),
+    warning: dark ? '#e9c463' : '#8a6200',
+    warningSoft: mix(base.surface, dark ? '#e9c463' : '#c9a227', dark ? 0.2 : 0.16),
+    // Красный «опасного» чуть глубже, чем у Telegram: мягкая подложка рядом с красным акцентом остаётся читаемой.
+    ...(dark ? {} : { danger: '#b0261f', dangerSoft: mix(base.surface, '#b0261f', 0.12) }),
+    teamA: accent,
+    teamB: dark ? '#5fae74' : '#3d8a52',
+  };
+};
+
 export const THEMES: Theme[] = [
   { id: TELEGRAM_THEME_ID, title: 'Как в Telegram', tokens: null, preview: null },
   {
-    id: 'felt',
-    title: 'Зелёное сукно',
-    preview: { bg: '#0f3d2e', text: '#f4eedc', accent: '#d9b44a' },
-    tokens: deriveTokens({
-      bg: '#0f3d2e',
-      surface: '#155040',
-      text: '#f4eedc',
-      hint: '#b9c7b8',
-      accent: '#d9b44a',
-      accentText: '#1b1a12',
-      danger: '#ff8a7a',
-      success: '#9be29b',
-      warning: '#f2c66d',
-      teamB: '#9fd3ff',
-    }),
+    id: 'newyear',
+    title: 'Новогодняя',
+    tokens: null,
+    overTelegram: newYearTokens,
+    preview: { accent: '#b23a30' },
+    decor: 'newyear',
+    vars: (scheme) =>
+      scheme === 'dark'
+        ? {
+            '--dn-decor-red': '#d9534a',
+            '--dn-decor-fur': '#f4f1ea',
+            '--dn-decor-fur-edge': '#c9c2b6',
+            '--dn-decor-green': '#3f8f55',
+            '--dn-decor-gold': '#e2b84d',
+            '--dn-decor-snow': '#ffffff',
+          }
+        : {
+            '--dn-decor-red': '#c8463d',
+            '--dn-decor-fur': '#ffffff',
+            '--dn-decor-fur-edge': '#d6cfc4',
+            '--dn-decor-green': '#2f7d45',
+            '--dn-decor-gold': '#d4a72c',
+            '--dn-decor-snow': '#8fb3dd',
+          },
   },
   soon('sea', 'Одесское море', '#0b2545', '#f3ebdd', '#f2a541'),
   soon('grid', 'Записка в клетку', '#fbf8ef', '#1f2a5a', '#1f3a93'),
@@ -135,6 +193,17 @@ export const THEMES: Theme[] = [
   soon('yard', 'Дворовый стол', '#ede3d0', '#2b2118', '#2f5d50'),
   soon('deck', 'Колода', '#f4f1ea', '#151515', '#151515'),
 ];
+
+/** Тема, которую можно показать: готовая и известная. Иначе (старая «felt», «скоро», мусор) — «Как в Telegram». */
+export function activeTheme(themeId: string | undefined | null): Theme {
+  return THEMES.find((t) => t.id === themeId && !t.comingSoon) ?? THEMES[0]!;
+}
+
+/** id для сохранения: удалённые и неготовые темы (например, «Зелёное сукно» — 'felt') читаются как тема по умолчанию. */
+export function knownThemeId(themeId: unknown): string {
+  return activeTheme(typeof themeId === 'string' ? themeId : null).id;
+}
+
 
 /** Светлая тема из дизайн-макета — фолбэк для браузера и основа для Telegram. */
 const FALLBACK_LIGHT: ThemeTokens = {
@@ -190,6 +259,77 @@ export function telegramTokens(
     success: fb.success,
     warning: fb.warning,
   });
+}
+
+/** Токены темы для схемы Telegram (светлой/тёмной) и её themeParams. */
+export function themeTokens(
+  theme: Theme,
+  params: Record<string, string | undefined> | undefined,
+  scheme: 'light' | 'dark',
+): ThemeTokens {
+  if (theme.tokens) return theme.tokens;
+  const base = telegramTokens(params, scheme);
+  return theme.overTelegram ? theme.overTelegram(base, scheme) : base;
+}
+
+/** CSS-переменные декора темы для схемы. */
+export function themeVars(theme: Theme, scheme: 'light' | 'dark'): Record<string, string> {
+  if (!theme.vars) return {};
+  return typeof theme.vars === 'function' ? theme.vars(scheme) : theme.vars;
+}
+
+/** Классы «характера» темы на <html>: theme-<decor>. */
+export function themeClasses(theme: Theme): string[] {
+  return theme.decor ? [`theme-${theme.decor}`] : [];
+}
+
+const THEME_CLASS = /^theme-/;
+
+/**
+ * Применяет тему целиком: токены, переменные декора и шрифтов, классы на <html>, ссылки на шрифты.
+ * Всё от прошлой темы (её классы и переменные --dn-decor-* / --dn-font-*) снимается.
+ */
+export function applyTheme(theme: Theme, tokens: ThemeTokens, scheme: 'light' | 'dark'): void {
+  applyTokens(tokens);
+  const root = document.documentElement;
+  for (let i = root.style.length - 1; i >= 0; i--) {
+    const prop = root.style.item(i);
+    if (prop.startsWith('--dn-decor-') || prop.startsWith('--dn-font-')) root.style.removeProperty(prop);
+  }
+  for (const [key, value] of Object.entries(themeVars(theme, scheme))) root.style.setProperty(key, value);
+  if (theme.fonts?.num) root.style.setProperty('--dn-font-num', theme.fonts.num);
+  if (theme.fonts?.head) root.style.setProperty('--dn-font-head', theme.fonts.head);
+  for (const cls of [...root.classList]) if (THEME_CLASS.test(cls)) root.classList.remove(cls);
+  root.classList.add(...themeClasses(theme));
+  for (const href of theme.fonts?.links ?? []) loadStylesheet(href);
+}
+
+/** Подключает CSS шрифта один раз (по адресу). */
+function loadStylesheet(href: string): void {
+  const id = `font-theme-${href.replace(/[^a-z0-9]+/gi, '-').slice(-60)}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.appendChild(link);
+}
+
+/** Контраст двух hex-цветов по WCAG (1…21). Не-hex — 1. */
+export function contrast(a: string, b: string): number {
+  const lum = (c: string) => {
+    const rgb = parseHex(c);
+    if (!rgb) return null;
+    const [r, g, bl] = rgb.map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const la = lum(a);
+  const lb = lum(b);
+  if (la === null || lb === null) return 1;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
 export function applyTokens(tokens: ThemeTokens): void {

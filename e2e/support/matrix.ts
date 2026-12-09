@@ -7,7 +7,7 @@ import { MARK_STYLES } from '../../src/components/marks/icons';
 import type { Match, Rules } from '../../src/domain/types';
 import { LANGS } from '../../src/i18n';
 import { hands, match, rulesWith } from '../../src/test/builders';
-import { PREVIEW_TOKENS, TELEGRAM_THEME_ID, THEMES } from '../../src/themes/themes';
+import { PREVIEW_TOKENS, TELEGRAM_THEME_ID, THEMES, themeTokens } from '../../src/themes/themes';
 
 export const FORMATS = LEDGER_FORMATS.map((f) => ({ id: f.id, paper: f.paper === true }));
 export const MARKS = MARK_STYLES.map((m) => m.id);
@@ -23,11 +23,14 @@ export interface ThemeCase {
   bg: string;
 }
 
-/** «Как в Telegram» в светлой и тёмной схеме + все готовые темы. */
+/** «Как в Telegram» в светлой и тёмной схеме + все готовые темы (темы поверх Telegram — тоже в обеих схемах). */
 export const THEME_CASES: ThemeCase[] = [
   { name: 'telegram-light', themeId: TELEGRAM_THEME_ID, colorScheme: 'light', bg: PREVIEW_TOKENS.light.bg },
   { name: 'telegram-dark', themeId: TELEGRAM_THEME_ID, colorScheme: 'dark', bg: PREVIEW_TOKENS.dark.bg },
-  ...THEMES.filter((t) => t.tokens !== null).map((t) => ({ name: t.id, themeId: t.id, colorScheme: 'light' as const, bg: t.tokens!.bg })),
+  ...THEMES.filter((t) => t.tokens !== null).map((t) => ({ name: t.id, themeId: t.id, colorScheme: t.scheme ?? ('light' as const), bg: t.tokens!.bg })),
+  ...THEMES.filter((t) => !t.comingSoon && t.overTelegram).flatMap((t) =>
+    (['light', 'dark'] as const).map((scheme) => ({ name: `${t.id}-${scheme}`, themeId: t.id, colorScheme: scheme, bg: themeTokens(t, undefined, scheme).bg })),
+  ),
 ];
 
 /**

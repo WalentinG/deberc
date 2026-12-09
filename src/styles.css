@@ -2487,3 +2487,101 @@ html.keyboard-open .screen__footer {
   flex-direction: column;
   gap: 6px;
 }
+
+/* ---------- Темы с характером ----------
+   Класс темы на <html> (themes.ts: decor → theme-<decor>) включает декор.
+   Цвета — только токены --dn-* и переменные декора темы --dn-decor-*; шрифты — --dn-font-num / --dn-font-head. */
+
+.score-card__total,
+.big-score,
+.end-score__total {
+  font-family: var(--dn-font-num, inherit);
+}
+.decor {
+  display: none;
+}
+
+/* Превью тем на экране «Оформление». */
+.theme-card__preview {
+  position: relative;
+  overflow: hidden;
+}
+.theme-card__preview .decor-hat--preview {
+  display: block;
+  position: absolute;
+  width: 24px;
+  height: 20px;
+  left: 54px;
+  top: 4px;
+  transform: rotate(16deg);
+}
+
+/* «Новогодняя»: шапочки, гирлянда, снег. Всё — поверх цветов Telegram. */
+html.theme-newyear .decor--newyear {
+  display: block;
+}
+html.theme-newyear .score-header {
+  margin-top: 8px;
+}
+html.theme-newyear .score-card {
+  overflow: visible;
+}
+.decor-hat--card {
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 25px;
+  left: -11px;
+  top: -15px;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+html.theme-newyear .end-trophy {
+  position: relative;
+}
+.decor-hat--trophy {
+  position: absolute;
+  width: 32px;
+  height: 27px;
+  left: 0;
+  top: -12px;
+  transform: rotate(-22deg);
+}
+.decor-garland {
+  width: 100%;
+  height: 24px;
+  margin: -4px 0 -8px;
+}
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+html.theme-newyear .screen {
+  position: relative;
+  z-index: 1;
+}
+.snow__flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: var(--dn-decor-snow);
+  animation-name: dn-snow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes dn-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 0px), calc(100vh + 24px), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+}

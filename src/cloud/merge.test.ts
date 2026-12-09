@@ -181,7 +181,7 @@ describe('merge: удаление', () => {
 });
 
 describe('merge: настройки', () => {
-  const theirs = { themeId: 'felt', settings: { haptics: false, confirmUndo: true }, defaultRules: rulesWith({ target: 501 }) };
+  const theirs = { themeId: 'newyear', settings: { haptics: false, confirmUndo: true }, defaultRules: rulesWith({ target: 501 }) };
 
   it('в облаке новее — берём облачные', () => {
     const merged = merge(local({ prefsAt: 5 }), cloud({ prefs: theirs, prefsAt: 9 }), NOW);
@@ -190,7 +190,7 @@ describe('merge: настройки', () => {
   });
 
   it('новое устройство (настройки ни разу не меняли) получает облачные', () => {
-    expect(merge(local(), cloud({ prefs: theirs, prefsAt: 9 }), NOW).prefs.themeId).toBe('felt');
+    expect(merge(local(), cloud({ prefs: theirs, prefsAt: 9 }), NOW).prefs.themeId).toBe('newyear');
   });
 
   it('локальные новее или облако без настроек — остаются локальные', () => {

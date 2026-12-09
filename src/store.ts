@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
-import { TELEGRAM_THEME_ID } from './themes/themes';
+import { knownThemeId, TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
@@ -401,6 +401,11 @@ export const useStore = create<State>()(
     {
       name: 'deberts-notes',
       version: 1,
+      // Удалённая или неизвестная тема из старого сохранения (например, «Зелёное сукно») — тема по умолчанию.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<State>;
+        return { ...current, ...saved, themeId: knownThemeId(saved.themeId ?? current.themeId) };
+      },
       // Навигацию не сохраняем — после перезапуска открываемся на главной.
       partialize: (s) => ({
         matches: s.matches,

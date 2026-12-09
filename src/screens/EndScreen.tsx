@@ -7,6 +7,7 @@ import { MatchChart } from '../components/MatchChart';
 import { TROPHY_SVG } from '../components/trophy';
 import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
+import { SantaHat } from '../components/Decor';
 import { TeamStatsCard } from '../components/TeamStatsCard';
 import { useStore } from '../store';
 import { matchRoundRobin, playerTransfers } from '../domain/roundRobin';
@@ -88,6 +89,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
       <div className="hero">
         {winner && (
           <span className="end-trophy" role="img" aria-label={tr('Кубок')}>
+            <SantaHat className="decor-hat--trophy" />
             <svg
               width={34}
               height={34}

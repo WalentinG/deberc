@@ -1,11 +1,13 @@
+import type { CSSProperties } from 'react';
 import { tr } from '../i18n';
+import { SantaHat } from '../components/Decor';
 import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
-import { THEMES, type Theme } from '../themes/themes';
+import { THEMES, themeVars, type Theme } from '../themes/themes';
 
 /** 10 · Оформление: выбор темы. Темы описаны в src/themes/themes.ts. */
 export function AppearanceScreen() {
@@ -47,13 +49,25 @@ export function AppearanceScreen() {
 }
 
 function ThemeCard({ theme, selected, onSelect }: { theme: Theme; selected: boolean; onSelect: () => void }) {
-  // Цвета превью приходят из описания темы; у «Как в Telegram» превью рисуется текущими токенами (CSS).
+  // Цвета превью приходят из описания темы; чего нет (у «Как в Telegram» — всё) — рисуется текущими токенами (CSS).
+  // Характер темы (например, шапочка) — классом theme-card__preview--<decor>; шрифт цифр — шрифтом темы.
   const p = theme.preview;
+  const style: CSSProperties = {};
+  if (p?.bg) style.background = p.bg;
+  if (p?.text) style.color = p.text;
+  if (theme.fonts?.num) style.fontFamily = theme.fonts.num;
+  // Переменные декора (цвета шапочки и т. п.) — чтобы превью было видно в любой текущей теме.
+  Object.assign(style, themeVars(theme, 'light'));
   return (
     <button className="theme-card" aria-pressed={selected} disabled={theme.comingSoon} onClick={onSelect}>
-      <span className="theme-card__preview" style={p ? { background: p.bg, color: p.text } : undefined}>
+      <span
+        className={theme.decor ? `theme-card__preview theme-card__preview--${theme.decor}` : 'theme-card__preview'}
+        style={style}
+        data-testid={`theme-preview-${theme.id}`}
+      >
         544
-        <span className="theme-card__swatch" style={p ? { background: p.accent } : undefined} />
+        {theme.decor === 'newyear' && <SantaHat className="decor-hat--preview" />}
+        <span className="theme-card__swatch" style={p?.accent ? { background: p.accent } : undefined} />
       </span>
       <span className="theme-card__name">
         {tr(theme.title)}

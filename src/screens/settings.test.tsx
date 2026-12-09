@@ -8,7 +8,7 @@ import { hands, klabor, rulesWith } from '../test/builders';
 import type { Rules } from '../domain/types';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
-import { PREVIEW_TOKENS, THEMES } from '../themes/themes';
+import { PREVIEW_TOKENS, THEMES, themeTokens } from '../themes/themes';
 import { APP_VERSION } from '../version';
 import { AUTHOR_LINK } from '../links';
 import { DISPUTES } from '../help/disputes';
@@ -432,19 +432,63 @@ describe('Оформление: темы', () => {
     spy.mockRestore();
   });
 
-  it('выбор «Зелёное сукно» применяется сразу и сохраняется; можно вернуться обратно', async () => {
+  it('«Новогодняя» выбирается: цвета Telegram с праздничными акцентами, класс и декор; можно вернуться обратно', async () => {
     const user = renderApp({ name: 'appearance' });
-    const felt = THEMES.find((t) => t.id === 'felt')!;
-    await user.click(button(/Зелёное сукно/));
-    expect(store().themeId).toBe('felt');
-    expect(isOn(button(/Зелёное сукно/))).toBe(true);
-    expect(cssVar('--dn-bg')).toBe(felt.tokens!.bg);
-    expect(cssVar('--dn-accent')).toBe(felt.tokens!.accent);
-    expect(cssVar('--dn-accent-soft')).toBe(felt.tokens!.accentSoft);
+    const newYear = THEMES.find((t) => t.id === 'newyear')!;
+    const expected = themeTokens(newYear, undefined, 'light');
+    await user.click(button(/Новогодняя/));
+    expect(store().themeId).toBe('newyear');
+    expect(isOn(button(/Новогодняя/))).toBe(true);
+    // Фон и текст — как в Telegram, акцент — свой (мягкий красный).
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    expect(cssVar('--dn-text')).toBe(PREVIEW_TOKENS.light.text);
+    expect(cssVar('--dn-accent')).toBe(expected.accent);
+    expect(expected.accent).not.toBe(PREVIEW_TOKENS.light.accent);
+    expect(cssVar('--dn-decor-red')).not.toBe('');
+    expect(document.documentElement.classList.contains('theme-newyear')).toBe(true);
+    // Снег — слой, который не перехватывает тапы (pointer-events — в CSS .snow).
+    expect(document.querySelectorAll('.snow .snow__flake').length).toBeGreaterThan(20);
 
     await user.click(button(/Как в Telegram/));
     expect(store().themeId).toBe('telegram');
+    expect(cssVar('--dn-accent')).toBe(PREVIEW_TOKENS.light.accent);
+    expect(cssVar('--dn-decor-red')).toBe('');
+    expect(document.documentElement.classList.contains('theme-newyear')).toBe(false);
+    expect(document.querySelector('.snow')).toBeNull();
+  });
+
+  it('«Новогодняя» в тёмной схеме — тёмные цвета Telegram и свои тёмные акценты', () => {
+    const spy = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('dark'), media: q }) as MediaQueryList);
+    store().setTheme('newyear');
+    renderApp();
+    const newYear = THEMES.find((t) => t.id === 'newyear')!;
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
+    expect(cssVar('--dn-accent')).toBe(themeTokens(newYear, undefined, 'dark').accent);
+    spy.mockRestore();
+  });
+
+  it('превью тем: «Новогодняя» — с шапочкой и своим акцентом, у «скоро» — свои цвета', () => {
+    renderApp({ name: 'appearance' });
+    const preview = document.querySelector('[data-testid="theme-preview-newyear"]')!;
+    expect(preview.classList.contains('theme-card__preview--newyear')).toBe(true);
+    expect(preview.querySelector('.decor-hat--preview')).not.toBeNull();
+    expect((preview.querySelector('.theme-card__swatch') as HTMLElement).style.background).not.toBe('');
+    expect(document.querySelector('[data-testid="theme-preview-telegram"] .decor-hat')).toBeNull();
+    // Порядок: Как в Telegram, Новогодняя, затем «скоро»; «Зелёного сукна» нет.
+    const names = [...document.querySelectorAll('.theme-card__name')].map((n) => n.textContent);
+    expect(names[0]).toMatch(/Как в Telegram/);
+    expect(names[1]).toMatch(/Новогодняя/);
+    expect(names.some((n) => /Зелёное сукно/.test(n ?? ''))).toBe(false);
+    expect(names.slice(2).every((n) => /скоро/.test(n ?? ''))).toBe(true);
+  });
+
+  it('сохранённая удалённая тема «Зелёное сукно» — «Как в Telegram», в «Оформлении» выбрана она', async () => {
+    localStorage.setItem('deberts-notes', JSON.stringify({ state: { themeId: 'felt' }, version: 1 }));
+    await useStore.persist.rehydrate();
+    renderApp({ name: 'appearance' });
+    expect(store().themeId).toBe('telegram');
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    expect(isOn(button(/Как в Telegram/))).toBe(true);
   });
 
   it('темы «скоро» показаны, но не выбираются', async () => {

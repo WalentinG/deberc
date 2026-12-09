@@ -3,6 +3,7 @@ import { pointsNeeded, type MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { joinPlayers } from '../store';
 import { MarkIcon } from './marks/Mark';
+import { SantaHat } from './Decor';
 
 /** Точки бэйтов ●●○: закрашено столько, сколько бэйтов; всего точек — до штрафного бэйта. */
 export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: number }) {
@@ -46,6 +47,7 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
         const players = match.roundRobin ? joinPlayers(match.teams[t]) : '';
         return (
           <div key={t} className={leader === t ? 'card card--active score-card' : 'card score-card'}>
+            <SantaHat className="decor-hat--card" />
             {winner === t && (
               <span className="score-card__trophy" aria-hidden="true">
                 <MarkIcon kind="win" style="playful" size={52} />

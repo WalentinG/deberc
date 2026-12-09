@@ -73,12 +73,12 @@ describe('старт', () => {
   });
 
   it('новое устройство: партии и настройки приходят из облака, в облако ничего не пишется', async () => {
-    const theirs = snap({ matches: [m('a', { updatedAt: 5 })], prefs: { ...prefs, themeId: 'felt' }, prefsAt: 9 });
+    const theirs = snap({ matches: [m('a', { updatedAt: 5 })], prefs: { ...prefs, themeId: 'newyear' }, prefsAt: 9 });
     const c = fakeCloud(encode(theirs));
     const h = fakeHost(snap());
     await createCloudSync(c.cloud, h.host, opts).pull();
     expect(h.get().matches.map((x) => x.id)).toEqual(['a']);
-    expect(h.get().prefs.themeId).toBe('felt');
+    expect(h.get().prefs.themeId).toBe('newyear');
     expect(c.calls.set).toEqual([]);
     expect(c.calls.remove).toEqual([]);
   });
@@ -292,12 +292,21 @@ describe('стор приложения ↔ облако', () => {
   });
 
   it('новое устройство: партии и тема из облака появляются в сторе и в localStorage', async () => {
+    const c = fakeCloud(encode(snap({ matches: [m('a')], prefs: { ...prefs, themeId: 'newyear' }, prefsAt: 5 })));
+    const sync = createCloudSync(c.cloud, storeHost);
+    await sync.pull();
+    expect(useStore.getState().matches.map((x) => x.id)).toEqual(['a']);
+    expect(useStore.getState().themeId).toBe('newyear');
+    expect(JSON.parse(localStorage.getItem('deberts-notes')!).state.matches).toHaveLength(1);
+    sync.stop();
+  });
+
+  it('из облака пришла удалённая тема «Зелёное сукно» (felt) — в сторе «Как в Telegram», без ошибок', async () => {
     const c = fakeCloud(encode(snap({ matches: [m('a')], prefs: { ...prefs, themeId: 'felt' }, prefsAt: 5 })));
     const sync = createCloudSync(c.cloud, storeHost);
     await sync.pull();
     expect(useStore.getState().matches.map((x) => x.id)).toEqual(['a']);
-    expect(useStore.getState().themeId).toBe('felt');
-    expect(JSON.parse(localStorage.getItem('deberts-notes')!).state.matches).toHaveLength(1);
+    expect(useStore.getState().themeId).toBe('telegram');
     sync.stop();
   });
 

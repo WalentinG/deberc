@@ -319,27 +319,44 @@ test.describe('вид записки', () => {
 });
 
 test.describe('оформление', () => {
-  test('«Зелёное сукно» применяется сразу, сохраняется и видно в записке', async ({ app }) => {
+  test('«Новогодняя» применяется сразу, сохраняется и видна: шапочки, снег, гирлянда', async ({ app }) => {
+    await app.page.emulateMedia({ colorScheme: 'light' });
     await app.open({ matches: [sample()] });
     const telegramBg = await app.token('--dn-bg');
+    const telegramAccent = await app.token('--dn-accent');
     await app.home.openSettings();
     await app.settings.open('Оформление');
-    await app.settings.chooseTheme('Зелёное сукно');
-    expect(await app.token('--dn-bg')).toBe('#0f3d2e');
-    await expect(app.page.locator('body')).toHaveCSS('background-color', 'rgb(15, 61, 46)');
+    await app.settings.chooseTheme('Новогодняя');
+    // Фон — как в Telegram, акцент — свой.
+    expect(await app.token('--dn-bg')).toBe(telegramBg);
+    expect(await app.token('--dn-accent')).not.toBe(telegramAccent);
+    await expect(app.page.locator('html')).toHaveClass(/theme-newyear/);
+    await expect(app.page.locator('.snow')).toHaveCSS('pointer-events', 'none');
 
     await app.restart();
-    expect(await app.token('--dn-bg')).toBe('#0f3d2e');
+    await expect(app.page.locator('html')).toHaveClass(/theme-newyear/);
+    await expect(app.page.locator('.decor-garland')).toBeVisible();
     await app.home.continueMatch();
     await app.sheet.expectScore(282, 124);
+    await expect(app.page.locator('.score-card .decor-hat')).toHaveCount(2);
+    await expect(app.page.locator('.score-card .decor-hat').first()).toBeVisible();
 
     await app.back();
     await app.home.openSettings();
-    await expect(app.settings.row('Оформление')).toContainText('Зелёное сукно');
+    await expect(app.settings.row('Оформление')).toContainText('Новогодняя');
     await app.settings.open('Оформление');
     await expect(app.settings.theme('Одесское море')).toBeDisabled();
     await app.settings.chooseTheme('Как в Telegram');
     expect(await app.token('--dn-bg')).toBe(telegramBg);
+    await expect(app.page.locator('.snow')).toHaveCount(0);
+    await expect(app.page.locator('html')).not.toHaveClass(/theme-newyear/);
+  });
+
+  test('сохранённая удалённая тема «Зелёное сукно» открывается как «Как в Telegram»', async ({ app }) => {
+    await app.open({ matches: [sample()], themeId: 'felt' });
+    expect(await app.token('--dn-bg')).toBe('#f1f2f6');
+    await app.home.openSettings();
+    await expect(app.settings.row('Оформление')).toContainText('Как в Telegram');
   });
 
   test('«Как в Telegram» следует за светлой/тёмной схемой устройства', async ({ app }) => {

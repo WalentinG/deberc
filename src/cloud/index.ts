@@ -1,6 +1,7 @@
 // Подключение синхронизации к приложению: Telegram CloudStorage ↔ zustand-стор.
 
 import { useStore } from '../store';
+import { knownThemeId } from '../themes/themes';
 import { cloudStorage } from '../telegram';
 import type { Snapshot } from './codec';
 import { createCloudSync, type SyncHost } from './sync';
@@ -22,7 +23,8 @@ export const storeHost: SyncHost = {
     useStore.setState({
       matches: snapshot.matches,
       deleted: snapshot.deleted,
-      themeId: snapshot.prefs.themeId,
+      // Удалённая тема с другого устройства (например, 'felt') — тема по умолчанию.
+      themeId: knownThemeId(snapshot.prefs.themeId),
       settings: snapshot.prefs.settings,
       defaultRules: snapshot.prefs.defaultRules,
       settingsAt: snapshot.prefsAt || undefined,

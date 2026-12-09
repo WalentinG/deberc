@@ -3,6 +3,7 @@ import { MARK_STYLES, type MarkStyle } from './marks/icons';
 import {
   DEALER_STYLES,
   DEFAULT_LEDGER_FONT,
+  ledgerFontFamily,
   DEFAULT_LEDGER_FORMAT,
   LEDGER_ALIGNS,
   LEDGER_FONTS,
@@ -161,5 +162,18 @@ describe('какие пометки показывать (hiddenMarks)', () => {
 
   it('в бумажном формате настройка не действует', () => {
     expect(resolveLedgerView({ ledgerFormat: 'paper', hiddenMarks: ['bella'] }).hiddenMarks).toEqual([]);
+  });
+});
+
+describe('ledgerFontFamily: шрифт цифр темы', () => {
+  const theme = "'Theme Num', monospace";
+  it('у темы со своим шрифтом цифр он действует, пока в «Шрифте» — «Системный»', () => {
+    expect(ledgerFontFamily(resolveLedgerView({}), theme)).toBe(theme);
+    expect(ledgerFontFamily(resolveLedgerView({ ledgerFont: 'system' }), theme)).toBe(theme);
+  });
+  it('выбранный шрифт и рукописный бумажных форматов важнее темы; без шрифта темы — как раньше', () => {
+    expect(ledgerFontFamily(resolveLedgerView({ ledgerFont: 'rubik' }), theme)).toContain('Rubik');
+    expect(ledgerFontFamily(resolveLedgerView({ ledgerFormat: 'paper' }), theme)).toContain('Caveat');
+    expect(ledgerFontFamily(resolveLedgerView({}))).toBe(resolveLedgerView({}).font.family);
   });
 });

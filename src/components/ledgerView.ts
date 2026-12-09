@@ -186,6 +186,14 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
   };
 }
 
+/**
+ * Шрифт цифр записки с учётом темы: у темы со своим шрифтом цифр («Записка в клетку», «Табло») он действует,
+ * пока в «Шрифте» оставлен «Системный». Выбранный игроком шрифт и рукописный бумажных форматов — важнее.
+ */
+export function ledgerFontFamily(view: LedgerView, themeNumFont?: string): string {
+  return themeNumFont && !view.paper && view.font.id === DEFAULT_LEDGER_FONT ? themeNumFont : view.font.family;
+}
+
 /** Подгружает шрифт из Google Fonts (один раз на шрифт). */
 export function useFont(font: LedgerFont): void {
   useEffect(() => loadFont(font), [font]);

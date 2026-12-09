@@ -3,6 +3,7 @@ import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
+import { Garland } from '../components/Decor';
 import { dealers } from '../domain/match';
 import { computeMatch, pointsNeeded } from '../domain/scoring';
 import { lastActivity, matchSeries, type SeriesSummary } from '../domain/series';
@@ -52,6 +53,7 @@ export function HomeScreen() {
   return (
     <Screen footer={<div className="muted small center">{storageNote(cloud)}</div>}>
       <PullIndicator {...pull} />
+      <Garland />
       <div className="topbar">
         <span className="home-head">
           <span className="brand">{tr("Д")}</span>

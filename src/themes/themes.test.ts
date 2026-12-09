@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { deriveTokens, mix, PREVIEW_TOKENS, TELEGRAM_THEME_ID, telegramTokens, THEMES, tokensStyle, type ThemeTokens } from './themes';
+import { activeTheme, applyTheme, contrast, deriveTokens, knownThemeId, mix, PREVIEW_TOKENS, TELEGRAM_THEME_ID, telegramTokens, themeClasses, themeTokens, themeVars, THEMES, tokensStyle, type ThemeTokens } from './themes';
 
 const TOKEN_KEYS: (keyof ThemeTokens)[] = [
   'bg', 'surface', 'surfaceAlt', 'text', 'hint', 'muted', 'accent', 'accentText', 'accentSoft', 'border',
@@ -20,8 +21,9 @@ describe('темы', () => {
 
   it('у каждой готовой темы — полный набор токенов; «скоро» — только превью', () => {
     for (const theme of THEMES) {
-      if (theme.id === TELEGRAM_THEME_ID) {
-        expect(theme.tokens).toBeNull();
+      if (theme.id === TELEGRAM_THEME_ID || theme.overTelegram) {
+        expect(theme.tokens, theme.id).toBeNull();
+        for (const scheme of ['light', 'dark'] as const) expectFullTokens(themeTokens(theme, undefined, scheme), `${theme.id}.${scheme}`);
       } else if (theme.comingSoon) {
         expect(theme.tokens, theme.id).toBeNull();
         expect(theme.preview, theme.id).not.toBeNull();
@@ -35,6 +37,85 @@ describe('темы', () => {
     expectFullTokens(PREVIEW_TOKENS.light, 'light');
     expectFullTokens(PREVIEW_TOKENS.dark, 'dark');
     expect(PREVIEW_TOKENS.light.bg).not.toBe(PREVIEW_TOKENS.dark.bg);
+  });
+});
+
+describe('готовые темы: порядок, контраст, декор', () => {
+  const ready = THEMES.filter((t) => !t.comingSoon);
+  const schemes = ['light', 'dark'] as const;
+
+  it('порядок: «Как в Telegram», «Новогодняя», затем «скоро»; «Зелёного сукна» нет', () => {
+    expect(ready.map((t) => t.id)).toEqual([TELEGRAM_THEME_ID, 'newyear']);
+    expect(THEMES.slice(0, 2).map((t) => t.id)).toEqual([TELEGRAM_THEME_ID, 'newyear']);
+    expect(THEMES.slice(2).every((t) => t.comingSoon)).toBe(true);
+    expect(THEMES.some((t) => t.id === 'felt')).toBe(false);
+    expect(THEMES.find((t) => t.id === 'grid')?.comingSoon).toBe(true);
+  });
+
+  it('контраст текста ≥ 4.5:1 в светлой и тёмной схеме', () => {
+    for (const theme of ready) {
+      for (const scheme of schemes) {
+        const k = themeTokens(theme, undefined, scheme);
+        const name = `${theme.id}.${scheme}`;
+        expect(contrast(k.text, k.bg), `${name} text/bg`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(k.text, k.surface), `${name} text/surface`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(k.hint, k.surface), `${name} hint/surface`).toBeGreaterThanOrEqual(4.5);
+        // Акценты «Как в Telegram» — цвета самого Telegram (белый на #2481cc ≈ 4.1); свои акценты тем проверяем строго.
+        if (theme.id === TELEGRAM_THEME_ID) continue;
+        expect(contrast(k.accentText, k.accent), `${name} accentText/accent`).toBeGreaterThanOrEqual(4.5);
+        // Мягкие кнопки и пометки: текст акцентом/цветом на мягкой подложке.
+        expect(contrast(k.accent, k.accentSoft), `${name} accent/accentSoft`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(k.danger, k.dangerSoft), `${name} danger/dangerSoft`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(k.success, k.successSoft), `${name} success/successSoft`).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(k.warning, k.warningSoft), `${name} warning/warningSoft`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('«Новогодняя»: поверх цветов Telegram — фон и текст те же, акценты свои; декор и его цвета в обеих схемах', () => {
+    const ny = THEMES.find((t) => t.id === 'newyear')!;
+    expect(ny.decor).toBe('newyear');
+    expect(themeClasses(ny)).toEqual(['theme-newyear']);
+    expect(themeClasses(THEMES[0]!)).toEqual([]);
+    for (const scheme of schemes) {
+      const base = PREVIEW_TOKENS[scheme];
+      const k = themeTokens(ny, undefined, scheme);
+      expect(k.bg).toBe(base.bg);
+      expect(k.text).toBe(base.text);
+      expect(k.accent).not.toBe(base.accent);
+      const vars = themeVars(ny, scheme);
+      for (const v of ['--dn-decor-red', '--dn-decor-fur', '--dn-decor-fur-edge', '--dn-decor-green', '--dn-decor-gold', '--dn-decor-snow']) {
+        expect(vars[v], `${scheme} ${v}`).toMatch(HEX);
+      }
+    }
+    // Свои цвета Telegram пользователя — сохраняются, кроме акцентов.
+    const custom = themeTokens(ny, { bg_color: '#202020', text_color: '#fafafa', button_color: '#0000ff' }, 'dark');
+    expect(custom.text).toBe('#fafafa');
+    expect(custom.accent).not.toBe('#0000ff');
+  });
+
+  it('удалённая (felt), неготовая, неизвестная тема → «Как в Telegram»', () => {
+    for (const id of ['felt', 'neon', 'grid', 'x', '', undefined, null, 42]) {
+      expect(knownThemeId(id)).toBe(TELEGRAM_THEME_ID);
+    }
+    expect(knownThemeId('newyear')).toBe('newyear');
+    expect(activeTheme('felt').id).toBe(TELEGRAM_THEME_ID);
+  });
+
+  it('applyTheme: класс и переменные декора ставятся и снимаются при смене темы', () => {
+    const ny = THEMES.find((t) => t.id === 'newyear')!;
+    const root = document.documentElement;
+    applyTheme(ny, themeTokens(ny, undefined, 'light'), 'light');
+    expect(root.classList.contains('theme-newyear')).toBe(true);
+    expect(root.style.getPropertyValue('--dn-decor-red')).toBe(themeVars(ny, 'light')['--dn-decor-red']);
+    applyTheme(THEMES[0]!, PREVIEW_TOKENS.light, 'light');
+    expect(root.classList.contains('theme-newyear')).toBe(false);
+    expect(root.style.getPropertyValue('--dn-decor-red')).toBe('');
+  });
+
+  it('contrast: чёрный/белый — 21, одинаковые — 1', () => {
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 0);
+    expect(contrast('#777777', '#777777')).toBe(1);
   });
 });
 

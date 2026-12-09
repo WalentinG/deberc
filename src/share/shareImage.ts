@@ -3,12 +3,12 @@
 //  2) иначе — картинка на весь экран: человек сам сохраняет или пересылает её долгим нажатием.
 // Stories и shareMessage в Telegram требуют сервера — их здесь нет.
 
-import { resolveLedgerView } from '../components/ledgerView';
+import { ledgerFontFamily, resolveLedgerView } from '../components/ledgerView';
 import { resolveSeriesPrefs, type SeriesSummary } from '../domain/series';
 import type { Match } from '../domain/types';
 import { useStore } from '../store';
 import { notify } from '../telegram';
-import { currentTokens } from '../themes/themes';
+import { activeTheme, currentTokens } from '../themes/themes';
 import { endImageModel } from './endImage';
 import { matchImageModel, type ShareImageModel } from './imageModel';
 import { paintShareImage, type ImageStyle } from './paintImage';
@@ -18,10 +18,11 @@ import type { RoundRobinSummary } from '../domain/roundRobin';
 
 export const IMAGE_FILE_NAME = 'deberts-notes.png';
 
-/** Цвета и шрифты текущей темы: токены — те же, что на экране; шрифт цифр — из «Вида записки». */
+/** Цвета и шрифты текущей темы: токены — те же, что на экране; шрифт цифр — как в записке (тема или «Вид записки»). */
 function currentStyle(): ImageStyle {
   const body = getComputedStyle(document.body).fontFamily || 'sans-serif';
-  const num = resolveLedgerView(useStore.getState().settings).font.family;
+  const s = useStore.getState();
+  const num = ledgerFontFamily(resolveLedgerView(s.settings), activeTheme(s.themeId).fonts?.num);
   return { tokens: currentTokens(), fonts: { body, num: `${num}, ${body}` } };
 }
 

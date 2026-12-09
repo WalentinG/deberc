@@ -10,7 +10,8 @@ import { SeriesChip } from '../components/SeriesBits';
 import { RoundRobinChip } from '../components/RoundRobinBits';
 import { matchRoundRobin } from '../domain/roundRobin';
 import { Ledger } from '../components/Ledger';
-import { resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
+import { ledgerFontFamily, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
+import { activeTheme } from '../themes/themes';
 import { presetName, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch } from '../actions';
@@ -29,6 +30,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const showHeader = headerMode !== 'off';
   const collapsed = settings.ledgerCollapsed ?? false;
   useFont(view.font);
+  const themeNumFont = activeTheme(useStore((s) => s.themeId)).fonts?.num;
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
   const goHome = useStore((s) => s.goHome);
@@ -192,7 +194,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         markStyle={view.markStyle}
         hiddenMarks={view.hiddenMarks}
         format={view.format}
-        fontFamily={view.font.family}
+        fontFamily={ledgerFontFamily(view, themeNumFont)}
         newestFirst={view.newestFirst}
         align={view.align}
         dealers={view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}

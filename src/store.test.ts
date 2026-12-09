@@ -218,8 +218,8 @@ describe('партии и сдачи', () => {
     store().patchSettings({ ledgerFormat: 'paper' });
     store().patchSettings({ confirmUndo: true });
     expect(store().settings).toMatchObject({ ledgerFormat: 'paper', confirmUndo: true, haptics: true, markStyle: 'line' });
-    store().setTheme('felt');
-    expect(store().themeId).toBe('felt');
+    store().setTheme('newyear');
+    expect(store().themeId).toBe('newyear');
   });
 
   it('окно подтверждения: ask / closeConfirm', () => {
@@ -282,12 +282,22 @@ describe('сохранение (localStorage)', () => {
   });
 
   it('сохранение без части разделов: недостающее — по умолчанию', async () => {
-    await loadSaved({ themeId: 'felt' });
-    expect(store().themeId).toBe('felt');
+    await loadSaved({ themeId: 'newyear' });
+    expect(store().themeId).toBe('newyear');
     expect(store().matches).toEqual([]);
     expect(store().defaultRules).toEqual(DEFAULT_PRESET.rules);
     expect(store().settings.haptics).toBe(true);
     expect(store().stack).toEqual([{ name: 'home' }]);
+  });
+
+  it('удалённая тема «Зелёное сукно» (felt) и неизвестная тема читаются как «Как в Telegram»', async () => {
+    await loadSaved({ themeId: 'felt', settings: { haptics: false, confirmUndo: true } });
+    expect(store().themeId).toBe('telegram');
+    expect(store().settings.haptics).toBe(false);
+    await loadSaved({ themeId: 'neon' });
+    expect(store().themeId).toBe('telegram');
+    await loadSaved({ themeId: 42 });
+    expect(store().themeId).toBe('telegram');
   });
 
   it('старая партия с правилами без новых полей считается с прежними умолчаниями', async () => {
@@ -396,7 +406,7 @@ describe('сохранение (localStorage)', () => {
     const id = store().createMatch(teams(), rulesWith({ target: 501 }), 'B');
     store().addHand(id, input({ cardsA: 100 }));
     store().patchSettings({ ledgerFormat: 'symbols', ledgerFont: 'mono' });
-    store().setTheme('felt');
+    store().setTheme('newyear');
     const snapshot = localStorage.getItem(STORAGE_KEY)!;
 
     resetStore();
@@ -407,7 +417,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().matches[0]).toMatchObject({ id, firstDealer: 'B', rules: { target: 501 } });
     expect(store().matches[0]!.hands).toHaveLength(1);
     expect(store().settings).toMatchObject({ ledgerFormat: 'symbols', ledgerFont: 'mono' });
-    expect(store().themeId).toBe('felt');
+    expect(store().themeId).toBe('newyear');
   });
 });
 
@@ -459,7 +469,7 @@ describe('отметки для облака', () => {
 
   it('смена настроек, темы и правил по умолчанию отмечает время', () => {
     expect(store().settingsAt).toBeUndefined();
-    for (const change of [() => store().patchSettings({ haptics: false }), () => store().setTheme('felt'), () => store().setDefaultRules(rulesWith({ target: 501 }))]) {
+    for (const change of [() => store().patchSettings({ haptics: false }), () => store().setTheme('newyear'), () => store().setDefaultRules(rulesWith({ target: 501 }))]) {
       useStore.setState({ settingsAt: undefined });
       change();
       expect(store().settingsAt).toBeGreaterThan(0);

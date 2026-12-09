@@ -4,7 +4,8 @@ import { useStore } from './store';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ImageViewer } from './components/ImageViewer';
 import { setHapticsEnabled, tg } from './telegram';
-import { applyTokens, telegramTokens, THEMES } from './themes/themes';
+import { activeTheme, applyTheme, themeTokens } from './themes/themes';
+import { ThemeDecor } from './components/Decor';
 import { HomeScreen } from './screens/HomeScreen';
 import { NewMatchScreen } from './screens/NewMatchScreen';
 import { ScoresheetScreen } from './screens/ScoresheetScreen';
@@ -36,11 +37,11 @@ function useTheme() {
   }, []);
 
   useEffect(() => {
-    // Неготовая тема («скоро») или неизвестный id — показываем «Как в Telegram».
-    const theme = THEMES.find((t) => t.id === themeId && !t.comingSoon) ?? THEMES[0]!;
-    const scheme = tg?.colorScheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const tokens = theme.tokens ?? telegramTokens(tg?.themeParams, scheme);
-    applyTokens(tokens);
+    // Неготовая тема («скоро») или неизвестный id (например, удалённое «Зелёное сукно») — «Как в Telegram».
+    const theme = activeTheme(themeId);
+    const tgScheme = tg?.colorScheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    const tokens = themeTokens(theme, tg?.themeParams, tgScheme);
+    applyTheme(theme, tokens, theme.scheme ?? tgScheme);
     tg?.setHeaderColor?.(tokens.bg);
     tg?.setBackgroundColor?.(tokens.bg);
   }, [themeId, tgTick]);
@@ -89,6 +90,7 @@ export function App() {
   return (
     <>
       <CurrentScreen key={lang} screen={screen} />
+      <ThemeDecor />
       <ConfirmDialog />
       <ImageViewer />
     </>
