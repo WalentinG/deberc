@@ -70,7 +70,7 @@ describe('в Telegram', () => {
     const matchId = seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     const user = renderApp({ name: 'end', matchId });
     await user.click(button('Поделиться в чат'));
-    expect(sharedLink().text).toBe('Мы 324 : 0 Вы\nПобеда «Мы» · 2 сдачи · Клабор до 301');
+    expect(sharedLink().text).toBe('Мы 324 : 0 Вы\nПобеда «Мы» · 2 сдачи · Клабор до 301\nачивки Мы: Всухую');
   });
 
   it('«Написать автору» открывает ссылку средствами Telegram', async () => {

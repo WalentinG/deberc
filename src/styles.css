@@ -866,6 +866,60 @@ button:disabled {
   font-size: 11px;
 }
 
+/* ---------- Ачивки на экране итогов ---------- */
+.ach-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px;
+}
+.ach-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Значок выглядит на 34px, зона нажатия — 44px за счёт ::after (как у чипа). */
+.ach {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--dn-accent-soft);
+  color: var(--dn-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ach::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+.ach svg {
+  color: var(--dn-accent);
+}
+.ach[aria-pressed='true'] {
+  border-color: var(--dn-accent);
+}
+.ach--soft {
+  background: var(--dn-track);
+}
+.ach--soft svg {
+  color: var(--dn-hint);
+}
+.ach--soft[aria-pressed='true'] {
+  border-color: var(--dn-border);
+}
+
 /* ---------- Экран «Значки в записке» ---------- */
 .preview-area {
   display: flex;

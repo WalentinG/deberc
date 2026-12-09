@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { computeMatch } from './scoring';
+import { matchStats } from './stats';
+import { hands, match, rulesWith } from '../test/builders';
+
+// Статистика партии: факты по каждой паре, собранные из записки (computeMatch).
+
+/**
+ * Партия до 1001, «Мы» победили 1019 : 127.
+ *  1. Мы сыграли с терцем            120 : 62
+ *  2. Вы — бэйт (Б1)                 282 : 62
+ *  3. Мы — висяк, 81 висит           282 : 143
+ *  4. Мы сыграли, лыжа у Вы, белла   545 : 43     (182 + 81 висяка; лыжа −100)
+ *  5. штраф Мы −100, пересдача       445 : 43
+ *  6. Вы сыграли с полтиной          485 : 215
+ *  7. Вы — бэйт кнопкой, белла (Б2)  667 : 215
+ *  8. Вы — бэйт (Б3, штраф −100)     829 : 115
+ *  9. Мы сыграли с двумя терцами    1019 : 127
+ */
+const realistic = () =>
+  match(
+    [
+      hands.made({ combos: { A: ['terz'], B: [] } }),
+      hands.bait({ playing: 'B', cardsA: 100 }),
+      hands.hanging(),
+      hands.ski({ bella: 'A' }),
+      hands.penalty(),
+      hands.made({ playing: 'B', cardsA: 40, combos: { A: [], B: ['fifty'] } }),
+      hands.forcedBait({ playing: 'B', bella: 'B' }),
+      hands.bait({ playing: 'B', cardsA: 100 }),
+      hands.made({ cardsA: 150, combos: { A: ['terz', 'terz'], B: [] } }),
+    ],
+    { finishedAt: 1 },
+  );
+
+describe('matchStats', () => {
+  it('реальная партия: все факты по обеим парам', () => {
+    const m = realistic();
+    expect(computeMatch(m).rows.map((r) => `${r.totals.A} : ${r.totals.B}`)).toEqual([
+      '120 : 62',
+      '282 : 62',
+      '282 : 143',
+      '545 : 43',
+      '445 : 43',
+      '485 : 215',
+      '667 : 215',
+      '829 : 115',
+      '1019 : 127',
+    ]);
+    expect(matchStats(m)).toEqual({
+      hands: 8,
+      redeals: 1,
+      teams: {
+        A: {
+          finalScore: 1019,
+          handsPlayed: 4,
+          handsMade: 3,
+          baits: 0,
+          baitPenalties: 0,
+          hangings: 1,
+          skis: 0,
+          terzes: 3,
+          fifties: 0,
+          hundreds: 0,
+          bellas: 1,
+          wordPoints: 80,
+          manualPenalties: 1,
+          penaltyPoints: 100,
+          bestHand: { index: 3, points: 263 },
+          maxDeficit: 0,
+        },
+        B: {
+          finalScore: 127,
+          handsPlayed: 4,
+          handsMade: 1,
+          baits: 3,
+          baitPenalties: 1,
+          hangings: 0,
+          skis: 1,
+          terzes: 0,
+          fifties: 1,
+          hundreds: 0,
+          bellas: 1,
+          wordPoints: 70,
+          manualPenalties: 0,
+          penaltyPoints: 200,
+          bestHand: { index: 5, points: 172 },
+          maxDeficit: 892,
+        },
+      },
+    });
+  });
+
+  it('сходится с запиской: счёт, бэйты и «сыграли + бэйты + висяки = игр»', () => {
+    const m = realistic();
+    const state = computeMatch(m);
+    const stats = matchStats(m, state);
+    for (const t of ['A', 'B'] as const) {
+      const s = stats.teams[t];
+      expect(s.finalScore).toBe(state.totals[t]);
+      expect(s.baits).toBe(state.baits[t]);
+      expect(s.handsMade + s.baits + s.hangings).toBe(s.handsPlayed);
+    }
+    expect(stats.hands + stats.redeals).toBe(m.hands.length);
+  });
+
+  it('пустая партия — нули, лучшей сдачи нет', () => {
+    const { hands: played, teams } = matchStats(match());
+    expect(played).toBe(0);
+    expect(teams.A).toMatchObject({ finalScore: 0, handsPlayed: 0, bestHand: null, maxDeficit: 0 });
+  });
+
+  it('начальный счёт: входит в итог и в отставание', () => {
+    const { teams } = matchStats(match([hands.made()], { start: { A: 50, B: 400 } }));
+    expect(teams.A).toMatchObject({ finalScore: 150, maxDeficit: 350, bestHand: { index: 0, points: 100 } });
+    expect(teams.B).toMatchObject({ finalScore: 462, maxDeficit: 0 });
+  });
+
+  it('комбинации при своей лыже не засчитываются, сотня считается отдельно', () => {
+    const rules = rulesWith({ hundred: true });
+    const { teams } = matchStats(
+      match([hands.ski({ combos: { A: [], B: ['terz'] } }), hands.made({ cardsA: 120, combos: { A: ['hundred', 'fifty'], B: [] } })], { rules }),
+    );
+    expect(teams.B).toMatchObject({ skis: 1, terzes: 0, wordPoints: 0 });
+    expect(teams.A).toMatchObject({ hundreds: 1, fifties: 1, wordPoints: 150 });
+  });
+
+  it('«Партия!»: закрывшим — сыгранная игра и их слово, соперникам ничего', () => {
+    const { teams } = matchStats(
+      match([hands.made({ playing: 'A', closing: { team: 'A', cards: 90 }, combos: { A: ['terz'], B: [] }, bella: 'B' })], {
+        start: { A: 950, B: 0 },
+      }),
+    );
+    expect(teams.A).toMatchObject({ handsPlayed: 1, handsMade: 1, terzes: 1, wordPoints: 20, finalScore: 1060 });
+    expect(teams.B).toMatchObject({ handsPlayed: 0, bellas: 0, wordPoints: 0 });
+  });
+
+  it('«Партия!» закрыли не игравшие — игра никому не засчитывается', () => {
+    const { hands: played, teams } = matchStats(match([hands.made({ playing: 'B', closing: { team: 'A', cards: 90 } })], { start: { A: 950, B: 0 } }));
+    expect(played).toBe(1);
+    expect([teams.A.handsPlayed, teams.B.handsPlayed]).toEqual([0, 0]);
+  });
+
+  it('пересдача: только штраф — ни игр, ни комбинаций, ни лыжи', () => {
+    const stats = matchStats(match([hands.penalty({ ski: 'B', combos: { A: ['terz'], B: [] } })]));
+    expect(stats).toMatchObject({ hands: 0, redeals: 1 });
+    expect(stats.teams.A).toMatchObject({ manualPenalties: 1, penaltyPoints: 100, terzes: 0, handsPlayed: 0, bestHand: null });
+    expect(stats.teams.B).toMatchObject({ skis: 0, maxDeficit: 0 });
+  });
+
+  it('штраф вместе со сдачей уменьшает прибавку за сдачу', () => {
+    const rules = rulesWith({ penaltyWithScore: true });
+    const { teams } = matchStats(match([hands.made({ penalty: { team: 'A', points: 30, withScore: true } })], { rules }));
+    expect(teams.A).toMatchObject({ bestHand: { index: 0, points: 70 }, manualPenalties: 1, penaltyPoints: 30, handsMade: 1 });
+  });
+});

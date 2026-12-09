@@ -1,4 +1,5 @@
 import { tr } from '../i18n';
+import { AchievementBadges } from '../components/AchievementBadges';
 import { IconButton, PrimaryButton, SecondaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
@@ -82,6 +83,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
           :
         </span>
       </div>
+
+      <AchievementBadges match={match} />
 
       {/*
         TODO: статистика партии. Сейчас из домена есть только число бэйтов (MatchState.baits).

@@ -89,7 +89,7 @@ describe('«Поделиться в чат» (конец партии)', () => {
     const { user, copy } = openEnd();
     await user.click(button('Поделиться в чат'));
     await settled();
-    expect(copy).toHaveBeenCalledWith('Мы 324 : 0 Вы\nПобеда «Мы» · 2 сдачи · Клабор до 301');
+    expect(copy).toHaveBeenCalledWith('Мы 324 : 0 Вы\nПобеда «Мы» · 2 сдачи · Клабор до 301\nачивки Мы: Всухую');
     expect(window.alert).toHaveBeenCalledWith('Скопировано');
   });
 
@@ -98,7 +98,7 @@ describe('«Поделиться в чат» (конец партии)', () => {
     const { user, copy } = openEnd();
     await user.click(button('Поделиться в чат'));
     await settled();
-    expect(share).toHaveBeenCalledWith({ text: 'Мы 324 : 0 Вы\nПобеда «Мы» · 2 сдачи · Клабор до 301' });
+    expect(share).toHaveBeenCalledWith({ text: 'Мы 324 : 0 Вы\nПобеда «Мы» · 2 сдачи · Клабор до 301\nачивки Мы: Всухую' });
     expect(copy).not.toHaveBeenCalled();
   });
 

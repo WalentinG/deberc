@@ -26,7 +26,7 @@ const finished = () =>
 
 describe('итог партии («Поделиться в чат»)', () => {
   it('законченная партия: команды, счёт, победитель, число сдач, правила', () => {
-    expect(matchShareText(finished())).toBe(['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301'].join('\n'));
+    expect(matchShareText(finished())).toBe(['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301', 'ачивки Мы: Марс'].join('\n'));
   });
 
   it('партия идёт: победителя нет, незакрытый висяк — отдельной строкой', () => {
@@ -40,6 +40,38 @@ describe('итог партии («Поделиться в чат»)', () => {
   it('пустая партия и свои названия команд', () => {
     const m = match([], { teams: { A: { name: 'Одесса', players: ['', ''] }, B: { name: 'Киев', players: ['', ''] } }, rules: rulesWith({ baitPenalty: 50 }) });
     expect(matchShareText(m, { hands: true })).toBe(['Одесса 0 : 0 Киев', 'Партия идёт · 0 сдач · Свои до 1001'].join('\n'));
+  });
+});
+
+describe('ачивки в тексте', () => {
+  const theirBait = hands.bait({ playing: 'B', cardsA: 100 });
+  /** «Мы» 1086 : 500 «Вы»: у «Мы» марс и лыжа соперникам, у «Вы» три бэйта. */
+  const withBoth = () =>
+    match([hands.ski(), theirBait, theirBait, theirBait], { start: { A: 438, B: 700 }, finishedAt: 5 });
+
+  it('по строке на пару: названия через запятую, после итога и до сдач', () => {
+    expect(matchShareText(withBoth(), { hands: true }).split('\n').slice(0, 5)).toEqual([
+      'Мы 1086 : 500 Вы',
+      'Победа «Мы» · 4 сдачи · Клабор до 1001',
+      'ачивки Мы: Марс, Лыжники',
+      'ачивки Вы: Три болта',
+      '',
+    ]);
+  });
+
+  it('у пары без ачивок строки нет; победа без ачивок — текст как раньше', () => {
+    const plain = match([hands.made({ cardsA: 162 })], { start: { A: 900, B: 700 }, finishedAt: 5 });
+    expect(matchShareText(plain)).toBe(['Мы 1062 : 700 Вы', 'Победа «Мы» · 1 сдача · Клабор до 1001'].join('\n'));
+  });
+
+  it('партия идёт или завершена без победителя — без ачивок', () => {
+    expect(matchShareText(running())).not.toContain('ачивки');
+    expect(matchShareText(match([hands.ski()], { finishedAt: 1 }))).not.toContain('ачивки');
+  });
+
+  it('по-украински', () => {
+    setLang('uk');
+    expect(matchShareText(withBoth()).split('\n').slice(2)).toEqual(['ачивки Мы: Марс, Лижники', 'ачивки Вы: Три болти']);
   });
 });
 
@@ -57,7 +89,7 @@ describe('записка со сдачами («Поделиться запис�
   });
 
   it('начальный счёт и «Партия!»', () => {
-    expect(matchShareText(finished(), { hands: true }).split('\n').slice(2)).toEqual(['', 'начало 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партия!']);
+    expect(matchShareText(finished(), { hands: true }).split('\n').slice(3)).toEqual(['', 'начало 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партия!']);
   });
 
   it('штраф вместе со сдачей: размер штрафа — как ввели, без пометки «пересдача»', () => {
@@ -74,7 +106,7 @@ describe('записка со сдачами («Поделиться запис�
   it('по-украински', () => {
     setLang('uk');
     const text = matchShareText(finished(), { hands: true });
-    expect(text.split('\n')).toEqual(['Мы 322 : 20 Вы', 'Перемога «Мы» · 2 роздачі · Клабор до 301', '', 'початок 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партія!']);
+    expect(text.split('\n')).toEqual(['Мы 322 : 20 Вы', 'Перемога «Мы» · 2 роздачі · Клабор до 301', 'ачивки Мы: Марс', '', 'початок 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партія!']);
     expect(matchShareText(running(), { hands: true })).toContain('5. 263 : 205 · штраф Мы −100 · перероздача');
   });
 });

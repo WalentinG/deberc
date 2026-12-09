@@ -1,6 +1,7 @@
 // Текст для «Поделиться»: итог партии и (для записки) короткие строки по сдачам.
 // Чистая функция: очки не считает сама, а берёт из computeMatch.
 
+import { achievementDef, achievements } from './domain/achievements';
 import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
 import { handsCount, presetName } from './format';
@@ -15,6 +16,7 @@ export interface ShareOptions {
  * Пример:
  *   Мы 324 : 0 Вы
  *   Победа «Мы» · 2 сдачи · Клабор до 301
+ *   ачивки Мы: Всухую, Лыжники
  *
  *   1. 162 : 0
  *   2. 324 : 0 · лыжа Вы
@@ -33,6 +35,12 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
     [status, handsCount(match.hands.length), `${presetName(rules)} ${t('до')} ${rules.target}`].join(' · '),
   ];
   if (state.hanging) lines.push(`${t('висяк')} ${teams[state.hanging.team].name} ${state.hanging.points}`);
+  // Ачивки — по строке на пару, у которой они есть: «ачивки Мы: Марс, Лыжники».
+  const earned = achievements(match);
+  for (const team of ['A', 'B'] as const) {
+    if (earned[team].length === 0) continue;
+    lines.push(`${t('ачивки')} ${teams[team].name}: ${earned[team].map((id) => t(achievementDef(id).title)).join(', ')}`);
+  }
 
   if (options.hands && state.rows.length > 0) {
     lines.push('');

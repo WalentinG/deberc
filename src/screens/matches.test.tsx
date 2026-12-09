@@ -327,6 +327,49 @@ describe('Конец партии', () => {
   it('без победителя — «Партия завершена»', () => {
     openEnd({ hands: [hands.made()] });
     expect(screen.getByText('Партия завершена')).toBeTruthy();
+    // Ачивки — только когда есть победитель.
+    expect(screen.queryByText('Ачивки')).toBeNull();
+  });
+
+  it('ачивки: значки у заслужившей пары, у пары без ачивок блока нет', () => {
+    // 324 : −100 — «Всухую» и «Лыжники» у «Мы», у «Вы» ничего.
+    openEnd({ hands: [hands.ski(), hands.made({ cardsA: 162 })] });
+    expect(screen.getByText('Ачивки')).toBeTruthy();
+    const ours = within(screen.getByRole('group', { name: 'Ачивки — Мы' }));
+    expect(ours.getAllByRole('button').map((b) => b.textContent)).toEqual(['Всухую', 'Лыжники']);
+    expect(screen.queryByRole('group', { name: 'Ачивки — Вы' })).toBeNull();
+    // Значки — свои SVG, без эмодзи.
+    expect(ours.getByRole('button', { name: 'Лыжники' }).querySelector('svg')).toBeTruthy();
+    // Заглушка статистики осталась на месте.
+    expect(screen.getByText('скоро')).toBeTruthy();
+  });
+
+  it('ачивки: нажали на значок — видно, за что он; ещё раз — скрыли', async () => {
+    const { user } = openEnd({ hands: [hands.ski(), hands.made({ cardsA: 162 })] });
+    const description = 'Отправили соперников на лыжу.';
+    expect(screen.queryByText(description)).toBeNull();
+    await user.click(button('Лыжники'));
+    expect(screen.getByText(description)).toBeTruthy();
+    expect(isOn(button('Лыжники'))).toBe(true);
+    await user.click(button('Всухую'));
+    expect(screen.queryByText(description)).toBeNull();
+    expect(screen.getByText('Соперники закончили партию на нуле или в минусе.')).toBeTruthy();
+    await user.click(button('Всухую'));
+    expect(screen.queryByText('Соперники закончили партию на нуле или в минусе.')).toBeNull();
+  });
+
+  it('ачивки у обеих пар: победителям «Марс», проигравшим — мягкие «Три болта»', () => {
+    const theirBait = hands.bait({ playing: 'B', cardsA: 100 });
+    openEnd({ rules: klabor, start: { A: 600, B: 600 }, hands: [theirBait, theirBait, theirBait] });
+    expect(within(screen.getByRole('group', { name: 'Ачивки — Мы' })).getByRole('button', { name: 'Марс' })).toBeTruthy();
+    const bolts = within(screen.getByRole('group', { name: 'Ачивки — Вы' })).getByRole('button', { name: 'Три болта' });
+    expect(bolts.className).toContain('ach--soft');
+  });
+
+  it('победа без ачивок — блока «Ачивки» нет', () => {
+    openEnd({ rules: klabor, start: { A: 900, B: 700 }, hands: [hands.made({ cardsA: 162 })] });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+    expect(screen.queryByText('Ачивки')).toBeNull();
   });
 
   it('«Реванш» — новая партия с теми же командами, правилами и сдающим', async () => {
