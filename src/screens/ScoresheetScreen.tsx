@@ -150,6 +150,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         match={match}
         state={state}
         markStyle={view.markStyle}
+        hiddenMarks={view.hiddenMarks}
         format={view.format}
         fontFamily={view.font.family}
         newestFirst={view.newestFirst}

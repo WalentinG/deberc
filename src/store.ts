@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
-import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
+import { DEFAULT_MARK_STYLE, type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
@@ -56,6 +56,8 @@ export interface AppSettings {
   voiceInput?: boolean;
   /** Пометки в записке: словами или значками (см. components/marks). Не задано — игривые. */
   markStyle?: MarkStyle;
+  /** Пометки, которые не показывать в записке (терц, белла…). Не задано — показывать все. */
+  hiddenMarks?: HideableMark[];
   /** Формат записки (см. components/Ledger). Не задано — «прибавка над итогом». */
   ledgerFormat?: LedgerFormat;
   /** Шрифт цифр записки (в бумажных форматах не используется). */

@@ -593,3 +593,35 @@ describe('Справка', () => {
     });
   });
 });
+
+describe('Значки: какие пометки показывать', () => {
+  const toggleOf = (label: string) => button(label);
+
+  it('по умолчанию все включены; выключили беллу — сохранилось и пропало из превью; включили обратно', async () => {
+    const user = renderApp({ name: 'markStyle' });
+    const previewHas = (name: string) => [...document.querySelectorAll('.preview-area .ledger [role="img"]')].some((n) => n.getAttribute('aria-label')?.includes(name));
+    expect(isOn(toggleOf('белла'))).toBe(true);
+    expect(previewHas('белла')).toBe(true);
+    await user.click(toggleOf('белла'));
+    expect(store().settings.hiddenMarks).toEqual(['bella']);
+    expect(previewHas('белла')).toBe(false);
+    expect(previewHas('терц')).toBe(true);
+    await user.click(toggleOf('терц'));
+    expect(store().settings.hiddenMarks).toEqual(['terz', 'bella']);
+    await user.click(toggleOf('белла'));
+    expect(store().settings.hiddenMarks).toEqual(['terz']);
+  });
+
+  it('бэйт выключить нельзя — такого тумблера нет; «сотня» есть только когда она включена в правилах', () => {
+    renderApp({ name: 'markStyle' });
+    expect(screen.queryByRole('button', { name: 'бэйт' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'сотня' })).toBeNull();
+  });
+
+  it.each([{ ledgerFormat: 'paper' as const }, { markStyle: 'none' as const }])('%o: тумблеры выключены, выбор не теряется', (s) => {
+    setSettings({ ...s, hiddenMarks: ['bella'] });
+    renderApp({ name: 'markStyle' });
+    expect(toggleOf('терц')).toHaveProperty('disabled', true);
+    expect(store().settings.hiddenMarks).toEqual(['bella']);
+  });
+});

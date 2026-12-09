@@ -38,6 +38,13 @@ export const MARK_NAMES: Record<MarkKind, string> = {
   lose: 'проиграли',
 };
 
+/**
+ * Пометки, которые можно скрыть по одной (Настройки → Значки → «Какие пометки показывать»).
+ * Бэйт не скрывается: номер бэйта нужен для счёта штрафов. «Кто сдавал» — отдельная настройка.
+ */
+export const HIDEABLE_MARKS = ['terz', 'fifty', 'hundred', 'bella', 'ski', 'penalty', 'closing', 'win', 'lose'] as const satisfies readonly MarkKind[];
+export type HideableMark = (typeof HIDEABLE_MARKS)[number];
+
 /** Тон пометки: каким цветом рисовать значок/тег. */
 export type MarkTone = 'neutral' | 'danger' | 'warning' | 'success' | 'accent';
 

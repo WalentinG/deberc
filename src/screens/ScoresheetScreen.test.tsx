@@ -1,3 +1,4 @@
+import { cleanup } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
@@ -529,5 +530,25 @@ describe('записка: свернуть историю и скрыть счё
     const cards = [...document.querySelectorAll('.score-card')];
     expect(cards[0]!.querySelector('.score-card__trophy svg')!.getAttribute('width')).toBe('52');
     expect(cards[1]!.querySelector('.score-card__trophy')).toBeNull();
+  });
+});
+
+describe('записка: скрытые пометки', () => {
+  const withMarks = () => [hands.made({ combos: { A: ['terz', 'terz'], B: [] }, bella: 'A' }), hands.bait()];
+  const marks = () => [...document.querySelectorAll('.ledger [role="img"]')].map((n) => n.getAttribute('aria-label'));
+
+  it('по умолчанию видны все; скрыли беллу и терцы — остальные пометки и счёт на месте', () => {
+    openSheet({ hands: withMarks() });
+    const all = marks();
+    expect(all.some((m) => m?.includes('белла'))).toBe(true);
+    expect(all.some((m) => m?.includes('терц'))).toBe(true);
+    const score = scoreCards();
+
+    cleanup();
+    setSettings({ hiddenMarks: ['bella', 'terz'] });
+    openSheet({ hands: withMarks() });
+    expect(marks().some((m) => m?.includes('белла') || m?.includes('терц'))).toBe(false);
+    expect(marks().some((m) => m?.includes('бэйт'))).toBe(true);
+    expect(scoreCards()).toEqual(score);
   });
 });

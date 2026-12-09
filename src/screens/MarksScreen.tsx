@@ -16,7 +16,9 @@ import {
   type LedgerView,
 } from '../components/ledgerView';
 import { MarkIcon } from '../components/marks/Mark';
-import { MARK_NAMES, MARK_STYLES, MARK_TONES, type MarkKind } from '../components/marks/icons';
+import { HIDEABLE_MARKS, MARK_NAMES, MARK_STYLES, MARK_TONES, type HideableMark, type MarkKind } from '../components/marks/icons';
+import { ListSection, Row } from '../components/List';
+import { Toggle } from '../components/Controls';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { DEFAULT_PRESET } from '../domain/rules';
@@ -70,6 +72,8 @@ function PreviewLayout(props: {
   extra?: ReactNode | ((match: Match, state: MatchState) => ReactNode);
   /** Записка в превью: вся (по умолчанию), только последняя сдача крупно или без записки. */
   ledger?: 'all' | 'last' | 'none';
+  /** Дополнительный блок под списком вариантов. */
+  after?: ReactNode;
   children: ReactNode;
 }) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
@@ -99,6 +103,7 @@ function PreviewLayout(props: {
             match={match}
             state={state}
             markStyle={props.view.markStyle}
+            hiddenMarks={props.view.hiddenMarks}
             format={props.view.format}
             fontFamily={props.view.font.family}
             newestFirst={props.view.newestFirst}
@@ -112,6 +117,7 @@ function PreviewLayout(props: {
       </div>
       <div className="muted small">{props.hint}</div>
       <div className="card list">{props.children}</div>
+      {props.after}
     </Screen>
   );
 }
@@ -195,8 +201,31 @@ export function MarkStyleScreen() {
     </div>
   );
 
+  // Какие пометки показывать: по одной. В бумажном формате и «Без пометок» выбирать нечего.
+  const hidden: readonly HideableMark[] = useStore((s) => s.settings.hiddenMarks) ?? [];
+  const hundred = useStore((s) => s.defaultRules.hundred);
+  const locked = view.paper || view.markStyle === 'none';
+  const kinds = HIDEABLE_MARKS.filter((k) => k !== 'hundred' || hundred || hidden.includes('hundred'));
+  const setShown = (kind: HideableMark, shown: boolean) =>
+    patchSettings({ hiddenMarks: HIDEABLE_MARKS.filter((k) => (k === kind ? !shown : hidden.includes(k))) });
+  const visibility = (
+    <div className="marks-visibility">
+    <ListSection title={tr('Какие пометки показывать')}>
+      {kinds.map((k) => (
+        <Row
+          key={k}
+          label={MARK_NAMES[k]}
+          right={<Toggle label={MARK_NAMES[k]} on={!locked && !hidden.includes(k)} disabled={locked} onChange={(on) => setShown(k, on)} />}
+        />
+      ))}
+      <div className="list-row muted small">{tr('Бэйт виден всегда: по его номеру считается штраф.')}</div>
+    </ListSection>
+    </div>
+  );
+
   return (
     <PreviewLayout
+      after={visibility}
       title={tr("Значки")}
       hint={view.paper ? paperHint(view) : tr('Как отмечать бэйт, лыжу, комбинации и штрафы. Повторы пишутся числом: 2× терц.')}
       view={view}

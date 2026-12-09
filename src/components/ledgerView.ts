@@ -2,7 +2,7 @@
 // в них значки и шрифт не настраиваются (пометки словами, шрифт рукописный).
 
 import { useEffect } from 'react';
-import { DEFAULT_MARK_STYLE, type MarkStyle } from './marks/icons';
+import { DEFAULT_MARK_STYLE, type MarkStyle, HIDEABLE_MARKS, type HideableMark } from './marks/icons';
 
 /**
  * Формат записки:
@@ -141,6 +141,7 @@ export interface LedgerViewSettings {
   showDealer?: boolean;
   dealerStyle?: DealerStyle;
   ledgerAlign?: LedgerAlign;
+  hiddenMarks?: HideableMark[];
 }
 
 export interface LedgerView {
@@ -154,6 +155,8 @@ export interface LedgerView {
   dealerStyle: DealerStyle;
   /** Расположение цифр в колонках. */
   align: LedgerAlign;
+  /** Пометки, которые игрок скрыл (в бумажных форматах не действует — там пометок-значков нет). */
+  hiddenMarks: HideableMark[];
 }
 
 /** Итоговый вид записки с учётом правил бумажных форматов и старых значений (например, «inline»). */
@@ -169,6 +172,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     newestFirst: s.newestFirst ?? false,
     dealerStyle: DEALER_STYLES.some((d) => d.id === s.dealerStyle) ? s.dealerStyle! : s.showDealer ? 'icon' : 'off',
     align: LEDGER_ALIGNS.some((a) => a.id === s.ledgerAlign) ? s.ledgerAlign! : 'left',
+    hiddenMarks: paper || !Array.isArray(s.hiddenMarks) ? [] : HIDEABLE_MARKS.filter((k) => s.hiddenMarks!.includes(k)),
   };
 }
 

@@ -151,3 +151,15 @@ describe('списки настроек вида записки', () => {
     }
   });
 });
+
+describe('какие пометки показывать (hiddenMarks)', () => {
+  it('по умолчанию ничего не скрыто; мусор и неизвестные пометки отбрасываются, бэйт скрыть нельзя', () => {
+    expect(resolveLedgerView({}).hiddenMarks).toEqual([]);
+    expect(resolveLedgerView({ hiddenMarks: ['bella', 'bait' as never, 'oops' as never, 'terz'] }).hiddenMarks).toEqual(['terz', 'bella']);
+    expect(resolveLedgerView({ hiddenMarks: 'bella' as never }).hiddenMarks).toEqual([]);
+  });
+
+  it('в бумажном формате настройка не действует', () => {
+    expect(resolveLedgerView({ ledgerFormat: 'paper', hiddenMarks: ['bella'] }).hiddenMarks).toEqual([]);
+  });
+});

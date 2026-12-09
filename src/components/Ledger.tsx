@@ -29,6 +29,8 @@ interface LedgerProps {
   align?: LedgerAlign;
   /** Как показывать сдающего (если dealers заданы). */
   dealerStyle?: DealerStyle;
+  /** Пометки, которые не показывать (терц, белла…). */
+  hiddenMarks?: readonly MarkKind[];
   /** Только последняя сдача (история свёрнута, а счёта вверху нет). */
   onlyLast?: boolean;
   /** Последняя сдача — крупно: счёта вверху нет, её итог и есть текущий счёт. */
@@ -72,7 +74,7 @@ export function Ledger(props: LedgerProps) {
         const dealer = props.dealers?.[row.index];
         const style = props.dealerStyle ?? 'icon';
         // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
-        const cellProps = { row, prev: prevRow(state, row.index), input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined, winner: isLast ? state.winner : null };
+        const cellProps = { row, prev: prevRow(state, row.index), input, markStyle, hiddenMarks: props.hiddenMarks, format, isLast, dealer: style === 'icon' ? dealer : undefined, winner: isLast ? state.winner : null };
         const tint = (team: TeamId) =>
           dealer !== team ? '' : style === 'tint' ? ' lcol--dealer' : style === 'outline' ? ' lcol--outline' : '';
         const cells = (
@@ -201,6 +203,7 @@ function Cell(props: {
   team: TeamId;
   input: HandInput;
   markStyle: MarkStyle;
+  hiddenMarks?: readonly MarkKind[];
   format: LedgerFormat;
   isLast: boolean;
   dealer?: TeamId;
@@ -210,7 +213,9 @@ function Cell(props: {
   const { row, prev, team, input, markStyle, format, isLast, dealer } = props;
   const penalty = row.result.penalties[team];
   const p = handPoints(row, prev, team, input);
-  const markItems = cellMarks(row, team, input, dealer, props.winner ? (props.winner === team ? true : 'lose') : undefined);
+  const markItems = cellMarks(row, team, input, dealer, props.winner ? (props.winner === team ? true : 'lose') : undefined).filter(
+    (m) => !props.hiddenMarks?.includes(m.kind),
+  );
   const marks = (
     <>
       {markItems.map((m, i) => (

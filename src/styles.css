@@ -1655,3 +1655,8 @@ button:disabled {
 .preview-area .score-header--big {
   zoom: 0.5;
 }
+
+/* Названия пометок в словаре — со строчной; в списке настроек — с прописной. */
+.marks-visibility .list-row__text::first-letter {
+  text-transform: uppercase;
+}
