@@ -133,4 +133,6 @@ export interface Match {
   firstDealer: TeamId;
   hands: Hand[];
   finishedAt: number | null;
+  /** Начальный счёт (продолжаем партию с бумаги). Нет — с нуля. */
+  start?: Record<TeamId, number>;
 }

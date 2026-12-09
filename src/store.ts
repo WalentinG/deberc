@@ -31,6 +31,8 @@ export interface MatchDraft {
   players: Record<TeamId, string>;
   rules: Rules;
   firstDealer: TeamId;
+  /** Начальный счёт; null — с нуля. */
+  start?: Record<TeamId, number> | null;
 }
 
 export interface AppSettings {
@@ -102,7 +104,7 @@ interface State {
   setDefaultRules(rules: Rules): void;
   patchSettings(patch: Partial<AppSettings>): void;
 
-  createMatch(teams: Record<TeamId, Team>, rules: Rules, firstDealer: TeamId): string;
+  createMatch(teams: Record<TeamId, Team>, rules: Rules, firstDealer: TeamId, start?: Record<TeamId, number> | null): string;
   addHand(matchId: string, input: HandInput): void;
   updateHand(matchId: string, handId: string, input: HandInput): void;
   removeHand(matchId: string, handId: string): void;
@@ -147,9 +149,10 @@ export const useStore = create<State>()(
       setDefaultRules: (defaultRules) => set({ defaultRules }),
       patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
 
-      createMatch: (teams, rules, firstDealer) => {
+      createMatch: (teams, rules, firstDealer, start) => {
         const id = uid();
         const match: Match = { id, createdAt: Date.now(), teams, rules, firstDealer, hands: [], finishedAt: null };
+        if (start && (start.A !== 0 || start.B !== 0)) match.start = { ...start };
         set((s) => ({ matches: [match, ...s.matches] }));
         return id;
       },

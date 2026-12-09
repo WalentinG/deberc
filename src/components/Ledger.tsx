@@ -55,11 +55,12 @@ export function Ledger(props: LedgerProps) {
         <span className="lcol lcol--B">{teams.B.name}</span>
         {numSide && <span />}
       </div>
-      {state.rows.length === 0 && (
+      {state.rows.length === 0 && !hasStart(state) && (
         <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
           {tr("Пока ни одной сдачи")}
         </div>
       )}
+      {!props.newestFirst && <StartRow state={state} numSide={numSide} />}
       {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
@@ -67,7 +68,7 @@ export function Ledger(props: LedgerProps) {
         const dealer = props.dealers?.[row.index];
         const style = props.dealerStyle ?? 'icon';
         // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
-        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined, winner: isLast ? state.winner : null };
+        const cellProps = { row, prev: prevRow(state, row.index), input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined, winner: isLast ? state.winner : null };
         const tint = (team: TeamId) =>
           dealer !== team ? '' : style === 'tint' ? ' lcol--dealer' : style === 'outline' ? ' lcol--outline' : '';
         const cells = (
@@ -101,6 +102,33 @@ export function Ledger(props: LedgerProps) {
           </div>
         );
       })}
+      {props.newestFirst && <StartRow state={state} numSide={numSide} />}
+    </div>
+  );
+}
+
+const hasStart = (state: MatchState) => state.start.A !== 0 || state.start.B !== 0;
+
+/** Предыдущая строка; для первой сдачи — начальный счёт. */
+function prevRow(state: MatchState, index: number): ScoresheetRow | undefined {
+  return state.rows[index - 1] ?? (hasStart(state) ? ({ totals: state.start } as ScoresheetRow) : undefined);
+}
+
+/** Строка «Начало» — партию продолжили с бумаги. */
+function StartRow({ state, numSide }: { state: MatchState; numSide: boolean }) {
+  if (!hasStart(state)) return null;
+  return (
+    <div className="ledger__row ledger__row--start">
+      <span className="muted small ledger__num">{numSide ? '' : '0'}</span>
+      {(['A', 'B'] as const).map((t) => (
+        <span key={t} className={`lcol lcol--${t}`}>
+          <span className="lcell">
+            <span className="muted small">{tr('начало')}</span>
+            <span className="lcell__total">{state.start[t]}</span>
+          </span>
+        </span>
+      ))}
+      {numSide && <span />}
     </div>
   );
 }
@@ -242,10 +270,16 @@ function Cell(props: {
 function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle }: LedgerProps) {
   const rows = newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;
+  const startLine = (team: TeamId) =>
+    hasStart(state) ? (
+      <div className="paper__line">
+        <span className="paper__total">{state.start[team]}</span>
+      </div>
+    ) : null;
   const column = (team: TeamId) =>
     rows.map((row) => {
       const input = match.hands[row.index]!.input;
-      const p = handPoints(row, state.rows[row.index - 1], team, input);
+      const p = handPoints(row, prevRow(state, row.index), team, input);
       const last = row.index === state.rows.length - 1;
       const bait = row.baitNo !== null && row.playing === team ? ` Б${row.baitNo}` : '';
       const isDealer = dealers?.[row.index] === team;
@@ -285,7 +319,9 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       {(['A', 'B'] as const).map((t) => (
         <div key={t} className={`paper__col lcol lcol--${t}`}>
           <div className="paper__name">{teams[t].name}</div>
+          {!newestFirst && startLine(t)}
           {column(t)}
+          {newestFirst && startLine(t)}
         </div>
       ))}
     </div>

@@ -2,6 +2,7 @@ import { tr } from '../i18n';
 import type { MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { joinPlayers } from '../store';
+import { MarkIcon } from './marks/Mark';
 
 /** Точки бэйтов ●●○: закрашено столько, сколько бэйтов; всего точек — до штрафного бэйта. */
 export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: number }) {
@@ -27,8 +28,8 @@ export function ProgressBar({ value, target, team }: { value: number; target: nu
 
 /** Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом. */
 export function ScoreHeader({ match, state }: { match: Match; state: MatchState }) {
-  const { totals } = state;
-  const leader: TeamId | null = totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B';
+  const { totals, winner } = state;
+  const leader: TeamId | null = winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
 
   return (
     <div className="score-header">
@@ -43,8 +44,19 @@ export function ScoreHeader({ match, state }: { match: Match; state: MatchState 
             </div>
             <div className="score-card__total">{totals[t]}</div>
             <ProgressBar value={totals[t]} target={match.rules.target} team={t} />
-            <div className="muted small">
-              {tr("до победы ")}{left}
+            <div className={winner === t ? 'small score-card__won' : 'muted small'}>
+              {winner === null ? (
+                <>
+                  {tr("до победы ")}
+                  {left}
+                </>
+              ) : winner === t ? (
+                <>
+                  <MarkIcon kind="win" style="playful" size={14} /> {tr('победа')}
+                </>
+              ) : (
+                tr('проиграли')
+              )}
               {players && ` · ${players}`}
             </div>
           </div>

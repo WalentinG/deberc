@@ -197,3 +197,16 @@ describe('suspectedSki', () => {
     expect(suspectedSki(input({ cardsA: 0, penalty: { team: 'A', points: 100, withScore: true } }))).toBe('A');
   });
 });
+
+describe('computeMatch с начальным счётом', () => {
+  it('сдачи прибавляются к начальному счёту, победа считается от него', () => {
+    const start = { A: 900, B: 400 };
+    const s0 = computeMatch({ rules: klabor, hands: [], start });
+    expect(s0.totals).toEqual(start);
+    expect(s0.winner).toBeNull();
+    const s1 = computeMatch({ rules: klabor, hands: [hand({ cardsA: 120 })], start });
+    expect(s1.totals).toEqual({ A: 1020, B: 442 });
+    expect(s1.winner).toBe('A');
+    expect(s1.start).toEqual(start);
+  });
+});
