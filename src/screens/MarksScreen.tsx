@@ -1,11 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
-import { DEFAULT_LEDGER_FORMAT, Ledger, LEDGER_FORMATS } from '../components/Ledger';
+import { Ledger } from '../components/Ledger';
+import {
+  LEDGER_FONTS,
+  LEDGER_FORMATS,
+  loadFont,
+  resolveLedgerView,
+  useFont,
+  type LedgerView,
+} from '../components/ledgerView';
 import { MarkIcon } from '../components/marks/Mark';
-import { DEFAULT_MARK_STYLE, MARK_NAMES, MARK_STYLES, MARK_TONES, type MarkKind, type MarkStyle } from '../components/marks/icons';
+import { MARK_NAMES, MARK_STYLES, MARK_TONES, type MarkKind } from '../components/marks/icons';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import type { LedgerFormat } from '../components/Ledger';
 import { DEFAULT_PRESET } from '../domain/rules';
 import { computeMatch } from '../domain/scoring';
 import type { HandInput, Match } from '../domain/types';
@@ -13,7 +20,7 @@ import { useStore } from '../store';
 import { haptic } from '../telegram';
 import { PREVIEW_TOKENS, tokensStyle } from '../themes/themes';
 
-// Настройки → Вид записки: два экрана — «Формат счёта» и «Значки».
+// Настройки → Вид записки: «Формат счёта», «Значки», «Шрифт».
 // Устройство одинаковое: сверху одно компактное превью (светлая/тёмная), ниже список вариантов.
 // Нажатие на вариант сразу меняет превью и сохраняется.
 
@@ -41,19 +48,18 @@ function sampleMatch(): Match {
   };
 }
 
+/** Текущий вид записки из настроек. */
+function useLedgerView(): LedgerView {
+  const settings = useStore((s) => s.settings);
+  return resolveLedgerView(settings);
+}
+
 /** Общая часть экранов: переключатель темы превью + липкое превью + список вариантов. */
-function PreviewLayout(props: {
-  title: string;
-  hint: string;
-  format: LedgerFormat;
-  markStyle: MarkStyle;
-  /** Что показать над таблицей в превью (например, легенда значков). */
-  extra?: ReactNode;
-  children: ReactNode;
-}) {
+function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView; extra?: ReactNode; children: ReactNode }) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
   const match = useMemo(sampleMatch, []);
   const state = useMemo(() => computeMatch(match), [match]);
+  useFont(props.view.font);
 
   return (
     <Screen>
@@ -70,7 +76,14 @@ function PreviewLayout(props: {
         />
         <div className="preview-area" style={tokensStyle(PREVIEW_TOKENS[scheme])}>
           {props.extra}
-          <Ledger match={match} state={state} markStyle={props.markStyle} format={props.format} highlightLast={false} />
+          <Ledger
+            match={match}
+            state={state}
+            markStyle={props.view.markStyle}
+            format={props.view.format}
+            fontFamily={props.view.font.family}
+            highlightLast={false}
+          />
         </div>
       </div>
       <div className="muted small">{props.hint}</div>
@@ -79,11 +92,18 @@ function PreviewLayout(props: {
   );
 }
 
-function OptionRow(props: { title: string; description: string; selected: boolean; onSelect: () => void }) {
+function OptionRow(props: {
+  title: ReactNode;
+  description: string;
+  selected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}) {
   return (
     <button
       className="list-row"
       aria-pressed={props.selected}
+      disabled={props.disabled}
       onClick={() => {
         haptic.tap();
         props.onSelect();
@@ -100,20 +120,22 @@ function OptionRow(props: { title: string; description: string; selected: boolea
   );
 }
 
+const paperHint = (view: LedgerView) =>
+  `В формате «${LEDGER_FORMATS.find((f) => f.id === view.format)?.title}» значки и шрифт не меняются: пометки словами, шрифт рукописный.`;
+
 /** Настройки → Вид записки → Формат счёта. */
 export function LedgerFormatScreen() {
-  const markStyle = useStore((s) => s.settings.markStyle ?? DEFAULT_MARK_STYLE);
-  const format = useStore((s) => s.settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT);
+  const view = useLedgerView();
   const patchSettings = useStore((s) => s.patchSettings);
 
   return (
-    <PreviewLayout title="Формат счёта" hint="Как писать очки в записке." format={format} markStyle={markStyle}>
+    <PreviewLayout title="Формат счёта" hint={view.paper ? paperHint(view) : 'Как писать очки в записке.'} view={view}>
       {LEDGER_FORMATS.map((opt) => (
         <OptionRow
           key={opt.id}
           title={opt.title}
           description={opt.description}
-          selected={opt.id === format}
+          selected={opt.id === view.format}
           onSelect={() => patchSettings({ ledgerFormat: opt.id })}
         />
       ))}
@@ -121,12 +143,11 @@ export function LedgerFormatScreen() {
   );
 }
 
-/** Настройки → Вид записки → Значки. */
+/** Настройки → Вид записки → Значки. В бумажных форматах — только просмотр. */
 export function MarkStyleScreen() {
-  const markStyle = useStore((s) => s.settings.markStyle ?? DEFAULT_MARK_STYLE);
-  const format = useStore((s) => s.settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT);
+  const view = useLedgerView();
   const patchSettings = useStore((s) => s.patchSettings);
-  const iconStyle = markStyle === 'words' ? null : markStyle;
+  const iconStyle = view.markStyle === 'words' ? null : view.markStyle;
 
   const legend = iconStyle && (
     <div className="style-option__legend">
@@ -144,9 +165,8 @@ export function MarkStyleScreen() {
   return (
     <PreviewLayout
       title="Значки"
-      hint="Как отмечать бэйт, лыжу, комбинации и штрафы. Повторы пишутся числом: 2× терц."
-      format={format}
-      markStyle={markStyle}
+      hint={view.paper ? paperHint(view) : 'Как отмечать бэйт, лыжу, комбинации и штрафы. Повторы пишутся числом: 2× терц.'}
+      view={view}
       extra={legend}
     >
       {MARK_STYLES.map((opt) => (
@@ -154,8 +174,36 @@ export function MarkStyleScreen() {
           key={opt.id}
           title={opt.title}
           description={opt.description}
-          selected={opt.id === markStyle}
+          selected={!view.paper && opt.id === view.markStyle}
+          disabled={view.paper}
           onSelect={() => patchSettings({ markStyle: opt.id })}
+        />
+      ))}
+    </PreviewLayout>
+  );
+}
+
+/** Настройки → Вид записки → Шрифт. В бумажных форматах — только просмотр. */
+export function LedgerFontScreen() {
+  const view = useLedgerView();
+  const patchSettings = useStore((s) => s.patchSettings);
+  // Подгружаем все шрифты сразу, чтобы названия в списке были написаны своим шрифтом.
+  useMemo(() => LEDGER_FONTS.forEach(loadFont), []);
+
+  return (
+    <PreviewLayout
+      title="Шрифт записки"
+      hint={view.paper ? paperHint(view) : 'Шрифт цифр в записке. Меню и кнопки остаются как в Telegram.'}
+      view={view}
+    >
+      {LEDGER_FONTS.map((f) => (
+        <OptionRow
+          key={f.id}
+          title={<span style={{ fontFamily: f.family, fontSize: 18 }}>{f.title} · 1 001</span>}
+          description={f.description}
+          selected={!view.paper && f.id === view.font.id}
+          disabled={view.paper}
+          onSelect={() => patchSettings({ ledgerFont: f.id })}
         />
       ))}
     </PreviewLayout>

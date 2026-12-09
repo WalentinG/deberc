@@ -1,40 +1,39 @@
+import type { CSSProperties } from 'react';
 import type { MatchState, ScoresheetRow } from '../domain/scoring';
 import { countCombo } from '../domain/combos';
 import type { HandInput, Match, TeamId } from '../domain/types';
+import { DEFAULT_LEDGER_FORMAT, type LedgerFormat } from './ledgerView';
 import { Mark } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
+import { SymbolNumber } from './SymbolNumber';
 
-/**
- * Формат записки:
- * - classic — очки за сдачу крупно, итог мелко под ними (= 182);
- * - stacked — прибавка за сдачу мелко (+182), под ней крупно итог;
- * - inline — прибавка и итог в одну строку, пометки ниже (компактно).
- */
-export type LedgerFormat = 'classic' | 'stacked' | 'inline';
-export const DEFAULT_LEDGER_FORMAT: LedgerFormat = 'stacked';
-
-export const LEDGER_FORMATS: { id: LedgerFormat; title: string; description: string }[] = [
-  { id: 'stacked', title: 'Прибавка над итогом', description: 'Сверху мелко «+182», под ней крупно счёт. Сразу видно и сдачу, и сколько стало.' },
-  { id: 'inline', title: 'В строку', description: 'Прибавка слева, счёт справа, пометки ниже. Больше сдач на экране.' },
-  { id: 'classic', title: 'Классика', description: 'Крупно очки за сдачу, мелко итог «= 182».' },
-];
+export { DEFAULT_LEDGER_FORMAT, LEDGER_FORMATS, type LedgerFormat } from './ledgerView';
 
 interface LedgerProps {
   match: Pick<Match, 'teams' | 'hands'>;
   state: MatchState;
   markStyle: MarkStyle;
   format?: LedgerFormat;
-  /** Нажатие на строку (исправить сдачу). Без него строки не нажимаются. */
+  /** CSS font-family для цифр записки. */
+  fontFamily?: string;
+  /** Нажатие на сдачу (исправить). Без него ничего не нажимается. */
   onRowClick?: (row: ScoresheetRow) => void;
   /** Подсветить последнюю сдачу. */
   highlightLast?: boolean;
 }
 
-/** Таблица записки: строка на сдачу, очки за сдачу с пометками и нарастающий итог. */
-export function Ledger({ match, state, markStyle, format = 'classic', onRowClick, highlightLast = true }: LedgerProps) {
+/** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
+export function Ledger(props: LedgerProps) {
+  const { match, state, markStyle, format = DEFAULT_LEDGER_FORMAT, fontFamily, onRowClick, highlightLast = true } = props;
   const { teams, hands } = match;
+  const style: CSSProperties | undefined = fontFamily ? { fontFamily } : undefined;
+
+  if (state.rows.length > 0 && format === 'paper') {
+    return <PaperLedger {...props} />;
+  }
+
   return (
-    <div className="card list">
+    <div className={`card list ledger ledger--${format}`} style={style}>
       <div className="ledger__row ledger__row--head">
         <span>#</span>
         <span>{teams.A.name}</span>
@@ -47,13 +46,14 @@ export function Ledger({ match, state, markStyle, format = 'classic', onRowClick
       )}
       {state.rows.map((row) => {
         const input = hands[row.index]!.input;
-        const isLast = highlightLast && row.index === state.rows.length - 1;
-        const cls = isLast ? 'ledger__row ledger__row--last' : 'ledger__row';
+        const isLast = row.index === state.rows.length - 1;
+        const cls = highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row';
+        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast };
         const cells = (
           <>
             <span className="muted small">{row.index + 1}</span>
-            <Cell row={row} prev={state.rows[row.index - 1]} team="A" input={input} markStyle={markStyle} format={format} />
-            <Cell row={row} prev={state.rows[row.index - 1]} team="B" input={input} markStyle={markStyle} format={format} />
+            <Cell {...cellProps} team="A" />
+            <Cell {...cellProps} team="B" />
           </>
         );
         return onRowClick ? (
@@ -106,7 +106,7 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput): M
 
 type Tone = 'success' | 'danger' | 'warning' | 'plain';
 
-/** Очки за сдачу и их цвет — общие для всех форматов. */
+/** Очки за сдачу и их цвет — общие для всех форматов. «Кто играл» видно по цвету, без отдельной метки. */
 function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, team: TeamId, input: HandInput) {
   const { result } = row;
   const isPlaying = row.playing === team;
@@ -114,19 +114,21 @@ function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, team: T
   const signed = delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : '0';
 
   if (isPlaying && result.outcome === 'bait') {
-    return { scored: input.forcedBait ? '0' : `0 (${result.raw[team]})`, delta: signed, tone: 'danger' as Tone };
+    const zero = input.forcedBait ? '0' : `0 (${result.raw[team]})`;
+    // При штрафе за 3-й бэйт прибавка отрицательная — показываем её.
+    return { scored: zero, delta: delta < 0 ? signed : zero, tone: 'danger' as Tone };
   }
   if (isPlaying && result.outcome === 'hanging') {
-    return { scored: `вис. ${result.hangingOut?.points}`, delta: `вис. ${result.hangingOut?.points}`, tone: 'warning' as Tone };
+    const hang = `вис. ${result.hangingOut?.points}`;
+    return { scored: hang, delta: hang, tone: 'warning' as Tone };
   }
   const made = (isPlaying && result.outcome === 'made') || (result.outcome === 'closed' && result.scored[team] > 0);
   const tone: Tone = made ? 'success' : delta < 0 ? 'danger' : 'plain';
   return { scored: String(result.scored[team]), delta: signed, tone };
 }
 
-const toneClass = (t: Tone) => (t === 'plain' ? '' : t === 'warning' ? 'warning' : t);
+const toneClass = (t: Tone) => (t === 'plain' ? '' : t);
 
-/** Ячейка записки. Все числа — из computeMatch; формат меняет только раскладку. */
 function Cell(props: {
   row: ScoresheetRow;
   prev: ScoresheetRow | undefined;
@@ -134,59 +136,113 @@ function Cell(props: {
   input: HandInput;
   markStyle: MarkStyle;
   format: LedgerFormat;
+  isLast: boolean;
 }) {
-  const { row, prev, team, input, markStyle, format } = props;
-  const isPlaying = row.playing === team;
+  const { row, prev, team, input, markStyle, format, isLast } = props;
   const penalty = row.result.penalties[team];
   const p = handPoints(row, prev, team, input);
-  // «Кто играл» видно по цвету: зелёный — сыграли, красный — бэйт, жёлтый — висяк.
-  const dot = null;
+  const markItems = cellMarks(row, team, input);
   const marks = (
     <>
-      {cellMarks(row, team, input).map((m, i) => (
+      {markItems.map((m, i) => (
         <Mark key={i} style={markStyle} {...m} />
       ))}
       {penalty > 0 && format === 'classic' && <span className="tag tag--danger">−{penalty}</span>}
     </>
   );
+  const total = row.totals[team];
 
-  if (format === 'stacked') {
-    return (
-      <span className="lcell">
-        <span className={`lcell__delta ${toneClass(p.tone)}`}>
-          {dot}
-          {p.tone === 'danger' && isPlaying && row.result.outcome === 'bait' ? p.scored : p.delta}
-          {marks}
-        </span>
-        <span className="lcell__total">{row.totals[team]}</span>
-      </span>
-    );
-  }
-
-  if (format === 'inline') {
-    const hasMarks = cellMarks(row, team, input).length > 0;
-    return (
-      <span className="lcell">
-        <span className="lcell__line">
-          {dot}
-          <span className={`lcell__delta-inline ${toneClass(p.tone)}`}>
-            {p.tone === 'danger' && isPlaying && row.result.outcome === 'bait' ? p.scored : p.delta}
+  switch (format) {
+    case 'stacked':
+      return (
+        <span className="lcell">
+          <span className={`lcell__delta ${toneClass(p.tone)}`}>
+            {p.delta}
+            {marks}
           </span>
-          <span className="lcell__total-inline">{row.totals[team]}</span>
+          <span className="lcell__total">{total}</span>
         </span>
-        {hasMarks && <span className="lcell__marks">{marks}</span>}
-      </span>
-    );
+      );
+
+    case 'side':
+      return (
+        <span className="lcell">
+          <span className="lcell__side">
+            <span className="lcell__total">{total}</span>
+            <span className={`lcell__delta ${toneClass(p.tone)}`}>{p.delta}</span>
+          </span>
+          {markItems.length > 0 && <span className="lcell__marks">{marks}</span>}
+        </span>
+      );
+
+    case 'symbols': {
+      // Символами пишем итог; старые строки бледнее. Отрицательный итог — числом.
+      const bait = row.baitNo !== null && row.playing === team;
+      return (
+        <span className={isLast ? 'lcell lcell--sym' : 'lcell lcell--sym lcell--old'}>
+          <span className="lcell__side">
+            {total >= 0 ? <SymbolNumber value={total} size={isLast ? 24 : 19} /> : <b className="danger">{total}</b>}
+            {bait && <b className="danger lcell__word">Б{row.baitNo}</b>}
+          </span>
+        </span>
+      );
+    }
+
+    default:
+      return (
+        <span>
+          <span className="ledger__points">
+            <b className={toneClass(p.tone)}>{p.scored}</b>
+            {marks}
+          </span>
+          <span className="ledger__total">= {total}</span>
+        </span>
+      );
   }
+}
+
+/** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
+function PaperLedger({ match, state, fontFamily, onRowClick }: LedgerProps) {
+  const { teams } = match;
+  const column = (team: TeamId) =>
+    state.rows.map((row) => {
+      const input = match.hands[row.index]!.input;
+      const p = handPoints(row, state.rows[row.index - 1], team, input);
+      const last = row.index === state.rows.length - 1;
+      const bait = row.baitNo !== null && row.playing === team ? ` Б${row.baitNo}` : '';
+      const content = (
+        <>
+          <span className={last ? 'paper__total paper__total--last' : 'paper__total'}>{row.totals[team]}</span>
+          <span className={`paper__delta ${toneClass(p.tone)}`}>
+            {p.delta}
+            {bait}
+          </span>
+        </>
+      );
+      return onRowClick ? (
+        <button
+          key={row.handId}
+          className="paper__line"
+          aria-label={`Сдача ${row.index + 1}, исправить`}
+          onClick={() => onRowClick(row)}
+        >
+          {content}
+        </button>
+      ) : (
+        <div key={row.handId} className="paper__line">
+          {content}
+        </div>
+      );
+    });
 
   return (
-    <span>
-      <span className="ledger__points">
-        {dot}
-        <b className={toneClass(p.tone)}>{p.scored}</b>
-        {marks}
-      </span>
-      <span className="ledger__total">= {row.totals[team]}</span>
-    </span>
+    <div className="card paper" style={fontFamily ? { fontFamily } : undefined}>
+      {(['A', 'B'] as const).map((t) => (
+        <div key={t} className="paper__col">
+          <div className="paper__name">{teams[t].name}</div>
+          {column(t)}
+        </div>
+      ))}
+    </div>
   );
 }

@@ -1,10 +1,12 @@
-import { IconButton, LinkButton, PrimaryButton, SecondaryButton } from '../components/Button';
+import { IconButton, PrimaryButton } from '../components/Button';
 import { ScoreHeader } from '../components/ScoreHeader';
+import { useState } from 'react';
+import { ActionSheet, type SheetAction } from '../components/ActionSheet';
 import { Screen, TopBar } from '../components/Screen';
 import { dealerOf } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
-import { DEFAULT_LEDGER_FORMAT, Ledger } from '../components/Ledger';
-import { DEFAULT_MARK_STYLE } from '../components/marks/icons';
+import { Ledger } from '../components/Ledger';
+import { resolveLedgerView, useFont } from '../components/ledgerView';
 import { presetName } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch } from '../actions';
@@ -14,8 +16,10 @@ import { haptic, notify } from '../telegram';
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const confirmUndo = useStore((s) => s.settings.confirmUndo);
-  const markStyle = useStore((s) => s.settings.markStyle ?? DEFAULT_MARK_STYLE);
-  const format = useStore((s) => s.settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT);
+  const settings = useStore((s) => s.settings);
+  const [menu, setMenu] = useState(false);
+  const view = resolveLedgerView(settings);
+  useFont(view.font);
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
   const goHome = useStore((s) => s.goHome);
@@ -59,36 +63,24 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       ? `победа «${teams[state.winner].name}»`
       : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
-  const deleteLink = (
-    <LinkButton
-      small
-      tone="danger"
-      style={{ alignSelf: 'center' }}
-      onClick={() => askDeleteMatch(match, goHome)}
-    >
-      Удалить партию
-    </LinkButton>
-  );
+  const actions: SheetAction[] = [
+    {
+      label: 'Отменить последнюю сдачу',
+      hint: lastHand ? `сдача ${hands.length}` : 'сдач пока нет',
+      disabled: !lastHand || finished,
+      onClick: undoLast,
+    },
+    // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
+    { label: 'Поделиться запиской', hint: 'скоро', onClick: () => notify('Скоро: поделиться запиской в чат') },
+    { label: 'Удалить партию', danger: true, onClick: () => askDeleteMatch(match, goHome) },
+  ];
 
   const footer = finished ? (
-    <>
-      {deleteLink}
-      <SecondaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</SecondaryButton>
-    </>
+    <PrimaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</PrimaryButton>
+  ) : state.winner ? (
+    <PrimaryButton onClick={finish}>Завершить партию</PrimaryButton>
   ) : (
-    <>
-      {deleteLink}
-      {lastHand && (
-        <LinkButton small tone="muted" style={{ alignSelf: 'center' }} onClick={undoLast}>
-          Отменить последнюю сдачу
-        </LinkButton>
-      )}
-      {state.winner ? (
-        <PrimaryButton onClick={finish}>Завершить партию</PrimaryButton>
-      ) : (
-        <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>+ Сдача</PrimaryButton>
-      )}
-    </>
+    <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>+ Сдача</PrimaryButton>
   );
 
   return (
@@ -97,9 +89,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         small
         title={`До ${rules.target} · ${presetName(rules)}`}
         subtitle={subtitle}
-        // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
-        right={<IconButton icon="share" label="Поделиться" onClick={() => notify('Скоро: поделиться запиской в чат')} />}
+        right={<IconButton icon="more" label="Ещё: отменить сдачу, удалить партию" onClick={() => setMenu(true)} />}
       />
+      {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
       <ScoreHeader match={match} state={state} />
 
@@ -112,8 +104,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       <Ledger
         match={match}
         state={state}
-        markStyle={markStyle}
-        format={format}
+        markStyle={view.markStyle}
+        format={view.format}
+        fontFamily={view.font.family}
         onRowClick={finished ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
       />
 

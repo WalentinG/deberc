@@ -4,7 +4,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import type { HandInput, Match, Rules, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
-import { DEFAULT_LEDGER_FORMAT, type LedgerFormat } from './components/Ledger';
+import { DEFAULT_LEDGER_FORMAT, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
   | { name: 'home' }
@@ -19,6 +19,7 @@ export type Screen =
   | { name: 'appearance' }
   | { name: 'ledgerFormat' }
   | { name: 'markStyle' }
+  | { name: 'ledgerFont' }
   | { name: 'changelog' };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
@@ -41,6 +42,8 @@ export interface AppSettings {
   markStyle?: MarkStyle;
   /** Формат записки (см. components/Ledger). Не задано — «прибавка над итогом». */
   ledgerFormat?: LedgerFormat;
+  /** Шрифт цифр записки (в бумажных форматах не используется). */
+  ledgerFont?: LedgerFontId;
   /** Последняя версия, чей «Что нового» пользователь открывал. */
   seenVersion?: string;
 }

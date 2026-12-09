@@ -7,8 +7,8 @@ import { presetName } from '../format';
 import { useStore } from '../store';
 import { notify } from '../telegram';
 import { THEMES } from '../themes/themes';
-import { DEFAULT_MARK_STYLE, MARK_STYLES } from '../components/marks/icons';
-import { DEFAULT_LEDGER_FORMAT, LEDGER_FORMATS } from '../components/Ledger';
+import { MARK_STYLES } from '../components/marks/icons';
+import { LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -17,9 +17,10 @@ export function SettingsScreen() {
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const themeId = useStore((s) => s.themeId);
-  const markStyle = settings.markStyle ?? DEFAULT_MARK_STYLE;
-  const formatTitle = LEDGER_FORMATS.find((f) => f.id === (settings.ledgerFormat ?? DEFAULT_LEDGER_FORMAT))?.title ?? '';
-  const markTitle = MARK_STYLES.find((m) => m.id === markStyle)?.title ?? '';
+  const view = resolveLedgerView(settings);
+  const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
+  const markTitle = view.paper ? 'словами' : (MARK_STYLES.find((m) => m.id === view.markStyle)?.title ?? '');
+  const fontTitle = view.paper ? 'рукописный' : view.font.title;
   const themeTitle = THEMES.find((t) => t.id === themeId)?.title ?? THEMES[0]!.title;
 
   const openRules = () => go({ name: 'rules', scope: 'defaults' });
@@ -43,6 +44,7 @@ export function SettingsScreen() {
       <ListSection title="Вид записки">
         <Row label="Формат счёта" value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
         <Row label="Значки" value={markTitle} onClick={() => go({ name: 'markStyle' })} />
+        <Row label="Шрифт" value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
       </ListSection>
 
       <ListSection title="Приложение">

@@ -171,31 +171,27 @@ button:disabled {
 }
 
 /* ---------- Кнопки ---------- */
+/* Один тип кнопок во всём приложении: спокойная подложка акцента, текст акцентом. */
 .btn {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 52px;
+  min-height: 50px;
   border: 0;
   border-radius: 12px;
-  background: var(--dn-accent);
-  color: var(--dn-accent-text);
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 600;
   flex-shrink: 0;
 }
 .btn:disabled {
   opacity: 0.45;
 }
 .btn--secondary {
-  min-height: 48px;
-  border: 1px solid var(--dn-border);
-  background: var(--dn-surface);
-  color: var(--dn-accent);
-  font-size: 16px;
-  font-weight: 600;
+  /* то же, что .btn — оставлено для совместимости */
 }
 .btn--plain {
   color: var(--dn-text);
@@ -1037,15 +1033,11 @@ button:disabled {
 
 /* Спокойная кнопка: «Продолжить» на главной. */
 .btn--soft {
-  min-height: 48px;
-  background: var(--dn-accent-soft);
-  color: var(--dn-accent);
-  font-size: 16px;
-  font-weight: 600;
+  /* то же, что .btn */
 }
 .btn--danger {
-  background: var(--dn-danger);
-  color: var(--dn-accent-text);
+  background: var(--dn-danger-soft);
+  color: var(--dn-danger);
 }
 .icon-btn--muted {
   color: var(--dn-hint);
@@ -1077,4 +1069,90 @@ button:disabled {
   font-size: 18px;
   font-weight: 700;
   text-align: center;
+}
+
+/* ---------- Форматы: «рядом», «символами», «как на бумаге» ---------- */
+.lcell__side {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lcell--sym .lcell__side {
+  align-items: center;
+  min-height: 30px;
+}
+.lcell--old {
+  color: var(--dn-hint);
+  opacity: 0.6;
+}
+.lcell__word {
+  font-size: 13px;
+}
+.paper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.paper__col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px 14px;
+  min-width: 0;
+}
+.paper__col + .paper__col {
+  border-left: 1px solid var(--dn-separator);
+}
+.paper__name {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.paper__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  min-height: 30px;
+}
+.paper__total {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--dn-hint);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--dn-hint) 70%, transparent);
+}
+.paper__total--last {
+  font-size: 36px;
+  color: var(--dn-text);
+  text-decoration: none;
+}
+.paper__delta {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.btn--plain {
+  background: var(--dn-track);
+  color: var(--dn-text);
+}
+.sheet__action:disabled {
+  opacity: 0.45;
+}
+
+/* Мягкие чипы: выбранный — подложка, а не сплошная заливка. */
+.chip[aria-pressed='true'] {
+  background: var(--dn-accent-soft);
+  border-color: var(--dn-accent);
+  color: var(--dn-accent);
+}
+.chip--danger[aria-pressed='true'] {
+  background: var(--dn-danger-soft);
+  border-color: var(--dn-danger);
+  color: var(--dn-danger);
 }
