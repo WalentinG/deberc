@@ -41,7 +41,6 @@ export function SettingsScreen() {
 
       <ListSection title={tr("Игра")}>
         <Row label={tr("Правила по умолчанию")} value={presetName(defaultRules)} onClick={openRules} />
-        <Row label={tr("Играем до")} value={defaultRules.target} onClick={openRules} />
       </ListSection>
 
       <ListSection title={tr("Вид записки")}>

@@ -6,11 +6,10 @@ import { Stepper, Toggle } from '../components/Controls';
 import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { DEFAULT_PRESET, RULE_PRESETS, applyPreset, findPreset, setTarget } from '../domain/rules';
+import { DEFAULT_PRESET, RULE_PRESETS, applyPreset, findPreset } from '../domain/rules';
 import { RULE_DEFAULTS, type Rules } from '../domain/types';
 import { useStore } from '../store';
 
-const TARGETS = [301, 501, 1001];
 const penalty = (n: number) => `−${n}`;
 
 /** Пометка у настроек, которые нарисованы по макету, но ещё не влияют на подсчёт. */
@@ -40,10 +39,6 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
     back();
   };
 
-  const nextTarget = () => {
-    const i = TARGETS.indexOf(rules.target);
-    setRules(setTarget(rules, TARGETS[(i + 1) % TARGETS.length]!));
-  };
 
   return (
     <Screen footer={<PrimaryButton onClick={save}>{tr("Сохранить")}</PrimaryButton>}>
@@ -74,8 +69,6 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
       <div className="muted small">{tr("Пресет заполняет всё сразу. Измените любой пункт — пресет станет «Свои».")}</div>
 
       <ListSection title={tr("Партия")}>
-        {/* TODO: выбор своего числа; пока по нажатию перебираем 301 → 501 → 1001. */}
-        <Row label={tr("Играем до")} value={<b style={{ color: 'var(--dn-accent)' }}>{rules.target}</b>} onClick={nextTarget} />
         <Row
           label={tr("Можно закрыть досрочно")}
           hint={tr("«Партия!» до конца сдачи")}
