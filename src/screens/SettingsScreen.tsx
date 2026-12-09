@@ -4,6 +4,9 @@ import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
 import { APP_COMMIT, APP_VERSION } from '../version';
 import { ListSection, Row } from '../components/List';
+import { HomeScreenRow } from '../components/HomeScreenRow';
+import { supportsWakeLock } from '../hooks/useWakeLock';
+import { supportsFullscreen } from '../telegram';
 import { SecondaryButton } from '../components/Button';
 import { Screen, TopBar } from '../components/Screen';
 import { presetName, storageNote } from '../format';
@@ -108,6 +111,32 @@ export function SettingsScreen() {
             />
           }
         />
+        {supportsFullscreen() && (
+          <Row
+            label={tr("Полноэкранный режим")}
+            hint={tr("записка на весь экран, без шапки Telegram")}
+            right={
+              <Toggle
+                label={tr("Полноэкранный режим")}
+                on={settings.fullscreen ?? false}
+                onChange={(fullscreen) => patchSettings({ fullscreen })}
+              />
+            }
+          />
+        )}
+        <Row
+          label={tr("Экран не гаснет в партии")}
+          hint={supportsWakeLock() ? tr("пока открыта записка или ввод сдачи") : tr("не поддерживается на этом устройстве")}
+          right={
+            <Toggle
+              label={tr("Экран не гаснет в партии")}
+              on={supportsWakeLock() && (settings.keepAwake ?? false)}
+              disabled={!supportsWakeLock()}
+              onChange={(keepAwake) => patchSettings({ keepAwake })}
+            />
+          }
+        />
+        <HomeScreenRow />
         <Row
           label="Язык"
           right={

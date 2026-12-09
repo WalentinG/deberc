@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
 import { DEFAULT_PRESET } from '../domain/rules';
-import { klabor, rulesWith } from '../test/builders';
-import { setSettings } from '../test/store';
+import { hands, klabor, rulesWith } from '../test/builders';
+import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 import { PREVIEW_TOKENS, THEMES } from '../themes/themes';
 import { APP_VERSION } from '../version';
@@ -80,6 +80,37 @@ describe('Настройки: меню', () => {
     expect(isOn(toggle(label))).toBe(!initial);
     await user.click(toggle(label));
     expect(store().settings[key]).toBe(initial);
+  });
+
+  it('в браузере (не Telegram) нет полноэкранного режима и ярлыка на главном экране', () => {
+    renderApp({ name: 'settings' });
+    expect(screen.queryByRole('button', { name: 'Полноэкранный режим' })).toBeNull();
+    expect(screen.queryByText('Ярлык на главном экране')).toBeNull();
+  });
+
+  it('«Экран не гаснет в партии»: без поддержки устройства — неактивен с подсказкой', () => {
+    renderApp({ name: 'settings' });
+    const t = toggle('Экран не гаснет в партии');
+    expect(isOn(t)).toBe(false);
+    expect((t as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('не поддерживается на этом устройстве')).toBeTruthy();
+  });
+
+  it('«Экран не гаснет в партии»: по умолчанию выключено; включили — экран держится только в записке незаконченной партии', async () => {
+    const request = vi.fn(async () => ({ release: vi.fn(async () => {}) }));
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    try {
+      const matchId = seedMatch({ hands: [hands.made()] });
+      const user = renderApp({ name: 'settings' });
+      expect(isOn(toggle('Экран не гаснет в партии'))).toBe(false);
+      await user.click(toggle('Экран не гаснет в партии'));
+      expect(store().settings.keepAwake).toBe(true);
+      expect(request).not.toHaveBeenCalled();
+      act(() => store().go({ name: 'scoresheet', matchId }));
+      await vi.waitFor(() => expect(request).toHaveBeenCalledWith('screen'));
+    } finally {
+      delete (navigator as unknown as { wakeLock?: unknown }).wakeLock;
+    }
   });
 
   it.each([

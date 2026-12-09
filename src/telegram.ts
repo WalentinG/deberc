@@ -32,7 +32,15 @@ export interface TelegramWebApp {
   BackButton: TelegramBackButton;
   HapticFeedback: TelegramHaptic;
   CloudStorage?: TelegramCloudStorage;
-  onEvent(event: 'themeChanged', cb: () => void): void;
+  onEvent(event: string, cb: (payload?: unknown) => void): void;
+  offEvent?(event: string, cb: (payload?: unknown) => void): void;
+  /** Полноэкранный режим (Bot API 8.0+). */
+  isFullscreen?: boolean;
+  requestFullscreen?(): void;
+  exitFullscreen?(): void;
+  /** Ярлык на главном экране телефона (Bot API 8.0+). */
+  addToHomeScreen?(): void;
+  checkHomeScreenStatus?(cb?: (status: HomeScreenStatus) => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   isVersionAtLeast?(version: string): boolean;
@@ -44,6 +52,8 @@ export interface TelegramWebApp {
   /** Открывает внешнюю ссылку в браузере, не закрывая приложение. */
   openLink?(url: string): void;
 }
+
+export type HomeScreenStatus = 'unsupported' | 'unknown' | 'added' | 'missed';
 
 declare global {
   interface Window {
@@ -112,4 +122,39 @@ export function openExternal(url: string): void {
   if (isInTelegram && url.startsWith('https://t.me/') && tg?.openTelegramLink) tg.openTelegramLink(url);
   else if (isInTelegram && tg?.openLink) tg.openLink(url);
   else window.open(url, '_blank', 'noopener');
+}
+
+// ---------- Bot API 8.0: полноэкранный режим и ярлык на главном экране ----------
+
+const hasApi8 = () => isInTelegram && Boolean(tg?.isVersionAtLeast?.('8.0'));
+
+/** Полноэкранный режим поддерживается этим клиентом Telegram. */
+export const supportsFullscreen = (): boolean => hasApi8() && typeof tg?.requestFullscreen === 'function';
+
+/** Включает или выключает полноэкранный режим (если поддерживается и состояние отличается). */
+export function setFullscreen(on: boolean): void {
+  if (!supportsFullscreen()) return;
+  if (on && !tg?.isFullscreen) tg?.requestFullscreen?.();
+  if (!on && tg?.isFullscreen) tg?.exitFullscreen?.();
+}
+
+/** Подписка на событие Telegram; возвращает отписку. Вне Telegram — ничего не делает. */
+export function onTelegramEvent(event: string, cb: (payload?: unknown) => void): () => void {
+  if (!tg) return () => {};
+  tg.onEvent(event, cb);
+  return () => tg?.offEvent?.(event, cb);
+}
+
+/** Статус ярлыка на главном экране; вне Telegram и в старых клиентах — 'unsupported'. */
+export function checkHomeScreen(cb: (status: HomeScreenStatus) => void): void {
+  if (!hasApi8() || typeof tg?.checkHomeScreenStatus !== 'function') {
+    cb('unsupported');
+    return;
+  }
+  tg.checkHomeScreenStatus((status) => cb(status ?? 'unknown'));
+}
+
+/** Просит Telegram добавить ярлык приложения на главный экран телефона. */
+export function addToHomeScreen(): void {
+  if (hasApi8()) tg?.addToHomeScreen?.();
 }

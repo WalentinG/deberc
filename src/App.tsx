@@ -17,6 +17,8 @@ import { AppearanceScreen } from './screens/AppearanceScreen';
 import { DealerStyleScreen, ScoreHeaderScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
 import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
+import { useFullscreen } from './hooks/useFullscreen';
+import { useWakeLock } from './hooks/useWakeLock';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
@@ -62,6 +64,15 @@ export function App() {
   }, [haptics]);
 
   const screen = useStore((s) => s.stack[s.stack.length - 1]!);
+  useFullscreen();
+  // Экран не гаснет (по настройке), пока открыта записка или ввод сдачи незаконченной партии.
+  const keepAwake = useStore((s) => {
+    if (!s.settings.keepAwake) return false;
+    if (screen.name !== 'scoresheet' && screen.name !== 'hand') return false;
+    const match = s.matches.find((m) => m.id === screen.matchId);
+    return Boolean(match && match.finishedAt === null);
+  });
+  useWakeLock(keepAwake);
   // Каждый экран открывается с начала страницы.
   useEffect(() => {
     window.scrollTo(0, 0);
