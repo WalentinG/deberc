@@ -418,10 +418,26 @@ describe('партия с начальным счётом', () => {
     expect(result()).toContain('счёт станет 600 : 362');
   });
 
+  it('предпросмотр показывает, сколько надо до победы после сдачи', async () => {
+    const { user } = openWithStart({ A: 500, B: 300 });
+    await user.type(points(), '100');
+    expect(result()).toContain('счёт станет 600 : 362 · до победы 401 : 639');
+  });
+
+  it('«сколько надо» выключено в настройках — в предпросмотре только счёт', async () => {
+    setSettings({ showNeeded: false });
+    const { user } = openWithStart({ A: 500, B: 300 });
+    await user.type(points(), '100');
+    expect(result()).toContain('счёт станет 600 : 362');
+    expect(result()).not.toContain('до победы');
+  });
+
   it('900 : 400 и сдача на 120 — победа: партия завершается, открываются итоги', async () => {
     const { user, matchId } = openWithStart({ A: 900, B: 400 });
     await user.type(points(), '120');
     expect(result()).toContain('счёт станет 1020 : 442');
+    // Сдача приносит победу — «до победы» уже не пишем.
+    expect(result()).not.toContain('до победы');
     await user.click(saveButton());
     expect(matchById(matchId).finishedAt).not.toBeNull();
     expect(currentScreen()).toEqual({ name: 'end', matchId });

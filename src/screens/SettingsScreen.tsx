@@ -60,6 +60,17 @@ export function SettingsScreen() {
           onClick={() => go({ name: 'dealerStyle' })}
         />
         <Row
+          label="Сколько надо до победы"
+          hint="под счётом в записке и при вводе сдачи"
+          right={
+            <Toggle
+              label="Сколько надо до победы"
+              on={settings.showNeeded ?? true}
+              onChange={(showNeeded) => patchSettings({ showNeeded })}
+            />
+          }
+        />
+        <Row
           label="Новые сдачи сверху"
           right={
             <Toggle label="Новые сдачи сверху" on={view.newestFirst} onChange={(newestFirst) => patchSettings({ newestFirst })} />

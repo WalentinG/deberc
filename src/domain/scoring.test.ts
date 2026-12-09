@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_PRESETS } from './rules';
-import { computeMatch, decideWinner, scoreHand, suspectedSki, validateHand } from './scoring';
+import { computeMatch, decideWinner, pointsNeeded, scoreHand, suspectedSki, validateHand } from './scoring';
 import type { Hand, HandInput, TeamId } from './types';
 
 const klabor = RULE_PRESETS[0]!.rules; // 1001, бэйт с 3-го −100, лыжа −100
@@ -208,5 +208,42 @@ describe('computeMatch с начальным счётом', () => {
     expect(s1.totals).toEqual({ A: 1020, B: 442 });
     expect(s1.winner).toBe('A');
     expect(s1.start).toEqual(start);
+  });
+});
+
+describe('«сколько надо» до победы', () => {
+  const totals = (A: number, B: number) => ({ A, B });
+
+  it('цель минус счёт: до 1001 при 757 надо 244', () => {
+    expect(pointsNeeded({ totals: totals(757, 400), winner: null }, 1001)).toEqual({ A: 244, B: 601 });
+  });
+
+  it('пустая партия — надо всю цель', () => {
+    expect(pointsNeeded(computeMatch({ hands: [], rules: klabor }), 501)).toEqual({ A: 501, B: 501 });
+  });
+
+  it('счёт в минусе после штрафов — надо больше цели', () => {
+    expect(pointsNeeded({ totals: totals(-100, 162), winner: null }, 1001)).toEqual({ A: 1101, B: 839 });
+  });
+
+  it('начальный счёт учитывается так же, как в счёте', () => {
+    const state = computeMatch({ hands: [], rules: klabor, start: { A: 900, B: 400 } });
+    expect(pointsNeeded(state, 1001)).toEqual({ A: 101, B: 601 });
+  });
+
+  it('висячие очки ничьи, пока не разыграны: в «надо» не входят', () => {
+    const hanging = hand({ cardsA: 81 });
+    const state = computeMatch({ hands: [hanging], rules: klabor });
+    expect(state.hanging).toEqual({ team: 'A', points: 81 });
+    expect(pointsNeeded(state, 1001)).toEqual({ A: 1001 - state.totals.A, B: 1001 - state.totals.B });
+    expect(pointsNeeded(state, 1001)).toEqual({ A: 1001, B: 920 });
+  });
+
+  it('обе пары за целью поровну — победителя нет, меньше нуля не бывает', () => {
+    expect(pointsNeeded({ totals: totals(1010, 1010), winner: null }, 1001)).toEqual({ A: 0, B: 0 });
+  });
+
+  it('есть победитель — никому ничего не надо', () => {
+    expect(pointsNeeded({ totals: totals(1020, 442), winner: 'A' }, 1001)).toBeNull();
   });
 });

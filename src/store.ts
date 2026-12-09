@@ -59,6 +59,8 @@ export interface AppSettings {
   dealerStyle?: DealerStyle;
   /** Расположение цифр в записке. Не задано — слева. */
   ledgerAlign?: LedgerAlign;
+  /** «Сколько надо»: показывать, сколько очков осталось до победы. Не задано — да. */
+  showNeeded?: boolean;
   /** Язык интерфейса. Не задано — по языку Telegram. */
   language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */

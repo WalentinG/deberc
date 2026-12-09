@@ -24,7 +24,7 @@ describe('Настройки: меню', () => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    expect(section('Вид записки')).toEqual(['Формат счёта', 'Расположение цифр', 'Шрифт', 'Значки', 'Кто сдавал', 'Новые сдачи сверху']);
+    expect(section('Вид записки')).toEqual(['Формат счёта', 'Расположение цифр', 'Шрифт', 'Значки', 'Кто сдавал', 'Сколько надо до победы', 'Новые сдачи сверху']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
@@ -50,7 +50,10 @@ describe('Настройки: меню', () => {
     expect(row('Шрифт').textContent).toContain('рукописный');
   });
 
-  it.each([['Новые сдачи сверху', 'newestFirst', false]] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
+  it.each([
+    ['Новые сдачи сверху', 'newestFirst', false],
+    ['Сколько надо до победы', 'showNeeded', true],
+  ] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });
     // В сохранённых настройках поля может не быть — тумблер показывает значение по умолчанию.
     expect(store().settings[key]).toBeUndefined();

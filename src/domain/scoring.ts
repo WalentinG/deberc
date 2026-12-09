@@ -208,6 +208,19 @@ export function computeMatch(match: Pick<Match, 'hands' | 'rules' | 'start'>): M
   return { rows, totals, baits, hanging, winner, start };
 }
 
+/**
+ * «Сколько надо»: сколько очков каждой паре осталось до цели партии.
+ * Считаем от счёта в записке (начальный счёт и штрафы уже в нём; висячие очки ничьи, пока не разыграны).
+ * Есть победитель — никому ничего не надо: null.
+ */
+export function pointsNeeded(
+  state: Pick<MatchState, 'totals' | 'winner'>,
+  target: number,
+): Record<TeamId, number> | null {
+  if (state.winner !== null) return null;
+  return { A: Math.max(0, target - state.totals.A), B: Math.max(0, target - state.totals.B) };
+}
+
 /** Побеждает тот, кто первым набрал target; если дошли обе — у кого больше; поровну — играем дальше. */
 export function decideWinner(totals: Record<TeamId, number>, target: number): TeamId | null {
   const a = totals.A >= target;

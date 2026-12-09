@@ -21,7 +21,15 @@ import {
   totalFromCardsA,
   wordPoints,
 } from '../domain/combos';
-import { closingShortfall, computeMatch, suspectedSki, validateHand, type ScoresheetRow } from '../domain/scoring';
+import {
+  closingShortfall,
+  computeMatch,
+  decideWinner,
+  pointsNeeded,
+  suspectedSki,
+  validateHand,
+  type ScoresheetRow,
+} from '../domain/scoring';
 import {
   COMBINATION_POINTS,
   other,
@@ -49,6 +57,7 @@ const TEAMS = ['A', 'B'] as const;
 export function HandScreen({ matchId, handId }: { matchId: string; handId?: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const showKeypad = useStore((s) => s.settings.showKeypad ?? false);
+  const showNeeded = useStore((s) => s.settings.showNeeded ?? true);
   const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
   const addHand = useStore((s) => s.addHand);
   const updateHand = useStore((s) => s.updateHand);
@@ -591,7 +600,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         {tr(hint) || (needsPoints ? tr(`Игра ${gameNumber}: от ${range.min} до ${range.max}`) : '')}
       </div>
 
-      <ResultBox match={match} row={row} errors={errors} forcedBait={mode === 'bait'} />
+      <ResultBox match={match} row={row} errors={errors} forcedBait={mode === 'bait'} showNeeded={showNeeded} />
 
       {showKeypad && needsPoints && (
         <Keypad
@@ -657,8 +666,8 @@ function previewRow(match: Match, index: number, input: HandInput, existingId?: 
 }
 
 /** Строка результата: сыграли / бэйт / висяк / партия / штраф и что станет со счётом. */
-function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }) {
-  const { match, row, errors, forcedBait } = props;
+function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean; showNeeded: boolean }) {
+  const { match, row, errors, forcedBait, showNeeded } = props;
   if (errors.length > 0) {
     return (
       <div className="result result--bait danger" aria-live="polite">
@@ -678,7 +687,10 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
   const { rules, teams } = match;
   const p = teams[playing].name;
   const o = teams[other(playing)].name;
-  const willBe = tr(`счёт станет ${totals.A} : ${totals.B}`);
+  // «Сколько надо» после этой сдачи; сдача приносит победу — не пишем.
+  const needed = showNeeded ? pointsNeeded({ totals, winner: decideWinner(totals, rules.target) }, rules.target) : null;
+  const willBe =
+    tr(`счёт станет ${totals.A} : ${totals.B}`) + (needed ? ' · ' + tr(`до победы ${needed.A} : ${needed.B}`) : '');
   const fines = TEAMS.filter((t) => result.penalties[t] > 0)
     .map((t) => ` · штраф ${teams[t].name} −${result.penalties[t]}`)
     .join('');

@@ -106,7 +106,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
-      <ScoreHeader match={match} state={state} />
+      <ScoreHeader match={match} state={state} showNeeded={(settings.showNeeded ?? true) && !finished} />
 
       {state.hanging && (
         <div className="muted small center">

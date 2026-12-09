@@ -202,6 +202,17 @@ describe('сохранение (localStorage)', () => {
     expect(resolveLedgerView(store().settings)).toMatchObject({ newestFirst: false, align: 'left', dealerStyle: 'off', format: 'side', markStyle: 'line' });
   });
 
+  it('старые настройки без «сколько надо»: поле не появляется само, читается как «показывать»', async () => {
+    await loadSaved({ settings: { haptics: true, confirmUndo: false } });
+    expect(store().settings.showNeeded).toBeUndefined();
+    expect(store().settings.showNeeded ?? true).toBe(true);
+  });
+
+  it('выключенное «сколько надо» переживает перезапуск', async () => {
+    await loadSaved({ settings: { haptics: true, confirmUndo: false, showNeeded: false } });
+    expect(store().settings.showNeeded).toBe(false);
+  });
+
   it('тумблер «показывать, кто сдавал» из 0.12–0.13 читается как «значком»', async () => {
     await loadSaved({ settings: { haptics: true, confirmUndo: false, showDealer: true } });
     expect(resolveLedgerView(store().settings).dealerStyle).toBe('icon');

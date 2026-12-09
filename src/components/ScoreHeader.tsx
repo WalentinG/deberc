@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import type { MatchState } from '../domain/scoring';
+import { pointsNeeded, type MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { joinPlayers } from '../store';
 import { MarkIcon } from './marks/Mark';
@@ -26,16 +26,19 @@ export function ProgressBar({ value, target, team }: { value: number; target: nu
   );
 }
 
-/** Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом. */
-export function ScoreHeader({ match, state }: { match: Match; state: MatchState }) {
+/**
+ * Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом.
+ * showNeeded — писать ли под счётом «до победы N» (настройка «Сколько надо»; в оконченной партии не показываем).
+ */
+export function ScoreHeader({ match, state, showNeeded = true }: { match: Match; state: MatchState; showNeeded?: boolean }) {
   const { totals, winner } = state;
   // Синяя обводка — кто впереди по очкам; когда партия выиграна — у победителей.
+  const needed = showNeeded ? pointsNeeded(state, match.rules.target) : null;
   const leader: TeamId | null = winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
 
   return (
     <div className="score-header">
       {(['A', 'B'] as const).map((t) => {
-        const left = Math.max(0, match.rules.target - totals[t]);
         const players = joinPlayers(match.teams[t]);
         return (
           <div key={t} className={leader === t ? 'card card--active score-card' : 'card score-card'}>
@@ -45,23 +48,27 @@ export function ScoreHeader({ match, state }: { match: Match; state: MatchState 
             </div>
             <div className="score-card__total">{totals[t]}</div>
             <ProgressBar value={totals[t]} target={match.rules.target} team={t} />
-            <div className={winner === t ? 'small score-card__won' : winner ? 'muted small score-card__lost' : 'muted small'}>
-              {winner === null ? (
-                <>
-                  {tr("до победы ")}
-                  {left}
-                </>
-              ) : winner === t ? (
-                <>
-                  <MarkIcon kind="win" style="playful" size={14} /> {tr('победа')}
-                </>
-              ) : (
-                <>
-                  <MarkIcon kind="lose" style="playful" size={14} /> {tr('проиграли')}
-                </>
-              )}
-              {players && ` · ${players}`}
-            </div>
+            {(winner !== null || needed || players) && (
+              <div className={winner === t ? 'small score-card__won' : winner ? 'muted small score-card__lost' : 'muted small'}>
+                {winner === t ? (
+                  <>
+                    <MarkIcon kind="win" style="playful" size={14} /> {tr('победа')}
+                  </>
+                ) : winner !== null ? (
+                  <>
+                    <MarkIcon kind="lose" style="playful" size={14} /> {tr('проиграли')}
+                  </>
+                ) : (
+                  needed && (
+                    <>
+                      {tr("до победы ")}
+                      {needed[t]}
+                    </>
+                  )
+                )}
+                {players && (winner !== null || needed ? ` · ${players}` : players)}
+              </div>
+            )}
           </div>
         );
       })}

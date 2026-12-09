@@ -84,6 +84,30 @@ describe('записка: шапка и счёт', () => {
     expect(cards[0]!.classList.contains('card--active')).toBe(true);
   });
 
+  it.each([
+    { showNeeded: undefined, shown: true, how: 'по умолчанию (в сохранении поля нет) — показано' },
+    { showNeeded: true, shown: true, how: 'включено — показано' },
+    { showNeeded: false, shown: false, how: 'выключено — скрыто' },
+  ])('«сколько надо»: $how', ({ showNeeded, shown }) => {
+    setSettings({ showNeeded });
+    openSheet({ start: { A: 757, B: 0 }, hands: [] });
+    expect(scoreCards()).toEqual(['757', '0']);
+    expect(screen.queryAllByText('до победы 244')).toHaveLength(shown ? 1 : 0);
+    expect(document.body.textContent!.includes('до победы')).toBe(shown);
+  });
+
+  it('«сколько надо» выключено: победа и «проиграли» в шапке остаются', () => {
+    setSettings({ showNeeded: false });
+    openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 120 })], finished: true });
+    expect(document.querySelector('.score-card__won')!.textContent).toContain('победа');
+    expect(document.querySelector('.score-card__lost')!.textContent).toContain('проиграли');
+  });
+
+  it('партию завершили досрочно, без победителя: «до победы» не пишем', () => {
+    openSheet({ hands: [hands.made()], finished: true });
+    expect(document.body.textContent).not.toContain('до победы');
+  });
+
   it('висяк виден под счётом, пока не решился', () => {
     openSheet({ hands: [hands.hanging()] });
     expect(screen.getByText('Висяк: 81 у «Мы» — решится в следующей сдаче')).toBeTruthy();
