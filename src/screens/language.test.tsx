@@ -5,7 +5,7 @@ import { UK } from '../i18n/uk';
 import { DISPUTES } from '../help/disputes';
 import type { Screen } from '../store';
 import { hands, klabor, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
-import { seedMatch, setSettings } from '../test/store';
+import { seedMatch, seedSeries, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 
 // Язык интерфейса: переключатель в настройках и украинский перевод ключевых экранов.
@@ -333,6 +333,38 @@ describe('украинский интерфейс: ключевые экраны
     seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
     seedUk({ hands: [hands.made()] });
     openUk({ name: 'history' });
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('серия: экран серии с меню и подтверждением, записка, итоги, главная, история, новая партия', async () => {
+    const big = hands.made({ cardsA: 162 });
+    const names = { A: 'Одеса', B: 'Київ' };
+    const game = (over: Parameters<typeof seedMatch>[0] = {}) => ({ names, rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeByMatch({ mars: 'none' }), ...over });
+    const { ids, seriesId } = seedSeries([game(), game(), game({ hands: [big], finished: false })]);
+    const user = openUk({ name: 'series', seriesId });
+    expect(screen.getByText('Серія')).toBeTruthy();
+    expect(screen.getByText('3 партії · триває')).toBeTruthy();
+    expect(screen.getByText('Київ → Одеса: 200 грн')).toBeTruthy();
+    expect(screen.getByText('по 100 грн з гравця')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+    await user.click(button('Ще: закінчити серію'));
+    expect(untranslated()).toEqual([]);
+    await user.click(screen.getByRole('button', { name: /Закінчити серію/ }));
+    expect(screen.getByText('Закінчити серію?')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+    await user.click(button('Скасувати'));
+
+    for (const at of [{ name: 'scoresheet', matchId: ids[2]! }, { name: 'end', matchId: ids[1]! }, { name: 'home' }, { name: 'history' }] as Screen[]) {
+      store().reset(at);
+      expect((await screen.findAllByTestId('series-line')).length + screen.queryAllByRole('group', { name: 'Серія' }).length).toBeGreaterThan(0);
+      expect(untranslated()).toEqual([]);
+    }
+    store().goHome();
+    expect((await screen.findByTestId('series-line')).textContent).toBe('партія 3 серії · 2 : 0');
+
+    store().startDraft(store().matches.find((m) => m.id === ids[1]));
+    store().reset({ name: 'newMatch' });
+    expect(await screen.findByRole('button', { name: 'Продовжити серію' })).toBeTruthy();
     expect(untranslated()).toEqual([]);
   });
 });

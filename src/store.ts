@@ -2,6 +2,7 @@ import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
+import type { SeriesLink } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
@@ -18,6 +19,8 @@ export type Screen =
   | { name: 'end'; matchId: string }
   /** Расчёт идущей партии: изменить или убрать (из меню «⋯» записки). */
   | { name: 'stake'; matchId: string }
+  /** Серия партий: счёт по партиям, список партий, общий расчёт. */
+  | { name: 'series'; seriesId: string }
   | { name: 'history' }
   | { name: 'settings' }
   | { name: 'appearance' }
@@ -43,6 +46,10 @@ export interface MatchDraft {
   start?: Record<TeamId, number> | null;
   /** Расчёт (игра на интерес); null — без расчёта. */
   stake?: Stake | null;
+  /** Реванш: id партии, после которой играем, — с ней новая партия может составить серию. */
+  rematchOf?: string;
+  /** Тумблер «Продолжить серию» на экране новой партии. Не задано — включён. */
+  continueSeries?: boolean;
 }
 
 export interface AppSettings {
@@ -157,7 +164,11 @@ interface State {
     firstDealer: TeamId,
     start?: Record<TeamId, number> | null,
     stake?: Stake | null,
+    /** Серия, в которую встаёт партия (см. domain/series.ts: seriesToContinue); нет — партия сама по себе. */
+    series?: SeriesLink | null,
   ): string;
+  /** «Закончить серию»: отметка во всех партиях серии — новые партии в неё больше не попадут. */
+  closeSeries(seriesId: string): void;
   /** Меняет или убирает (null) расчёт партии. Заданный расчёт запоминается как последний. */
   setStake(matchId: string, stake: Stake | null): void;
   addHand(matchId: string, input: HandInput): void;
@@ -215,6 +226,7 @@ export const useStore = create<State>()(
                 firstDealer: rematchOf.firstDealer,
                 // Реванш — на тех же условиях. В новой партии расчёт выключен, пока его не включат.
                 stake: rematchOf.stake ? { ...rematchOf.stake } : null,
+                rematchOf: rematchOf.id,
               }
             : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
         })),
@@ -230,15 +242,30 @@ export const useStore = create<State>()(
           settingsAt: Date.now(),
         })),
 
-      createMatch: (teams, rules, firstDealer, start, stake) => {
+      createMatch: (teams, rules, firstDealer, start, stake, series) => {
         const id = uid();
         const now = Date.now();
         const match: Match = { id, createdAt: now, teams, rules, firstDealer, hands: [], finishedAt: null, updatedAt: now };
         if (start && (start.A !== 0 || start.B !== 0)) match.start = { ...start };
         if (stake) match.stake = { ...stake };
-        set((s) => ({ matches: [match, ...s.matches], ...rememberStake(s, stake) }));
+        set((s) => {
+          let matches = s.matches;
+          if (series?.kind === 'join') match.seriesId = series.seriesId;
+          // Реванш после партии без серии: серия начинается с неё — обе партии получают один новый seriesId.
+          if (series?.kind === 'start' && matches.some((m) => m.id === series.withMatch && !m.seriesId)) {
+            const seriesId = uid();
+            match.seriesId = seriesId;
+            matches = patchMatch(matches, series.withMatch, (m) => ({ ...m, seriesId }));
+          }
+          return { matches: [match, ...matches], ...rememberStake(s, stake) };
+        });
         return id;
       },
+      closeSeries: (seriesId) =>
+        set((s) => {
+          const now = Date.now();
+          return { matches: s.matches.map((m) => (m.seriesId === seriesId ? { ...m, seriesClosedAt: now, updatedAt: now } : m)) };
+        }),
       setStake: (matchId, stake) =>
         set((s) => ({
           matches: patchMatch(s.matches, matchId, (m) => ({ ...m, stake: stake ? { ...stake } : null })),

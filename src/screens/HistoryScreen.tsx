@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { Chip } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
+import { matchSeries, type SeriesSummary } from '../domain/series';
 import { historyTotals } from '../domain/stats';
+import { SeriesLine } from '../components/SeriesBits';
 import type { Match, TeamId } from '../domain/types';
 import { dayMonth, handsCount, presetName, shortDate } from '../format';
 import { useStore } from '../store';
@@ -17,6 +19,7 @@ type Filter = 'all' | TeamId;
 export function HistoryScreen() {
   const matches = useStore((s) => s.matches);
   const [filter, setFilter] = useState<Filter>('all');
+  const now = Date.now();
 
   // Записку каждой партии считает домен; экран только фильтрует по победителю.
   const items = matches.map((match) => ({ match, state: computeMatch(match) }));
@@ -68,7 +71,7 @@ export function HistoryScreen() {
 
       {shown.length === 0 && <div className="muted center">{tr("Партий пока нет")}</div>}
       {shown.map(({ match, state }) => (
-        <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} />
+        <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} inSeries={matchSeries(matches, match, now)} />
       ))}
     </Screen>
   );
@@ -78,9 +81,11 @@ interface ItemProps {
   match: Match;
   totals: Record<TeamId, number>;
   winner: TeamId | null;
+  /** Серия партии и номер партии в ней; null — партия сама по себе. */
+  inSeries: { series: SeriesSummary; no: number } | null;
 }
 
-function HistoryItem({ match, totals, winner }: ItemProps) {
+function HistoryItem({ match, totals, winner, inSeries }: ItemProps) {
   const go = useStore((s) => s.go);
   const { day, month } = dayMonth(match.createdAt);
   const time = new Date(match.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -107,6 +112,7 @@ function HistoryItem({ match, totals, winner }: ItemProps) {
       <WinnerBadge match={match} winner={winner} />
       </button>
       <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
+      {inSeries && <SeriesLine series={inSeries.series} no={inSeries.no} />}
     </div>
   );
 }

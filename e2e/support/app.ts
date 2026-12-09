@@ -134,8 +134,46 @@ class NewMatchPage {
   get stakeExample(): Locator {
     return this.page.getByTestId('stake-example');
   }
+  /** Тумблер «Продолжить серию» — виден, когда есть незакрытая серия с теми же парами (или это реванш). */
+  get seriesToggle(): Locator {
+    return this.page.getByRole('button', { name: L('Продолжить серию'), exact: true });
+  }
   async start() {
     await this.page.getByRole('button', { name: L('Начать партию') }).click();
+  }
+}
+
+/** Экран «Серия»: счёт по партиям, общий расчёт, партии серии. */
+class SeriesPage {
+  constructor(private page: Page, private dialogs: Dialogs) {}
+  /** Открыт экран серии с таким подзаголовком: «3 партии · идёт». */
+  async expectOpen(subtitle: string) {
+    await expect(this.page.locator('.topbar__title')).toHaveText(L('Серия'));
+    await expect(this.page.locator('.topbar__subtitle')).toHaveText(subtitle);
+  }
+  /** Счёт по партиям: победы пар слева направо. */
+  async expectScore(a: number, b: number) {
+    await expect(this.page.getByRole('group', { name: L('Счёт по партиям') }).locator('div')).toHaveText([String(a), String(b)]);
+  }
+  /** Блок «Общий расчёт». */
+  get totals(): Locator {
+    return this.page.getByRole('group', { name: L('Общий расчёт') });
+  }
+  /** Партии серии по порядку игры. */
+  get rows(): Locator {
+    return this.page.locator('.home-row');
+  }
+  async openMatch(n: number) {
+    await this.rows.nth(n - 1).click();
+  }
+  async share() {
+    await this.page.getByRole('button', { name: L('Поделиться в чат') }).click();
+  }
+  /** ⋯ → «Закончить серию» → подтвердить. */
+  async close() {
+    await this.page.getByRole('button', { name: L('Ещё: закончить серию') }).click();
+    await this.page.getByRole('dialog', { name: L('Действия') }).getByRole('button', { name: startsWith('Закончить серию') }).click();
+    await this.dialogs.accept('Закончить');
   }
 }
 
@@ -558,6 +596,7 @@ export class App {
   readonly settings: SettingsPage;
   readonly help: HelpPage;
   readonly shareImage: ShareImagePage;
+  readonly series: SeriesPage;
 
   constructor(readonly page: Page) {
     this.dialogs = new Dialogs(page);
@@ -569,6 +608,7 @@ export class App {
     this.settings = new SettingsPage(page);
     this.help = new HelpPage(page);
     this.shareImage = new ShareImagePage(page);
+    this.series = new SeriesPage(page, this.dialogs);
   }
 
   /** Открывает приложение. saved — что «уже лежит» в памяти телефона (партии, настройки, тема). */
@@ -650,6 +690,21 @@ export class App {
   /** Блок «Расчёт» на экране итогов: кто кому сколько должен. */
   get endSettlement(): Locator {
     return this.page.getByRole('group', { name: L('Расчёт'), exact: true });
+  }
+
+  /** Блок «Серия» на экране итогов: счёт по партиям и общий расчёт. */
+  get endSeries(): Locator {
+    return this.page.getByRole('group', { name: L('Серия'), exact: true });
+  }
+
+  /** Неяркая строка серии («серия: партия 3 · 2 : 0») — в записке, на главной и в истории; нажатие открывает экран серии. */
+  get seriesLine(): Locator {
+    return this.page.getByTestId('series-line');
+  }
+
+  /** «Реванш» на экране итогов: открывает «Новую партию» с теми же парами. */
+  async rematch() {
+    await this.page.getByRole('button', { name: L('Реванш') }).click();
   }
 
   /** Значение CSS-токена темы (--dn-bg и т.п.). */

@@ -1720,3 +1720,46 @@ html.keyboard-open .screen__footer {
   -webkit-user-select: auto;
   user-select: auto;
 }
+
+/* ---------- Серия партий ---------- */
+/* Неяркая строка-ссылка «серия: партия 3 · 2 : 0» — в записке, на главной и в истории. */
+.series-line {
+  align-self: center;
+  border: 0;
+  background: none;
+  min-height: 32px;
+  padding: 4px 12px;
+  color: var(--dn-hint);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-decoration-color: var(--dn-separator);
+  text-underline-offset: 3px;
+}
+/* В строке истории — отдельной строкой под партией, на всю ширину карточки. */
+.match-row {
+  flex-wrap: wrap;
+}
+.match-row > .series-line {
+  flex-basis: 100%;
+  margin-top: -6px;
+  padding-left: 16px;
+  text-align: left;
+}
+.series-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.series-card .link {
+  min-height: 32px;
+}
+.series-total {
+  display: flex;
+  flex-direction: column;
+}
+.series-total__main {
+  font-size: 18px;
+  font-weight: 700;
+}

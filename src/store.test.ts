@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveLedgerView } from './components/ledgerView';
 import { DEFAULT_PRESET } from './domain/rules';
 import { computeMatch } from './domain/scoring';
+import { matchSeries, seriesSummary } from './domain/series';
 import { settlement } from './domain/stake';
 import { joinPlayers, splitPlayers, useStore } from './store';
 import { input, klabor, rulesWith, stakeByMatch, stakeWith } from './test/builders';
@@ -71,6 +72,7 @@ describe('черновик новой партии', () => {
       rules: rulesWith({ target: 301 }),
       firstDealer: 'B',
       stake: null,
+      rematchOf: id,
     });
   });
 
@@ -439,5 +441,96 @@ describe('отметки для облака', () => {
       change();
       expect(store().settingsAt).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('серия партий', () => {
+  const start = () => store().createMatch(teams(), klabor, 'A');
+  const byId = (id: string) => store().matches.find((m) => m.id === id)!;
+
+  it('партия сама по себе — без серии; новая партия без «продолжить» — тоже', () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, null);
+    expect(byId(first).seriesId).toBeUndefined();
+    expect(byId(second).seriesId).toBeUndefined();
+  });
+
+  it('реванш после партии без серии: обе партии получают один новый seriesId — серия из двух', () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    const seriesId = byId(second).seriesId!;
+    expect(seriesId).toBeTruthy();
+    expect(byId(first).seriesId).toBe(seriesId);
+    // Первая партия изменилась — отметка времени обновилась, чтобы изменение ушло в облако.
+    expect(byId(first).updatedAt).toBeGreaterThanOrEqual(byId(first).createdAt);
+    expect(seriesSummary(store().matches, seriesId, Date.now())!.matches.map((m) => m.id)).toEqual([first, second]);
+  });
+
+  it('следующая партия продолжает ту же серию', () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    const seriesId = byId(second).seriesId!;
+    const third = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'join', seriesId });
+    expect(byId(third).seriesId).toBe(seriesId);
+    expect(matchSeries(store().matches, byId(third), Date.now())!.no).toBe(3);
+  });
+
+  it('реванш после партии, которой уже нет или которая уже в серии, — новая партия остаётся без серии, чужую серию не трогаем', () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    const seriesId = byId(second).seriesId;
+    const third = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    expect(byId(third).seriesId).toBeUndefined();
+    expect(byId(first).seriesId).toBe(seriesId);
+    const fourth = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: 'нет такой' });
+    expect(byId(fourth).seriesId).toBeUndefined();
+  });
+
+  it('«Закончить серию»: отметка во всех партиях серии, остальные партии не тронуты; серия закрыта', () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    const alone = start();
+    const seriesId = byId(second).seriesId!;
+    const before = byId(alone);
+    expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).toBeNull();
+    store().closeSeries(seriesId);
+    const closedAt = byId(first).seriesClosedAt!;
+    expect(closedAt).toBeGreaterThan(0);
+    expect(byId(second).seriesClosedAt).toBe(closedAt);
+    expect(byId(second).updatedAt).toBe(closedAt);
+    expect(byId(alone)).toBe(before);
+    expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).toBe(closedAt);
+  });
+
+  it('удалили партию серии — серия считается без неё; удалили все — серии нет', () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    const seriesId = byId(second).seriesId!;
+    store().deleteMatch(first);
+    expect(seriesSummary(store().matches, seriesId, Date.now())!.matches.map((m) => m.id)).toEqual([second]);
+    store().deleteMatch(second);
+    expect(seriesSummary(store().matches, seriesId, Date.now())).toBeNull();
+    expect(Object.keys(store().deleted).sort()).toEqual([first, second].sort());
+  });
+
+  it('серия переживает «перезапуск»; старое сохранение без серий открывается как раньше', async () => {
+    const first = start();
+    const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
+    const seriesId = byId(second).seriesId;
+    const saved = localStorage.getItem(STORAGE_KEY)!;
+    resetStore();
+    localStorage.setItem(STORAGE_KEY, saved);
+    await useStore.persist.rehydrate();
+    expect(store().matches.map((m) => m.seriesId)).toEqual([seriesId, seriesId]);
+
+    // Так партии выглядели до серий: полей seriesId и seriesClosedAt нет.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands: [], finishedAt: 9 }] }, version: 1 }));
+    await useStore.persist.rehydrate();
+    const old = store().matches[0]!;
+    expect(old.seriesId).toBeUndefined();
+    expect(matchSeries(store().matches, old, Date.now())).toBeNull();
+    // Реванш после старой партии начинает серию с неё.
+    store().startDraft(old);
+    expect(store().draft!.rematchOf).toBe('old');
   });
 });

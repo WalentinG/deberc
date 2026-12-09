@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Match } from '../domain/types';
+import { seriesSummary } from '../domain/series';
 import { settlement } from '../domain/stake';
 import type { AppSettings } from '../store';
 import { hands, klabor, match, rulesWith, stakeByMatch } from '../test/builders';
@@ -91,6 +92,48 @@ describe('merge: расчёт «за очки» / «за партию»', () => 
     expect(fromCloud.prefs.settings.lastStake).toEqual(oldStake);
     const fromLocal = merge(local({ prefs: withLast(stakeByMatch({ matchAmount: 250 })), prefsAt: 9 }), cloud({ prefs: withLast(oldStake), prefsAt: 5 }), NOW);
     expect(fromLocal.prefs.settings.lastStake).toEqual(stakeByMatch({ matchAmount: 250 }));
+  });
+});
+
+describe('merge: серия партий', () => {
+  // Серия — это поле seriesId в партиях: отдельной записи нет, поэтому сливается вместе с партиями.
+  const big = hands.made({ cardsA: 162 });
+  const game = (id: string, over: Partial<Match> = {}) =>
+    match([big, big], { id, rules: rulesWith({ target: 301 }), createdAt: NOW - 1000, finishedAt: NOW - 900, seriesId: 's', stake: stakeByMatch({ mars: 'none' }), ...over });
+  const series = (snapshot: Snapshot) => seriesSummary(snapshot.matches, 's', NOW)!;
+
+  it('партии серии сыграны на двух устройствах — серия собирается из всех', () => {
+    const merged = merge(local({ matches: [game('a')] }), cloud({ matches: [game('b', { createdAt: NOW - 500, finishedAt: NOW - 400 })] }), NOW);
+    expect(series(merged)).toMatchObject({ wins: [2, 0], totals: [{ amount: 200 }] });
+    expect(series(merged).matches.map((x) => x.id)).toEqual(['a', 'b']);
+  });
+
+  it('реванш на другом устройстве: первая партия приходит из облака уже с серией (она новее)', () => {
+    const mine = game('a', { seriesId: undefined, updatedAt: NOW - 900 });
+    const merged = merge(local({ matches: [mine] }), cloud({ matches: [game('a', { updatedAt: NOW - 300 }), game('b', { createdAt: NOW - 300 })] }), NOW);
+    expect(merged.matches.map((x) => x.seriesId)).toEqual(['s', 's']);
+  });
+
+  it('партию серии удалили на другом устройстве — здесь серия пересчитывается без неё', () => {
+    const merged = merge(local({ matches: [game('a', { updatedAt: NOW - 800 }), game('b', { updatedAt: NOW - 800 })] }), cloud({ deleted: { a: NOW - 100 } }), NOW);
+    expect(series(merged)).toMatchObject({ wins: [1, 0], totals: [{ amount: 100 }] });
+    expect(merged.deleted).toEqual({ a: NOW - 100 });
+  });
+
+  it('серию закончили на другом устройстве, а здесь в это время доиграли партию — серия всё равно закрыта', () => {
+    // Отметка о закрытии пишется во все партии; здесь партию «b» изменили позже — её локальная копия побеждает, без отметки.
+    const closedAt = NOW - 200;
+    const there = [game('a', { seriesClosedAt: closedAt, updatedAt: closedAt }), game('b', { seriesClosedAt: closedAt, updatedAt: closedAt })];
+    const here = [game('a', { updatedAt: NOW - 800 }), game('b', { updatedAt: NOW - 100 })];
+    const merged = merge(local({ matches: here }), cloud({ matches: there }), NOW);
+    expect(merged.matches.find((x) => x.id === 'b')!.seriesClosedAt).toBeUndefined();
+    expect(series(merged).closedAt).toBe(closedAt);
+  });
+
+  it('старые партии из облака без серий — как раньше: серии нет', () => {
+    const merged = merge(local(), cloud({ matches: [game('a', { seriesId: undefined })] }), NOW);
+    expect(merged.matches[0]!.seriesId).toBeUndefined();
+    expect(seriesSummary(merged.matches, 's', NOW)).toBeNull();
   });
 });
 

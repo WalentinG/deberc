@@ -6,6 +6,8 @@ import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch, pointsNeeded } from '../domain/scoring';
+import { lastActivity, matchSeries } from '../domain/series';
+import { SeriesLine } from '../components/SeriesBits';
 import type { Match } from '../domain/types';
 import { presetName, shortDate, storageNote } from '../format';
 import { useStore } from '../store';
@@ -99,9 +101,11 @@ export function HomeScreen() {
 
 function CurrentMatchCard({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
+  const matches = useStore((s) => s.matches);
   const [menu, setMenu] = useState(false);
   const state = computeMatch(match);
   const { teams, rules } = match;
+  const inSeries = matchSeries(matches, match, Date.now());
   const needed = pointsNeeded(state, rules.target);
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
   const baits = (['A', 'B'] as const)
@@ -140,6 +144,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
           ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
           : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`)}
       </div>
+      {inSeries && <SeriesLine series={inSeries.series} no={inSeries.no} wording="home" />}
       <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>{tr("Продолжить")}</SoftButton>
     </div>
   );
@@ -149,7 +154,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
  * Партия строкой — одна раскладка и для незаконченных, и для недавних:
  * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку.
  */
-function MatchRow({ match }: { match: Match }) {
+export function MatchRow({ match, no }: { match: Match; no?: number }) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams } = match;
@@ -166,6 +171,7 @@ function MatchRow({ match }: { match: Match }) {
           {teams.A.name} — {teams.B.name}
         </span>
         <span className="list-row__hint">
+          {no !== undefined && `${tr(`партия ${no}`)} · `}
           {shortDate(match.createdAt)} · {status}
         </span>
       </span>
@@ -181,9 +187,4 @@ export function WinnerBadge({ match, winner }: { match: Match; winner: 'A' | 'B'
   if (match.finishedAt === null) return <Badge tone="warning">{tr("идёт")}</Badge>;
   if (winner === null) return <Badge>{tr("без победителя")}</Badge>;
   return <Badge tone={winner === 'A' ? 'accent' : undefined}>{tr("победа ")}{match.teams[winner].name}</Badge>;
-}
-
-/** Когда с партией последний раз что-то делали: создали, записали сдачу, завершили. */
-function lastActivity(m: Match): number {
-  return Math.max(m.createdAt, m.finishedAt ?? 0, ...m.hands.map((h) => h.createdAt));
 }

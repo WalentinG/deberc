@@ -64,6 +64,13 @@ describe('encode / decode', () => {
     expect(back.prefs!.settings.lastStake).toEqual(stake);
   });
 
+  it('серия (seriesId и отметка о закрытии) уходит в облако вместе с партией и возвращается как есть', () => {
+    const s = snapshot({ matches: [match([{}], { id: 'a', seriesId: 'series1', seriesClosedAt: 77 }), match([{}], { id: 'b' })] });
+    const back = decode(encode(s)).snapshot.matches;
+    expect(back.find((m) => m.id === 'a')).toMatchObject({ seriesId: 'series1', seriesClosedAt: 77 });
+    expect(back.find((m) => m.id === 'b')!.seriesId).toBeUndefined();
+  });
+
   it('туда и обратно: партии, удалённые, настройки', () => {
     const s = snapshot({ matches: [bigMatch(), match([{}], { id: 'small' })], deleted: { gone: 5 }, prefsAt: 7 });
     const { snapshot: back, understood } = decode(encode(s));

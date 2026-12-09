@@ -6,6 +6,8 @@ import { ActionSheet, type SheetAction } from '../components/ActionSheet';
 import { Screen, TopBar } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
+import { matchSeries } from '../domain/series';
+import { SeriesLine } from '../components/SeriesBits';
 import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { presetName, stakeSummary } from '../format';
@@ -17,6 +19,7 @@ import { shareMatchImage } from '../share/shareImage';
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
+  const matches = useStore((s) => s.matches);
   const confirmUndo = useStore((s) => s.settings.confirmUndo);
   const settings = useStore((s) => s.settings);
   const [menu, setMenu] = useState(false);
@@ -44,6 +47,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const state = computeMatch(match);
   const { teams, rules, hands } = match;
   const finished = match.finishedAt !== null;
+  const inSeries = matchSeries(matches, match, Date.now());
   const lastHand = hands[hands.length - 1];
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
 
@@ -127,6 +131,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
           {tr("Висяк: ")}{state.hanging.points} {tr("у «")}{teams[state.hanging.team].name}{tr("» — решится в следующей сдаче")}
         </div>
       )}
+
+      {inSeries && <SeriesLine series={inSeries.series} no={inSeries.no} />}
 
       {match.stake && (
         <div className="muted small center" data-testid="stake-line">

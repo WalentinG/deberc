@@ -1,6 +1,7 @@
 // Форматирование для экранов: даты, склонения, короткие описания правил. Очки здесь не считаем.
 
 import { findPreset } from './domain/rules';
+import type { SeriesSummary, SeriesTotal } from './domain/series';
 import { matchPrice, stakeMode, type Settlement } from './domain/stake';
 import type { Rules, Stake, Team, TeamId } from './domain/types';
 import { getLang, t } from './i18n';
@@ -110,5 +111,28 @@ export function settlementText(s: Settlement, stake: Stake, teams: Record<TeamId
         : [`${t('разница')} ${s.points}`, `${stakeRate(stake)} = ${money(s.base, stake)}`, ...(s.marsExtra > 0 ? [stakeMars(stake)] : [])].join(' · '),
     /** «по 30 грн с игрока» */
     perPlayer: `${t('по')} ${money(s.perPlayer, stake)} ${t('с игрока')}`,
+  };
+}
+
+// ---- Серия партий. Счёт и суммы считает domain/series.ts, здесь — только слова. ----
+
+export const matchesCount = (n: number) =>
+  getLang() === 'uk' ? plural(n, 'партія', 'партії', 'партій') : plural(n, 'партия', 'партии', 'партий');
+
+/** Счёт серии по партиям: «Мы 3 : 2 Вы». */
+export const seriesScore = (s: Pick<SeriesSummary, 'names' | 'wins'>): string =>
+  `${s.names[0]} ${s.wins[0]} : ${s.wins[1]} ${s.names[1]}`;
+
+/** Строка общего расчёта серии в одной валюте. */
+export function seriesTotalText(total: SeriesTotal, names: readonly [string, string]) {
+  if (total.from === null || total.to === null) {
+    // Выиграли поровну — платить некому.
+    return { main: `${names[0]} — ${names[1]}: ${t('в расчёте')}${total.currency ? ` (${total.currency})` : ''}`, perPlayer: '' };
+  }
+  return {
+    /** «Вы → Мы: 140 грн» */
+    main: `${names[total.from]} → ${names[total.to]}: ${money(total.amount, total)}`,
+    /** «по 70 грн с игрока» */
+    perPlayer: `${t('по')} ${money(total.perPlayer, total)} ${t('с игрока')}`,
   };
 }

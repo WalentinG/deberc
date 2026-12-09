@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
 import { tr } from '../i18n';
 import { AchievementBadges } from '../components/AchievementBadges';
-import { IconButton, PrimaryButton, SecondaryButton } from '../components/Button';
+import { IconButton, LinkButton, PrimaryButton, SecondaryButton } from '../components/Button';
+import { SeriesTotals } from '../components/SeriesBits';
+import { matchSeries } from '../domain/series';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
 import { settlement } from '../domain/stake';
 import { matchStats, type TeamStats } from '../domain/stats';
 import type { TeamId } from '../domain/types';
-import { duration, handsCount, settlementText, stakeSummary } from '../format';
+import { duration, handsCount, seriesScore, settlementText, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { shareMatchImage } from '../share/shareImage';
 
@@ -21,6 +23,7 @@ interface StatRow {
 /** 07 · Конец партии: победитель, счёт, статистика, реванш. */
 export function EndScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
+  const matches = useStore((s) => s.matches);
   const go = useStore((s) => s.go);
   const back = useStore((s) => s.back);
   const startDraft = useStore((s) => s.startDraft);
@@ -90,6 +93,9 @@ export function EndScreen({ matchId }: { matchId: string }) {
   const settled = settlement(match, state);
   const owed = settled && stake ? settlementText(settled, stake, teams) : null;
 
+  // Серия (если партия в серии): счёт по партиям и общий расчёт — со сторон этой партии.
+  const inSeries = matchSeries(matches, match, Date.now());
+
   const rematch = () => {
     startDraft(match);
     go({ name: 'newMatch' });
@@ -153,6 +159,17 @@ export function EndScreen({ matchId }: { matchId: string }) {
               <span className="muted small">{stakeSummary(stake)}</span>
             </>
           )}
+        </section>
+      )}
+
+      {inSeries && (
+        <section className="card card--pad center series-card" role="group" aria-label={tr('Серия')}>
+          <span className="label">{tr(`Серия · партия ${inSeries.no}`)}</span>
+          <b className="settlement__main">{seriesScore(inSeries.series)}</b>
+          <SeriesTotals series={inSeries.series} />
+          <LinkButton small onClick={() => go({ name: 'series', seriesId: inSeries.series.id })}>
+            {tr('Все партии серии ›')}
+          </LinkButton>
         </section>
       )}
 

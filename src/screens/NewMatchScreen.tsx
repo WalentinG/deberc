@@ -7,6 +7,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StakeCard } from '../components/StakeCard';
 import { setTarget, validateStart } from '../domain/rules';
+import { seriesToContinue } from '../domain/series';
 import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
 import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
@@ -23,6 +24,7 @@ export function NewMatchScreen() {
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
   const lastStake = useStore((s) => s.settings.lastStake);
+  const matches = useStore((s) => s.matches);
   // «Своё» — цель не из списка; тогда показываем поле для числа.
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
@@ -37,6 +39,10 @@ export function NewMatchScreen() {
   // Расчёт включили, но ставку стёрли — начинать с таким нельзя.
   const ready = rules.target > 0 && startErrors.length === 0 && (stake === null || isStakeValid(stake));
 
+  // Серия: есть незакрытая серия тех же пар (или это реванш) — предлагаем продолжить; тумблер включён, пока не выключат.
+  const seriesLink = seriesToContinue(matches, [teamName('A'), teamName('B')], Date.now(), draft.rematchOf);
+  const continueSeries = draft.continueSeries ?? true;
+
   const start = () => {
     if (!ready) return;
     const id = createMatch(
@@ -48,6 +54,7 @@ export function NewMatchScreen() {
       firstDealer,
       draft.start ?? null,
       stake,
+      continueSeries ? seriesLink : null,
     );
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
@@ -83,6 +90,18 @@ export function NewMatchScreen() {
           </div>
         ))}
       </div>
+
+      {seriesLink && (
+        <div className="card card--pad row-flex between">
+          <span>
+            {tr("Продолжить серию")}
+            <span className="muted small" style={{ display: 'block' }}>
+              {tr("Общий счёт по партиям и общий расчёт для этих пар")}
+            </span>
+          </span>
+          <Toggle label={tr("Продолжить серию")} on={continueSeries} onChange={(on) => patchDraft({ continueSeries: on })} />
+        </div>
+      )}
 
       <div className="label">{tr("Играем до")}</div>
       <SegmentedControl<number | 'custom'>
