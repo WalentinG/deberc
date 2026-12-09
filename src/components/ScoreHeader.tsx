@@ -29,7 +29,8 @@ export function ProgressBar({ value, target, team }: { value: number; target: nu
 /** Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом. */
 export function ScoreHeader({ match, state }: { match: Match; state: MatchState }) {
   const { totals, winner } = state;
-  const leader: TeamId | null = winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
+  // Синяя обводка — лидер по ходу партии; когда победитель есть, обводку убираем.
+  const leader: TeamId | null = winner ? null : totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B';
 
   return (
     <div className="score-header">
@@ -44,7 +45,7 @@ export function ScoreHeader({ match, state }: { match: Match; state: MatchState 
             </div>
             <div className="score-card__total">{totals[t]}</div>
             <ProgressBar value={totals[t]} target={match.rules.target} team={t} />
-            <div className={winner === t ? 'small score-card__won' : 'muted small'}>
+            <div className={winner === t ? 'small score-card__won' : winner ? 'muted small score-card__lost' : 'muted small'}>
               {winner === null ? (
                 <>
                   {tr("до победы ")}
@@ -55,7 +56,9 @@ export function ScoreHeader({ match, state }: { match: Match; state: MatchState 
                   <MarkIcon kind="win" style="playful" size={14} /> {tr('победа')}
                 </>
               ) : (
-                tr('проиграли')
+                <>
+                  <MarkIcon kind="lose" style="playful" size={14} /> {tr('проиграли')}
+                </>
               )}
               {players && ` · ${players}`}
             </div>

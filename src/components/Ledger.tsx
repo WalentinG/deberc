@@ -141,7 +141,7 @@ interface MarkItem {
 }
 
 /** Какие пометки показать у команды в сдаче. Порядок: бэйт, комбинации, белла, лыжа, партия, штраф. */
-export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, dealer?: TeamId, win?: boolean): MarkItem[] {
+export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, dealer?: TeamId, win?: boolean | 'lose'): MarkItem[] {
   const { result } = row;
   const marks: MarkItem[] = [];
   const isPlaying = row.playing === team;
@@ -160,7 +160,8 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, de
     marks.push({ kind: 'penalty', word: 'пересдача' });
   }
   if (dealer === team) marks.push({ kind: 'dealer' });
-  if (win) marks.push({ kind: 'win' });
+  if (win === true) marks.push({ kind: 'win' });
+  if (win === 'lose') marks.push({ kind: 'lose' });
   return marks;
 }
 
@@ -204,7 +205,7 @@ function Cell(props: {
   const { row, prev, team, input, markStyle, format, isLast, dealer } = props;
   const penalty = row.result.penalties[team];
   const p = handPoints(row, prev, team, input);
-  const markItems = cellMarks(row, team, input, dealer, props.winner === team);
+  const markItems = cellMarks(row, team, input, dealer, props.winner ? (props.winner === team ? true : 'lose') : undefined);
   const marks = (
     <>
       {markItems.map((m, i) => (
