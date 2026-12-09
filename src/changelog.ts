@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.46.1',
+    date: '2026-12-09',
+    title: 'Ссылка на приложение — в Telegram',
+    items: ['«Поделиться приложением» и подпись к записке в чате теперь ведут на бота @Klabor_Deberc_Bot: по ссылке приложение открывается сразу в Telegram, а не на сайте.'],
+  },
+  {
     version: '0.46.0',
     date: '2026-12-09',
     title: 'Поделиться приложением',

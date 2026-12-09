@@ -6,8 +6,15 @@
  */
 export const AUTHOR_LINK = 'https://github.com/WalentinG/deberc/issues';
 
+/** Бот приложения в Telegram. */
+export const BOT_USERNAME = 'Klabor_Deberc_Bot';
+
 /**
- * Ссылка на приложение — прикладывается, когда записку отправляют в чат через Telegram.
- * TODO: заменить на ссылку мини-приложения в Telegram (https://t.me/<бот>/<приложение>), когда она появится.
+ * Ссылка на приложение — «Поделиться приложением» и подпись к записке в чате.
+ * `?startapp` — ссылка на главное мини-приложение бота: Telegram показывает карточку бота и сразу открывает приложение
+ * (в @BotFather у бота должно быть включено Main App).
  */
-export const APP_LINK = 'https://walenting.github.io/deberc/';
+export const APP_LINK = `https://t.me/${BOT_USERNAME}?startapp`;
+
+/** Сайт приложения — открывается в обычном браузере (вне Telegram). */
+export const WEB_LINK = 'https://walenting.github.io/deberc/';
