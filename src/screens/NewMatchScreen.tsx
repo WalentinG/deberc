@@ -5,7 +5,7 @@ import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { setTarget } from '../domain/rules';
+import { setTarget, validateStart } from '../domain/rules';
 import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
 import { splitPlayers, useStore } from '../store';
@@ -29,7 +29,10 @@ export function NewMatchScreen() {
   const { names, players, rules, firstDealer } = draft;
   const teamName = (t: TeamId) => names[t].trim() || tr(t === 'A' ? 'Мы' : 'Вы');
 
+  const startErrors = validateStart(draft.start, rules.target);
+
   const start = () => {
+    if (startErrors.length > 0) return;
     const id = createMatch(
       {
         A: { name: teamName('A'), players: splitPlayers(players.A) },
@@ -44,7 +47,7 @@ export function NewMatchScreen() {
   };
 
   return (
-    <Screen footer={<PrimaryButton disabled={!(rules.target > 0)} onClick={start}>{tr("Начать партию")}</PrimaryButton>}>
+    <Screen footer={<PrimaryButton disabled={!(rules.target > 0) || startErrors.length > 0} onClick={start}>{tr("Начать партию")}</PrimaryButton>}>
       <TopBar title={tr("Новая партия")} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
@@ -132,7 +135,8 @@ export function NewMatchScreen() {
               <label key={t} className="label field">
                 {teamName(t)}
                 <input
-                  className="input input--strong"
+                  className={draft.start![t] >= rules.target ? 'input input--strong input--error' : 'input input--strong'}
+                  aria-invalid={draft.start![t] >= rules.target}
                   type="text"
                   inputMode="numeric"
                   aria-label={tr(`Начальный счёт «${teamName(t)}»`)}
@@ -144,6 +148,11 @@ export function NewMatchScreen() {
                 />
               </label>
             ))}
+          </div>
+        )}
+        {startErrors.length > 0 && (
+          <div className="small danger" role="alert">
+            {startErrors.map(tr).join('. ')}
           </div>
         )}
       </div>

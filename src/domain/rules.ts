@@ -70,3 +70,9 @@ export function applyPreset(rules: Rules, preset: RulesPreset): Rules {
     hanging: preset.rules.hanging,
   };
 }
+
+/** Начальный счёт должен быть меньше цели партии — иначе партия выиграна, не начавшись. */
+export function validateStart(start: Record<'A' | 'B', number> | null | undefined, target: number): string[] {
+  if (!start || !(target > 0)) return [];
+  return start.A >= target || start.B >= target ? [`Начальный счёт — меньше ${target}`] : [];
+}

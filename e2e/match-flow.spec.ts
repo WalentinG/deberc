@@ -224,6 +224,19 @@ test.describe('партия от начала до конца', () => {
 });
 
 test.describe('начальный счёт: продолжаем партию с бумаги', () => {
+  test('начальный счёт не меньше цели не даёт начать партию', async ({ app }) => {
+    await app.open();
+    await app.home.newMatch();
+    await app.newMatch.playTo(501);
+    await app.newMatch.startScore({ Мы: 501 });
+    await expect(app.page.getByRole('alert')).toHaveText('Начальный счёт — меньше 501');
+    await expect(app.page.getByRole('button', { name: 'Начать партию' })).toBeDisabled();
+    await app.newMatch.startScore({ Мы: 500 });
+    await expect(app.page.getByRole('alert')).toBeHidden();
+    await app.newMatch.start();
+    await app.sheet.expectScore(500, 0);
+  });
+
   test('900 : 400, сдача на 120 → победа; счёт с началом виден в записке, на главной и в истории', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.startScore({ Мы: 900, Вы: 400 }));

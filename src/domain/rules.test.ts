@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET, RULE_PRESETS, applyPreset, findPreset, setTarget } from './rules';
+import { DEFAULT_PRESET, RULE_PRESETS, applyPreset, findPreset, setTarget, validateStart } from './rules';
 
 describe('findPreset', () => {
   it('recognises every preset by its own rules', () => {
@@ -26,5 +26,16 @@ describe('applyPreset', () => {
     const mine = { ...DEFAULT_PRESET.rules, target: 501, hundred: true, allowClosing: false, manualPenalty: 150 };
     const kharkiv = RULE_PRESETS.find((p) => p.id === 'kharkiv-501')!;
     expect(applyPreset(mine, kharkiv)).toEqual({ ...mine, skiPenalty: 50 });
+  });
+});
+
+describe('validateStart', () => {
+  it('начальный счёт меньше цели — можно', () => {
+    expect(validateStart({ A: 1000, B: 0 }, 1001)).toEqual([]);
+    expect(validateStart(null, 1001)).toEqual([]);
+  });
+  it('равен цели или больше — нельзя', () => {
+    expect(validateStart({ A: 1001, B: 0 }, 1001)).toEqual(['Начальный счёт — меньше 1001']);
+    expect(validateStart({ A: 0, B: 600 }, 501)).toEqual(['Начальный счёт — меньше 501']);
   });
 });

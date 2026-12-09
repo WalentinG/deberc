@@ -232,6 +232,19 @@ describe('Новая партия', () => {
       expect(document.querySelector('.ledger__row--start')!.textContent).toBe('0начало900начало400');
     });
 
+    it('начальный счёт не меньше цели — ошибка, «Начать партию» недоступна', async () => {
+      const user = open();
+      await user.click(startToggle());
+      await user.type(field('Мы'), '1001');
+      expect(screen.getByRole('alert').textContent).toBe('Начальный счёт — меньше 1001');
+      expect(field('Мы').getAttribute('aria-invalid')).toBe('true');
+      expect((button('Начать партию') as HTMLButtonElement).disabled).toBe(true);
+      await user.clear(field('Мы'));
+      await user.type(field('Мы'), '1000');
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect((button('Начать партию') as HTMLButtonElement).disabled).toBe(false);
+    });
+
     it('включили, но оставили 0 : 0 — обычная партия без строки «начало»', async () => {
       const user = open();
       await user.click(startToggle());
