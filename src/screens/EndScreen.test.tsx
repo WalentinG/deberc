@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
-import { hands, rulesWith } from '../test/builders';
+import { hands, rulesWith, stakeWith } from '../test/builders';
 import { seedMatch } from '../test/store';
 import { button, freshApp, renderApp, screen, within } from '../test/ui';
 
@@ -157,5 +157,51 @@ describe('Конец партии: статистика', () => {
     // Пояснение открывается под значками той же пары.
     await user.click(button('Лыжники'));
     expect(within(section('Мы')).getByText('Отправили соперников на лыжу.')).toBeTruthy();
+  });
+});
+
+describe('Конец партии: расчёт', () => {
+  // До 301: две сдачи по 162 — 324 : 0, марс.
+  const big = hands.made({ cardsA: 162 });
+  const openStaked = (options: Parameters<typeof seedMatch>[0] = {}) =>
+    openEnd({ rules: rulesWith({ target: 301 }), hands: [big, big], stake: stakeWith(), ...options });
+  const block = () => screen.queryByRole('group', { name: 'Расчёт' });
+  /** Строки блока: заголовок, «кто кому», из чего сложилось, сколько с игрока. */
+  const lines = () => [...block()!.children].map((n) => n.textContent);
+
+  it('играли без расчёта — блока нет', () => {
+    openStaked({ stake: undefined });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+    expect(block()).toBeNull();
+  });
+
+  it('кто кому сколько, из чего сложилось и сколько с игрока; блок — сразу под счётом, перед статистикой', () => {
+    openStaked();
+    expect(lines()).toEqual(['Расчёт', 'Вы → Мы: 64 грн', 'разница 324 · 1 грн за 10 очков = 32 грн · марс ×2', 'по 32 грн с игрока']);
+    expect(block()!.compareDocumentPosition(section('Мы')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.querySelector('.hero')!.compareDocumentPosition(block()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('победили «Вы» — платят «Мы»', () => {
+    const theirs = hands.made({ playing: 'B', cardsA: 0 });
+    openStaked({ hands: [theirs, theirs], stake: stakeWith({ perPoints: 1, mars: 'none' }) });
+    expect(lines()).toEqual(['Расчёт', 'Мы → Вы: 324 грн', 'разница 324 · 1 грн за очко = 324 грн', 'по 162 грн с игрока']);
+  });
+
+  it('марс «+ сумма»: доплата видна в строке', () => {
+    openStaked({ stake: stakeWith({ mars: 'bonus', marsBonus: 150 }) });
+    expect(lines().slice(1)).toEqual(['Вы → Мы: 182 грн', 'разница 324 · 1 грн за 10 очков = 32 грн · марс +150 грн', 'по 91 грн с игрока']);
+  });
+
+  it('без марса доплаты нет; нечётная сумма делится с половинкой', () => {
+    // 325 : 200 — разница 125 → 12,5 → 13 грн.
+    openStaked({ start: { A: 1, B: 200 } });
+    expect(lines().slice(1)).toEqual(['Вы → Мы: 13 грн', 'разница 125 · 1 грн за 10 очков = 13 грн', 'по 6,5 грн с игрока']);
+  });
+
+  it('партию завершили без победителя — рассчитываться не за что', () => {
+    openStaked({ hands: [hands.made()] });
+    expect(screen.getByText('Партия завершена')).toBeTruthy();
+    expect(lines()).toEqual(['Расчёт', 'Победителя нет — рассчитываться не за что', '1 грн за 10 очков · марс ×2']);
   });
 });

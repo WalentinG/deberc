@@ -1,3 +1,4 @@
+import { isMars, MARS_SHARE, type MarsInput } from './mars';
 import { computeMatch, type MatchState } from './scoring';
 import { matchStats, type MatchStats } from './stats';
 import { other, type Match, type Rules, type TeamId } from './types';
@@ -12,8 +13,8 @@ import { other, type Match, type Rules, type TeamId } from './types';
 
 // ---- Пороги (менять здесь) ----
 
-/** «Марс»: проигравшие набрали МЕНЬШЕ этой доли цели (1001 → 500 и меньше, 501 → 250 и меньше). */
-export const MARS_SHARE = 0.5;
+// «Марс» (порог MARS_SHARE и проверка isMars) живёт в mars.ts — от него зависит ещё и расчёт (stake.ts).
+export { isMars, MARS_SHARE };
 /** «Без бэйтов»: минимум сдач, где пара играла, — чтобы не давать значок за пару сдач. */
 export const NO_BAITS_MIN_PLAYED = 4;
 /** «Камбэк»: победители отставали не меньше чем на эту долю цели (1001 → 301 очко и больше). */
@@ -22,8 +23,6 @@ export const COMEBACK_SHARE = 0.3;
 export const BELLA_MASTER_MIN = 3;
 /** «Счастливчики»: победили с разницей не больше стольких очков. */
 export const LUCKY_MARGIN = 20;
-
-type MarsInput = Pick<Match, 'hands' | 'rules' | 'start'>;
 
 /** Всё, что видит проверка ачивки. Партия закончена, победитель есть. */
 export interface AchievementContext {
@@ -53,16 +52,6 @@ export interface AchievementDef {
   icon?: AchievementIcon;
   tone?: AchievementTone;
   test: (ctx: AchievementContext) => boolean;
-}
-
-/**
- * «Марс»: партия выиграна, а проигравшие не набрали и половины цели
- * (итог × 2 < цели: при 1001 — 500 и меньше, при 501 — 250 и меньше, при 1000 — 499 и меньше).
- * Счёт — итоговый, с начальным счётом и штрафами. Без победителя марса нет.
- */
-export function isMars(match: MarsInput, state: MatchState = computeMatch(match)): boolean {
-  if (state.winner === null) return false;
-  return state.totals[other(state.winner)] < match.rules.target * MARS_SHARE;
 }
 
 const isWinner = (c: AchievementContext) => c.team === c.winner;

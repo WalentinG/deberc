@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { setLang } from './i18n';
 import { matchShareText } from './shareText';
-import { hands, match, rulesWith } from './test/builders';
+import { hands, match, rulesWith, stakeWith } from './test/builders';
 
 // Текст для «Поделиться»: итог партии и короткие строки по сдачам.
 
@@ -156,5 +156,28 @@ describe('статистика в тексте', () => {
   it('по-украински — со склонениями', () => {
     setLang('uk');
     expect(matchShareText(stats()).split('\n').slice(2, 4)).toEqual(['Вы: 5 терців, за слово 150', 'Мы: 2 бейти, 1 терц, 1 бела, за слово 40']);
+  });
+});
+
+describe('расчёт (игра на интерес)', () => {
+  it('законченная партия с победителем: строка «кто кому сколько» сразу под итогом', () => {
+    // 322 : 20 до 301 — разница 302 → 30 грн, марс ×2 → 60.
+    expect(matchShareText({ ...finished(), stake: stakeWith() })).toBe(
+      ['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301', 'расчёт: Вы → Мы: 60 грн (по 30 грн с игрока)', 'ачивки Мы: Марс'].join('\n'),
+    );
+    expect(matchShareText({ ...finished(), stake: stakeWith({ amount: 5, mars: 'bonus', marsBonus: 150, currency: '₴' }) }).split('\n')[2]).toBe(
+      'расчёт: Вы → Мы: 301 ₴ (по 150,5 ₴ с игрока)',
+    );
+  });
+
+  it('без расчёта, без победителя или пока партия идёт — строки нет', () => {
+    expect(matchShareText({ ...finished(), stake: null })).not.toContain('расчёт');
+    expect(matchShareText(match([hands.made()], { finishedAt: 1, stake: stakeWith() }))).not.toContain('расчёт');
+    expect(matchShareText({ ...running(), stake: stakeWith() }, { hands: true })).not.toContain('расчёт');
+  });
+
+  it('по-украински', () => {
+    setLang('uk');
+    expect(matchShareText({ ...finished(), stake: stakeWith() }).split('\n')[2]).toBe('розрахунок: Вы → Мы: 60 грн (по 30 грн з гравця)');
   });
 });

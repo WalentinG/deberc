@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { useStore } from '../store';
-import { hands, input, klabor, rulesWith } from '../test/builders';
+import { DEFAULT_STAKE } from '../domain/stake';
+import { hands, input, klabor, rulesWith, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
@@ -209,9 +210,9 @@ describe('Новая партия', () => {
   };
   const created = () => store().matches[0]!;
 
-  it('порядок блоков: команды → Играем до → Правила → Начальный счёт → Первыми сдают', () => {
+  it('порядок блоков: команды → Играем до → Правила → Начальный счёт → Первыми сдают → Расчёт', () => {
     open();
-    const order = ['Играем до', 'Правила: Клабор', 'Начальный счёт', 'Первыми сдают'].map((text) => screen.getAllByText(text)[0]!);
+    const order = ['Играем до', 'Правила: Клабор', 'Начальный счёт', 'Первыми сдают', 'Расчёт'].map((text) => screen.getAllByText(text)[0]!);
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
     }
@@ -362,6 +363,106 @@ describe('Новая партия', () => {
     expect(created().rules.skiPenalty).toBe(50);
     // Правила по умолчанию при этом не изменились.
     expect(store().defaultRules).toEqual(klabor);
+  });
+
+  describe('расчёт (игра на интерес)', () => {
+    const stakeToggle = () => button('Расчёт');
+    const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+    const example = () => screen.queryByTestId('stake-example')?.textContent;
+    const pressed = (label: string) => group(label).getAllByRole('button').find(isOn)?.textContent;
+    const retype = async (user: ReturnType<typeof open>, el: HTMLInputElement, text: string) => {
+      await user.clear(el);
+      await user.type(el, text);
+    };
+
+    it('по умолчанию выключен и свёрнут в одну строку: партия без расчёта', async () => {
+      const user = open();
+      expect(isOn(stakeToggle())).toBe(false);
+      expect(screen.queryByLabelText('Ставка')).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Марс' })).toBeNull();
+      expect(example()).toBeUndefined();
+      await user.click(button('Начать партию'));
+      expect(created().stake).toBeUndefined();
+      expect(store().settings.lastStake).toBeUndefined();
+      // В записке о расчёте ни слова.
+      expect(screen.queryByTestId('stake-line')).toBeNull();
+    });
+
+    it('включили: 1 грн за 10 очков, марс ×2, пример от цели партии — и партия с этим расчётом', async () => {
+      const user = open();
+      await user.click(stakeToggle());
+      expect(field('Ставка').value).toBe('1');
+      expect(field('Валюта').value).toBe('грн');
+      expect(pressed('За сколько очков')).toBe('за 10 очков');
+      expect(group('За сколько очков').getAllByRole('button').map((b) => b.textContent)).toEqual(['за 1 очко', 'за 10 очков', 'за 100 очков']);
+      expect(pressed('Марс')).toBe('марс ×2');
+      expect(screen.queryByLabelText('Доплата за марс')).toBeNull();
+      expect(example()).toBe('Например: 1001 : 700 → 30 грн · 1001 : 400 → 120 грн (марс ×2)');
+      await user.click(group('Играем до').getByRole('button', { name: '301' }));
+      expect(example()).toBe('Например: 301 : 210 → 9 грн · 301 : 120 → 36 грн (марс ×2)');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual(DEFAULT_STAKE);
+      expect(screen.getByTestId('stake-line').textContent).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
+    });
+
+    it('ставка, «за сколько очков», марс «+ сумма» и валюта: пример пересчитывается, всё попадает в партию', async () => {
+      const user = open();
+      await user.click(stakeToggle());
+      await retype(user, field('Ставка'), '5a');
+      await user.click(group('За сколько очков').getByRole('button', { name: 'за 100 очков' }));
+      expect(example()).toBe('Например: 1001 : 700 → 15 грн · 1001 : 400 → 60 грн (марс ×2)');
+      await user.click(group('Марс').getByRole('button', { name: 'без марса' }));
+      expect(example()).toBe('Например: 1001 : 700 → 15 грн · 1001 : 400 → 30 грн');
+      await user.click(group('Марс').getByRole('button', { name: 'марс + сумма' }));
+      // Поле доплаты — только для «+ сумма».
+      await retype(user, field('Доплата за марс'), '150');
+      expect(example()).toBe('Например: 1001 : 700 → 15 грн · 1001 : 400 → 180 грн (марс +150 грн)');
+      await retype(user, field('Валюта'), '$');
+      expect(example()).toBe('Например: 1001 : 700 → 15 $ · 1001 : 400 → 180 $ (марс +150 $)');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150, currency: '$' });
+    });
+
+    it('ставку стёрли — подсказка, «Начать партию» недоступна; выключили расчёт — можно начинать', async () => {
+      const user = open();
+      await user.click(stakeToggle());
+      await user.clear(field('Ставка'));
+      expect(screen.getByRole('alert').textContent).toBe('Укажите ставку — больше нуля');
+      expect(example()).toBeUndefined();
+      expect(button('Начать партию')).toHaveProperty('disabled', true);
+      await user.click(stakeToggle());
+      expect(button('Начать партию')).toHaveProperty('disabled', false);
+      await user.click(button('Начать партию'));
+      expect(created().stake).toBeUndefined();
+    });
+
+    it('последний расчёт запоминается: в следующей партии он выключен, а при включении — с прошлыми значениями', async () => {
+      seedMatch({ stake: stakeWith({ amount: 2, perPoints: 1, mars: 'bonus', marsBonus: 150 }) });
+      const user = open();
+      expect(isOn(stakeToggle())).toBe(false);
+      await user.click(stakeToggle());
+      expect(field('Ставка').value).toBe('2');
+      expect(pressed('За сколько очков')).toBe('за 1 очко');
+      expect(pressed('Марс')).toBe('марс + сумма');
+      expect(field('Доплата за марс').value).toBe('150');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual(stakeWith({ amount: 2, perPoints: 1, mars: 'bonus', marsBonus: 150 }));
+    });
+
+    it('«Реванш» — на тех же условиях: расчёт уже включён', async () => {
+      const stake = stakeWith({ amount: 5, mars: 'none' });
+      const matchId = seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true, stake });
+      // После этой партии играли другую, с другим расчётом — реванш берёт расчёт СВОЕЙ партии.
+      seedMatch({ stake: stakeWith({ amount: 9 }) });
+      const user = renderApp({ name: 'end', matchId });
+      await user.click(button('Реванш'));
+      expect(isOn(stakeToggle())).toBe(true);
+      expect(field('Ставка').value).toBe('5');
+      expect(pressed('Марс')).toBe('без марса');
+      await user.click(button('Начать партию'));
+      expect(created().stake).toEqual(stake);
+      expect(created().id).not.toBe(matchId);
+    });
   });
 
   it('новая партия берёт правила по умолчанию из настроек', async () => {

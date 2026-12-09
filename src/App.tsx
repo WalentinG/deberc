@@ -11,6 +11,7 @@ import { HandScreen } from './screens/HandScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { EndScreen } from './screens/EndScreen';
+import { StakeScreen } from './screens/StakeScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
 import { DealerStyleScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
@@ -88,6 +89,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <RulesScreen scope={screen.scope} />;
     case 'end':
       return <EndScreen matchId={screen.matchId} />;
+    case 'stake':
+      return <StakeScreen matchId={screen.matchId} />;
     case 'history':
       return <HistoryScreen />;
     case 'settings':

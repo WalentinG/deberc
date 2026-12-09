@@ -4,7 +4,7 @@ import { detectLang, getLang, LANGS, setLang, t } from '../i18n';
 import { UK } from '../i18n/uk';
 import { DISPUTES } from '../help/disputes';
 import type { Screen } from '../store';
-import { hands, klabor, rulesWith } from '../test/builders';
+import { hands, klabor, rulesWith, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 
@@ -263,6 +263,40 @@ describe('украинский интерфейс: ключевые экраны
     expect(ours.textContent).toContain('1 з 1');
     expect(screen.getByRole('group', { name: 'Статистика — Київ' }).textContent).toContain('3 · штраф ×1');
     await user.click(button('Лижники'));
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('расчёт: новая партия, записка с меню «⋯», экран расчёта и итоги', async () => {
+    const user = openUk();
+    await user.click(button('+ Нова партія'));
+    await user.click(button('Розрахунок'));
+    expect(group('За скільки очок').getAllByRole('button').map((b) => b.textContent)).toEqual(['за 1 очко', 'за 10 очок', 'за 100 очок']);
+    await user.click(group('Марс').getByRole('button', { name: 'марс + сума' }));
+    expect(screen.getByLabelText('Доплата за марс')).toBeTruthy();
+    expect(screen.getByTestId('stake-example').textContent).toBe('Наприклад: 1001 : 700 → 30 грн · 1001 : 400 → 160 грн (марс +100 грн)');
+    expect(untranslated()).toEqual([]);
+    await user.clear(screen.getByLabelText('Ставка'));
+    expect(screen.getByRole('alert').textContent).toBe('Вкажіть ставку — більше нуля');
+    await user.type(screen.getByLabelText('Ставка'), '1');
+    await user.click(button('Почати партію'));
+    expect(screen.getByTestId('stake-line').textContent).toBe('Розрахунок: 1 грн за 10 очок · марс +100 грн');
+    await user.click(button(/^Ще/));
+    await user.click(button(/^Розрахунок/));
+    expect(currentScreen().name).toBe('stake');
+    expect(button('Зберегти')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('расчёт на экране итогов', () => {
+    const big = hands.made({ cardsA: 162 });
+    const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeWith() });
+    openUk({ name: 'end', matchId });
+    expect([...screen.getByRole('group', { name: 'Розрахунок' }).children].map((n) => n.textContent)).toEqual([
+      'Розрахунок',
+      'Київ → Одеса: 64 грн',
+      'різниця 324 · 1 грн за 10 очок = 32 грн · марс ×2',
+      'по 32 грн з гравця',
+    ]);
     expect(untranslated()).toEqual([]);
   });
 

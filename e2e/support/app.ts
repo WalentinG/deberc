@@ -108,6 +108,25 @@ class NewMatchPage {
       await this.page.getByLabel(L(`Начальный счёт «${L(team)}»`)).fill(String(score));
     }
   }
+  /** Тумблер «Расчёт» (игра на интерес). */
+  get stakeToggle(): Locator {
+    return this.page.getByRole('button', { name: L('Расчёт'), exact: true });
+  }
+  /**
+   * Включает «Расчёт» и задаёт условия; что не указано — остаётся как предложило приложение.
+   * per — «за 1 очко» / «за 10 очков» / «за 100 очков»; mars — «без марса» / «марс ×2» / «марс + сумма».
+   */
+  async stake(options: { amount?: number; per?: string; mars?: string; bonus?: number } = {}) {
+    if ((await this.stakeToggle.getAttribute('aria-pressed')) !== 'true') await this.stakeToggle.click();
+    if (options.amount !== undefined) await this.page.getByLabel(L('Ставка')).fill(String(options.amount));
+    if (options.per) await this.group('За сколько очков').getByRole('button', { name: options.per, exact: true }).click();
+    if (options.mars) await this.group('Марс').getByRole('button', { name: options.mars, exact: true }).click();
+    if (options.bonus !== undefined) await this.page.getByLabel(L('Доплата за марс')).fill(String(options.bonus));
+  }
+  /** Строка-пример под расчётом: «Например: 1001 : 700 → 30 грн · …». */
+  get stakeExample(): Locator {
+    return this.page.getByTestId('stake-example');
+  }
   async start() {
     await this.page.getByRole('button', { name: L('Начать партию') }).click();
   }
@@ -212,6 +231,10 @@ class SheetPage {
   }
   baitDots(team: 0 | 1): Locator {
     return this.page.locator('.bait-dots').nth(team);
+  }
+  /** Неяркая строка под счётом: «Расчёт: 1 грн за 10 очков · марс ×2» (есть, только если играем на интерес). */
+  get stakeLine(): Locator {
+    return this.page.getByTestId('stake-line');
   }
   get addHandButton(): Locator {
     return this.page.getByRole('button', { name: L('+ Сдача') });
@@ -546,6 +569,11 @@ export class App {
   async expectEndStat(team: string, label: string, value: string) {
     const row = this.page.getByRole('group', { name: `${L('Статистика')} — ${team}` }).locator('.team-stats__row').filter({ hasText: L(label) });
     await expect(row.locator('dd')).toHaveText(value);
+  }
+
+  /** Блок «Расчёт» на экране итогов: кто кому сколько должен. */
+  get endSettlement(): Locator {
+    return this.page.getByRole('group', { name: L('Расчёт'), exact: true });
   }
 
   /** Значение CSS-токена темы (--dn-bg и т.п.). */

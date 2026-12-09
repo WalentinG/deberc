@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_PRESETS } from './domain/rules';
-import { baitsCount, bellasCount, duration, handsCount, plural, terzesCount, presetName, ruleChips, shortDate, dayMonth } from './format';
-import { klabor, rulesWith } from './test/builders';
+import { settlement } from './domain/stake';
+import { setLang } from './i18n';
+import { baitsCount, bellasCount, duration, handsCount, money, plural, terzesCount, presetName, ruleChips, settlementText, shortDate, dayMonth, stakeSummary } from './format';
+import { hands, klabor, match, rulesWith, stakeWith } from './test/builders';
 
 describe('счётчики статистики', () => {
   it('бэйты, терцы и беллы склоняются', () => {
@@ -76,5 +78,39 @@ describe('описание правил', () => {
   it('чипы показывают штрафы из правил', () => {
     expect(ruleChips(klabor).slice(0, 2)).toEqual(['лыжа −100', '3-й бэйт −100']);
     expect(ruleChips(rulesWith({ skiPenalty: 50, baitPenaltyFrom: 2, baitPenalty: 150 })).slice(0, 2)).toEqual(['лыжа −50', '2-й бэйт −150']);
+  });
+});
+
+describe('расчёт словами', () => {
+  it('одной строкой: ставка, за сколько очков, марс', () => {
+    expect(stakeSummary(stakeWith())).toBe('1 грн за 10 очков · марс ×2');
+    expect(stakeSummary(stakeWith({ amount: 2, perPoints: 1, mars: 'none' }))).toBe('2 грн за очко · без марса');
+    expect(stakeSummary(stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 }))).toBe('5 грн за 100 очков · марс +150 грн');
+    expect(stakeSummary(stakeWith({ currency: '$', perPoints: 2 }))).toBe('1 $ за 2 очка · марс ×2');
+  });
+
+  it('сумма: с валютой, половинка — через запятую; без валюты — просто число', () => {
+    const stake = stakeWith();
+    expect([60, 16.5, 0].map((n) => money(n, stake))).toEqual(['60 грн', '16,5 грн', '0 грн']);
+    expect(money(60, { currency: '' })).toBe('60');
+  });
+
+  it('итог: кто кому, из чего сложилось, сколько с игрока', () => {
+    const big = hands.made({ cardsA: 162 });
+    const text = (stake = stakeWith(), start = { A: 0, B: 0 }) => {
+      const m = match([big, big], { rules: rulesWith({ target: 301 }), finishedAt: 1, stake, start });
+      return settlementText(settlement(m)!, stake, m.teams);
+    };
+    expect(text()).toEqual({ main: 'Вы → Мы: 64 грн', breakdown: 'разница 324 · 1 грн за 10 очков = 32 грн · марс ×2', perPlayer: 'по 32 грн с игрока' });
+    expect(text(stakeWith({ mars: 'bonus', marsBonus: 150 })).breakdown).toBe('разница 324 · 1 грн за 10 очков = 32 грн · марс +150 грн');
+    // Марс был, но расчёт его не учитывает — и в строке его нет. Без марса — тоже.
+    expect(text(stakeWith({ mars: 'none' })).breakdown).toBe('разница 324 · 1 грн за 10 очков = 32 грн');
+    expect(text(stakeWith(), { A: 1, B: 200 })).toEqual({ main: 'Вы → Мы: 13 грн', breakdown: 'разница 125 · 1 грн за 10 очков = 13 грн', perPlayer: 'по 6,5 грн с игрока' });
+  });
+
+  it('по-украински', () => {
+    setLang('uk');
+    expect(stakeSummary(stakeWith())).toBe('1 грн за 10 очок · марс ×2');
+    expect(stakeSummary(stakeWith({ perPoints: 1, mars: 'none' }))).toBe('1 грн за очко · без марсу');
   });
 });

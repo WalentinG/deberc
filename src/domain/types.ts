@@ -118,6 +118,23 @@ export interface HandResult {
   hangingOut: Hanging | null;
 }
 
+/**
+ * «Расчёт» — игра на интерес: `amount` единиц валюты за каждые `perPoints` очков разницы в итоговом счёте
+ * (1 за 1, 1 за 10, 5 за 100…). Считает `settlement` в stake.ts, правило — в docs/RULES.md.
+ */
+export interface Stake {
+  /** Сколько платим за `perPoints` очков разницы. */
+  amount: number;
+  /** За сколько очков разницы платится `amount`: 1, 10, 100. */
+  perPoints: number;
+  /** Марс: не учитывается / вся сумма ×2 / плюс `marsBonus`. */
+  mars: 'none' | 'double' | 'bonus';
+  /** Доплата за марс (только при `mars: 'bonus'`). */
+  marsBonus: number;
+  /** Подпись валюты текстом: «грн». */
+  currency: string;
+}
+
 export interface Hand {
   id: string;
   input: HandInput;
@@ -137,4 +154,6 @@ export interface Match {
   updatedAt?: number;
   /** Начальный счёт (продолжаем партию с бумаги). Нет — с нуля. */
   start?: Record<TeamId, number>;
+  /** Расчёт (игра на интерес). Нет или null — играем без расчёта; в старых сохранениях поля нет. */
+  stake?: Stake | null;
 }

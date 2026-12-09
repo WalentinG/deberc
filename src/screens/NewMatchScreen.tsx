@@ -5,7 +5,9 @@ import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { StakeCard } from '../components/StakeCard';
 import { setTarget, validateStart } from '../domain/rules';
+import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
 import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
 import { splitPlayers, useStore } from '../store';
@@ -13,13 +15,14 @@ import { haptic } from '../telegram';
 
 const TARGETS = [301, 501, 1001];
 
-/** 02 · Новая партия: команды, до скольки играем, правила, начальный счёт, кто сдаёт первым. */
+/** 02 · Новая партия: команды, до скольки играем, правила, начальный счёт, кто сдаёт первым, расчёт. */
 export function NewMatchScreen() {
   const draft = useStore((s) => s.draft);
   const patchDraft = useStore((s) => s.patchDraft);
   const createMatch = useStore((s) => s.createMatch);
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
+  const lastStake = useStore((s) => s.settings.lastStake);
   // «Своё» — цель не из списка; тогда показываем поле для числа.
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
@@ -30,9 +33,12 @@ export function NewMatchScreen() {
   const teamName = (t: TeamId) => names[t].trim() || tr(t === 'A' ? 'Мы' : 'Вы');
 
   const startErrors = validateStart(draft.start, rules.target);
+  const stake = draft.stake ?? null;
+  // Расчёт включили, но ставку стёрли — начинать с таким нельзя.
+  const ready = rules.target > 0 && startErrors.length === 0 && (stake === null || isStakeValid(stake));
 
   const start = () => {
-    if (startErrors.length > 0) return;
+    if (!ready) return;
     const id = createMatch(
       {
         A: { name: teamName('A'), players: splitPlayers(players.A) },
@@ -41,13 +47,14 @@ export function NewMatchScreen() {
       { ...rules },
       firstDealer,
       draft.start ?? null,
+      stake,
     );
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
   };
 
   return (
-    <Screen footer={<PrimaryButton disabled={!(rules.target > 0) || startErrors.length > 0} onClick={start}>{tr("Начать партию")}</PrimaryButton>}>
+    <Screen footer={<PrimaryButton disabled={!ready} onClick={start}>{tr("Начать партию")}</PrimaryButton>}>
       <TopBar title={tr("Новая партия")} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
@@ -167,6 +174,8 @@ export function NewMatchScreen() {
         ]}
         onChange={(v) => patchDraft({ firstDealer: v })}
       />
+
+      <StakeCard stake={stake} onChange={(next) => patchDraft({ stake: next })} initial={lastStake ?? DEFAULT_STAKE} target={rules.target} />
     </Screen>
   );
 }

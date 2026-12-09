@@ -2,12 +2,16 @@
 // Тесты описывают только то, что важно для сценария, остальное — значения по умолчанию.
 
 import { RULE_PRESETS } from '../domain/rules';
-import type { Hand, HandInput, Match, Rules } from '../domain/types';
+import { DEFAULT_STAKE } from '../domain/stake';
+import type { Hand, HandInput, Match, Rules, Stake } from '../domain/types';
 
 /** Клабор до 1001: бэйт с 3-го −100, лыжа −100. */
 export const klabor: Rules = RULE_PRESETS[0]!.rules;
 
 export const rulesWith = (over: Partial<Rules> = {}): Rules => ({ ...klabor, ...over });
+
+/** Расчёт: 1 грн за 10 очков, марс ×2 — если не сказано иначе. Партии: `match(hands, { stake: stakeWith() })`. */
+export const stakeWith = (over: Partial<Stake> = {}): Stake => ({ ...DEFAULT_STAKE, ...over });
 
 /** Сдача: играли A, у A 100 в картах, без комбинаций. */
 export const input = (over: Partial<HandInput> = {}): HandInput => ({

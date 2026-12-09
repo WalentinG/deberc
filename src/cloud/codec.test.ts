@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { klabor, match } from '../test/builders';
+import { klabor, match, stakeWith } from '../test/builders';
 import { CHUNK_SIZE, decode, diff, encode, fromChunks, isOurKey, toChunks, type Snapshot } from './codec';
 
 const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false }, defaultRules: klabor };
@@ -39,6 +39,14 @@ describe('encode / decode', () => {
       expect(value.length).toBeLessThanOrEqual(4096);
     }
     expect(CHUNK_SIZE).toBeLessThan(4090);
+  });
+
+  it('расчёт партии и последний расчёт из настроек уходят в облако и возвращаются как есть', () => {
+    const stake = stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 });
+    const s = snapshot({ matches: [match([{}], { id: 'staked', stake })], prefs: { ...prefs, settings: { ...prefs.settings, lastStake: stake } } });
+    const back = decode(encode(s)).snapshot;
+    expect(back.matches[0]!.stake).toEqual(stake);
+    expect(back.prefs!.settings.lastStake).toEqual(stake);
   });
 
   it('туда и обратно: партии, удалённые, настройки', () => {

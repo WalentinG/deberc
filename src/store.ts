@@ -2,7 +2,7 @@ import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
-import type { HandInput, Match, Rules, Team, TeamId } from './domain/types';
+import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
@@ -16,6 +16,8 @@ export type Screen =
   | { name: 'scoresheet'; matchId: string }
   | { name: 'hand'; matchId: string; handId?: string }
   | { name: 'end'; matchId: string }
+  /** Расчёт идущей партии: изменить или убрать (из меню «⋯» записки). */
+  | { name: 'stake'; matchId: string }
   | { name: 'history' }
   | { name: 'settings' }
   | { name: 'appearance' }
@@ -38,6 +40,8 @@ export interface MatchDraft {
   firstDealer: TeamId;
   /** Начальный счёт; null — с нуля. */
   start?: Record<TeamId, number> | null;
+  /** Расчёт (игра на интерес); null — без расчёта. */
+  stake?: Stake | null;
 }
 
 export interface AppSettings {
@@ -65,6 +69,8 @@ export interface AppSettings {
   ledgerAlign?: LedgerAlign;
   /** «Сколько надо»: показывать, сколько очков осталось до победы. Не задано — да. */
   showNeeded?: boolean;
+  /** Последний расчёт, с которым играли, — его предлагаем, когда расчёт включают в новой партии. */
+  lastStake?: Stake;
   /** Язык интерфейса. Не задано — по языку Telegram. */
   language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */
@@ -122,7 +128,15 @@ interface State {
   setDefaultRules(rules: Rules): void;
   patchSettings(patch: Partial<AppSettings>): void;
 
-  createMatch(teams: Record<TeamId, Team>, rules: Rules, firstDealer: TeamId, start?: Record<TeamId, number> | null): string;
+  createMatch(
+    teams: Record<TeamId, Team>,
+    rules: Rules,
+    firstDealer: TeamId,
+    start?: Record<TeamId, number> | null,
+    stake?: Stake | null,
+  ): string;
+  /** Меняет или убирает (null) расчёт партии. Заданный расчёт запоминается как последний. */
+  setStake(matchId: string, stake: Stake | null): void;
   addHand(matchId: string, input: HandInput): void;
   updateHand(matchId: string, handId: string, input: HandInput): void;
   removeHand(matchId: string, handId: string): void;
@@ -134,6 +148,10 @@ interface State {
 /** Меняет партию и отмечает время изменения. */
 const patchMatch = (matches: Match[], id: string, fn: (m: Match) => Match) =>
   matches.map((m) => (m.id === id ? { ...fn(m), updatedAt: Date.now() } : m));
+
+/** Последний использованный расчёт — в настройках: вместе с ними сохраняется и уходит в облако. */
+const rememberStake = (s: Pick<State, 'settings'>, stake: Stake | null | undefined) =>
+  stake ? { settings: { ...s.settings, lastStake: { ...stake } }, settingsAt: Date.now() } : {};
 
 export const useStore = create<State>()(
   persist(
@@ -163,21 +181,29 @@ export const useStore = create<State>()(
                 players: { A: joinPlayers(rematchOf.teams.A), B: joinPlayers(rematchOf.teams.B) },
                 rules: { ...rematchOf.rules },
                 firstDealer: rematchOf.firstDealer,
+                // Реванш — на тех же условиях. В новой партии расчёт выключен, пока его не включат.
+                stake: rematchOf.stake ? { ...rematchOf.stake } : null,
               }
-            : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A' },
+            : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
         })),
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
       setDefaultRules: (defaultRules) => set({ defaultRules, settingsAt: Date.now() }),
       patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, settingsAt: Date.now() })),
 
-      createMatch: (teams, rules, firstDealer, start) => {
+      createMatch: (teams, rules, firstDealer, start, stake) => {
         const id = uid();
         const now = Date.now();
         const match: Match = { id, createdAt: now, teams, rules, firstDealer, hands: [], finishedAt: null, updatedAt: now };
         if (start && (start.A !== 0 || start.B !== 0)) match.start = { ...start };
-        set((s) => ({ matches: [match, ...s.matches] }));
+        if (stake) match.stake = { ...stake };
+        set((s) => ({ matches: [match, ...s.matches], ...rememberStake(s, stake) }));
         return id;
       },
+      setStake: (matchId, stake) =>
+        set((s) => ({
+          matches: patchMatch(s.matches, matchId, (m) => ({ ...m, stake: stake ? { ...stake } : null })),
+          ...rememberStake(s, stake),
+        })),
       addHand: (matchId, input) =>
         set((s) => ({
           matches: patchMatch(s.matches, matchId, (m) => ({

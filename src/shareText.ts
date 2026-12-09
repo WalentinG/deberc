@@ -3,9 +3,10 @@
 
 import { achievementDef, achievements } from './domain/achievements';
 import { computeMatch } from './domain/scoring';
+import { settlement } from './domain/stake';
 import { matchStats } from './domain/stats';
 import type { Match } from './domain/types';
-import { baitsCount, bellasCount, handsCount, presetName, terzesCount } from './format';
+import { baitsCount, bellasCount, handsCount, presetName, settlementText, terzesCount } from './format';
 import { t } from './i18n';
 
 export interface ShareOptions {
@@ -17,6 +18,7 @@ export interface ShareOptions {
  * Пример:
  *   Мы 324 : 0 Вы
  *   Победа «Мы» · 2 сдачи · Клабор до 301
+ *   расчёт: Вы → Мы: 64 грн (по 32 грн с игрока)        — если играли на интерес
  *   Мы: 1 терц, за слово 20
  *   ачивки Мы: Всухую, Лыжники
  *
@@ -36,6 +38,12 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
     `${teams.A.name} ${state.totals.A} : ${state.totals.B} ${teams.B.name}`,
     [status, handsCount(match.hands.length), `${presetName(rules)} ${t('до')} ${rules.target}`].join(' · '),
   ];
+  // Расчёт — сразу под итогом: кто кому сколько должен (только законченная партия с победителем).
+  const settled = settlement(match, state);
+  if (settled && match.stake) {
+    const text = settlementText(settled, match.stake, teams);
+    lines.push(`${t('расчёт')}: ${text.main} (${text.perPlayer})`);
+  }
   if (state.hanging) lines.push(`${t('висяк')} ${teams[state.hanging.team].name} ${state.hanging.points}`);
   // Статистика — по короткой строке на пару, только для законченной партии (победители первыми):
   // «Мы: 2 бэйта, 5 терцев, 1 белла, за слово 140».

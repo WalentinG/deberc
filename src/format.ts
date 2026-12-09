@@ -1,7 +1,8 @@
 // Форматирование для экранов: даты, склонения, короткие описания правил. Очки здесь не считаем.
 
 import { findPreset } from './domain/rules';
-import type { Rules } from './domain/types';
+import type { Settlement } from './domain/stake';
+import type { Rules, Stake, Team, TeamId } from './domain/types';
 import { getLang, t } from './i18n';
 
 /** Имя пресета правил: «Клабор», «Харьков» или «Свои». */
@@ -69,4 +70,41 @@ export function storageNote(cloud: 'off' | 'ok' | 'error'): string {
   if (cloud === 'ok') return t('Партии и настройки сохраняются в облаке Telegram');
   if (cloud === 'error') return t('Партии и настройки сохраняются на этом устройстве — облако Telegram пока недоступно');
   return t('Партии и настройки сохраняются на этом устройстве');
+}
+
+// ---- Расчёт (игра на интерес). Суммы считает domain/stake.ts, здесь — только слова. ----
+
+export const pointsCount = (n: number) =>
+  getLang() === 'uk' ? plural(n, 'очко', 'очки', 'очок') : plural(n, 'очко', 'очка', 'очков');
+
+/** Сумма с валютой: «60 грн», «15,5 грн». */
+export function money(sum: number, stake: Pick<Stake, 'currency'>): string {
+  return `${String(sum).replace('.', ',')} ${stake.currency}`.trim();
+}
+
+/** «1 грн за 10 очков», «2 грн за очко». */
+export function stakeRate(stake: Stake): string {
+  return `${money(stake.amount, stake)} ${stake.perPoints === 1 ? t('за очко') : `${t('за')} ${pointsCount(stake.perPoints)}`}`;
+}
+
+/** «марс ×2», «марс +150 грн», «без марса». */
+export function stakeMars(stake: Stake): string {
+  if (stake.mars === 'double') return `${t('марс')} ×2`;
+  if (stake.mars === 'bonus') return `${t('марс')} +${money(stake.marsBonus, stake)}`;
+  return t('без марса');
+}
+
+/** Расчёт одной строкой: «1 грн за 10 очков · марс ×2». */
+export const stakeSummary = (stake: Stake): string => `${stakeRate(stake)} · ${stakeMars(stake)}`;
+
+/** Итог расчёта словами — для экрана итогов и «Поделиться». */
+export function settlementText(s: Settlement, stake: Stake, teams: Record<TeamId, Team>) {
+  return {
+    /** «Вы → Мы: 60 грн» */
+    main: `${teams[s.from].name} → ${teams[s.to].name}: ${money(s.total, stake)}`,
+    /** «разница 601 · 1 грн за 10 очков = 60 грн · марс ×2» */
+    breakdown: [`${t('разница')} ${s.points}`, `${stakeRate(stake)} = ${money(s.base, stake)}`, ...(s.marsExtra > 0 ? [stakeMars(stake)] : [])].join(' · '),
+    /** «по 30 грн с игрока» */
+    perPlayer: `${t('по')} ${money(s.perPlayer, stake)} ${t('с игрока')}`,
+  };
 }

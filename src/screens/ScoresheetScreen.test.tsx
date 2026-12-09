@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
 import type { HandInput } from '../domain/types';
-import { hands, rulesWith } from '../test/builders';
+import { DEFAULT_STAKE } from '../domain/stake';
+import { hands, rulesWith, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
@@ -378,5 +379,75 @@ describe('вид записки из настроек: формат × знач�
     expect(ledger.style.fontFamily.replace(/"/g, "'")).toBe(family);
     // Шрифты Google подключаются ссылкой; системный ничего не грузит.
     expect(document.getElementById(`font-${id}`) !== null).toBe(google !== null);
+  });
+});
+
+describe('записка: расчёт (игра на интерес)', () => {
+  const line = () => screen.queryByTestId('stake-line')?.textContent;
+  const openStakeMenu = async (user: ReturnType<typeof renderApp>) => {
+    await user.click(button(MENU));
+    return menuItem(/^Расчёт/);
+  };
+
+  it('без расчёта строки нет', () => {
+    openSheet();
+    expect(line()).toBeUndefined();
+  });
+
+  it('с расчётом — одна неяркая строка под счётом и те же слова в меню «⋯»', async () => {
+    const { user } = openSheet({ stake: stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 }) });
+    expect(line()).toBe('Расчёт: 5 грн за 100 очков · марс +150 грн');
+    expect(screen.getByTestId('stake-line').className).toContain('muted');
+    expect((await openStakeMenu(user)).textContent).toBe('Расчёт5 грн за 100 очков · марс +150 грн');
+  });
+
+  it('⋯ → «Расчёт»: договорились уже за столом — включили и сохранили', async () => {
+    const { user, matchId } = openSheet({ hands: [hands.made()] });
+    const item = await openStakeMenu(user);
+    expect(item.textContent).toBe('Расчётиграем без расчёта');
+    await user.click(item);
+    expect(currentScreen()).toEqual({ name: 'stake', matchId });
+    expect(matchById(matchId).stake).toBeUndefined();
+    await user.click(button('Расчёт'));
+    // Пока не нажали «Сохранить», в партии ничего не меняется.
+    expect(matchById(matchId).stake).toBeUndefined();
+    await user.click(button('Сохранить'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+    expect(matchById(matchId).stake).toEqual(DEFAULT_STAKE);
+    expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
+    expect(store().settings.lastStake).toEqual(DEFAULT_STAKE);
+  });
+
+  it('⋯ → «Расчёт»: изменить условия и убрать расчёт совсем', async () => {
+    const { user, matchId } = openSheet({ stake: stakeWith() });
+    await user.click(await openStakeMenu(user));
+    await user.click(within(screen.getByRole('group', { name: 'Марс' })).getByRole('button', { name: 'без марса' }));
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).stake).toEqual(stakeWith({ mars: 'none' }));
+    expect(line()).toBe('Расчёт: 1 грн за 10 очков · без марса');
+
+    await user.click(await openStakeMenu(user));
+    await user.click(button('Расчёт'));
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).stake).toBeNull();
+    expect(line()).toBeUndefined();
+  });
+
+  it('⋯ → «Расчёт»: без ставки сохранить нельзя; «Назад» ничего не меняет', async () => {
+    const { user, matchId } = openSheet({ stake: stakeWith() });
+    await user.click(await openStakeMenu(user));
+    await user.clear(screen.getByLabelText('Ставка'));
+    expect(button('Сохранить')).toHaveProperty('disabled', true);
+    await user.click(button('Назад'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+    expect(matchById(matchId).stake).toEqual(stakeWith());
+  });
+
+  it('в оконченной партии расчёт уже не поменять', async () => {
+    const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true, stake: stakeWith() });
+    const item = await openStakeMenu(user);
+    expect(item.disabled).toBe(true);
+    expect(item.textContent).toBe('Расчётпартия окончена');
+    expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
   });
 });

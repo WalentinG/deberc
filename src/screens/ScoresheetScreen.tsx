@@ -8,7 +8,7 @@ import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, useFont } from '../components/ledgerView';
-import { presetName } from '../format';
+import { presetName, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch, shareMatch } from '../actions';
 import { haptic } from '../telegram';
@@ -73,6 +73,12 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     },
     { label: tr('Поделиться запиской'), hint: tr('текстом в чат'), onClick: () => void shareMatch(match, { hands: true }) },
     {
+      label: tr('Расчёт'),
+      hint: finished ? tr('партия окончена') : match.stake ? stakeSummary(match.stake) : tr('играем без расчёта'),
+      disabled: finished,
+      onClick: () => go({ name: 'stake', matchId }),
+    },
+    {
       label: tr('Завершить партию'),
       hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя ещё нет'),
       disabled: finished,
@@ -110,6 +116,12 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       {state.hanging && (
         <div className="muted small center">
           {tr("Висяк: ")}{state.hanging.points} {tr("у «")}{teams[state.hanging.team].name}{tr("» — решится в следующей сдаче")}
+        </div>
+      )}
+
+      {match.stake && (
+        <div className="muted small center" data-testid="stake-line">
+          {tr('Расчёт')}: {stakeSummary(match.stake)}
         </div>
       )}
 

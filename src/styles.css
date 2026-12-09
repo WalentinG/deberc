@@ -992,6 +992,11 @@ button:disabled {
   min-width: 0;
   padding: 12px 10px;
 }
+/* Расчёт на экране итогов: кто кому сколько — заметно, но без заливок. */
+.settlement__main {
+  font-size: 20px;
+  font-weight: 700;
+}
 .team-stats__name {
   font-size: 15px;
   font-weight: 700;

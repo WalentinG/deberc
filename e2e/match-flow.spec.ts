@@ -310,6 +310,41 @@ test.describe('начальный счёт: продолжаем партию с
   });
 });
 
+test.describe('расчёт: игра на интерес', () => {
+  test('партия на интерес: расчёт в новой партии → строка в записке → победа с марсом → кто кому сколько → реванш на тех же условиях', async ({ app }) => {
+    await app.open();
+    await app.home.newMatch();
+    await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'false');
+    await app.newMatch.playTo(301);
+    await app.newMatch.stake({ amount: 2 });
+    await expect(app.newMatch.stakeExample).toHaveText('Например: 301 : 210 → 18 грн · 301 : 120 → 72 грн (марс ×2)');
+    await app.newMatch.start();
+    await app.sheet.expectOpen();
+    await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+
+    // 324 : 0 — марс: разница 324 → 64,8 → 65 грн, с марсом 130.
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await expect(app.endSettlement).toContainText('Вы → Мы: 130 грн');
+    await expect(app.endSettlement).toContainText('разница 324 · 2 грн за 10 очков = 65 грн · марс ×2');
+    await expect(app.endSettlement).toContainText('по 65 грн с игрока');
+
+    await test.step('после перезапуска расчёт на месте; реванш — с тем же расчётом', async () => {
+      await app.restart();
+      await app.home.openHistory();
+      await app.page.locator('.match-row__main').click();
+      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+      await app.page.getByRole('button', { name: 'Итоги партии' }).click();
+      await expect(app.endSettlement).toContainText('Вы → Мы: 130 грн');
+      await app.page.getByRole('button', { name: 'Реванш' }).click();
+      await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'true');
+      await app.newMatch.start();
+      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+    });
+  });
+});
+
 test.describe('главная: какая партия текущая', () => {
   test('текущая — та, с которой работали последней; если последнюю завершили — большой карточки нет', async ({ app }) => {
     await app.open();

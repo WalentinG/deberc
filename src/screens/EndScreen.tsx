@@ -5,9 +5,10 @@ import { IconButton, PrimaryButton, SecondaryButton } from '../components/Button
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
+import { settlement } from '../domain/stake';
 import { matchStats, type TeamStats } from '../domain/stats';
 import type { TeamId } from '../domain/types';
-import { duration, handsCount } from '../format';
+import { duration, handsCount, settlementText, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { shareMatch } from '../actions';
 
@@ -84,6 +85,11 @@ export function EndScreen({ matchId }: { matchId: string }) {
     },
   ];
 
+  // Расчёт (если играли на интерес): кто кому сколько — считает домен.
+  const stake = match.stake ?? null;
+  const settled = settlement(match, state);
+  const owed = settled && stake ? settlementText(settled, stake, teams) : null;
+
   const rematch = () => {
     startDraft(match);
     go({ name: 'newMatch' });
@@ -131,6 +137,24 @@ export function EndScreen({ matchId }: { matchId: string }) {
           :
         </span>
       </div>
+
+      {stake && (
+        <section className="card card--pad center" role="group" aria-label={tr('Расчёт')} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span className="label">{tr('Расчёт')}</span>
+          {owed ? (
+            <>
+              <b className="settlement__main">{owed.main}</b>
+              <span className="muted small">{owed.breakdown}</span>
+              <span className="muted small">{owed.perPlayer}</span>
+            </>
+          ) : (
+            <>
+              <span>{tr('Победителя нет — рассчитываться не за что')}</span>
+              <span className="muted small">{stakeSummary(stake)}</span>
+            </>
+          )}
+        </section>
+      )}
 
       <div className="label">{tr('Статистика')}</div>
       <div className="team-stats">
