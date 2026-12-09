@@ -36,11 +36,14 @@ export function SeriesSettingsScreen() {
           <ListSection title={tr('Новая партия')}>
             <Row
               label={tr('Реванш продолжает серию')}
-              hint={tr('тумблер «Продолжить серию» включён сразу')}
+              hint={tr('тумблер «Серия» в новой партии включён сам, если есть что продолжить')}
               right={<Toggle label={tr('Реванш продолжает серию')} on={prefs.rematch} onChange={(seriesRematch) => patchSettings({ seriesRematch })} />}
             />
           </ListSection>
 
+          <div className="muted small settings-intro">
+            {tr('Значения по умолчанию для новых серий; у серии можно поменять в новой партии.')}
+          </div>
           <div className="label">{tr('Серия заканчивается сама через')}</div>
           <SegmentedControl<SeriesAutoClose>
             label={tr('Серия заканчивается сама через')}

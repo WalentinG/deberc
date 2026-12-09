@@ -1,6 +1,6 @@
 import { computeMatch } from './scoring';
 import { matchTransfer } from './stake';
-import type { Match, TeamId } from './types';
+import type { Match, Rules, Stake, TeamId } from './types';
 
 // «Серия» — несколько партий подряд одних и тех же пар: общий счёт по партиям и общий расчёт.
 // Чистые функции; правило общего расчёта — в docs/RULES.md.
@@ -29,6 +29,50 @@ export function seriesIdleMs(autoClose: SeriesAutoClose | undefined): number | n
   return hours * 60 * 60 * 1000;
 }
 
+/**
+ * Свои настройки конкретной серии — выбираются в карточке «Серия» новой партии и хранятся у партий серии (`seriesOptions`).
+ * Действуют настройки самой поздней партии серии, у которой они есть; не задано (старые серии) — глобальные
+ * из Настройки → «Серии партий» (они же — значения по умолчанию для новых серий).
+ */
+export interface SeriesOptions {
+  /** Через сколько часов без событий серия закрывается сама. */
+  autoClose?: SeriesAutoClose;
+  /** Показывать общий расчёт серии. */
+  totals?: boolean;
+}
+
+/** Настройки серии со значениями по умолчанию. */
+export interface ResolvedSeriesOptions {
+  autoClose: SeriesAutoClose;
+  totals: boolean;
+}
+
+/** Только известные значения: из облака может прийти что угодно. */
+function cleanOptions(o: SeriesOptions | undefined): SeriesOptions {
+  const out: SeriesOptions = {};
+  if (o && SERIES_AUTO_CLOSE.includes(o.autoClose as SeriesAutoClose)) out.autoClose = o.autoClose;
+  if (o && typeof o.totals === 'boolean') out.totals = o.totals;
+  return out;
+}
+
+/** Свои настройки серии из её партий (по порядку игры): действуют настройки самой поздней партии, где они есть. */
+export function ownSeriesOptions(list: readonly Pick<Match, 'seriesOptions'>[]): SeriesOptions {
+  for (let i = list.length - 1; i >= 0; i--) {
+    const own = list[i]!.seriesOptions;
+    if (own) return cleanOptions(own);
+  }
+  return {};
+}
+
+/** Настройки серии: свои, а чего нет — из глобальных (Настройки → «Серии партий»). */
+export function resolveSeriesOptions(
+  own: SeriesOptions | undefined,
+  prefs: Pick<SeriesPrefs, 'autoClose' | 'totals'>,
+): ResolvedSeriesOptions {
+  const o = cleanOptions(own);
+  return { autoClose: o.autoClose ?? prefs.autoClose, totals: o.totals ?? prefs.totals };
+}
+
 /** Настройки серий как их хранят (поля AppSettings; не задано — по умолчанию). */
 export interface SeriesSettingsInput {
   seriesEnabled?: boolean;
@@ -42,7 +86,7 @@ export interface SeriesSettingsInput {
 export interface SeriesPrefs {
   /** Серии вообще: выключены — партии не встают в серии и серии нигде не видны (seriesId партий не трогаем). */
   enabled: boolean;
-  /** Тумблер «Продолжить серию» в новой партии (и реванше) по умолчанию включён. */
+  /** Есть что продолжать (реванш, открытая серия, только что сыгранная партия тех же пар) — тумблер «Серия» в новой партии включён сам. */
   rematch: boolean;
   autoClose: SeriesAutoClose;
   /** Через сколько серия закрывается сама; null — только вручную. */
@@ -100,6 +144,8 @@ export interface SeriesSummary {
   lastActivity: number;
   /** Когда серия закрылась (вручную или сама); null — открыта. */
   closedAt: number | null;
+  /** Свои настройки серии (см. SeriesOptions); пусто — по глобальным. */
+  options: SeriesOptions;
 }
 
 /** Название пары для сравнения: без пробелов по краям и без учёта регистра. */
@@ -145,7 +191,8 @@ export function seriesMatches(matches: readonly Match[], seriesId: string): Matc
 /**
  * Итоги серии из списка партий. null — партий с таким `seriesId` нет (например, все удалили).
  * `anchor` — партия, со сторон которой смотрим (её A — пара 0, B — пара 1); не задана — последняя партия серии.
- * `idleMs` — через сколько без событий серия закрывается сама; null — только вручную.
+ * `idleMs` — через сколько без событий серия закрывается сама; null — только вручную. Это значение по умолчанию:
+ * если у серии своя настройка «Закончится сама через», действует она.
  */
 export function seriesSummary(
   matches: readonly Match[],
@@ -182,10 +229,12 @@ export function seriesSummary(
     return { currency, amount, perPlayer: amount / 2, from: to === null ? null : otherPair(to), to, matches };
   });
 
+  const options = ownSeriesOptions(list);
+  const idle = options.autoClose !== undefined ? seriesIdleMs(options.autoClose) : idleMs;
   const activity = Math.max(...list.map(lastActivity));
   const manual = Math.max(0, ...list.map((m) => m.seriesClosedAt ?? 0));
-  const closedAt = manual > 0 ? manual : idleMs !== null && now - activity >= idleMs ? activity + idleMs : null;
-  return { id: seriesId, matches: list, names, wins, totals, createdAt: list[0]!.createdAt, lastActivity: activity, closedAt };
+  const closedAt = manual > 0 ? manual : idle !== null && now - activity >= idle ? activity + idle : null;
+  return { id: seriesId, matches: list, names, wins, totals, createdAt: list[0]!.createdAt, lastActivity: activity, closedAt, options };
 }
 
 /** Партия серии строкой: счёт и победитель — в парах серии (0 — её первая пара), а не в сторонах A/B партии. */
@@ -243,16 +292,20 @@ export function allSeries(matches: readonly Match[], now: number, idleMs: number
 /**
  * Как новая партия встаёт в серию:
  *   join  — продолжает открытую серию;
- *   start — начинает серию вместе с прошлой партией (реванш после партии, которая была сама по себе).
+ *   start — начинает серию вместе с прошлой партией (реванш или только что сыгранная партия тех же пар без серии).
  */
 export type SeriesLink = { kind: 'join'; seriesId: string } | { kind: 'start'; withMatch: string };
+
+/** Что передать в createMatch: продолжить (SeriesLink) или начать новую серию с этой партии (`new`). */
+export type SeriesStart = SeriesLink | { kind: 'new' };
 
 /**
  * Можно ли новой партии с такими названиями пар продолжить серию. null — продолжать нечего.
  * Названия сравниваем без учёта сторон. По порядку:
  *   1. реванш (`rematchOf`) после партии из открытой серии — продолжает её серию;
  *   2. реванш после партии, которая была сама по себе, — начинает серию из двух;
- *   3. иначе — открытая серия с теми же парами (если таких несколько — последняя по событиям).
+ *   3. иначе — самое свежее из: открытая серия с теми же парами или законченная партия тех же пар без серии,
+ *      с которой прошло меньше времени автозакрытия (`idleMs`; «никогда» — 12 ч) — с ней начинается серия из двух.
  * Реванш после партии из закрытой серии её не продолжает: закрытая серия остаётся закрытой.
  */
 export function seriesToContinue(
@@ -268,5 +321,110 @@ export function seriesToContinue(
     if (!source.seriesId) return { kind: 'start', withMatch: source.id };
     if (open.some((s) => s.id === source.seriesId)) return { kind: 'join', seriesId: source.seriesId };
   }
-  return open[0] ? { kind: 'join', seriesId: open[0].id } : null;
+  const recentWindow = idleMs ?? SERIES_IDLE_MS;
+  const alone = matches
+    .filter((m) => !m.seriesId && m.finishedAt !== null && samePairs(teamNames(m), names) && now - lastActivity(m) < recentWindow)
+    .sort((a, b) => lastActivity(b) - lastActivity(a))[0];
+  const series = open[0];
+  if (alone && (!series || lastActivity(alone) > series.lastActivity)) return { kind: 'start', withMatch: alone.id };
+  return series ? { kind: 'join', seriesId: series.id } : null;
+}
+
+/** Что можно продолжить в новой партии: серия (или партия, с которой она начнётся), номер партии, счёт, настройки. */
+export interface SeriesCandidate {
+  link: SeriesLink;
+  /** Последняя сыгранная партия серии (или та, с которой серия начнётся): с неё берём правила, цель и расчёт. */
+  from: Match;
+  /** Названия пар — со сторон новой партии (как она их записала). */
+  names: [string, string];
+  /** Номер новой партии в серии (с единицы). */
+  no: number;
+  /** Счёт по партиям со сторон новой партии: names[0] — слева. */
+  wins: [number, number];
+  /** Свои настройки серии (пусто — у серии их нет, действуют глобальные). */
+  own: SeriesOptions;
+  /** Настройки серии: свои или глобальные. */
+  options: ResolvedSeriesOptions;
+}
+
+/**
+ * Что продолжать в новой партии — для карточки «Серия». null — продолжать нечего (или серии выключены в настройках).
+ * Правило выбора — seriesToContinue; время автозакрытия и настройки по умолчанию — из глобальных настроек серий.
+ */
+export function seriesCandidate(
+  matches: readonly Match[],
+  names: readonly [string, string],
+  now: number,
+  prefs: SeriesPrefs,
+  rematchOf?: string,
+): SeriesCandidate | null {
+  if (!prefs.enabled) return null;
+  const link = seriesToContinue(matches, names, now, rematchOf, prefs.idleMs);
+  if (!link) return null;
+  const anchor = { teams: { A: { name: names[0], players: ['', ''] }, B: { name: names[1], players: ['', ''] } } } as Pick<Match, 'teams'>;
+  const list =
+    link.kind === 'join'
+      ? seriesMatches(matches, link.seriesId)
+      : matches.filter((m) => m.id === link.withMatch).map((m) => ({ ...m, seriesId: '~new' }));
+  const id = link.kind === 'join' ? link.seriesId : '~new';
+  const summary = seriesSummary(list, id, now, anchor, prefs.idleMs);
+  const from = summary?.matches[summary.matches.length - 1];
+  if (!summary || !from) return null;
+  return {
+    link,
+    from: matches.find((m) => m.id === from.id) ?? from,
+    names: [names[0], names[1]],
+    no: summary.matches.length + 1,
+    wins: summary.wins,
+    own: summary.options,
+    options: resolveSeriesOptions(summary.options, prefs),
+  };
+}
+
+/** Что продолжение серии подставляет в новую партию: правила (с целью) и расчёт последней партии серии. */
+export function seriesPrefill(candidate: Pick<SeriesCandidate, 'from'>): { rules: Rules; stake: Stake | null } {
+  const { rules, stake } = candidate.from;
+  return { rules: { ...rules }, stake: stake ? { ...stake } : null };
+}
+
+/** Карточка «Серия» в черновике новой партии: только то, что тронули руками; остальное — по умолчанию. */
+export interface SeriesDraft {
+  /** Тумблер «Серия». Не задано — включён сам, если есть что продолжить (и включено «Реванш продолжает серию»). */
+  on?: boolean;
+  /** «Продолжить серию» / «Начать новую». Не задано — продолжить (если есть что). */
+  mode?: 'continue' | 'new';
+  autoClose?: SeriesAutoClose;
+  totals?: boolean;
+}
+
+/** Что выбрано в карточке «Серия» и как партия встанет в серию. */
+export interface SeriesChoice {
+  on: boolean;
+  mode: 'continue' | 'new';
+  /** Настройки серии, как их видно в карточке. */
+  options: ResolvedSeriesOptions;
+  /** Что передать в createMatch; null — партия сама по себе. */
+  start: SeriesStart | null;
+  /** Что записать новой партии в `seriesOptions`; undefined — ничего (продолжаем серию без своих настроек и ничего не меняли). */
+  save: SeriesOptions | undefined;
+}
+
+/**
+ * Выбор в карточке «Серия» → как создать партию. Чистая функция:
+ *   тумблер — как тронули, иначе включён сам, если есть что продолжить;
+ *   «Продолжить» — настройки серии (свои или глобальные) + правки в карточке; «Начать новую» — глобальные + правки.
+ * Новая серия всегда запоминает свои настройки; продолжение — только если у серии они уже есть или их поменяли.
+ */
+export function seriesChoice(candidate: SeriesCandidate | null, draft: SeriesDraft | undefined, prefs: SeriesPrefs): SeriesChoice {
+  const d = draft ?? {};
+  const on = prefs.enabled && (d.on ?? (candidate ? prefs.rematch : false));
+  const mode: SeriesChoice['mode'] = candidate && d.mode !== 'new' ? 'continue' : 'new';
+  const base = mode === 'continue' && candidate ? candidate.options : resolveSeriesOptions(undefined, prefs);
+  const options: ResolvedSeriesOptions = { autoClose: d.autoClose ?? base.autoClose, totals: d.totals ?? base.totals };
+  if (!on) return { on, mode, options, start: null, save: undefined };
+  if (mode === 'continue' && candidate) {
+    const touched = d.autoClose !== undefined || d.totals !== undefined || Object.keys(candidate.own).length > 0;
+    return { on, mode, options, start: candidate.link, save: touched ? options : undefined };
+  }
+  return { on, mode, options, start: { kind: 'new' }, save: options };
 }

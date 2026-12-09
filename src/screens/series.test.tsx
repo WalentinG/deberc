@@ -6,9 +6,9 @@ import { paintShareImage } from '../share/paintImage';
 import { seriesImageModel } from '../share/seriesImage';
 import { hands, rulesWith, stakeByMatch } from '../test/builders';
 import { seedMatch, seedSeries } from '../test/store';
-import { button, currentScreen, freshApp, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
+import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
-// Серия партий на экранах: как появляется (реванш, «Продолжить серию»), где видна (записка, итоги, главная, история),
+// Серия партий на экранах: как появляется (карточка «Серия» в новой партии: реванш, продолжить, новая), где видна (записка, итоги, главная, история),
 // экран серии (счёт, расчёт, партии, «Поделиться» картинкой, «Закончить серию»). Подсчёт — в domain/series.test.ts.
 
 // jsdom не рисует canvas: рисовальщик подменён (что нарисовано — share/seriesImage.test.ts).
@@ -32,11 +32,12 @@ const price = (matchAmount: number, currency = 'грн') => stakeByMatch({ match
 const game = (hs: Partial<HandInput>[], stake?: ReturnType<typeof price>) => ({ rules: to301, hands: hs, finished: true, stake });
 
 const seriesLine = () => screen.getByTestId('series-line');
-const seriesToggle = () => queryButton('Продолжить серию');
+const seriesToggle = () => queryButton('Серия');
+const seriesHint = () => screen.getByTestId('series-card-hint').textContent;
 const seriesIdOf = (matchId: string) => matchById(matchId).seriesId;
 
-describe('как появляется серия', () => {
-  it('«Реванш» после партии: тумблер «Продолжить серию» включён — первая партия и реванш становятся серией из двух', async () => {
+describe('как появляется серия: карточка «Серия» в новой партии', () => {
+  it('«Реванш» после партии: «Серия» включена сама — первая партия и реванш становятся серией из двух', async () => {
     const first = seedMatch(game(won));
     expect(seriesIdOf(first)).toBeUndefined();
     const user = renderApp({ name: 'end', matchId: first });
@@ -44,6 +45,7 @@ describe('как появляется серия', () => {
     expect(screen.queryByRole('group', { name: 'Серия' })).toBeNull();
     await user.click(button('Реванш'));
     expect(isOn(seriesToggle()!)).toBe(true);
+    expect(seriesHint()).toBe('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
     await user.click(button('Начать партию'));
     const second = store().matches[0]!;
     expect(second.seriesId).toBeTruthy();
@@ -52,36 +54,104 @@ describe('как появляется серия', () => {
     expect(seriesLine().textContent).toBe('Серия · партия 2 · 1 : 0');
   });
 
-  it('«Реванш» с выключенным тумблером — обычная партия, серии нет', async () => {
+  it('«Реванш» с выключенной «Серией» — обычная партия, серии нет; выключена — карточка свёрнута', async () => {
     const first = seedMatch(game(won));
     const user = renderApp({ name: 'end', matchId: first });
     await user.click(button('Реванш'));
+    expect(screen.getByRole('group', { name: 'Закончится сама через' })).toBeTruthy();
     await user.click(seriesToggle()!);
     expect(isOn(seriesToggle()!)).toBe(false);
+    expect(seriesHint()).toBe('Общий счёт по партиям и общий расчёт');
+    expect(screen.queryByRole('group', { name: 'Закончится сама через' })).toBeNull();
+    expect(queryButton('Общий расчёт в серии')).toBeNull();
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBeUndefined();
     expect(seriesIdOf(first)).toBeUndefined();
     expect(screen.queryByTestId('series-line')).toBeNull();
   });
 
-  it('новая партия: есть открытая серия с теми же парами — тумблер включён, партия продолжает серию', async () => {
+  it('новая партия: есть открытая серия с теми же парами — «Серия» включена, партия продолжает серию', async () => {
     const { seriesId } = seedSeries([game(won), game(lost)]);
     store().startDraft();
     const user = renderApp({ name: 'newMatch' });
     expect(isOn(seriesToggle()!)).toBe(true);
+    expect(seriesHint()).toBe('Продолжаем серию «Мы — Вы»: партия 3, счёт 1 : 1');
+    expect(isOn(group('Продолжить или начать новую серию').getByRole('button', { name: 'Продолжить серию' }))).toBe(true);
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBe(seriesId);
     expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
   });
 
-  it('новая партия: пары поменяли местами — та же серия; другое название — тумблера нет', async () => {
+  it('новая партия сразу после законченной (те же пары) — серия включена сама, подставлены правила, цель и расчёт', async () => {
+    const first = seedMatch(game(won, price(100)));
+    store().startDraft();
+    const user = renderApp({ name: 'newMatch' });
+    expect(isOn(seriesToggle()!)).toBe(true);
+    expect(seriesHint()).toBe('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
+    // Цель и расчёт — как в прошлой партии.
+    expect(isOn(group('Играем до').getByRole('button', { name: '301' }))).toBe(true);
+    expect(isOn(button('Расчёт'))).toBe(true);
+    expect((screen.getByLabelText('Цена партии') as HTMLInputElement).value).toBe('100');
+    await user.click(button('Начать партию'));
+    const second = store().matches[0]!;
+    expect(second.seriesId).toBeTruthy();
+    expect(seriesIdOf(first)).toBe(second.seriesId);
+    expect(second.rules.target).toBe(301);
+    expect(second.stake).toMatchObject({ mode: 'match', matchAmount: 100 });
+    expect(seriesLine().textContent).toBe('Серия · партия 2 · 1 : 0');
+  });
+
+  it('продолжать нечего — «Серия» выключена; включили — новая серия с этой партии (первая)', async () => {
+    store().startDraft();
+    const user = renderApp({ name: 'newMatch' });
+    expect(isOn(seriesToggle()!)).toBe(false);
+    expect(seriesHint()).toBe('Общий счёт по партиям и общий расчёт');
+    await user.click(seriesToggle()!);
+    expect(seriesHint()).toBe('Новая серия: эта партия — первая');
+    // Выбора «продолжить / новая» нет — продолжать нечего. Настройки — глобальные по умолчанию.
+    expect(screen.queryByRole('group', { name: 'Продолжить или начать новую серию' })).toBeNull();
+    expect(isOn(group('Закончится сама через').getByRole('button', { name: '12 ч' }))).toBe(true);
+    expect(isOn(button('Общий расчёт в серии'))).toBe(true);
+    // Донастроили серию.
+    await user.click(group('Закончится сама через').getByRole('button', { name: '3 ч' }));
+    await user.click(button('Общий расчёт в серии'));
+    await user.click(button('Начать партию'));
+    const m = store().matches[0]!;
+    expect(m.seriesId).toBeTruthy();
+    expect(m.seriesOptions).toEqual({ autoClose: 3, totals: false });
+    expect(seriesLine().textContent).toBe('Серия · партия 1 · 0 : 0');
+  });
+
+  it('«Начать новую» вместо открытой серии: новая серия с этой партии, старая закончена', async () => {
+    const { seriesId } = seedSeries([game(won), game(won)]);
+    store().startDraft();
+    const user = renderApp({ name: 'newMatch' });
+    await user.click(group('Продолжить или начать новую серию').getByRole('button', { name: 'Начать новую' }));
+    expect(seriesHint()).toBe('Новая серия: эта партия — первая');
+    await user.click(button('Начать партию'));
+    const m = store().matches[0]!;
+    expect(m.seriesId).toBeTruthy();
+    expect(m.seriesId).not.toBe(seriesId);
+    expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).not.toBeNull();
+    expect(seriesLine().textContent).toBe('Серия · партия 1 · 0 : 0');
+  });
+
+  it('продолжаем серию со своими настройками: в карточке — её настройки, а не глобальные', async () => {
+    seedSeries([game(won), { ...game(won), seriesOptions: { autoClose: 24, totals: false } }]);
+    store().startDraft();
+    renderApp({ name: 'newMatch' });
+    expect(isOn(group('Закончится сама через').getByRole('button', { name: '24 ч' }))).toBe(true);
+    expect(isOn(button('Общий расчёт в серии'))).toBe(false);
+  });
+
+  it('пары поменяли местами — та же серия; другое название — продолжать нечего', async () => {
     const { seriesId } = seedSeries([game(won), game(won)]);
     store().startDraft();
     const user = renderApp({ name: 'newMatch' });
     const [teamA, teamB] = screen.getAllByRole('textbox').filter((el) => (el as HTMLInputElement).maxLength === 12) as HTMLInputElement[];
     await user.clear(teamA!);
     await user.type(teamA!, 'Они');
-    expect(seriesToggle()).toBeNull();
+    expect(isOn(seriesToggle()!)).toBe(false);
     await user.clear(teamA!);
     await user.type(teamA!, 'вы');
     await user.clear(teamB!);
@@ -93,26 +163,19 @@ describe('как появляется серия', () => {
     expect(seriesLine().textContent).toBe('Серия · партия 3 · 0 : 2');
   });
 
-  it('новая партия без серий и после одиночной партии — тумблера нет', () => {
-    seedMatch(game(won));
-    store().startDraft();
-    renderApp({ name: 'newMatch' });
-    expect(seriesToggle()).toBeNull();
-  });
-
-  it('серию закончили — в новой партии и в реванше тумблера нет', async () => {
+  it('серию закончили — в новой партии и в реванше «Серия» выключена', async () => {
     const { ids, seriesId } = seedSeries([game(won), game(won)]);
     store().closeSeries(seriesId);
     store().startDraft();
     const user = renderApp({ name: 'newMatch' });
-    expect(seriesToggle()).toBeNull();
+    expect(isOn(seriesToggle()!)).toBe(false);
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBeUndefined();
     // Реванш после партии закрытой серии — тоже без серии.
     store().startDraft(matchById(ids[1]!));
     store().reset({ name: 'newMatch' });
     expect(await screen.findByText('Новая партия')).toBeTruthy();
-    expect(seriesToggle()).toBeNull();
+    expect(isOn(seriesToggle()!)).toBe(false);
   });
 
   it('12 часов без партий — серия закрылась сама: продолжать нечего, на экране серии «закончена»', () => {
@@ -120,7 +183,7 @@ describe('как появляется серия', () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + SERIES_IDLE_MS + 60_000);
     store().startDraft();
     renderApp({ name: 'newMatch' });
-    expect(seriesToggle()).toBeNull();
+    expect(isOn(seriesToggle()!)).toBe(false);
     expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).not.toBeNull();
   });
 });
@@ -366,6 +429,7 @@ describe('Настройки → Серии партий', () => {
     expect(screen.queryByRole('group', { name: 'Серия' })).toBeNull();
     await user.click(button('Реванш'));
     expect(seriesToggle()).toBeNull();
+    expect(screen.queryByTestId('series-card')).toBeNull();
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBeUndefined();
     expect(screen.queryByTestId('series-line')).toBeNull();
@@ -390,7 +454,7 @@ describe('Настройки → Серии партий', () => {
     // Включили тумблер руками — партия в серии.
     store().startDraft(matchById(first));
     store().reset({ name: 'newMatch' });
-    await user.click(await screen.findByRole('button', { name: 'Продолжить серию' }));
+    await user.click(await screen.findByRole('button', { name: 'Серия' }));
     expect(isOn(seriesToggle()!)).toBe(true);
     await user.click(button('Начать партию'));
     expect(store().matches[0]!.seriesId).toBeTruthy();
@@ -412,7 +476,7 @@ describe('Настройки → Серии партий', () => {
     // Новая партия тех же пар продолжает только открытую серию.
     store().startDraft();
     renderApp({ name: 'newMatch' });
-    expect(seriesToggle() === null).toBe(closed);
+    expect(isOn(seriesToggle()!)).toBe(!closed);
   });
 
   it('«Никогда»: в шапке серии — подсказка, что закончить можно только вручную', () => {
@@ -434,6 +498,34 @@ describe('Настройки → Серии партий', () => {
     const block = within(screen.getByRole('group', { name: 'Серия' }));
     expect(block.getByText('Мы 1 : 1 Вы')).toBeTruthy();
     expect(block.queryByText('Вы → Мы: 40 грн')).toBeNull();
+  });
+
+  it('свои настройки серии важнее глобальных: автозакрытие и общий расчёт на экране серии и итогах', () => {
+    // Глобально: 12 ч и общий расчёт показывать. У серии: 3 ч и без общего расчёта.
+    const { ids, seriesId } = seedSeries([game(won, price(100)), { ...game(lost, price(60)), seriesOptions: { autoClose: 3, totals: false } }]);
+    const r = renderAppUnmountable({ name: 'series', seriesId });
+    expect(screen.getByText('Закончится сама через 3 ч без новых партий')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Общий расчёт' })).toBeNull();
+    r.unmount();
+    const r2 = renderAppUnmountable({ name: 'end', matchId: ids[1]! });
+    const block = within(screen.getByRole('group', { name: 'Серия' }));
+    expect(block.getByText('Мы 1 : 1 Вы')).toBeTruthy();
+    expect(block.queryByText('Вы → Мы: 40 грн')).toBeNull();
+    r2.unmount();
+    // Через 4 часа серия закончилась сама — по своей настройке, хотя глобально 12 ч.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 4 * HOUR);
+    renderApp({ name: 'series', seriesId });
+    expect(screen.getByText('2 партии · закончена')).toBeTruthy();
+  });
+
+  it('старая серия без своих настроек — по глобальным; глобальные выключили расчёт, а у серии он включён — показываем', () => {
+    const own = seedSeries([game(won, price(100)), { ...game(lost, price(60)), seriesOptions: { totals: true } }]);
+    set({ seriesTotals: false, seriesAutoClose: 'never' });
+    const r = renderAppUnmountable({ name: 'series', seriesId: own.seriesId });
+    expect(screen.getByRole('group', { name: 'Общий расчёт' })).toBeTruthy();
+    // Автозакрытия у серии своего нет — глобальное «никогда».
+    expect(screen.getByText('Закончится, когда нажмёте «Закончить серию»')).toBeTruthy();
+    r.unmount();
   });
 
   it('«Строка серии в записке» выключено: в записке чипа нет, на главной — есть', () => {

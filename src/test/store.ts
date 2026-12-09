@@ -1,6 +1,6 @@
 // Помощники для тестов, которым нужен стор приложения.
 
-import type { SeriesLink } from '../domain/series';
+import type { SeriesLink, SeriesOptions, SeriesStart } from '../domain/series';
 import type { HandInput, Rules, Stake, TeamId } from '../domain/types';
 import { useStore, type AppSettings, type Screen } from '../store';
 import { input, klabor } from './builders';
@@ -22,12 +22,14 @@ interface SeedOptions {
   /** Расчёт (игра на интерес). */
   stake?: Stake;
   /** Серия: продолжить открытую или начать вместе с прошлой партией (см. seedSeries). */
-  series?: SeriesLink;
+  series?: SeriesStart;
+  /** Свои настройки серии у этой партии. */
+  seriesOptions?: SeriesOptions;
 }
 
 /** Создаёт в сторе партию со сдачами и возвращает её id. */
 export function seedMatch(options: SeedOptions = {}): string {
-  const { rules = klabor, hands = [], names = { A: 'Мы', B: 'Вы' }, firstDealer = 'A', finished = false, start, stake, series } = options;
+  const { rules = klabor, hands = [], names = { A: 'Мы', B: 'Вы' }, firstDealer = 'A', finished = false, start, stake, series, seriesOptions } = options;
   const s = useStore.getState();
   const id = s.createMatch(
     { A: { name: names.A, players: ['', ''] }, B: { name: names.B, players: ['', ''] } },
@@ -36,6 +38,7 @@ export function seedMatch(options: SeedOptions = {}): string {
     start,
     stake,
     series,
+    seriesOptions,
   );
   for (const h of hands) s.addHand(id, input(h));
   if (finished) s.finishMatch(id);

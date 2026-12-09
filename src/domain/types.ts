@@ -1,3 +1,4 @@
+import type { SeriesOptions } from './series';
 import type { HangingMode } from './hanging';
 
 // Доменная модель Deberts Notes. Режим MVP — 2 на 2 (команда A против команды B).
@@ -170,4 +171,6 @@ export interface Match {
   seriesId?: string;
   /** Когда серию закончили вручную («Закончить серию»). Пишется во все партии серии; серия закрыта, если отметка есть хотя бы у одной. */
   seriesClosedAt?: number;
+  /** Свои настройки серии (автозакрытие, общий расчёт), выбранные в новой партии. Нет — как у прошлых партий серии или глобальные. */
+  seriesOptions?: SeriesOptions;
 }

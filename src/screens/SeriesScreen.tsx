@@ -4,7 +4,7 @@ import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
-import { seriesRows, seriesSummary, type SeriesMatchRow, type SeriesSummary } from '../domain/series';
+import { resolveSeriesOptions, seriesRows, seriesSummary, type SeriesMatchRow, type SeriesSummary } from '../domain/series';
 import { duration, matchesCount, seriesAutoCloseTitle, seriesWhen } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askCloseSeries } from '../actions';
@@ -28,6 +28,8 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
     );
   }
 
+  // Автозакрытие и общий расчёт — свои у серии (выбраны в новой партии) или из Настроек.
+  const options = resolveSeriesOptions(series.options, prefs);
   const closed = series.closedAt !== null;
   // Вверху — капсула значков: «Поделиться» картинкой и «Закончить серию» (с подтверждением).
   const actions: BarAction[] = [
@@ -51,9 +53,9 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
         right={<ActionBar actions={actions} title={`${series.names[0]} — ${series.names[1]}`} />}
       />
 
-      <SeriesHero series={series} closed={closed} autoClose={prefs.autoClose} />
+      <SeriesHero series={series} closed={closed} autoClose={options.autoClose} />
 
-      {prefs.totals && (
+      {options.totals && (
         <section className="card card--pad series-card" role="group" aria-label={tr('Общий расчёт')}>
           <span className="label">{tr('Общий расчёт')}</span>
           <SeriesTotals series={series} />

@@ -137,9 +137,33 @@ class NewMatchPage {
   get stakeExample(): Locator {
     return this.page.getByTestId('stake-example');
   }
-  /** Тумблер «Продолжить серию» — виден, когда есть незакрытая серия с теми же парами (или это реванш). */
+  /**
+   * Тумблер карточки «Серия» (внизу экрана). Включён сам, если есть что продолжить (реванш, открытая серия или только что
+   * сыгранная партия тех же пар); иначе выключен — включили, и с этой партии начнётся новая серия. Серии выключены — карточки нет.
+   */
   get seriesToggle(): Locator {
-    return this.page.getByRole('button', { name: L('Продолжить серию'), exact: true });
+    return this.page.getByRole('button', { name: L('Серия'), exact: true });
+  }
+  /** Подпись карточки «Серия»: «Продолжаем серию «Мы — Вы»: партия 3, счёт 2 : 1» / «Новая серия: эта партия — первая». */
+  get seriesHint(): Locator {
+    return this.page.getByTestId('series-card-hint');
+  }
+  /** Включает или выключает «Серию». */
+  async series(on: boolean) {
+    if ((await this.seriesToggle.getAttribute('aria-pressed')) !== String(on)) await this.seriesToggle.click();
+    await expect(this.seriesToggle).toHaveAttribute('aria-pressed', String(on));
+  }
+  /** Внутри карточки «Серия»: «Продолжить серию» / «Начать новую». */
+  async seriesMode(mode: 'Продолжить серию' | 'Начать новую') {
+    await this.group('Продолжить или начать новую серию').getByRole('button', { name: L(mode), exact: true }).click();
+  }
+  /** Внутри карточки «Серия»: «Закончится сама через» (3 ч / 6 ч / 12 ч / 24 ч / никогда) и «Общий расчёт в серии». */
+  async seriesOptions(options: { autoClose?: string; totals?: boolean }) {
+    if (options.autoClose) await this.group('Закончится сама через').getByRole('button', { name: L(options.autoClose), exact: true }).click();
+    if (options.totals !== undefined) {
+      const toggle = this.page.getByRole('button', { name: L('Общий расчёт в серии'), exact: true });
+      if ((await toggle.getAttribute('aria-pressed')) !== String(options.totals)) await toggle.click();
+    }
   }
   async start() {
     await this.page.getByRole('button', { name: L('Начать партию') }).click();

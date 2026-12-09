@@ -2,7 +2,7 @@ import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
-import type { SeriesAutoClose, SeriesLink } from './domain/series';
+import type { SeriesAutoClose, SeriesDraft, SeriesOptions, SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
@@ -56,8 +56,10 @@ export interface MatchDraft {
   stake?: Stake | null;
   /** Реванш: id партии, после которой играем, — с ней новая партия может составить серию. */
   rematchOf?: string;
-  /** Тумблер «Продолжить серию» на экране новой партии. Не задано — включён. */
-  continueSeries?: boolean;
+  /** Карточка «Серия»: что тронули руками (тумблер, продолжить/новая, настройки серии). См. domain/series.ts: seriesChoice. */
+  series?: SeriesDraft;
+  /** С какой партии уже подставили правила и расчёт продолжаемой серии — чтобы не подставлять поверх правок ещё раз. */
+  prefilledFrom?: string;
 }
 
 export interface AppSettings {
@@ -104,11 +106,11 @@ export interface AppSettings {
   // Серии партий (см. domain/series.ts: resolveSeriesPrefs). Не задано — как до этих настроек.
   /** Серии вообще. Не задано — включены. Выключены — серий нигде нет, но seriesId партий не стираются. */
   seriesEnabled?: boolean;
-  /** «Реванш продолжает серию»: тумблер «Продолжить серию» в новой партии по умолчанию. Не задано — включён. */
+  /** «Реванш продолжает серию»: есть что продолжать — тумблер «Серия» в новой партии включён сам. Не задано — да. */
   seriesRematch?: boolean;
-  /** Серия заканчивается сама через 3 / 6 / 12 / 24 часа без событий или никогда. Не задано — 12. */
+  /** Серия заканчивается сама через 3 / 6 / 12 / 24 часа без событий или никогда. Не задано — 12. Для новых серий — по умолчанию. */
   seriesAutoClose?: SeriesAutoClose;
-  /** Показывать общий расчёт серии. Не задано — да. */
+  /** Показывать общий расчёт серии. Не задано — да. Для новых серий — по умолчанию (у серии может быть своя). */
   seriesTotals?: boolean;
   /** Чип серии в записке. Не задано — да. */
   seriesLedgerLine?: boolean;
@@ -183,8 +185,10 @@ interface State {
     firstDealer: TeamId,
     start?: Record<TeamId, number> | null,
     stake?: Stake | null,
-    /** Серия, в которую встаёт партия (см. domain/series.ts: seriesToContinue); нет — партия сама по себе. */
-    series?: SeriesLink | null,
+    /** Серия, в которую встаёт партия (см. domain/series.ts: seriesChoice); нет — партия сама по себе. */
+    series?: SeriesStart | null,
+    /** Свои настройки серии — записываются новой партии (действуют настройки самой поздней партии серии). */
+    seriesOptions?: SeriesOptions,
   ): string;
   /** «Закончить серию»: отметка во всех партиях серии — новые партии в неё больше не попадут. */
   closeSeries(seriesId: string): void;
@@ -272,7 +276,7 @@ export const useStore = create<State>()(
           settingsAt: Date.now(),
         })),
 
-      createMatch: (teams, rules, firstDealer, start, stake, series) => {
+      createMatch: (teams, rules, firstDealer, start, stake, series, seriesOptions) => {
         const id = uid();
         const now = Date.now();
         const match: Match = { id, createdAt: now, teams, rules, firstDealer, hands: [], finishedAt: null, updatedAt: now };
@@ -281,12 +285,15 @@ export const useStore = create<State>()(
         set((s) => {
           let matches = s.matches;
           if (series?.kind === 'join') match.seriesId = series.seriesId;
-          // Реванш после партии без серии: серия начинается с неё — обе партии получают один новый seriesId.
+          // Новая серия с этой партии — она первая.
+          if (series?.kind === 'new') match.seriesId = uid();
+          // Реванш (или новая партия) после партии без серии: серия начинается с неё — обе получают один новый seriesId.
           if (series?.kind === 'start' && matches.some((m) => m.id === series.withMatch && !m.seriesId)) {
             const seriesId = uid();
             match.seriesId = seriesId;
             matches = patchMatch(matches, series.withMatch, (m) => ({ ...m, seriesId }));
           }
+          if (match.seriesId && seriesOptions) match.seriesOptions = { ...seriesOptions };
           return { matches: [match, ...matches], ...rememberStake(s, stake) };
         });
         return id;
