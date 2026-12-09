@@ -201,12 +201,16 @@ test.describe('матрица: расположение цифр × формат
       await app.sheet.expectHands(SAMPLE_HANDS);
       await expect(app.sheet.ledger).toHaveClass(new RegExp(`ledger--align-${align}`));
 
-      // Слева: обе колонки от левого края. Зеркально: вторая пара — от правого. По центру: обе по центру.
+      // Слева: обе колонки от левого края. Зеркально: вторая пара — от правого. По центру: обе по центру. К центру: первая — от правого.
       const a = app.sheet.column(0).first();
       const b = app.sheet.column(1).first();
       if (align === 'center') {
         await expect(a).toHaveCSS('text-align', 'center');
         await expect(b).toHaveCSS('text-align', 'center');
+      } else if (align === 'inward') {
+        // К центру: «Мы» прижаты вправо, «Вы» — влево, к линии между колонками.
+        await expect(a).toHaveCSS('text-align', 'right');
+        await expect(b).not.toHaveCSS('text-align', /right|center/);
       } else {
         await expect(a).not.toHaveCSS('text-align', /right|center/);
         if (align === 'mirror') await expect(b).toHaveCSS('text-align', 'right');

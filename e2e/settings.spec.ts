@@ -68,14 +68,14 @@ test.describe('вид записки', () => {
   test('«Новые сдачи сверху» и «Кто сдавал»: умолчания и переключение', async ({ app }) => {
     await app.open({ matches: [sample()] });
     await app.home.continueMatch();
-    // По умолчанию сдачи идут по порядку (новые снизу), сдававшие не отмечены.
+    // По умолчанию сдачи идут по порядку (новые снизу), сдававшие — номером сдачи сбоку.
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
-    await expect(app.sheet.dealerMarks).toHaveCount(0);
+    await expect(app.sheet.dealerMarks).toHaveCount(3);
     await app.back();
 
     await app.home.openSettings();
     await app.settings.toggle('Новые сдачи сверху', true);
-    await expect(app.settings.row('Кто сдавал')).toContainText('Не показывать');
+    await expect(app.settings.row('Кто сдавал')).toContainText('Номером сбоку');
     await app.settings.open('Кто сдавал');
     await app.settings.choose('Значком');
     await app.back();

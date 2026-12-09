@@ -248,7 +248,7 @@ test.describe('начальный счёт: продолжаем партию с
     await app.sheet.expectScore(900, 400);
     await expect(app.sheet.scoreCard(0)).toContainText('до победы 101');
     await expect(app.sheet.scoreCard(1)).toContainText('до победы 601');
-    await expect(app.sheet.startRow).toHaveText('0начало900начало400');
+    await expect(app.sheet.startRow).toHaveText('начало900начало400');
     await expect(app.page.getByText('Пока ни одной сдачи')).toBeHidden();
     await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
 
