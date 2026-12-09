@@ -250,6 +250,25 @@ describe('ограничения ввода очков', () => {
     expect(points().value).toBe('');
   });
 
+  it('правка сдачи: первая цифра заменяет прежние очки, а не дописывается к ним', async () => {
+    setSettings({ showKeypad: true });
+    const { user } = openEdit([hands.made()], 1);
+    const before = points().value;
+    expect(before).not.toBe('');
+    const keys = group('Цифры');
+    await user.click(keys.getByRole('button', { name: '9' }));
+    expect(points().value).toBe('9');
+    await user.click(keys.getByRole('button', { name: '0' }));
+    expect(points().value).toBe('90');
+  });
+
+  it('правка сдачи: «Стереть» сразу убирает прежние очки целиком', async () => {
+    setSettings({ showKeypad: true });
+    const { user } = openEdit([hands.made()], 1);
+    await user.click(group('Цифры').getByRole('button', { name: 'Стереть' }));
+    expect(points().value).toBe('');
+  });
+
   it('без настройки своей клавиатуры нет — цифровая клавиатура телефона', () => {
     openHand();
     expect(screen.queryByRole('group', { name: 'Цифры' })).toBeNull();

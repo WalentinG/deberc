@@ -507,7 +507,7 @@ class ShareImagePage {
   }
   /** Кнопка на экране итогов. */
   get endButton(): Locator {
-    return this.page.getByRole('button', { name: L('Поделиться картинкой'), exact: true });
+    return this.page.getByRole('button', { name: L('Поделиться'), exact: true });
   }
   /** Окно с картинкой на весь экран. */
   get viewer(): Locator {

@@ -62,8 +62,8 @@ test.describe('поделиться картинкой', () => {
     await app.open({ matches: [match([hands.made(), hands.bait()])] });
     await app.home.continueMatch();
     await app.sheet.openMenu();
-    await expect(app.sheet.menuItem('Поделиться картинкой')).toContainText(app.t('текущий счёт и сдачи'));
-    await app.sheet.menuItem('Поделиться картинкой').click();
+    await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('текущий счёт и сдачи'));
+    await app.sheet.menuItem('Поделиться').click();
 
     await app.shareImage.expectPainted();
     await expect(app.shareImage.image).toHaveAttribute('alt', 'Мы 100 : 224 Вы. Партия идёт');
@@ -80,7 +80,7 @@ test.describe('поделиться картинкой', () => {
     await app.open({ matches: [match([hands.made()])] });
     await app.home.continueMatch();
     await app.sheet.openMenu();
-    await app.sheet.menuItem('Поделиться картинкой').click();
+    await app.sheet.menuItem('Поделиться').click();
 
     await expect.poll(() => app.shareImage.shared()).toHaveLength(1);
     const [file] = await app.shareImage.shared();

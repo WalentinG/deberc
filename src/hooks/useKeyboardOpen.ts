@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 // Пока в поле ввода фокус (на телефоне — открыта клавиатура), нижние кнопки экрана не прилипают к низу
 // (класс keyboard-open на <html>, см. styles.css), а само поле прокручивается в середину видимой части —
 // иначе «Записать» над клавиатурой закрывает то, что вводишь.
+// Убрать клавиатуру: «Готово»/Enter на клавиатуре или нажатие на пустое место экрана.
+// В числовом поле прежнее значение при фокусе выделяется целиком — новая цифра его заменяет.
 
 /** Поле, для которого телефон открывает клавиатуру (не наша цифровая: у неё inputMode="none"). */
 const opensKeyboard = (el: EventTarget | null): el is HTMLElement =>
@@ -10,6 +12,16 @@ const opensKeyboard = (el: EventTarget | null): el is HTMLElement =>
   (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') &&
   el.getAttribute('inputmode') !== 'none' &&
   !['checkbox', 'radio', 'button'].includes((el as HTMLInputElement).type);
+
+/** Числовое поле: при фокусе выделяем прежнее значение, чтобы ввод его заменял. */
+const isNumeric = (el: HTMLElement) => {
+  const mode = el.getAttribute('inputmode');
+  return mode === 'numeric' || mode === 'decimal' || (el as HTMLInputElement).type === 'number';
+};
+
+/** Нажатие по чему-то, что само что-то делает или принимает ввод, — клавиатуру не трогаем. */
+const isInteractive = (el: EventTarget | null) =>
+  el instanceof Element && el.closest('input, textarea, select, button, a, label, [role="button"], [role="switch"]') !== null;
 
 export function useKeyboardOpen(): void {
   useEffect(() => {
@@ -19,6 +31,16 @@ export function useKeyboardOpen(): void {
       if (!opensKeyboard(e.target)) return;
       root.classList.add('keyboard-open');
       const el = e.target;
+      if (isNumeric(el) && el instanceof HTMLInputElement && el.value !== '') {
+        // После фокуса — иначе телефон сам ставит курсор и снимает выделение.
+        setTimeout(() => {
+          try {
+            if (document.activeElement === el) el.select();
+          } catch {
+            /* у некоторых типов полей выделения нет */
+          }
+        }, 0);
+      }
       // Клавиатура выезжает не сразу — прокручиваем, когда экран уже уменьшился.
       clearTimeout(timer);
       timer = setTimeout(() => el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 300);
@@ -27,9 +49,25 @@ export function useKeyboardOpen(): void {
       if (opensKeyboard(e.relatedTarget)) return;
       root.classList.remove('keyboard-open');
     };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || !opensKeyboard(e.target) || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      const el = e.target as HTMLInputElement;
+      // В форме (голосовой ввод) Enter отправляет форму — это сделает сам браузер; клавиатуру убираем в любом случае.
+      if (!el.form) e.preventDefault();
+      el.blur();
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      const active = document.activeElement;
+      if (!opensKeyboard(active) || isInteractive(e.target)) return;
+      (active as HTMLElement).blur();
+    };
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
     return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       clearTimeout(timer);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);

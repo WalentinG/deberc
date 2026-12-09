@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useKeyboardOpen } from './useKeyboardOpen';
 
@@ -6,7 +6,8 @@ function Form() {
   useKeyboardOpen();
   return (
     <div>
-      <input aria-label="очки" inputMode="numeric" />
+      <input aria-label="очки" inputMode="numeric" defaultValue="56" />
+      <p>пустое место</p>
       <input aria-label="своя клавиатура" inputMode="none" />
       <button>кнопка</button>
     </div>
@@ -35,6 +36,35 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
   it('своя цифровая клавиатура (inputMode="none") — телефонная не открывается, ничего не меняем', () => {
     const { getByLabelText } = render(<Form />);
     getByLabelText('своя клавиатура').focus();
+    expect(open()).toBe(false);
+  });
+
+  it('прежнее значение выделяется целиком — новая цифра его заменяет', () => {
+    vi.useFakeTimers();
+    const { getByLabelText } = render(<Form />);
+    const input = getByLabelText('очки') as HTMLInputElement;
+    input.focus();
+    vi.advanceTimersByTime(1);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
+  });
+
+  it('«Готово» (Enter) на клавиатуре убирает её', () => {
+    const { getByLabelText } = render(<Form />);
+    const input = getByLabelText('очки');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(document.activeElement).not.toBe(input);
+    expect(open()).toBe(false);
+  });
+
+  it('нажатие на пустое место убирает клавиатуру, нажатие на кнопку — нет', () => {
+    const { getByLabelText, getByText } = render(<Form />);
+    const input = getByLabelText('очки');
+    input.focus();
+    fireEvent.pointerDown(getByText('кнопка'));
+    expect(document.activeElement).toBe(input);
+    fireEvent.pointerDown(getByText('пустое место'));
+    expect(document.activeElement).not.toBe(input);
     expect(open()).toBe(false);
   });
 });

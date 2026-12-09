@@ -10,7 +10,7 @@ import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { presetName, stakeSummary } from '../format';
 import { useStore } from '../store';
-import { askDeleteMatch, shareMatch } from '../actions';
+import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/shareImage';
 
@@ -76,9 +76,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       disabled: !lastHand,
       onClick: undoLast,
     },
-    { label: tr('Поделиться запиской'), hint: tr('текстом в чат'), onClick: () => void shareMatch(match, { hands: true }) },
     {
-      label: tr('Поделиться картинкой'),
+      label: tr('Поделиться'),
       hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
       onClick: () => void shareMatchImage(match),
     },

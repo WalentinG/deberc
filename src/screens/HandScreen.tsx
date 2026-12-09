@@ -93,6 +93,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   /** Чьи очки вводим (в обычной сдаче). */
   const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? hangingOwner ?? dealer ?? 'A');
   const [digits, setDigits] = useState(() => initialDigits(init));
+  /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
+  const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
@@ -568,11 +570,15 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                       type="text"
                       inputMode={showKeypad ? 'none' : 'numeric'}
                       pattern="[0-9]*"
+                      enterKeyHint="done"
                       autoComplete="off"
                       placeholder={`${range.min}–${range.max}`}
                       aria-label={tr(`Очки команды ${teams[t].name}`)}
                       value={digits}
-                      onChange={(e) => setEntered(e.target.value)}
+                      onChange={(e) => {
+                        setEntered(e.target.value);
+                        setFresh(false);
+                      }}
                     />
                   </label>
                 );
@@ -603,9 +609,18 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
       {showKeypad && needsPoints && (
         <Keypad
-          onDigit={(d) => setEntered(digits + d)}
-          onClear={() => setEntered('')}
-          onBackspace={() => setEntered(digits.slice(0, -1))}
+          onDigit={(d) => {
+            setEntered(fresh ? d : digits + d);
+            setFresh(false);
+          }}
+          onClear={() => {
+            setEntered('');
+            setFresh(false);
+          }}
+          onBackspace={() => {
+            setEntered(fresh ? '' : digits.slice(0, -1));
+            setFresh(false);
+          }}
         />
       )}
     </Screen>
