@@ -281,6 +281,97 @@ describe('комбинации («за слово»)', () => {
   });
 });
 
+describe('авто-пересчёт введённых очков при изменении «за слово»', () => {
+  it('ввёл 100, добавил терц и беллу → 140, убрал терц → 120: очки в картах те же', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '100');
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    expect(points().value).toBe('120');
+    await user.click(word('Мы').getByRole('button', { name: 'Белла 20' }));
+    expect(points().value).toBe('140');
+    expect(screen.getByText('Игра 202')).toBeTruthy();
+    expect(result()).toContain('Запишется 140 : 62');
+    await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
+    expect(points().value).toBe('120');
+    expect(result()).toContain('Запишется 120 : 62');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ cardsA: 100, combos: { A: [], B: [] }, bella: 'A' });
+  });
+
+  it('«за слово» соперников введённое число не меняет — растёт только их авто-итог', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '100');
+    await user.click(word('Вы').getByRole('button', { name: 'Полтина 50' }));
+    await user.click(word('Вы').getByRole('button', { name: 'Белла 20' }));
+    expect(points().value).toBe('100');
+    expect(button('Вводить очки команды Вы').textContent).toContain('132');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ cardsA: 100 });
+  });
+
+  it('вводим за соперников: пересчитывается их число при изменении их «за слово»', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '100');
+    await user.click(button('Вводить очки команды Вы'));
+    expect(points('Вы').value).toBe('62');
+    await user.click(word('Вы').getByRole('button', { name: 'Терц 20' }));
+    expect(points('Вы').value).toBe('82');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ cardsA: 100, combos: { A: [], B: ['terz'] } });
+  });
+
+  it('пока очки не введены — ничего не подставляется', async () => {
+    const { user } = openHand();
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    expect(points().value).toBe('');
+    expect(points().placeholder).toBe('20–182');
+  });
+
+  it('отказ в комбинации (уже у соперников, больше четырёх) число не трогает', async () => {
+    const { user } = openHand();
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    await user.type(points(), '120');
+    await user.click(word('Вы').getByRole('button', { name: 'Терц 20' }));
+    expect(hint()).toBe('Комбинации уже записаны соперникам');
+    expect(points().value).toBe('120');
+  });
+
+  it('«Партия!»: итог закрывших тоже пересчитывается', async () => {
+    const { user, saved } = openHand(rulesWith({ target: 301 }), [hands.made({ cardsA: 162 }), hands.made()]);
+    await user.click(chip('Партия!'));
+    await user.type(points(), '39');
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    expect(points().value).toBe('59');
+    await user.click(saveButton());
+    expect(saved()[2]).toMatchObject({ closing: { team: 'A', cards: 39 } });
+  });
+
+  it('лыжу включили и сняли — очки в картах остались прежними', async () => {
+    const { user, saved } = openHand();
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    await user.type(points(), '120');
+    // Лыжа по кругу: у Мы → у Вы → нет.
+    await user.click(chip('Лыжа'));
+    await user.click(chip('Лыжа у Мы'));
+    await user.click(chip('Лыжа у Вы'));
+    expect(points().value).toBe('120');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ cardsA: 100, ski: null, combos: { A: ['terz'], B: [] } });
+  });
+
+  it('комбинацию добавили, пока включена лыжа, — после снятия лыжи число учитывает её', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '100');
+    await user.click(chip('Лыжа'));
+    await user.click(chip('Лыжа у Мы')); // лыжа у Вы, очки скрыты
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    await user.click(chip('Лыжа у Вы'));
+    expect(points().value).toBe('120');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ cardsA: 100 });
+  });
+});
+
 describe('правило «Сотня»', () => {
   it.each([
     { rules: klabor, name: 'по умолчанию выключена' },

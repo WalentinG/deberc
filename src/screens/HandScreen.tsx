@@ -165,9 +165,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   };
   /** Изменили «за слово» — уже введённый итог сдвигаем на разницу (очки в картах те же). */
   const changeWord = (next: { combos: Record<TeamId, CombinationKind[]>; bella: TeamId | null; ski: TeamId | null }) => {
-    if (needsPoints && entered !== null) {
-      const nextWord = { ...next, ski: mode === 'closing' ? null : next.ski };
-      setDigits(String(adjustTotalForWord(word, nextWord, pointsTeam, entered)));
+    if (entered !== null) {
+      // Лыжу здесь не учитываем: пока она отмечена, очки скрыты и не вводятся, а число хранит итог «без лыжи».
+      // Иначе, включив и сняв лыжу (или добавив комбинацию при лыже), мы меняли бы очки в картах.
+      const before = { combos, bella, ski: null };
+      const after = { combos: next.combos, bella: next.bella, ski: null };
+      setDigits(String(adjustTotalForWord(before, after, pointsTeam, entered)));
     }
     setCombos(next.combos);
     setBella(next.bella);
