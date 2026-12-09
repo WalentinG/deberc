@@ -52,6 +52,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const updateHand = useStore((s) => s.updateHand);
   const removeHand = useStore((s) => s.removeHand);
   const back = useStore((s) => s.back);
+  const reset = useStore((s) => s.reset);
+  const finishMatch = useStore((s) => s.finishMatch);
 
   const existing = match?.hands.find((h) => h.id === handId);
   const init = existing?.input;
@@ -204,6 +206,16 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const commit = (input: HandInput, r: ScoresheetRow) => {
     if (existing) updateHand(matchId, existing.id, input);
     else addHand(matchId, input);
+    // Сдача принесла победу — партия заканчивается сама, открываем итоги.
+    const hands = existing
+      ? match.hands.map((h) => (h.id === existing.id ? { ...h, input } : h))
+      : [...match.hands, { id: 'new', input, createdAt: 0 }];
+    if (computeMatch({ rules: match.rules, hands }).winner) {
+      finishMatch(matchId);
+      haptic.success();
+      reset({ name: 'end', matchId });
+      return;
+    }
     if (r.result.outcome === 'bait' || r.result.outcome === 'penalty') haptic.warning();
     else haptic.success();
     back();
