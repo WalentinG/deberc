@@ -360,7 +360,7 @@ test.describe('настройки приложения', () => {
     await app.home.openSettings();
     await expect(app.settings.row('Что нового')).toContainText('новое');
     await app.settings.open('Что нового');
-    await expect(app.page.getByText('сейчас')).toBeVisible();
+    await expect(app.page.getByText('сейчас', { exact: true })).toBeVisible();
     await app.back();
     await expect(app.settings.row('Что нового')).not.toContainText('новое');
   });
