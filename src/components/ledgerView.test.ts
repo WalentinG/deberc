@@ -34,6 +34,24 @@ describe('resolveLedgerView: формат × значки × шрифт', () => 
     }
   });
 
+  it('порядок сдач и «кто сдавал»: умолчания (новые сверху, без пометки) и все сочетания с любым форматом', () => {
+    expect(resolveLedgerView({})).toMatchObject({ newestFirst: true, showDealer: false });
+    for (const ledgerFormat of FORMATS) {
+      for (const markStyle of MARKS) {
+        for (const newestFirst of [undefined, true, false]) {
+          for (const showDealer of [undefined, true, false]) {
+            const view = resolveLedgerView({ ledgerFormat, markStyle, newestFirst, showDealer });
+            const name = `${ledgerFormat} × ${markStyle} × ${newestFirst} × ${showDealer}`;
+            expect(view.newestFirst, name).toBe(newestFirst ?? true);
+            expect(view.showDealer, name).toBe(showDealer ?? false);
+            // Эти настройки не зависят от формата и ничего в нём не меняют.
+            expect(view.format, name).toBe(ledgerFormat);
+          }
+        }
+      }
+    }
+  });
+
   it('бумажные форматы — ровно «Как на бумаге» и «Символами»', () => {
     expect(LEDGER_FORMATS.filter((f) => f.paper).map((f) => f.id)).toEqual(['paper', 'symbols']);
   });
@@ -83,6 +101,15 @@ describe('списки настроек вида записки', () => {
     expect(FONTS).toContain(DEFAULT_LEDGER_FONT);
     expect(FONTS).toContain(PAPER_FONT);
     expect(LEDGER_FORMATS[0]!.id).toBe(DEFAULT_LEDGER_FORMAT);
+  });
+
+  it('у каждого шрифта есть группа, шрифты одной группы стоят подряд', () => {
+    const groups = LEDGER_FONTS.map((f) => f.group);
+    expect(groups.every(Boolean)).toBe(true);
+    const runs = groups.filter((g, i) => g !== groups[i - 1]);
+    expect(new Set(runs).size).toBe(runs.length);
+    expect(FONTS).toContain('oswald');
+    expect(FONTS).not.toContain('inter');
   });
 
   it('системный шрифт ничего не грузит, остальные — из Google Fonts', () => {

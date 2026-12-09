@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setTarget } from './rules';
+import { DEFAULT_PRESET, RULE_PRESETS, applyPreset, findPreset, setTarget } from './rules';
 
 describe('findPreset', () => {
   it('recognises every preset by its own rules', () => {
@@ -18,5 +18,13 @@ describe('findPreset', () => {
 describe('setTarget', () => {
   it('changes only the target', () => {
     expect(setTarget(DEFAULT_PRESET.rules, 501)).toEqual({ ...DEFAULT_PRESET.rules, target: 501 });
+  });
+});
+
+describe('applyPreset', () => {
+  it('меняет только штрафы и висяк, цель и тумблеры остаются', () => {
+    const mine = { ...DEFAULT_PRESET.rules, target: 501, hundred: true, allowClosing: false, manualPenalty: 150 };
+    const kharkiv = RULE_PRESETS.find((p) => p.id === 'kharkiv-501')!;
+    expect(applyPreset(mine, kharkiv)).toEqual({ ...mine, skiPenalty: 50 });
   });
 });

@@ -171,6 +171,26 @@ test.describe('бэйт и лыжа вместе', () => {
   });
 });
 
+test.describe('висяк', () => {
+  test('следующую сдачу по умолчанию играет пара с висяком', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.playHand('Вы', 81);
+    await expect(app.page.getByText('Висяк: 81 у «Вы» — решится в следующей сдаче')).toBeVisible();
+    await app.sheet.addHand();
+    await expect(app.hand.playingButton('Вы')).toHaveAttribute('aria-pressed', 'true');
+    // Очки вводятся тоже за них.
+    await app.hand.points(100);
+    await expect(app.hand.result).toContainText('Вы сыграли');
+    await app.hand.save();
+    await app.sheet.expectScore(81 + 62, 100 + 81);
+
+    // Без висяка — снова первая команда.
+    await app.sheet.addHand();
+    await expect(app.hand.playingButton('Мы')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
 test.describe('штрафы из правил', () => {
   test('свои штрафы: бэйт со 2-го −150, лыжа −50, ручной штраф −200', async ({ app }) => {
     await matchWithRules(app, async () => {
@@ -202,9 +222,16 @@ test.describe('штрафы из правил', () => {
     await app.sheet.expectScore(-188, 274);
   });
 
-  test('пресет «Харьков»: лыжа −50', async ({ app }) => {
-    await matchWithRules(app, () => app.rules.preset('Харьков'));
-    await app.sheet.expectTitle('До 501 · Харьков');
+  test('пресет «Харьков»: лыжа −50; цель партии и переключатели пресет не трогает', async ({ app }) => {
+    await matchWithRules(app, async () => {
+      await app.rules.set('Сотня — 5 подряд', true);
+      await app.rules.preset('Харьков');
+      await expect(app.rules.toggle('Сотня — 5 подряд')).toHaveAttribute('aria-pressed', 'true');
+    });
+    await app.sheet.expectTitle('До 1001 · Харьков');
+    await app.sheet.addHand();
+    await expect(app.hand.comboChip('Мы', 'Сотня')).toBeVisible();
+    await app.hand.cancel();
     await app.sheet.addHand();
     await app.hand.tap('Лыжа', 2);
     await app.hand.save();

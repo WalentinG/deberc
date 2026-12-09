@@ -54,7 +54,8 @@ test.describe('вид записки', () => {
     await chooseInSettings(app, 'Значки', 'Словами');
     await app.home.continueMatch();
     await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
-    await expect(app.sheet.ledger.locator('.tag')).toHaveText(['терц', 'Б1', 'лыжа']);
+    // Новые сдачи сверху: лыжа (3-я сдача), бэйт (2-я), терц (1-я).
+    await expect(app.sheet.ledger.locator('.tag')).toHaveText(['лыжа', 'Б1', 'терц']);
     await app.back();
 
     // «Без пометок»: остаётся только номер бэйта.
@@ -63,6 +64,41 @@ test.describe('вид записки', () => {
     await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
     await expect(app.sheet.ledger.locator('.tag')).toHaveText(['Б1']);
     await app.sheet.expectScore(282, 124);
+  });
+
+  test('«Новые сдачи сверху» и «Показывать, кто сдавал»: умолчания и переключение', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await app.home.continueMatch();
+    expect(await app.sheet.handOrder()).toEqual([3, 2, 1]);
+    await expect(app.sheet.dealerMarks).toHaveCount(0);
+    await app.back();
+
+    await app.home.openSettings();
+    await app.settings.toggle('Новые сдачи сверху', false);
+    await app.settings.toggle('Показывать, кто сдавал', true);
+    await app.back();
+    await app.home.continueMatch();
+    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    await expect(app.sheet.dealerMarks).toHaveCount(3);
+    await app.sheet.expectScore(282, 124);
+
+    await test.step('новая сдача встаёт в конец, после перезапуска настройки те же', async () => {
+      await app.playHand('Мы', 100);
+      expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
+      await expect(app.sheet.dealerMarks).toHaveCount(4);
+      await app.restart();
+      await app.home.continueMatch();
+      expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
+    });
+
+    await test.step('обратно: новые сверху', async () => {
+      await app.back();
+      await app.home.openSettings();
+      await app.settings.toggle('Новые сдачи сверху', true);
+      await app.back();
+      await app.home.continueMatch();
+      expect(await app.sheet.handOrder()).toEqual([4, 3, 2, 1]);
+    });
   });
 
   test('шрифты сгруппированы; узкий Oswald выбирается и применяется', async ({ app }) => {

@@ -118,9 +118,9 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it.each(['words', 'none'] as const)('записка со значками «%s» — пометки тоже переведены', (markStyle) => {
+  it.each(['words', 'none', 'playful'] as const)('записка со значками «%s» и пометкой «кто сдавал» — пометки тоже переведены', (markStyle) => {
     const matchId = seedUk({ hands: [hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' }), hands.bait(), hands.ski(), hands.penalty()] });
-    setSettings({ markStyle, ledgerFormat: 'classic' });
+    setSettings({ markStyle, ledgerFormat: 'classic', showDealer: true });
     openUk({ name: 'scoresheet', matchId });
     expect(untranslated()).toEqual([]);
   });

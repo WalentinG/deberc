@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import type { HandInput } from '../domain/types';
 import { hands, match } from '../test/builders';
@@ -27,12 +28,18 @@ const SAMPLE: Partial<HandInput>[] = [
 ];
 const TOTALS = { A: [160, 372, 534], B: [62, 62, -38] };
 
-function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE, onRowClick?: () => void) {
+interface Extra {
+  newestFirst?: boolean;
+  /** Показывать, кто сдавал (первыми сдают «Мы»). */
+  showDealer?: boolean;
+}
+
+function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE, onRowClick?: () => void, extra: Extra = {}) {
   const m = match(list);
   // Как на экране записки: вид проходит через resolveLedgerView (бумажные форматы — всегда словами).
   const view = resolveLedgerView({ ledgerFormat: format, markStyle });
   const utils = render(
-    <Ledger match={m} state={computeMatch(m)} markStyle={view.markStyle} format={view.format} fontFamily={view.font.family} onRowClick={onRowClick} />,
+    <Ledger match={m} state={computeMatch(m)} markStyle={view.markStyle} format={view.format} fontFamily={view.font.family} onRowClick={onRowClick} newestFirst={extra.newestFirst} dealers={extra.showDealer ? dealers(m.firstDealer, m.hands, m.rules).perHand : undefined} />,
   );
   return { ...utils, root: utils.container.firstElementChild as HTMLElement };
 }
@@ -141,6 +148,78 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
     const { getByText, root } = renderLedger(format, markStyle, []);
     expect(getByText('Пока ни одной сдачи')).toBeTruthy();
     expect(root.querySelectorAll('.ledger__row:not(.ledger__row--head)')).toHaveLength(0);
+  });
+});
+
+describe.each(MATRIX)('порядок сдач и «кто сдавал»: формат $format × значки $markStyle', ({ format, markStyle }) => {
+  const paper = isPaper(format);
+  const reversed = { A: [...TOTALS.A].reverse().map(String), B: [...TOTALS.B].reverse().map(String) };
+  const straight = { A: TOTALS.A.map(String), B: TOTALS.B.map(String) };
+
+  it.each([
+    { newestFirst: true, expected: reversed, name: 'новые сверху' },
+    { newestFirst: false, expected: straight, name: 'по порядку' },
+    { newestFirst: undefined, expected: straight, name: 'не задано — по порядку' },
+  ])('$name: меняется только порядок строк, не итоги', ({ newestFirst, expected }) => {
+    const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { newestFirst });
+    expect(shownTotals(root, format)).toEqual(expected);
+    // Крупно/подсвечена всё равно последняя по времени сдача, где бы она ни стояла.
+    if (format === 'paper') {
+      expect([...root.querySelectorAll('.paper__total--last')].map((n) => n.textContent)).toEqual(['534', '-38']);
+    } else {
+      expect(root.querySelector('.ledger__row--last')!.firstElementChild!.textContent).toBe('3');
+      const numbers = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')].map((r) => r.firstElementChild!.textContent);
+      expect(numbers).toEqual(newestFirst ? ['3', '2', '1'] : ['1', '2', '3']);
+    }
+  });
+
+  it('при любом порядке нажатие открывает ту самую сдачу', async () => {
+    const onRowClick = vi.fn();
+    const { getAllByRole } = renderLedger(format, markStyle, SAMPLE, onRowClick, { newestFirst: true });
+    await userEvent.click(getAllByRole('button', { name: 'Сдача 1, исправить' })[0]!);
+    expect(onRowClick.mock.calls[0]![0]).toMatchObject({ index: 0, totals: { A: 160, B: 62 } });
+  });
+
+  /** Пометки «сдавали»: в какой сдаче (номер) и у какой команды. Сдают по очереди, начиная с «Мы». */
+  function dealerMarks(root: HTMLElement): string[] {
+    if (format === 'paper') {
+      return [...root.querySelectorAll('.paper__col')].flatMap((col, c) =>
+        [...col.querySelectorAll('.paper__delta')].flatMap((d, i) => (/ с$/.test(d.textContent!) ? [`${i + 1}${'AB'[c]}`] : [])),
+      ).sort();
+    }
+    const selector =
+      format === 'symbols' ? '.lcell__word.muted' : isIconStyle(markStyle) ? '[aria-label="сдавали"]' : '.tag';
+    return [...root.querySelectorAll(selector)]
+      .filter((n) => (format === 'symbols' ? n.textContent === 'С' : isIconStyle(markStyle) || n.textContent === 'сдавали'))
+      .map((n) => {
+        const row = n.closest('.ledger__row')!;
+        return `${row.firstElementChild!.textContent}${row.children[1]!.contains(n) ? 'A' : 'B'}`;
+      })
+      .sort();
+  }
+
+  it('«кто сдавал» выключено — пометок нет', () => {
+    const { root } = renderLedger(format, markStyle);
+    expect(dealerMarks(root)).toEqual([]);
+    expect(root.textContent).not.toContain('сдавали');
+  });
+
+  it('«кто сдавал» включено — пометка у сдававшей пары в каждой сдаче, в том числе «Без пометок» и на бумаге', () => {
+    for (const newestFirst of [false, true]) {
+      const { root, unmount } = renderLedger(format, markStyle, SAMPLE, undefined, { showDealer: true, newestFirst });
+      expect(dealerMarks(root)).toEqual(['1A', '2B', '3A']);
+      // Итоги от пометок не меняются.
+      expect(shownTotals(root, format)).toEqual(newestFirst ? reversed : straight);
+      if (!paper && markStyle === 'none') {
+        expect([...root.querySelectorAll('.tag')].map((t) => t.textContent).filter((t) => !t!.startsWith('−')).sort()).toEqual(['Б1', 'сдавали', 'сдавали', 'сдавали']);
+      }
+      unmount();
+    }
+  });
+
+  it('после штрафа-пересдачи пометка «сдавали» остаётся у той же пары (правило по умолчанию)', () => {
+    const { root } = renderLedger(format, markStyle, [hands.made(), hands.penalty(), hands.made()], undefined, { showDealer: true });
+    expect(dealerMarks(root)).toEqual(['1A', '2B', '3B']);
   });
 });
 

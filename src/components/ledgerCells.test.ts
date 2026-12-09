@@ -41,6 +41,18 @@ describe('cellMarks: пометки в клетке', () => {
     expect(cells.B.marks).toEqual(B);
   });
 
+  it('«кто сдавал»: пометка только у сдававшей пары и только если её передали; всегда последней', () => {
+    const m = match([hands.bait({ cardsA: 10, combos: { A: ['terz'], B: [] } })]);
+    const row = computeMatch(m).rows[0]!;
+    const hin = m.hands[0]!.input;
+    const kinds = (team: TeamId, dealer?: TeamId) => cellMarks(row, team, hin, dealer).map((x) => x.kind);
+    expect(kinds('A')).toEqual(['bait', 'terz']);
+    expect(kinds('A', 'A')).toEqual(['bait', 'terz', 'dealer']);
+    expect(kinds('A', 'B')).toEqual(['bait', 'terz']);
+    expect(kinds('B', 'B')).toEqual(['dealer']);
+    expect(kinds('B', 'A')).toEqual([]);
+  });
+
   it('порядок: бэйт, комбинации, белла', () => {
     const cells = lastCells([hands.bait({ cardsA: 10, combos: { A: ['fifty', 'terz'], B: [] }, bella: 'A' })]);
     expect(cells.A.marks).toEqual(['bait:Б1', 'terz', 'fifty', 'bella']);

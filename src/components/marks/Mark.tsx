@@ -22,7 +22,9 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
 
   // «Без пометок»: оставляем только номер бэйта.
   if (style === 'none') {
-    return kind === 'bait' ? <span className="tag tag--danger">{t(word ?? name)}</span> : null;
+    if (kind === 'bait') return <span className="tag tag--danger">{t(word ?? name)}</span>;
+    // «Кто сдавал» включают отдельно в настройках — показываем и без пометок.
+    return kind === 'dealer' ? <span className="tag">{t(word ?? name)}</span> : null;
   }
 
   if (style === 'words') {

@@ -56,3 +56,17 @@ export function findPreset(rules: Rules): RulesPreset | null {
 export function setTarget(rules: Rules, target: number): Rules {
   return { ...rules, target };
 }
+
+/**
+ * Применяет пресет, не трогая то, чего в пресетах нет: цель партии, сотню, «Партия!»,
+ * размер ручного штрафа, «штраф + сдача» и кто пересдаёт. Пресет задаёт только штрафы и висяк.
+ */
+export function applyPreset(rules: Rules, preset: RulesPreset): Rules {
+  return {
+    ...rules,
+    baitPenaltyFrom: preset.rules.baitPenaltyFrom,
+    baitPenalty: preset.rules.baitPenalty,
+    skiPenalty: preset.rules.skiPenalty,
+    hanging: preset.rules.hanging,
+  };
+}

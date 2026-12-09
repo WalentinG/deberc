@@ -118,6 +118,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         markStyle={view.markStyle}
         format={view.format}
         fontFamily={view.font.family}
+        newestFirst={view.newestFirst}
+        dealers={view.showDealer ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
         onRowClick={finished ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
       />
 

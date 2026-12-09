@@ -45,6 +45,10 @@ export interface AppSettings {
   ledgerFormat?: LedgerFormat;
   /** Шрифт цифр записки (в бумажных форматах не используется). */
   ledgerFont?: LedgerFontId;
+  /** Новые сдачи сверху в записке. Не задано — да. */
+  newestFirst?: boolean;
+  /** Помечать в записке, кто сдавал. Не задано — нет. */
+  showDealer?: boolean;
   /** Язык интерфейса. Не задано — по языку Telegram. */
   language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */

@@ -121,6 +121,41 @@ test.describe('матрица: ввод сдачи — правила × сво�
   }
 });
 
+test.describe('матрица: порядок сдач × «кто сдавал» × формат × значки', () => {
+  for (const format of FORMATS) {
+    for (const marks of ['playful', 'none'] as const) {
+      for (const newestFirst of [true, false]) {
+        for (const showDealer of [false, true]) {
+          test(`${format.id} · ${marks} · ${newestFirst ? 'новые сверху' : 'по порядку'} · сдававшие ${showDealer ? 'показаны' : 'скрыты'}`, async ({ app }, testInfo) => {
+            await app.open({
+              matches: [sampleMatch()],
+              settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, newestFirst, showDealer },
+            });
+            await app.home.continueMatch();
+            await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+
+            const inOrder = Array.from({ length: SAMPLE_HANDS }, (_, i) => i + 1);
+            expect(await app.sheet.handOrder()).toEqual(newestFirst ? [...inOrder].reverse() : inOrder);
+            // Сдававшая пара помечена в каждой сдаче — или нигде.
+            await expect(app.sheet.dealerMarks).toHaveCount(showDealer ? SAMPLE_HANDS : 0);
+            // Бэйт виден при любом сочетании.
+            if (!format.paper && marks === 'playful') await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
+            else await expect(app.sheet.ledger).toContainText('Б1');
+
+            // Нажатие на вторую сдачу открывает именно её, где бы она ни стояла.
+            await app.sheet.editHand(2);
+            await app.hand.expectOpen(2);
+            await app.hand.cancel();
+
+            await expectFitsWidth(app.page);
+            await shot(app.page, testInfo, 'order-dealer', `${format.id}_${marks}_newest-${+newestFirst}_dealer-${+showDealer}`);
+          });
+        }
+      }
+    }
+  }
+});
+
 test.describe('матрица: язык × формат записки × значки', () => {
   for (const { lang, names } of LANG_CASES) {
     for (const format of FORMATS) {
@@ -129,7 +164,8 @@ test.describe('матрица: язык × формат записки × зна
           app.useLang(lang);
           await app.open({
             matches: [sampleMatch(undefined, names)],
-            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, language: lang },
+            // «Кто сдавал» включено, чтобы проверить и перевод этой пометки.
+            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, language: lang, showDealer: true },
           });
           await expect(app.page.locator('html')).toHaveAttribute('lang', lang);
           await app.home.continueMatch();
@@ -146,10 +182,11 @@ test.describe('матрица: язык × формат записки × зна
             await expect(app.sheet.mark('2 × терц')).toBeVisible();
             await expect(app.sheet.mark('лыжа')).toBeVisible();
           } else if (!format.paper) {
-            await expect(app.sheet.ledger.locator('.tag').filter({ hasNotText: /^−\d+$/ })).toHaveText(
-              [`2×${app.t('терц')}`, app.t('белла'), 'Б1', app.t('лыжа'), app.t('пересдача')],
-            );
+            for (const tag of [`2×${app.t('терц')}`, app.t('белла'), 'Б1', app.t('лыжа'), app.t('пересдача')]) {
+              await expect(app.sheet.ledger.locator('.tag').filter({ hasText: tag })).toHaveCount(1);
+            }
           }
+          await expect(app.sheet.dealerMarks).toHaveCount(SAMPLE_HANDS);
 
           await app.sheet.openMenu();
           await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toBeVisible();
@@ -181,6 +218,9 @@ test.describe('матрица: язык × формат записки × зна
         await shot(app.page, testInfo, `lang/${lang}`, `hand_${name}`);
       };
 
+      // В образце висяк у второй пары — по умолчанию играют они.
+      await expect(app.hand.playingButton(names.B)).toHaveAttribute('aria-pressed', 'true');
+      await app.hand.playing(names.A);
       await app.hand.combo(names.A, 'Терц');
       await app.hand.combo(names.A, 'Сотня');
       await app.hand.bella(names.B);

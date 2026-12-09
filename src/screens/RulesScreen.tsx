@@ -6,7 +6,7 @@ import { Stepper, Toggle } from '../components/Controls';
 import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { DEFAULT_PRESET, RULE_PRESETS, findPreset, setTarget } from '../domain/rules';
+import { DEFAULT_PRESET, RULE_PRESETS, applyPreset, findPreset, setTarget } from '../domain/rules';
 import { RULE_DEFAULTS, type Rules } from '../domain/types';
 import { useStore } from '../store';
 
@@ -68,7 +68,7 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
         ]}
         onChange={(title) => {
           const p = RULE_PRESETS.find((x) => x.shortTitle === title);
-          if (p) setRules({ ...p.rules });
+          if (p) setRules(applyPreset(rules, p));
         }}
       />
       <div className="muted small">{tr("Пресет заполняет всё сразу. Измените любой пункт — пресет станет «Свои».")}</div>
@@ -128,13 +128,16 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
         />
       </ListSection>
 
-      {/* TODO: вариант «Вистующие» — нет в домене, сейчас висяк забирает победитель следующей сдачи. */}
-      <div className="label row-flex">{tr("Висяк — очки поровну, забирает ")}{SOON}</div>
+      {/* TODO: вариант «Вистующие» — нет в домене (hanging.ts). */}
+      <div className="label row-flex">{tr('Висяк — очки поровну, забирает ')}{SOON}</div>
+      <div className="muted small">
+        {tr('Пара с висяком обязана играть следующую сдачу: сыграли — забирают висяк, бэйт — он уходит соперникам.')}
+      </div>
       <SegmentedControl
         label={tr("Кто забирает висяк")}
         value="next"
         options={[
-          { value: 'next', label: tr('Победитель след. сдачи') },
+          { value: 'next', label: tr('Сама пара в след. сдаче') },
           { value: 'defenders', label: tr('Вистующие'), disabled: true },
         ]}
         onChange={() => {}}

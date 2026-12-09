@@ -35,6 +35,21 @@ describe('Настройки: меню', () => {
   });
 
   it.each([
+    ['Новые сдачи сверху', 'newestFirst', true],
+    ['Показывать, кто сдавал', 'showDealer', false],
+  ] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
+    const user = renderApp({ name: 'settings' });
+    // В сохранённых настройках поля может не быть — тумблер показывает значение по умолчанию.
+    expect(store().settings[key]).toBeUndefined();
+    expect(isOn(toggle(label))).toBe(initial);
+    await user.click(toggle(label));
+    expect(store().settings[key]).toBe(!initial);
+    expect(isOn(toggle(label))).toBe(!initial);
+    await user.click(toggle(label));
+    expect(store().settings[key]).toBe(initial);
+  });
+
+  it.each([
     ['Вибрация при записи', 'haptics', true],
     ['Своя цифровая клавиатура', 'showKeypad', false],
     ['Спрашивать перед «Отменить»', 'confirmUndo', false],
@@ -120,7 +135,8 @@ describe('Вид записки: значки', () => {
     // «Б1» в превью есть всегда: значком, словом или единственной пометкой в «Без пометок».
     const tags = [...document.querySelectorAll('.preview-area .ledger .tag')].map((t) => t.textContent);
     if (id === 'none') expect(tags).toEqual(['Б1']);
-    if (id === 'words') expect(tags).toEqual(['2×терц', 'белла', 'Б1', 'полтина', 'лыжа']);
+    // В превью, как и в записке, новые сдачи по умолчанию сверху.
+    if (id === 'words') expect(tags).toEqual(['лыжа', 'Б1', 'полтина', '2×терц', 'белла']);
   });
 
   it.each(LEDGER_FORMATS.filter((f) => f.paper).map((f) => ({ id: f.id, title: f.title })))(
@@ -279,7 +295,24 @@ describe('Правила', () => {
     expect(isOn(presets.getByRole('button', { name: 'Свои' }))).toBe(true);
     await user.click(presets.getByRole('button', { name: 'Харьков' }));
     await user.click(button('Сохранить'));
-    expect(store().defaultRules).toMatchObject({ skiPenalty: 50, baitPenalty: 100, target: 501 });
+    // Пресет задаёт только штрафы: цель партии остаётся прежней.
+    expect(store().defaultRules).toMatchObject({ skiPenalty: 50, baitPenalty: 100, target: 1001 });
+  });
+
+  it('выбор пресета не сбрасывает цель и переключатели (сотня, «Партия!», штраф + сдача, кто пересдаёт)', async () => {
+    const mine = rulesWith({ target: 301, hundred: true, allowClosing: false, penaltyWithScore: true, manualPenalty: 150, penaltyRedeal: 'next', baitPenalty: 50 });
+    store().setDefaultRules(mine);
+    const user = openRules();
+    const presets = group('Пресет правил');
+    expect(isOn(presets.getByRole('button', { name: 'Свои' }))).toBe(true);
+    await user.click(presets.getByRole('button', { name: 'Харьков' }));
+    await user.click(button('Сохранить'));
+    expect(store().defaultRules).toEqual({ ...mine, baitPenalty: 100, skiPenalty: 50 });
+
+    await user.click(row('Правила по умолчанию'));
+    await user.click(group('Пресет правил').getByRole('button', { name: 'Клабор' }));
+    await user.click(button('Сохранить'));
+    expect(store().defaultRules).toEqual({ ...mine, baitPenalty: 100, skiPenalty: 100 });
   });
 
   it('«Играем до» перебирает 301 → 501 → 1001', async () => {

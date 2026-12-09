@@ -217,6 +217,41 @@ describe('конец партии', () => {
   });
 });
 
+describe('порядок сдач и «кто сдавал» из настроек', () => {
+  const sample: Partial<HandInput>[] = [hands.made(), hands.bait(), hands.ski()];
+  /** Номера сдач сверху вниз, как их видит игрок (в «Как на бумаге» — по первому столбику). */
+  const order = () =>
+    [...document.querySelector('.paper__col, .ledger')!.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')!.match(/\d+/)![0]);
+
+  it.each(
+    LEDGER_FORMATS.flatMap((f) =>
+      [undefined, true, false].flatMap((newestFirst) => [undefined, true, false].map((showDealer) => ({ format: f.id, newestFirst, showDealer }))),
+    ),
+  )('формат $format, новые сверху: $newestFirst, кто сдавал: $showDealer', ({ format, newestFirst, showDealer }) => {
+    setSettings({ ledgerFormat: format, markStyle: 'words', newestFirst, showDealer });
+    openSheet({ hands: sample });
+    // По умолчанию (старые сохранения без этих полей): новые сверху, пометки «сдавали» нет.
+    expect(order()).toEqual((newestFirst ?? true) ? ['3', '2', '1'] : ['1', '2', '3']);
+    const ledger = document.querySelector('.ledger, .paper')!;
+    const dealerShown =
+      format === 'paper'
+        ? [...ledger.querySelectorAll('.paper__delta')].filter((d) => / с$/.test(d.textContent!)).length
+        : format === 'symbols'
+          ? [...ledger.querySelectorAll('.lcell__word.muted')].filter((n) => n.textContent === 'С').length
+          : [...ledger.querySelectorAll('.tag')].filter((n) => n.textContent === 'сдавали').length;
+    expect(dealerShown).toBe(showDealer ? 3 : 0);
+    expect(scoreCards()).toEqual(['262', '124']);
+    expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
+  });
+
+  it('новая сдача появляется сверху и подсвечена', () => {
+    openSheet({ hands: sample });
+    const rows = [...document.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+    expect(rows[0]!.className).toContain('ledger__row--last');
+    expect(rows[0]!.firstElementChild!.textContent).toBe('3');
+  });
+});
+
 describe('вид записки из настроек: формат × значки × шрифт', () => {
   const sample: Partial<HandInput>[] = [hands.made({ combos: { A: ['terz'], B: [] } }), hands.bait(), hands.ski()];
 

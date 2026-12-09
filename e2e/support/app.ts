@@ -152,6 +152,27 @@ class SheetPage {
   get ledger(): Locator {
     return this.page.locator('.ledger, .paper');
   }
+  /** Номера сдач сверху вниз — как они идут в записке (в «Как на бумаге» — по первому столбику). */
+  async handOrder(): Promise<number[]> {
+    const labels = await this.page
+      .locator('.paper__col, .ledger')
+      .first()
+      .locator('button[aria-label]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
+    return labels.map((l) => Number(/\d+/.exec(l)![0]));
+  }
+  /** Пометки «сдавали» в записке — как бы они ни выглядели в текущем формате и наборе значков. */
+  get dealerMarks(): Locator {
+    const word = L('сдавали');
+    return this.ledger.locator(
+      [
+        `[role="img"][aria-label="${word}"]`, // значок колоды
+        `.tag:text-is("${word}")`, // «Словами» и «Без пометок»
+        `.paper__delta:text-matches(" ${L('с')}$")`, // «Как на бумаге»
+        `.lcell__word.muted:text-is("${L('С')}")`, // «Символами»
+      ].join(', '),
+    );
+  }
   baitDots(team: 0 | 1): Locator {
     return this.page.locator('.bait-dots').nth(team);
   }
@@ -214,8 +235,11 @@ class HandPage {
   async expectOpen(n: number) {
     await expect(this.page.locator('.topbar__title')).toHaveText(L(`Сдача ${n}`));
   }
+  playingButton(team: string): Locator {
+    return this.group('Кто играл').getByRole('button', { name: L(team), exact: true });
+  }
   async playing(team: string) {
-    await this.group('Кто играл').getByRole('button', { name: L(team), exact: true }).click();
+    await this.playingButton(team).click();
   }
   /** Добавляет комбинацию команде: «Терц», «Полтина», «Сотня» (повторный вызов — ещё одна). */
   async combo(team: string, kind: 'Терц' | 'Полтина' | 'Сотня') {

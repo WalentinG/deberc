@@ -120,6 +120,44 @@ describe('обычная сдача', () => {
   });
 });
 
+describe('кто играл по умолчанию', () => {
+  const playingNow = () => [...within(screen.getByRole('group', { name: 'Кто играл' })).getAllByRole('button')].filter(isOn).map((b) => b.textContent);
+
+  it('обычно — первая команда', () => {
+    openHand(klabor, [hands.made({ playing: 'B', cardsA: 40 })]);
+    expect(playingNow()).toEqual(['Мы']);
+  });
+
+  it.each([
+    { owner: 'Мы', hand: hands.hanging() },
+    { owner: 'Вы', hand: hands.hanging({ playing: 'B' }) },
+  ])('после висяка у «$owner» — они же: пара с висяком играет следующую сдачу, и очки вводятся их', async ({ owner, hand }) => {
+    const { user, saved } = openHand(klabor, [hand]);
+    expect(playingNow()).toEqual([owner]);
+    await user.type(points(owner), '100');
+    expect(result()).toContain(`${owner} сыграли`);
+    await user.click(saveButton());
+    expect(saved()[1]).toMatchObject({ playing: owner === 'Мы' ? 'A' : 'B' });
+  });
+
+  it('висяк пережил штраф-пересдачу — играть всё равно его владельцам', () => {
+    openHand(klabor, [hands.hanging({ playing: 'B' }), hands.penalty()]);
+    expect(playingNow()).toEqual(['Вы']);
+  });
+
+  it('это только подсказка: играющих можно сменить', async () => {
+    const { user } = openHand(klabor, [hands.hanging({ playing: 'B' })]);
+    await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
+    expect(playingNow()).toEqual(['Мы']);
+    expect(points('Мы')).toBeTruthy();
+  });
+
+  it('при исправлении старой сдачи играющие — из самой сдачи, а не по висяку', () => {
+    openEdit([hands.made(), hands.hanging({ playing: 'B' })], 1);
+    expect(playingNow()).toEqual(['Мы']);
+  });
+});
+
 describe('ограничения ввода очков', () => {
   it('больше 162 ввести нельзя — подсказка, число не меняется', async () => {
     const { user } = openHand();
