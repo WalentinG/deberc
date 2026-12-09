@@ -200,6 +200,7 @@ test.describe('партия от начала до конца', () => {
 
     for (const bait of [1, 2, 3]) {
       await app.sheet.addHand();
+      await app.hand.playing('Мы');
       await app.hand.points(50);
       await expect(app.hand.result).toContainText(bait < 3 ? `Б${bait} из 3` : 'Б3, штраф −100');
       await app.hand.save();

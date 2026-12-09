@@ -204,6 +204,7 @@ test.describe('штрафы из правил', () => {
 
     await app.playHand('Мы', 50);
     await app.sheet.addHand();
+    await app.hand.playing('Мы');
     await app.hand.points(50);
     await expect(app.hand.result).toContainText('Б2, штраф −150');
     await app.hand.save();
@@ -271,6 +272,66 @@ test.describe('правила по умолчанию (Настройки)', () 
   });
 });
 
+test.describe('ввод сдачи: умолчания и авто-пересчёт', () => {
+  test('«Кто играл» по умолчанию — сдающая пара: сдача 1 — Мы, сдача 2 — Вы', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
+    await app.sheet.addHand();
+    await expect(app.hand.playingButton('Мы')).toHaveAttribute('aria-pressed', 'true');
+    await app.hand.points(100);
+    await app.hand.save();
+
+    await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
+    await app.sheet.addHand();
+    await expect(app.hand.playingButton('Вы')).toHaveAttribute('aria-pressed', 'true');
+    // Очки вводятся за играющих.
+    await app.hand.points(100);
+    await expect(app.hand.result).toContainText('Вы сыграли');
+    await app.hand.save();
+    await app.sheet.expectScore(162, 162);
+  });
+
+  test('первыми сдают «Вы» — они и выбраны в первой сдаче', async ({ app }) => {
+    await app.open();
+    await app.startMatch(() => app.newMatch.firstDealer('Вы'));
+    await app.sheet.addHand();
+    await expect(app.hand.playingButton('Вы')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('очки уже введены, меняем «за слово»: 100 → терц и белла → 140 → убрали терц → 120', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.points(100);
+    await app.hand.combo('Мы', 'Терц');
+    await app.hand.bella('Мы');
+    await expect(app.hand.pointsInput).toHaveValue('140');
+    await expect(app.hand.gameBadge).toHaveText('Игра 202');
+    await expect(app.hand.result).toContainText('Запишется 140 : 62');
+    await app.hand.removeCombo('Мы', 'Терц');
+    await expect(app.hand.pointsInput).toHaveValue('120');
+    // «За слово» соперников своё число не меняет.
+    await app.hand.combo('Вы', 'Полтина');
+    await expect(app.hand.pointsInput).toHaveValue('120');
+    await expect(app.hand.result).toContainText('Запишется 120 : 112');
+    await app.hand.save();
+    await app.sheet.expectScore(120, 112);
+  });
+
+  test('лыжу включили и сняли — введённые очки те же', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.combo('Мы', 'Терц');
+    await app.hand.points(120);
+    await app.hand.tap('Лыжа', 3);
+    await expect(app.hand.pointsInput).toHaveValue('120');
+    await app.hand.save();
+    await app.sheet.expectScore(120, 62);
+  });
+});
+
 test.describe('ограничения ввода', () => {
   test('очки вне диапазона ввести нельзя; комбинации только одной команде и не больше четырёх', async ({ app }) => {
     await app.open();
@@ -282,12 +343,17 @@ test.describe('ограничения ввода', () => {
     await expect(app.hand.hint).toHaveText('Больше 162 не бывает: 162 в картах + 0 за слово');
 
     await app.hand.combo('Мы', 'Терц');
+    // Введённые 16 выросли на терц.
+    await expect(app.hand.pointsInput).toHaveValue('36');
     await app.hand.combo('Вы', 'Полтина');
     await expect(app.hand.hint).toHaveText('Комбинации уже записаны соперникам');
     for (let i = 0; i < 4; i++) await app.hand.combo('Мы', 'Терц');
     await expect(app.hand.hint).toHaveText('Не больше 4 комбинаций у команды');
     await expect(app.hand.gameBadge).toHaveText('Игра 242');
+    await expect(app.hand.pointsInput).toHaveValue('96');
 
+    // Меньше сказанного «за слово» записать нельзя.
+    await app.hand.points(70);
     await expect(app.hand.result).toContainText('У Мы не меньше 80 — столько сказали за слово');
     await expect(app.hand.saveButton).toBeDisabled();
     await app.hand.points(180);

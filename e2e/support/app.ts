@@ -256,6 +256,10 @@ class HandPage {
   async combo(team: string, kind: 'Терц' | 'Полтина' | 'Сотня') {
     await this.comboChip(team, kind).click();
   }
+  /** Убирает одну комбинацию команды кнопкой «−». */
+  async removeCombo(team: string, kind: 'Терц' | 'Полтина' | 'Сотня') {
+    await this.word(team).getByRole('button', { name: L(`Убрать: ${L(kind)}`) }).click();
+  }
   comboChip(team: string, kind: string): Locator {
     return this.word(team).getByRole('button', { name: new RegExp(`^${esc(L(kind))}( \\d+$|:)`) });
   }

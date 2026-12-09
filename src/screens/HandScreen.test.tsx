@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput, Rules } from '../domain/types';
 import { hands, klabor, rulesWith } from '../test/builders';
-import { seedMatch, setSettings } from '../test/store';
+import { render } from '@testing-library/react';
+import { App } from '../App';
+import { useStore } from '../store';
+import { openScreen, seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, within } from '../test/ui';
 
 // Экран «Ввод сдачи»: что видит и что может игрок при разных правилах и режимах.
@@ -14,6 +17,13 @@ function openHand(rules: Rules = klabor, played: Partial<HandInput>[] = []) {
   const matchId = seedMatch({ rules, hands: played });
   const user = renderApp({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
   return { user, matchId, saved: () => matchById(matchId).hands.map((h) => h.input) };
+}
+/** То же, но возвращает и unmount — чтобы открыть несколько партий в одном тесте. */
+function renderHand(rules: Rules, played: Partial<HandInput>[]) {
+  const matchId = seedMatch({ rules, hands: played });
+  openScreen({ name: 'scoresheet', matchId });
+  useStore.getState().go({ name: 'hand', matchId });
+  return render(<App />);
 }
 /** Открывает исправление сдачи №n (с единицы). */
 function openEdit(played: Partial<HandInput>[], n: number, rules: Rules = klabor) {
@@ -80,6 +90,8 @@ describe('обычная сдача', () => {
 
   it('штраф уже со второго бэйта, если так в правилах', async () => {
     const { user } = openHand(rulesWith({ baitPenaltyFrom: 2 }), [hands.bait()]);
+    // Вторую сдачу сдают «Вы» — по умолчанию играют они; нам нужен второй бэйт у «Мы».
+    await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
     await user.type(points(), '50');
     expect(result()).toContain('Б2, штраф −100');
   });
@@ -123,8 +135,35 @@ describe('обычная сдача', () => {
 describe('кто играл по умолчанию', () => {
   const playingNow = () => [...within(screen.getByRole('group', { name: 'Кто играл' })).getAllByRole('button')].filter(isOn).map((b) => b.textContent);
 
-  it('обычно — первая команда', () => {
-    openHand(klabor, [hands.made({ playing: 'B', cardsA: 40 })]);
+  it('сдающая пара: сдача 1 — сдают и играют «Мы», сдача 2 — «Вы», сдача 3 — снова «Мы»', () => {
+    for (const [played, expected] of [[0, 'Мы'], [1, 'Вы'], [2, 'Мы']] as const) {
+      const { unmount } = renderHand(klabor, Array.from({ length: played }, () => hands.made()));
+      expect(playingNow()).toEqual([expected]);
+      // Очки по умолчанию вводятся за играющих.
+      expect(points(expected)).toBeTruthy();
+      unmount();
+      freshApp();
+    }
+  });
+
+  it('первыми сдают «Вы» — в первой сдаче по умолчанию играют они', () => {
+    const matchId = seedMatch({ firstDealer: 'B' });
+    renderApp({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
+    expect(playingNow()).toEqual(['Вы']);
+  });
+
+  it.each([
+    // Сдачи: 1 — сдают Мы, 2 — Вы (штраф, пересдача). Кто сдаёт третью — по правилу.
+    { penaltyRedeal: undefined, expected: 'Вы' },
+    { penaltyRedeal: 'same' as const, expected: 'Вы' },
+    { penaltyRedeal: 'next' as const, expected: 'Мы' },
+  ])('после штрафа-пересдачи (penaltyRedeal=$penaltyRedeal) по умолчанию играют «$expected» — те, кто сдаёт', ({ penaltyRedeal, expected }) => {
+    openHand(rulesWith({ penaltyRedeal }), [hands.made(), hands.penalty()]);
+    expect(playingNow()).toEqual([expected]);
+  });
+
+  it('висяк важнее очереди сдачи: сдают «Вы», но играть обязаны владельцы висяка «Мы»', () => {
+    openHand(klabor, [hands.hanging()]);
     expect(playingNow()).toEqual(['Мы']);
   });
 
