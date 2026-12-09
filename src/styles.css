@@ -1445,6 +1445,21 @@ html.keyboard-open .screen__footer {
   align-items: center;
   justify-content: center;
 }
+/* «К центру»: у «Мы» цифры прижаты вправо, у «Вы» — влево, к линии между колонками. */
+.ledger--align-inward .lcol--A {
+  align-items: flex-end;
+  text-align: right;
+}
+.ledger--align-inward .lcol--A :is(.lcell, .lcell__delta, .lcell__side, .lcell__marks, .ledger__points, .paper__line) {
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+.ledger--align-inward .lcol--A .lcell__side {
+  align-items: baseline;
+}
+.ledger--align-inward .lcol--A .ledger__total {
+  display: block;
+}
 /* В строке с прибавкой и пометками выравниваем по базовой линии и в зеркальном/центральном виде. */
 .ledger--align-mirror .lcol--B .lcell__side,
 .ledger--align-center .lcol .lcell__side {

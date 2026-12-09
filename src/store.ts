@@ -6,7 +6,7 @@ import type { SeriesLink } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
-import { DEFAULT_MARK_STYLE, type HideableMark, type MarkStyle } from './components/marks/icons';
+import { type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
@@ -190,7 +190,18 @@ const rememberStake = (s: Pick<State, 'settings'>, stake: Stake | null | undefin
   stake ? { settings: { ...s.settings, lastStake: { ...stake } }, settingsAt: Date.now() } : {};
 
 /** Настройки нового пользователя — к ним же возвращает «Сбросить настройки». */
-const defaultSettings = (): AppSettings => ({ haptics: true, confirmUndo: false, showKeypad: false, markStyle: DEFAULT_MARK_STYLE, ledgerFormat: DEFAULT_LEDGER_FORMAT });
+/** Настройки нового пользователя (выбраны владельцем: прибавка над итогом, цифры по центру, линейные значки,
+ *  сдававшие — номером сбоку, полноэкранный режим). У старых сохранений незаданное поле читается как раньше. */
+const defaultSettings = (): AppSettings => ({
+  haptics: true,
+  confirmUndo: false,
+  showKeypad: false,
+  markStyle: 'line',
+  ledgerFormat: DEFAULT_LEDGER_FORMAT,
+  ledgerAlign: 'center',
+  dealerStyle: 'number',
+  fullscreen: true,
+});
 
 export const useStore = create<State>()(
   persist(

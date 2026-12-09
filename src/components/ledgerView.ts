@@ -41,12 +41,14 @@ export const LEDGER_FORMATS: LedgerFormatInfo[] = [
   },
 ];
 
-/** Расположение цифр в колонках: слева (как раньше), зеркально (Мы слева, Вы справа), по центру. */
-export type LedgerAlign = 'left' | 'mirror' | 'center';
+/** Расположение цифр в колонках: слева (как раньше), зеркально (Мы слева, Вы справа), по центру,
+ *  к центру (Мы прижаты вправо, Вы влево — цифры сходятся к линии между колонками). */
+export type LedgerAlign = 'left' | 'mirror' | 'center' | 'inward';
 export const LEDGER_ALIGNS: { id: LedgerAlign; title: string }[] = [
   { id: 'left', title: 'Слева' },
   { id: 'mirror', title: 'Зеркально' },
   { id: 'center', title: 'По центру' },
+  { id: 'inward', title: 'К центру' },
 ];
 
 /**

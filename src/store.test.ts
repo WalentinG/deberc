@@ -21,7 +21,16 @@ beforeEach(resetStore);
 describe('значения по умолчанию', () => {
   it('настройки, тема, правила, стартовый экран', () => {
     const s = store();
-    expect(s.settings).toEqual({ haptics: true, confirmUndo: false, showKeypad: false, markStyle: 'playful', ledgerFormat: 'stacked' });
+    expect(s.settings).toEqual({
+      haptics: true,
+      confirmUndo: false,
+      showKeypad: false,
+      markStyle: 'line',
+      ledgerFormat: 'stacked',
+      ledgerAlign: 'center',
+      dealerStyle: 'number',
+      fullscreen: true,
+    });
     expect(s.themeId).toBe('telegram');
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
     expect(s.defaultRules).not.toBe(DEFAULT_PRESET.rules);
@@ -209,7 +218,7 @@ describe('партии и сдачи', () => {
   it('настройки меняются по одной', () => {
     store().patchSettings({ ledgerFormat: 'paper' });
     store().patchSettings({ confirmUndo: true });
-    expect(store().settings).toMatchObject({ ledgerFormat: 'paper', confirmUndo: true, haptics: true, markStyle: 'playful' });
+    expect(store().settings).toMatchObject({ ledgerFormat: 'paper', confirmUndo: true, haptics: true, markStyle: 'line' });
     store().setTheme('felt');
     expect(store().themeId).toBe('felt');
   });

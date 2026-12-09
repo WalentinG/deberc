@@ -286,7 +286,7 @@ describe('Новая партия', () => {
       expect(currentScreen().name).toBe('scoresheet');
       expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['900', '400']);
       expect(screen.getByText('до победы 101')).toBeTruthy();
-      expect(document.querySelector('.ledger__row--start')!.textContent).toBe('0начало900начало400');
+      expect(document.querySelector('.ledger__row--start')!.textContent).toBe('начало900начало400');
     });
 
     it('начальный счёт не меньше цели — ошибка, «Начать партию» недоступна', async () => {

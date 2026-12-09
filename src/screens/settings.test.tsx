@@ -37,10 +37,10 @@ describe('Настройки: меню', () => {
     // Цель партии выбирается только в «Новой партии» — в настройках её нет.
     expect(screen.queryByText('Играем до')).toBeNull();
     expect(row('Формат счёта').textContent).toContain('Прибавка над итогом');
-    expect(row('Значки').textContent).toContain('Игривые');
+    expect(row('Значки').textContent).toContain('Линейные');
     expect(row('Шрифт').textContent).toContain('Системный');
-    expect(row('Расположение цифр').textContent).toContain('Слева');
-    expect(row('Кто сдавал').textContent).toContain('Не показывать');
+    expect(row('Расположение цифр').textContent).toContain('По центру');
+    expect(row('Кто сдавал').textContent).toContain('Номером сбоку');
     expect(row('Оформление').textContent).toContain('Как в Telegram');
     // В CI к версии дописывается коммит: «версия 0.19.4 (cd1f055)».
     expect(screen.getByText((text) => text.startsWith(`Deberts Notes · версия ${APP_VERSION}`))).toBeTruthy();
@@ -287,7 +287,7 @@ describe('Вид записки: кто сдавал', () => {
   });
 
   it('старая настройка «показывать, кто сдавал» (тумблер до 0.14) открывается как «Значком»', () => {
-    setSettings({ showDealer: true });
+    setSettings({ showDealer: true, dealerStyle: undefined });
     renderApp({ name: 'dealerStyle' });
     expect(isOn(button(/^Значком/))).toBe(true);
     expect(shown().icon).toBe(3);

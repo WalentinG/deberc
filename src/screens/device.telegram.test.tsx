@@ -57,7 +57,8 @@ beforeEach(() => {
 });
 
 describe('полноэкранный режим (Telegram 8.0)', () => {
-  it('по умолчанию выключен; включили — Telegram разворачивается, выключили — сворачивается', async () => {
+  it('выключили и включили — Telegram сворачивается и разворачивается', async () => {
+    setSettings({ fullscreen: false });
     const user = renderApp({ name: 'settings' });
     expect(isOn(toggle('Полноэкранный режим'))).toBe(false);
     expect(tgStub.requestFullscreen).not.toHaveBeenCalled();
@@ -99,6 +100,7 @@ describe('полноэкранный режим (Telegram 8.0)', () => {
   });
 
   it('Telegram не смог развернуть — настройка выключается и мягкая подсказка', async () => {
+    setSettings({ fullscreen: false });
     tgStub.requestFullscreen.mockImplementationOnce(() => tgStub.emit('fullscreenFailed'));
     const user = renderApp({ name: 'settings' });
     await user.click(toggle('Полноэкранный режим'));
