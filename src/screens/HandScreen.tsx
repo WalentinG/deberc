@@ -85,7 +85,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const allowWithScore = rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore;
 
   // --- Собираем ввод ---
-  const word = { combos, bella, ski: mode === 'normal' || mode === 'penalty' ? ski : null };
+  // Лыжа: в «Партия!» не бывает; при бэйте — только у получивших бэйт.
+  const effectiveSki = mode === 'closing' ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
+  const word = { combos, bella, ski: effectiveSki };
   const gameNumber = gameNumberOf(word);
   const activeSki = word.ski;
   const pointsTeam = mode === 'closing' ? closingTeam : entryTeam;
@@ -139,6 +141,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const choosePlaying = (t: TeamId) => {
     setPlaying(t);
     if (mode === 'normal' || mode === 'penalty') switchEntry(t);
+    // При бэйте лыжа следует за играющими.
+    if (mode === 'bait' && ski !== null) setSki(t);
   };
   const toggleMode = (m: Mode) => {
     const next = mode === m ? 'normal' : m;
@@ -169,7 +173,11 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       return i < 0 ? c : { ...c, [t]: c[t].filter((_, j) => j !== i) };
     });
   };
-  const cycleSki = () => setSki((s) => (s === null ? 'A' : s === 'A' ? 'B' : null));
+  const cycleSki = () => {
+    // При бэйте лыжа может быть только у получивших бэйт: вкл/выкл.
+    if (mode === 'bait') setSki(activeSki === null ? playing : null);
+    else setSki((s) => (s === null ? 'A' : s === 'A' ? 'B' : null));
+  };
 
   const save = () => {
     if (!canSave || !row) return;
@@ -258,7 +266,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         <Chip
           dashed
           on={activeSki !== null}
-          disabled={mode === 'bait' || mode === 'closing'}
+          disabled={mode === 'closing'}
           onClick={cycleSki}
         >
           {activeSki === null ? 'Лыжа' : `Лыжа у ${teams[activeSki].name}`}
@@ -330,6 +338,21 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             Введите очки во взятках закрывших вместе с «за слово». Соперникам за эту сдачу ничего.
           </div>
         </div>
+      )}
+
+      {/* --- Очки только для чтения: бэйт, лыжа, штраф со сдачей без ввода --- */}
+      {!needsPoints && !(mode === 'penalty' && !penaltyWithScore) && (
+        <>
+          <div className="label">Очки за сдачу</div>
+          <div className="row-flex" style={{ alignItems: 'stretch' }}>
+            {TEAMS.map((t) => (
+              <div key={t} className="card entry-card" aria-label={`${teams[t].name} получат`}>
+                <div className="muted small">{teams[t].name} · авто</div>
+                <div className="entry-card__value entry-card__value--auto">{row ? row.result.scored[t] : '—'}</div>
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* --- Очки --- */}

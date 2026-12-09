@@ -1,7 +1,7 @@
 import { IconButton, LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
-import { dealerOf } from '../domain/match';
+import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import type { Match } from '../domain/types';
 import { presetName, shortDate } from '../format';
@@ -81,7 +81,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams, rules } = match;
-  const dealer = teams[dealerOf(match.firstDealer, match.hands.length)].name;
+  const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
   const baits = (['A', 'B'] as const)
     .filter((t) => state.baits[t] > 0)
     .map((t) => ` · у ${teams[t].name} Б${state.baits[t]}`)

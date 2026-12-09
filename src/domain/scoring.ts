@@ -33,6 +33,11 @@ export function validateHand(input: HandInput, rules: Rules): string[] {
   const modes = [input.forcedBait, input.closing, input.penalty && !input.penalty.withScore].filter(Boolean);
   if (modes.length > 1) errors.push('Выберите что-то одно: бэйт, «Партия!» или штраф');
 
+  if (input.forcedBait && input.ski !== null && input.ski !== input.playing) {
+    errors.push('При бэйте лыжа может быть только у получивших бэйт');
+  }
+  if (input.closing && input.ski !== null) errors.push('При «Партия!» лыжи не бывает');
+
   if (input.closing) {
     if (!(rules.allowClosing ?? RULE_DEFAULTS.allowClosing)) errors.push('Досрочное закрытие выключено в правилах');
     if (!inCardsRange(input.closing.cards)) errors.push(`Очки в картах — от 0 до ${BASE_GAME_POINTS}`);

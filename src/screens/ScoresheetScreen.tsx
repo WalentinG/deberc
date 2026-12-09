@@ -3,7 +3,7 @@ import { ScoreHeader } from '../components/ScoreHeader';
 import { useState } from 'react';
 import { ActionSheet, type SheetAction } from '../components/ActionSheet';
 import { Screen, TopBar } from '../components/Screen';
-import { dealerOf } from '../domain/match';
+import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, useFont } from '../components/ledgerView';
@@ -39,7 +39,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const { teams, rules, hands } = match;
   const finished = match.finishedAt !== null;
   const lastHand = hands[hands.length - 1];
-  const dealer = teams[dealerOf(match.firstDealer, hands.length)].name;
+  const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
 
   const undoLast = () => {
     if (!lastHand) return;

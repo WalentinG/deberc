@@ -110,6 +110,24 @@ describe('особые сдачи', () => {
     expect(s.baits.A).toBe(1);
   });
 
+  it('бэйт + лыжа у получивших бэйт: вся игра соперникам, штраф за лыжу, бэйт засчитан', () => {
+    const i = input({ playing: 'A', forcedBait: true, ski: 'A', combos: { A: ['terz'], B: [] }, bella: 'B' });
+    expect(validateHand(i, klabor)).toEqual([]);
+    const r = scoreHand(i, klabor);
+    expect(r.outcome).toBe('bait');
+    // терц у команды с лыжей не засчитывается: игра 162 + белла 20
+    expect(r.gameNumber).toBe(182);
+    expect(r.scored).toEqual({ A: 0, B: 182 });
+    expect(r.penalties).toEqual({ A: 100, B: 0 });
+    expect(computeMatch({ rules: klabor, hands: [hand({ playing: 'A', forcedBait: true, ski: 'A' })] }).baits.A).toBe(1);
+  });
+
+  it('при бэйте лыжа у соперников — ошибка', () => {
+    expect(validateHand(input({ playing: 'A', forcedBait: true, ski: 'B' }), klabor)).toContain(
+      'При бэйте лыжа может быть только у получивших бэйт',
+    );
+  });
+
   it('«Партия!»: закрывшим их очки, соперникам ничего', () => {
     const r = scoreHand(input({ closing: { team: 'B', cards: 40 }, combos: { A: [], B: ['terz'] } }), klabor);
     expect(r.outcome).toBe('closed');

@@ -45,6 +45,8 @@ export interface Rules {
   manualPenalty?: number;
   /** Можно ли при штрафе всё равно записать сдачу. Не задано — нет (штраф и пересдача). */
   penaltyWithScore?: boolean;
+  /** Кто сдаёт после пересдачи из-за штрафа: тот же ('same') или следующий ('next'). Не задано — тот же. */
+  penaltyRedeal?: 'same' | 'next';
 }
 
 /** Значения необязательных правил по умолчанию — для старых партий без этих полей. */
@@ -53,6 +55,7 @@ export const RULE_DEFAULTS = {
   allowClosing: true,
   manualPenalty: 100,
   penaltyWithScore: false,
+  penaltyRedeal: 'same',
 } as const;
 
 /** То, что пользователь вводит за одну сдачу. */
