@@ -447,7 +447,7 @@ button:disabled {
   gap: 6px;
 }
 .score-card__total {
-  font-size: 44px;
+  font-size: 52px;
   font-weight: 800;
   line-height: 1;
 }
@@ -1079,7 +1079,7 @@ button:disabled {
   color: var(--dn-hint);
 }
 .ach--soft[aria-pressed='true'] {
-  border-color: var(--dn-border);
+  border-color: var(--dn-hint);
 }
 
 /* ---------- Экран «Значки в записке» ---------- */
@@ -1594,4 +1594,35 @@ button:disabled {
 }
 .ledger-bar {
   margin-bottom: -4px;
+}
+
+/* История свёрнута: счёт — главное на экране. Карточки друг под другом, на всю высоту. */
+.score-header--big {
+  flex: 1;
+  flex-direction: column;
+}
+.score-header--big .score-card {
+  justify-content: center;
+  gap: 10px;
+  padding: 18px;
+}
+.score-header--big .score-card b {
+  font-size: 20px;
+}
+.score-header--big .score-card__total {
+  font-size: clamp(88px, 30vw, 144px);
+  letter-spacing: -2px;
+}
+.score-header--big .score-card .small {
+  font-size: 15px;
+}
+/* Счёт вверху скрыт и история свёрнута: остаётся последняя сдача — показываем её крупно. */
+.ledger--only-last .ledger__row:not(.ledger__row--head) {
+  zoom: 2;
+}
+.paper--only-last .paper__line {
+  zoom: 1.5;
+}
+.ledger--only-last .ledger__row--head {
+  font-size: 15px;
 }

@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
+import { IconButton, PrimaryButton } from '../components/Button';
 import { ScoreHeader } from '../components/ScoreHeader';
 import { useState } from 'react';
 import { ActionSheet, type SheetAction } from '../components/ActionSheet';
@@ -114,7 +114,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
-      {showHeader && <ScoreHeader match={match} state={state} showNeeded={(settings.showNeeded ?? true) && !finished} />}
+      {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={collapsed && hands.length > 0} />}
 
       {state.hanging && (
         <div className="muted small center">
@@ -131,9 +131,13 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       {hands.length > 0 && (
         <div className="row-flex between ledger-bar">
           <span className="label">{tr(`Сдачи · ${hands.length}`)}</span>
-          <LinkButton small onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}>
-            {collapsed ? tr('Показать все') : tr('Свернуть')}
-          </LinkButton>
+          <IconButton
+            muted
+            icon={collapsed ? 'expand' : 'collapse'}
+            label={collapsed ? 'Показать все' : 'Свернуть'}
+            aria-expanded={!collapsed}
+            onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}
+          />
         </div>
       )}
 

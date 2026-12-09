@@ -424,14 +424,6 @@ describe('партия с начальным счётом', () => {
     expect(result()).toContain('счёт станет 600 : 362 · до победы 401 : 639');
   });
 
-  it('«сколько надо» выключено в настройках — в предпросмотре только счёт', async () => {
-    setSettings({ showNeeded: false });
-    const { user } = openWithStart({ A: 500, B: 300 });
-    await user.type(points(), '100');
-    expect(result()).toContain('счёт станет 600 : 362');
-    expect(result()).not.toContain('до победы');
-  });
-
   it('900 : 400 и сдача на 120 — победа: партия завершается, открываются итоги', async () => {
     const { user, matchId } = openWithStart({ A: 900, B: 400 });
     await user.type(points(), '120');

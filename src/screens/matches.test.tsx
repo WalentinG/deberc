@@ -3,7 +3,7 @@ import type { HandInput } from '../domain/types';
 import { useStore } from '../store';
 import { DEFAULT_STAKE } from '../domain/stake';
 import { hands, input, klabor, rulesWith, stakeWith } from '../test/builders';
-import { seedMatch, setSettings } from '../test/store';
+import { seedMatch } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 // Главная, новая партия, конец партии, история.
@@ -59,13 +59,6 @@ describe('Главная', () => {
     expect(screen.queryByText('Недавние партии')).toBeNull();
     await user.click(button('Продолжить'));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
-  });
-
-  it('настройка «Сколько надо» выключена — «до победы» на карточке нет', () => {
-    seedMatch({ hands: [hands.made()] });
-    setSettings({ showNeeded: false });
-    renderApp();
-    expect(screen.queryByText(/до победы/)).toBeNull();
   });
 
   it('партия с победителем просит её завершить, «до победы» уже не пишем', () => {

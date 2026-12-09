@@ -85,23 +85,28 @@ describe('записка: шапка и счёт', () => {
     expect(cards[0]!.classList.contains('card--active')).toBe(true);
   });
 
-  it.each([
-    { showNeeded: undefined, shown: true, how: 'по умолчанию (в сохранении поля нет) — показано' },
-    { showNeeded: true, shown: true, how: 'включено — показано' },
-    { showNeeded: false, shown: false, how: 'выключено — скрыто' },
-  ])('«сколько надо»: $how', ({ showNeeded, shown }) => {
-    setSettings({ showNeeded });
+  it('«до победы» под счётом показано всегда, пока партия идёт', () => {
     openSheet({ start: { A: 757, B: 0 }, hands: [] });
     expect(scoreCards()).toEqual(['757', '0']);
-    expect(screen.queryAllByText('до победы 244')).toHaveLength(shown ? 1 : 0);
-    expect(document.body.textContent!.includes('до победы')).toBe(shown);
+    expect(screen.queryAllByText('до победы 244')).toHaveLength(1);
   });
 
-  it('«сколько надо» выключено: победа и «проиграли» в шапке остаются', () => {
-    setSettings({ showNeeded: false });
-    openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 120 })], finished: true });
-    expect(document.querySelector('.score-card__won')!.textContent).toContain('победа');
-    expect(document.querySelector('.score-card__lost')!.textContent).toContain('проиграли');
+  it('история свёрнута — счёт крупно на весь экран; развернули — обычная шапка', async () => {
+    const { user } = openSheet({ hands: [hands.made()] });
+    expect(document.querySelector('.score-header--big')).toBeNull();
+    await user.click(button('Свернуть'));
+    expect(document.querySelector('.score-header--big')).not.toBeNull();
+    expect(button('Показать все').getAttribute('aria-expanded')).toBe('false');
+    await user.click(button('Показать все'));
+    expect(document.querySelector('.score-header--big')).toBeNull();
+  });
+
+  it('счёт вверху скрыт и история свёрнута — последняя сдача показана крупно', async () => {
+    setSettings({ showScoreHeader: false });
+    const { user } = openSheet({ hands: [hands.made(), hands.made()] });
+    expect(document.querySelector('.ledger--only-last')).toBeNull();
+    await user.click(button('Свернуть'));
+    expect(document.querySelector('.ledger--only-last')).not.toBeNull();
   });
 
   it('партию завершили досрочно, без победителя: «до победы» не пишем', () => {

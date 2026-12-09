@@ -99,11 +99,10 @@ export function HomeScreen() {
 
 function CurrentMatchCard({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
-  const showNeeded = useStore((s) => s.settings.showNeeded ?? true);
   const [menu, setMenu] = useState(false);
   const state = computeMatch(match);
   const { teams, rules } = match;
-  const needed = showNeeded ? pointsNeeded(state, rules.target) : null;
+  const needed = pointsNeeded(state, rules.target);
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
   const baits = (['A', 'B'] as const)
     .filter((t) => state.baits[t] > 0)

@@ -48,7 +48,7 @@ export function Ledger(props: LedgerProps) {
 
   return (
     <div
-      className={`card list ledger ledger--${format} ledger--align-${props.align ?? 'left'}${numSide ? ' ledger--num-side' : ''}`}
+      className={`card list ledger ledger--${format} ledger--align-${props.align ?? 'left'}${numSide ? ' ledger--num-side' : ''}${props.onlyLast ? ' ledger--only-last' : ''}`}
       style={style}
     >
       <div className="ledger__row ledger__row--head">
@@ -318,7 +318,7 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
     });
 
   return (
-    <div className={`card paper ledger--align-${align ?? 'left'}`} style={fontFamily ? { fontFamily } : undefined}>
+    <div className={`card paper ledger--align-${align ?? 'left'}${onlyLast ? ' paper--only-last' : ''}`} style={fontFamily ? { fontFamily } : undefined}>
       {(['A', 'B'] as const).map((t) => (
         <div key={t} className={`paper__col lcol lcol--${t}`}>
           <div className="paper__name">{teams[t].name}</div>
