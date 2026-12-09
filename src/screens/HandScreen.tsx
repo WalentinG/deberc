@@ -8,6 +8,7 @@ import { Keypad } from '../components/Keypad';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import {
+  adjustTotalForWord,
   availableCombos,
   canAddCombo,
   cardsAFromTotal,
@@ -161,6 +162,16 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       setEntryTeam(playing);
     }
   };
+  /** Изменили «за слово» — уже введённый итог сдвигаем на разницу (очки в картах те же). */
+  const changeWord = (next: { combos: Record<TeamId, CombinationKind[]>; bella: TeamId | null; ski: TeamId | null }) => {
+    if (needsPoints && entered !== null) {
+      const nextWord = { ...next, ski: mode === 'closing' ? null : next.ski };
+      setDigits(String(adjustTotalForWord(word, nextWord, pointsTeam, entered)));
+    }
+    setCombos(next.combos);
+    setBella(next.bella);
+    setSki(next.ski);
+  };
   const addCombo = (t: TeamId, k: CombinationKind) => {
     const check = canAddCombo(combos, t, k, rules);
     if (!check.ok) {
@@ -170,19 +181,18 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     }
     setHint('');
     haptic.tap();
-    setCombos((c) => ({ ...c, [t]: [...c[t], k] }));
+    changeWord({ combos: { ...combos, [t]: [...combos[t], k] }, bella, ski });
   };
   const removeCombo = (t: TeamId, k: CombinationKind) => {
     setHint('');
-    setCombos((c) => {
-      const i = c[t].lastIndexOf(k);
-      return i < 0 ? c : { ...c, [t]: c[t].filter((_, j) => j !== i) };
-    });
+    const i = combos[t].lastIndexOf(k);
+    if (i < 0) return;
+    changeWord({ combos: { ...combos, [t]: combos[t].filter((_, j) => j !== i) }, bella, ski });
   };
   const cycleSki = () => {
     // При бэйте лыжа может быть только у получивших бэйт: вкл/выкл.
-    if (mode === 'bait') setSki(activeSki === null ? playing : null);
-    else setSki((s) => (s === null ? 'A' : s === 'A' ? 'B' : null));
+    const next = mode === 'bait' ? (activeSki === null ? playing : null) : ski === null ? 'A' : ski === 'A' ? 'B' : null;
+    changeWord({ combos, bella, ski: next });
   };
 
   const save = () => {
@@ -255,7 +265,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                     onRemove={() => removeCombo(t, k)}
                   />
                 ))}
-                <Chip on={bella === t} onClick={() => setBella(bella === t ? null : t)}>
+                <Chip on={bella === t} onClick={() => changeWord({ combos, bella: bella === t ? null : t, ski })}>
                   {tr("Белла 20")}
                 </Chip>
               </div>
