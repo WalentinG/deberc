@@ -187,7 +187,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     }
   };
   /** Изменили «за слово» — уже введённый итог сдвигаем на разницу (очки в картах те же). */
-  const changeWord = (next: { combos: Record<TeamId, CombinationKind[]>; bella: TeamId | null; ski: TeamId | null }) => {
+  const changeWord = (raw: { combos: Record<TeamId, CombinationKind[]>; bella: TeamId | null; ski: TeamId | null }) => {
+    // У пары с лыжей (ни одной взятки) беллы быть не может: отметили лыжу — белла этой пары снимается.
+    const next = raw.ski !== null && raw.bella === raw.ski ? { ...raw, bella: null } : raw;
     if (entered !== null) {
       // Лыжу здесь не учитываем: пока она отмечена, очки скрыты и не вводятся, а число хранит итог «без лыжи».
       // Иначе, включив и сняв лыжу (или добавив комбинацию при лыже), мы меняли бы очки в картах.
@@ -247,8 +249,10 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         }
       }
     }
-    const nextBella = touchedWord ? p.bella : bella;
     const nextSki = touchedWord ? (nextMode === 'bait' ? (p.ski === nextPlaying ? p.ski : null) : p.ski) : ski;
+    const saidBella = touchedWord ? p.bella : bella;
+    // У пары с лыжей беллы не бывает.
+    const nextBella = nextSki !== null && saidBella === nextSki ? null : saidBella;
     setPlaying(nextPlaying);
     setMode(nextMode);
     setCombos(nextCombos);
@@ -440,7 +444,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                     onRemove={() => removeCombo(t, k)}
                   />
                 ))}
-                <Chip on={bella === t} onClick={() => changeWord({ combos, bella: bella === t ? null : t, ski })}>
+                <Chip
+                  on={bella === t}
+                  disabled={activeSki === t}
+                  label={activeSki === t ? tr('Белла 20 — у пары с лыжей беллы не бывает') : undefined}
+                  onClick={() => changeWord({ combos, bella: bella === t ? null : t, ski })}
+                >
                   {tr("Белла 20")}
                 </Chip>
               </div>

@@ -585,6 +585,20 @@ describe('авто-пересчёт введённых очков при изм�
     expect(saved()[2]).toMatchObject({ closing: { team: 'A', cards: 39 } });
   });
 
+  it('у пары с лыжей беллы не бывает: отметили лыжу — её белла снялась и недоступна, у второй пары — можно', async () => {
+    const { user, saved } = openHand();
+    const bella = (team: string) => word(team).getByRole('button', { name: /^Белла 20/ }) as HTMLButtonElement;
+    await user.click(bella('Мы'));
+    expect(bella('Мы').getAttribute('aria-pressed')).toBe('true');
+    await user.click(chip('Лыжа')); // лыжа у «Мы»
+    expect(bella('Мы').getAttribute('aria-pressed')).toBe('false');
+    expect(bella('Мы').disabled).toBe(true);
+    expect(bella('Вы').disabled).toBe(false);
+    await user.click(bella('Вы'));
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ ski: 'A', bella: 'B' });
+  });
+
   it('лыжу включили и сняли — очки в картах остались прежними', async () => {
     const { user, saved } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
