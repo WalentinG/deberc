@@ -127,14 +127,6 @@ export function deriveTokens(base: BaseTokens): ThemeTokens {
 export const TELEGRAM_THEME_ID = 'telegram';
 
 /** Заготовка темы из макета: пока только превью. TODO: подобрать полные токены и убрать comingSoon. */
-const soon = (id: string, title: string, bg: string, text: string, accent: string): Theme => ({
-  id,
-  title,
-  tokens: null,
-  preview: { bg, text, accent },
-  comingSoon: true,
-});
-
 /** «Новогодняя»: цвета Telegram, акценты — мягкие красный, зелёный, золотой. */
 const newYearTokens = (base: ThemeTokens, scheme: 'light' | 'dark'): ThemeTokens => {
   const dark = scheme === 'dark';
@@ -184,14 +176,6 @@ export const THEMES: Theme[] = [
             '--dn-decor-snow': '#8fb3dd',
           },
   },
-  soon('sea', 'Одесское море', '#0b2545', '#f3ebdd', '#f2a541'),
-  soon('grid', 'Записка в клетку', '#fbf8ef', '#1f2a5a', '#1f3a93'),
-  soon('neon', 'Ночной неон', '#0a0a12', '#f5f5ff', '#ff2e88'),
-  soon('bordeaux', 'Бордо и золото', '#3a0b17', '#f7e9d7', '#e0b35a'),
-  soon('retro', 'Ретро 8-бит', '#1a1c2c', '#f4f4f4', '#ffcd75'),
-  soon('graphite', 'Графит', '#121212', '#f2f2f2', '#ff7a1a'),
-  soon('yard', 'Дворовый стол', '#ede3d0', '#2b2118', '#2f5d50'),
-  soon('deck', 'Колода', '#f4f1ea', '#151515', '#151515'),
 ];
 
 /** Тема, которую можно показать: готовая и известная. Иначе (старая «felt», «скоро», мусор) — «Как в Telegram». */

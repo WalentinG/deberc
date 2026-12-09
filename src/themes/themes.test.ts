@@ -44,12 +44,9 @@ describe('готовые темы: порядок, контраст, декор'
   const ready = THEMES.filter((t) => !t.comingSoon);
   const schemes = ['light', 'dark'] as const;
 
-  it('порядок: «Как в Telegram», «Новогодняя», затем «скоро»; «Зелёного сукна» нет', () => {
-    expect(ready.map((t) => t.id)).toEqual([TELEGRAM_THEME_ID, 'newyear']);
-    expect(THEMES.slice(0, 2).map((t) => t.id)).toEqual([TELEGRAM_THEME_ID, 'newyear']);
-    expect(THEMES.slice(2).every((t) => t.comingSoon)).toBe(true);
-    expect(THEMES.some((t) => t.id === 'felt')).toBe(false);
-    expect(THEMES.find((t) => t.id === 'grid')?.comingSoon).toBe(true);
+  it('темы: только «Как в Telegram» и «Новогодняя» — без «скоро» и без «Зелёного сукна»', () => {
+    expect(THEMES.map((t) => t.id)).toEqual([TELEGRAM_THEME_ID, 'newyear']);
+    expect(THEMES.some((t) => t.comingSoon)).toBe(false);
   });
 
   it('контраст текста ≥ 4.5:1 в светлой и тёмной схеме', () => {

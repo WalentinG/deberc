@@ -491,16 +491,9 @@ describe('Оформление: темы', () => {
     expect(isOn(button(/Как в Telegram/))).toBe(true);
   });
 
-  it('темы «скоро» показаны, но не выбираются', async () => {
-    const user = renderApp({ name: 'appearance' });
-    const soon = THEMES.filter((t) => t.comingSoon);
-    expect(soon.length).toBeGreaterThan(0);
-    for (const theme of soon) {
-      const card = button(new RegExp(theme.title)) as HTMLButtonElement;
-      expect(card.disabled).toBe(true);
-      await user.click(card);
-    }
-    expect(store().themeId).toBe('telegram');
+  it('в «Оформлении» нет тем «скоро» — только те, что можно выбрать', () => {
+    renderApp({ name: 'appearance' });
+    expect(screen.queryByText('скоро')).toBeNull();
   });
 
   it('сохранённая неготовая или неизвестная тема показывается как «Как в Telegram»', () => {
