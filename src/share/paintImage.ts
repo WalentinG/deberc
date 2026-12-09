@@ -38,8 +38,11 @@ function drawText(ctx: CanvasRenderingContext2D, item: TextItem, style: ImageSty
   if (width > item.maxWidth) {
     size = Math.max(item.size * MIN_SHRINK, (item.size * item.maxWidth) / width);
     ctx.font = fontOf(item, size, style);
-    while (text.length > 1 && ctx.measureText(text + '…').width > item.maxWidth) text = text.slice(0, -1);
-    if (text !== item.text) text = text.trimEnd() + '…';
+    // Уменьшили до предела, а всё равно не влезает — обрезаем.
+    if (ctx.measureText(text).width > item.maxWidth + 0.5) {
+      while (text.length > 1 && ctx.measureText(text.trimEnd() + '…').width > item.maxWidth) text = text.slice(0, -1);
+      text = text.trimEnd() + '…';
+    }
   }
   ctx.fillStyle = style.tokens[item.color];
   ctx.textAlign = item.align;
