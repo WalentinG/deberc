@@ -123,7 +123,11 @@ class NewMatchPage {
     if (options.price !== undefined) await this.page.getByLabel(L('Цена партии')).fill(String(options.price));
     if (options.amount !== undefined) await this.page.getByLabel(L('Ставка')).fill(String(options.amount));
     if (options.per) await this.group('За сколько очков').getByRole('button', { name: options.per, exact: true }).click();
-    if (options.mars) await this.group('Марс').getByRole('button', { name: options.mars, exact: true }).click();
+    if (options.mars) {
+      const mars = this.group('Марс').getByRole('button', { name: options.mars, exact: true });
+      await mars.click();
+      await expect(mars, 'нажатие на марс засчиталось').toHaveAttribute('aria-pressed', 'true');
+    }
     if (options.bonus !== undefined) await this.page.getByLabel(L('Доплата за марс')).fill(String(options.bonus));
   }
   /** Выбранный способ расчёта: «За очки» / «За партию». */
