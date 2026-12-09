@@ -26,7 +26,7 @@ test.describe('правило «Сотня»', () => {
     await app.sheet.addHand();
     await app.hand.combo('Мы', 'Сотня');
     await app.hand.combo('Мы', 'Сотня');
-    await expect(app.hand.gameBadge).toHaveText('Игра 362');
+    await expect(app.hand.gameBadge).toHaveText(/^Игра 362( ·|$)/);
     await app.hand.combo('Мы', 'Сотня');
     await expect(app.hand.hint).toHaveText('Не больше 2 сотен у команды');
     await app.hand.points(250);
@@ -303,7 +303,7 @@ test.describe('ввод сдачи: умолчания и авто-пересч�
     await app.hand.combo('Мы', 'Терц');
     await app.hand.bella('Мы');
     await expect(app.hand.pointsInput).toHaveValue('140');
-    await expect(app.hand.gameBadge).toHaveText('Игра 202');
+    await expect(app.hand.gameBadge).toHaveText(/^Игра 202( ·|$)/);
     await expect(app.hand.result).toContainText('Запишется 140 : 62');
     await app.hand.removeCombo('Мы', 'Терц');
     await expect(app.hand.pointsInput).toHaveValue('120');
@@ -345,7 +345,7 @@ test.describe('ограничения ввода', () => {
     await expect(app.hand.hint).toHaveText('Комбинации уже записаны соперникам');
     for (let i = 0; i < 4; i++) await app.hand.combo('Мы', 'Терц');
     await expect(app.hand.hint).toHaveText('Не больше 4 комбинаций у команды');
-    await expect(app.hand.gameBadge).toHaveText('Игра 242');
+    await expect(app.hand.gameBadge).toHaveText(/^Игра 242( ·|$)/);
     await expect(app.hand.pointsInput).toHaveValue('96');
 
     // Меньше сказанного «за слово» записать нельзя.

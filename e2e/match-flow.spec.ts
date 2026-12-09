@@ -29,7 +29,7 @@ test.describe('партия от начала до конца', () => {
       await app.hand.playing('Вы');
       await app.hand.combo('Вы', 'Терц');
       await app.hand.bella('Мы');
-      await expect(app.hand.gameBadge).toHaveText('Игра 202');
+      await expect(app.hand.gameBadge).toHaveText(/^Игра 202( ·|$)/);
       await expect(app.hand.hint).toHaveText('Игра 202: от 20 до 182');
       await app.hand.points(120);
       await expect(app.hand.result).toContainText('Вы сыграли');

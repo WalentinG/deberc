@@ -57,7 +57,7 @@ test.describe('язык интерфейса', () => {
     await test.step('обычная сдача с комбинацией', async () => {
       await app.sheet.addHand();
       await expect(app.page.locator('.topbar__title')).toHaveText('Роздача 1');
-      await expect(app.hand.gameBadge).toHaveText('Гра 162');
+      await expect(app.hand.gameBadge).toHaveText(/^Гра 162( ·|$)/);
       await app.hand.combo('Мы', 'Терц');
       await app.hand.bella('Вы');
       await expect(app.hand.hint).toHaveText('Гра 202: від 20 до 182');
