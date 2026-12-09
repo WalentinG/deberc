@@ -14,7 +14,8 @@ MVP: только режим **2 на 2** (пара против пары), кл
 ## Стек
 
 - Vite + React 18 + TypeScript (strict), без UI-фреймворков.
-- Состояние — zustand с `persist` (localStorage). Telegram CloudStorage — позже.
+- Состояние — zustand с `persist` (localStorage). В Telegram 6.9+ оно же в фоне сохраняется в CloudStorage
+  (`src/cloud/`): localStorage — быстрая копия и запасной вариант, облако интерфейс никогда не блокирует.
 - Telegram WebApp SDK подключается скриптом в `index.html`; обёртка — `src/telegram.ts`.
 - Тесты — vitest (логика и компоненты, jsdom + Testing Library) и Playwright (приёмочные) — см. `docs/TESTING.md`.
   Деплой — GitHub Pages через `.github/workflows/ci.yml` (только после всех тестов).
@@ -31,6 +32,7 @@ src/
   changelog.ts «Что нового» — история релизов (экран в настройках)
   version.ts   версия приложения (из package.json при сборке)
   i18n/        язык интерфейса: t()/tr(), словарь uk.ts
+  cloud/       Telegram CloudStorage: codec (ключи и куски), merge (слияние), sync (фоновая синхронизация)
   components/  общие компоненты; Ledger — записка, marks/ — значки пометок
   test/        помощники тестов: строители данных, подготовка стора, рендер экранов
 e2e/           приёмочные тесты (Playwright): page objects в support/, матрица настроек

@@ -5,13 +5,14 @@ import { Screen } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import type { Match } from '../domain/types';
-import { presetName, shortDate } from '../format';
+import { presetName, shortDate, storageNote } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 
 /** 01 · Главная: текущая партия, новая партия, недавние. */
 export function HomeScreen() {
   const matches = useStore((s) => s.matches);
+  const cloud = useStore((s) => s.cloud);
   const go = useStore((s) => s.go);
   const startDraft = useStore((s) => s.startDraft);
 
@@ -29,7 +30,7 @@ export function HomeScreen() {
   };
 
   return (
-    <Screen footer={<div className="muted small center">{tr("Партии сохраняются на этом устройстве")}</div>}>
+    <Screen footer={<div className="muted small center">{storageNote(cloud)}</div>}>
       <div className="topbar">
         <span className="row-flex" style={{ gap: 10 }}>
           <span className="brand">{tr("Д")}</span>

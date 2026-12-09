@@ -176,7 +176,7 @@ describe('сохранение (localStorage)', () => {
     store().go({ name: 'settings' });
     store().startDraft();
     store().ask({ title: 't', okLabel: 'ok', onOk: () => {} });
-    expect(Object.keys(saved().state).sort()).toEqual(['defaultRules', 'matches', 'settings', 'themeId']);
+    expect(Object.keys(saved().state).sort()).toEqual(['defaultRules', 'deleted', 'matches', 'settings', 'themeId']);
     expect(saved().version).toBe(1);
   });
 
@@ -240,6 +240,15 @@ describe('сохранение (localStorage)', () => {
     expect(store().draft!.rules).toEqual(oldRules);
   });
 
+  it('старое сохранение без отметок для облака (updatedAt, deleted, settingsAt) открывается как раньше', async () => {
+    await loadSaved({ matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands: [], finishedAt: null }] });
+    expect(store().deleted).toEqual({});
+    expect(store().settingsAt).toBeUndefined();
+    expect(store().matches[0]!.updatedAt).toBeUndefined();
+    store().addHand('old', input());
+    expect(store().matches[0]!.updatedAt).toBeGreaterThan(1);
+  });
+
   it('изменения переживают «перезапуск»', async () => {
     const id = store().createMatch(teams(), rulesWith({ target: 501 }), 'B');
     store().addHand(id, input({ cardsA: 100 }));
@@ -275,5 +284,53 @@ describe('игроки одной строкой', () => {
     expect(joinPlayers({ name: 'Мы', players: ['Я', 'Дима'] })).toBe('Я, Дима');
     expect(joinPlayers({ name: 'Мы', players: ['', 'Дима'] })).toBe('Дима');
     expect(joinPlayers({ name: 'Мы', players: ['', ''] })).toBe('');
+  });
+});
+
+describe('отметки для облака', () => {
+  it('любая правка партии обновляет updatedAt', () => {
+    const id = store().createMatch(teams(), klabor, 'A');
+    const stamp = () => store().matches[0]!.updatedAt!;
+    expect(stamp()).toBe(store().matches[0]!.createdAt);
+    const touch = (change: () => void) => {
+      useStore.setState({ matches: store().matches.map((m) => ({ ...m, updatedAt: 1 })) });
+      change();
+      expect(stamp()).toBeGreaterThan(1);
+    };
+    touch(() => store().addHand(id, input()));
+    touch(() => store().updateHand(id, store().matches[0]!.hands[0]!.id, input({ cardsA: 90 })));
+    touch(() => store().finishMatch(id));
+    touch(() => store().removeHand(id, store().matches[0]!.hands[0]!.id));
+  });
+
+  it('правка одной партии не трогает другие', () => {
+    const a = store().createMatch(teams(), klabor, 'A');
+    const b = store().createMatch(teams(), klabor, 'A');
+    const before = store().matches.find((m) => m.id === a)!;
+    store().addHand(b, input());
+    expect(store().matches.find((m) => m.id === a)).toBe(before);
+  });
+
+  it('удаление партии запоминается — чтобы дошло до облака', () => {
+    const id = store().createMatch(teams(), klabor, 'A');
+    store().deleteMatch(id);
+    expect(store().matches).toEqual([]);
+    expect(store().deleted[id]).toBeGreaterThan(0);
+  });
+
+  it('совсем старые отметки об удалении стираются при следующем удалении', () => {
+    useStore.setState({ deleted: { ancient: 1, recent: Date.now() - 1000 } });
+    const id = store().createMatch(teams(), klabor, 'A');
+    store().deleteMatch(id);
+    expect(Object.keys(store().deleted).sort()).toEqual([id, 'recent'].sort());
+  });
+
+  it('смена настроек, темы и правил по умолчанию отмечает время', () => {
+    expect(store().settingsAt).toBeUndefined();
+    for (const change of [() => store().patchSettings({ haptics: false }), () => store().setTheme('felt'), () => store().setDefaultRules(rulesWith({ target: 501 }))]) {
+      useStore.setState({ settingsAt: undefined });
+      change();
+      expect(store().settingsAt).toBeGreaterThan(0);
+    }
   });
 });

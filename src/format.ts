@@ -55,3 +55,10 @@ export function duration(ms: number): string {
   const h = Math.floor(min / 60);
   return h > 0 ? t(`${h} ч ${min % 60} мин`) : t(`${min} мин`);
 }
+
+/** Спокойная строка о том, где лежат данные (главная и настройки). */
+export function storageNote(cloud: 'off' | 'ok' | 'error'): string {
+  if (cloud === 'ok') return t('Партии и настройки сохраняются в облаке Telegram');
+  if (cloud === 'error') return t('Партии и настройки сохраняются на этом устройстве — облако Telegram пока недоступно');
+  return t('Партии и настройки сохраняются на этом устройстве');
+}

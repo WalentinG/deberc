@@ -15,6 +15,14 @@ interface TelegramHaptic {
   selectionChanged(): void;
 }
 
+/** Облачное хранилище Telegram (Bot API 6.9+): до 1024 ключей, значение до 4096 символов, ответы — колбэками. */
+export interface TelegramCloudStorage {
+  setItem(key: string, value: string, cb?: (error: string | null, stored?: boolean) => void): void;
+  getItems(keys: string[], cb: (error: string | null, values?: Record<string, string>) => void): void;
+  removeItems(keys: string[], cb?: (error: string | null, removed?: boolean) => void): void;
+  getKeys(cb: (error: string | null, keys?: string[]) => void): void;
+}
+
 export interface TelegramWebApp {
   ready(): void;
   expand(): void;
@@ -23,6 +31,7 @@ export interface TelegramWebApp {
   initDataUnsafe?: { user?: { id: number; first_name: string; username?: string; language_code?: string } };
   BackButton: TelegramBackButton;
   HapticFeedback: TelegramHaptic;
+  CloudStorage?: TelegramCloudStorage;
   onEvent(event: 'themeChanged', cb: () => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
@@ -42,6 +51,10 @@ export const tg: TelegramWebApp | undefined = window.Telegram?.WebApp;
 
 /** true, если открыто внутри Telegram (есть initData). */
 export const isInTelegram = Boolean(tg && (tg as unknown as { initData?: string }).initData);
+
+/** Облачное хранилище — только внутри Telegram 6.9+; в браузере и старых клиентах его нет (остаётся localStorage). */
+export const cloudStorage: TelegramCloudStorage | undefined =
+  isInTelegram && tg?.isVersionAtLeast?.('6.9') ? tg?.CloudStorage : undefined;
 
 export function initTelegram(): void {
   tg?.ready();

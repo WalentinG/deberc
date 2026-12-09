@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
 import type { HandInput, Match, Rules, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
+import { TOMBSTONE_TTL } from './cloud/merge';
 import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
@@ -64,6 +65,9 @@ export interface AppSettings {
   seenVersion?: string;
 }
 
+/** off — облака нет (браузер, старый Telegram); ok — синхронизируется; error — облако не ответило. */
+export type CloudStatus = 'off' | 'ok' | 'error';
+
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 /** Запрос подтверждения — показывается окном ConfirmDialog. */
@@ -85,6 +89,12 @@ interface State {
   closeConfirm(): void;
 
   matches: Match[];
+  /** Удалённые партии: id → когда удалили. Нужны, чтобы удаление дошло до облака и других устройств. */
+  deleted: Record<string, number>;
+  /** Когда меняли тему, настройки или правила по умолчанию — для слияния с облаком. */
+  settingsAt?: number;
+  /** Где сейчас хранятся данные: только здесь, в облаке Telegram, или облако не отвечает. Не сохраняется. */
+  cloud: CloudStatus;
   themeId: string;
   settings: AppSettings;
   /** Правила, с которыми создаётся новая партия. */
@@ -115,13 +125,16 @@ interface State {
   setTheme(id: string): void;
 }
 
+/** Меняет партию и отмечает время изменения. */
 const patchMatch = (matches: Match[], id: string, fn: (m: Match) => Match) =>
-  matches.map((m) => (m.id === id ? fn(m) : m));
+  matches.map((m) => (m.id === id ? { ...fn(m), updatedAt: Date.now() } : m));
 
 export const useStore = create<State>()(
   persist(
     (set) => ({
       matches: [],
+      deleted: {},
+      cloud: 'off',
       themeId: TELEGRAM_THEME_ID,
       settings: { haptics: true, confirmUndo: false, showKeypad: false, markStyle: DEFAULT_MARK_STYLE, ledgerFormat: DEFAULT_LEDGER_FORMAT },
       defaultRules: { ...DEFAULT_PRESET.rules },
@@ -148,12 +161,13 @@ export const useStore = create<State>()(
             : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A' },
         })),
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
-      setDefaultRules: (defaultRules) => set({ defaultRules }),
-      patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      setDefaultRules: (defaultRules) => set({ defaultRules, settingsAt: Date.now() }),
+      patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, settingsAt: Date.now() })),
 
       createMatch: (teams, rules, firstDealer, start) => {
         const id = uid();
-        const match: Match = { id, createdAt: Date.now(), teams, rules, firstDealer, hands: [], finishedAt: null };
+        const now = Date.now();
+        const match: Match = { id, createdAt: now, teams, rules, firstDealer, hands: [], finishedAt: null, updatedAt: now };
         if (start && (start.A !== 0 || start.B !== 0)) match.start = { ...start };
         set((s) => ({ matches: [match, ...s.matches] }));
         return id;
@@ -183,8 +197,16 @@ export const useStore = create<State>()(
         })),
       finishMatch: (matchId) =>
         set((s) => ({ matches: patchMatch(s.matches, matchId, (m) => ({ ...m, finishedAt: Date.now() })) })),
-      deleteMatch: (matchId) => set((s) => ({ matches: s.matches.filter((m) => m.id !== matchId) })),
-      setTheme: (themeId) => set({ themeId }),
+      deleteMatch: (matchId) =>
+        set((s) => ({
+          matches: s.matches.filter((m) => m.id !== matchId),
+          // Совсем старые отметки стираем, чтобы список не рос бесконечно.
+          deleted: {
+            ...Object.fromEntries(Object.entries(s.deleted).filter(([, at]) => Date.now() - at < TOMBSTONE_TTL)),
+            [matchId]: Date.now(),
+          },
+        })),
+      setTheme: (themeId) => set({ themeId, settingsAt: Date.now() }),
     }),
     {
       name: 'deberts-notes',
@@ -192,6 +214,8 @@ export const useStore = create<State>()(
       // Навигацию не сохраняем — после перезапуска открываемся на главной.
       partialize: (s) => ({
         matches: s.matches,
+        deleted: s.deleted,
+        settingsAt: s.settingsAt,
         themeId: s.themeId,
         settings: s.settings,
         defaultRules: s.defaultRules,

@@ -133,6 +133,8 @@ export interface Match {
   firstDealer: TeamId;
   hands: Hand[];
   finishedAt: number | null;
+  /** Когда партию меняли в последний раз — для слияния с облаком («новее побеждает»). В старых сохранениях нет. */
+  updatedAt?: number;
   /** Начальный счёт (продолжаем партию с бумаги). Нет — с нуля. */
   start?: Record<TeamId, number>;
 }

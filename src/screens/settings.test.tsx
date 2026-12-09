@@ -1,3 +1,5 @@
+import { act } from '@testing-library/react';
+import { useStore } from '../store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
@@ -432,5 +434,23 @@ describe('Правила', () => {
       expect((toggle(label) as HTMLButtonElement).disabled).toBe(true);
     }
     expect((group('Пресет правил').getByRole('button', { name: 'Классика' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('Где хранятся данные', () => {
+  it('в браузере — «на этом устройстве»; в Telegram с облаком — «в облаке Telegram»; облако молчит — честно говорим', () => {
+    renderApp({ name: 'settings' });
+    expect(screen.getByText('Партии и настройки сохраняются на этом устройстве')).toBeTruthy();
+    act(() => useStore.setState({ cloud: 'ok' }));
+    expect(screen.getByText('Партии и настройки сохраняются в облаке Telegram')).toBeTruthy();
+    act(() => useStore.setState({ cloud: 'error' }));
+    expect(screen.getByText(/на этом устройстве — облако Telegram пока недоступно/)).toBeTruthy();
+  });
+
+  it('по-украински', () => {
+    setSettings({ language: 'uk' });
+    useStore.setState({ cloud: 'ok' });
+    renderApp({ name: 'settings' });
+    expect(screen.getByText('Партії та налаштування зберігаються в хмарі Telegram')).toBeTruthy();
   });
 });

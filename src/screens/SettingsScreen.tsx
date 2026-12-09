@@ -5,7 +5,7 @@ import { Toggle } from '../components/Controls';
 import { APP_COMMIT, APP_VERSION } from '../version';
 import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
-import { presetName } from '../format';
+import { presetName, storageNote } from '../format';
 import { useStore } from '../store';
 import { notify } from '../telegram';
 import { THEMES } from '../themes/themes';
@@ -19,6 +19,7 @@ export function SettingsScreen() {
   const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const themeId = useStore((s) => s.themeId);
+  const cloud = useStore((s) => s.cloud);
   const view = resolveLedgerView(settings);
   const lang = getLang();
   const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
@@ -32,6 +33,7 @@ export function SettingsScreen() {
     <Screen
       footer={
         <div className="muted small center">
+          <div>{storageNote(cloud)}</div>
           {tr("Deberts Notes · версия ")}{APP_VERSION}
           {APP_COMMIT && ` (${APP_COMMIT})`}
         </div>
