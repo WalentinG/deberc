@@ -16,14 +16,14 @@ const toggle = (label: string) => button(label);
 const cssVar = (name: string) => document.documentElement.style.getPropertyValue(name);
 
 describe('Настройки: меню', () => {
-  it('настройки записки разложены по секциям: «Вид записки» и «Пометки в записке»', () => {
+  it('все настройки записки — в одной секции «Вид записки», в порядке от формата к порядку сдач', () => {
     renderApp({ name: 'settings' });
     const section = (title: string) => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    expect(section('Вид записки')).toEqual(['Формат счёта', 'Расположение цифр', 'Шрифт', 'Новые сдачи сверху']);
-    expect(section('Пометки в записке')).toEqual(['Значки', 'Кто сдавал']);
+    expect(section('Вид записки')).toEqual(['Формат счёта', 'Расположение цифр', 'Шрифт', 'Значки', 'Кто сдавал', 'Новые сдачи сверху']);
+    expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
   it('показывает текущие значения', () => {
