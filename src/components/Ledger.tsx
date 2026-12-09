@@ -21,11 +21,16 @@ interface LedgerProps {
   onRowClick?: (row: ScoresheetRow) => void;
   /** Подсветить последнюю сдачу. */
   highlightLast?: boolean;
+  /** Новые сдачи сверху. */
+  newestFirst?: boolean;
+  /** Кто сдавал каждую сдачу (domain/match.ts dealers().perHand) — если показываем. */
+  dealers?: readonly TeamId[];
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
 export function Ledger(props: LedgerProps) {
   const { match, state, markStyle, format = DEFAULT_LEDGER_FORMAT, fontFamily, onRowClick, highlightLast = true } = props;
+  const rows = props.newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams, hands } = match;
   const style: CSSProperties | undefined = fontFamily ? { fontFamily } : undefined;
 
@@ -45,11 +50,12 @@ export function Ledger(props: LedgerProps) {
           {tr("Пока ни одной сдачи")}
         </div>
       )}
-      {state.rows.map((row) => {
+      {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
         const cls = highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row';
-        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast };
+        const dealer = props.dealers?.[row.index];
+        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer };
         const cells = (
           <>
             <span className="muted small">{row.index + 1}</span>
@@ -84,7 +90,7 @@ interface MarkItem {
 }
 
 /** Какие пометки показать у команды в сдаче. Порядок: бэйт, комбинации, белла, лыжа, партия, штраф. */
-export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput): MarkItem[] {
+export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, dealer?: TeamId): MarkItem[] {
   const { result } = row;
   const marks: MarkItem[] = [];
   const isPlaying = row.playing === team;
@@ -102,6 +108,7 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput): M
   if (result.outcome === 'penalty' && input.penalty?.team === team) {
     marks.push({ kind: 'penalty', word: 'пересдача' });
   }
+  if (dealer === team) marks.push({ kind: 'dealer' });
   return marks;
 }
 
@@ -138,11 +145,12 @@ function Cell(props: {
   markStyle: MarkStyle;
   format: LedgerFormat;
   isLast: boolean;
+  dealer?: TeamId;
 }) {
-  const { row, prev, team, input, markStyle, format, isLast } = props;
+  const { row, prev, team, input, markStyle, format, isLast, dealer } = props;
   const penalty = row.result.penalties[team];
   const p = handPoints(row, prev, team, input);
-  const markItems = cellMarks(row, team, input);
+  const markItems = cellMarks(row, team, input, dealer);
   const marks = (
     <>
       {markItems.map((m, i) => (
@@ -184,6 +192,7 @@ function Cell(props: {
           <span className="lcell__side">
             {total >= 0 ? <SymbolNumber value={total} size={isLast ? 24 : 19} /> : <b className="danger">{total}</b>}
             {bait && <b className="danger lcell__word">{tr("Б")}{row.baitNo}</b>}
+            {dealer === team && <span className="muted lcell__word">{tr('С')}</span>}
           </span>
         </span>
       );
@@ -203,20 +212,23 @@ function Cell(props: {
 }
 
 /** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
-function PaperLedger({ match, state, fontFamily, onRowClick }: LedgerProps) {
+function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers }: LedgerProps) {
+  const rows = newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;
   const column = (team: TeamId) =>
-    state.rows.map((row) => {
+    rows.map((row) => {
       const input = match.hands[row.index]!.input;
       const p = handPoints(row, state.rows[row.index - 1], team, input);
       const last = row.index === state.rows.length - 1;
       const bait = row.baitNo !== null && row.playing === team ? ` Б${row.baitNo}` : '';
+      const dealt = dealers?.[row.index] === team ? ` ${tr('с')}` : '';
       const content = (
         <>
           <span className={last ? 'paper__total paper__total--last' : 'paper__total'}>{row.totals[team]}</span>
           <span className={`paper__delta ${toneClass(p.tone)}`}>
             {p.delta}
             {bait}
+            {dealt}
           </span>
         </>
       );

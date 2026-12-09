@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
@@ -55,7 +55,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const init = existing?.input;
   const rules = match?.rules;
 
-  const [playing, setPlaying] = useState<TeamId>(init?.playing ?? 'A');
+  // По клабору пара с висяком обязана играть следующую сдачу — подставляем её.
+  const hangingOwner = useMemo(
+    () => (match && !init ? computeMatch({ rules: match.rules, hands: match.hands }).hanging?.team : undefined),
+    [match, init],
+  );
+  const [playing, setPlaying] = useState<TeamId>(init?.playing ?? hangingOwner ?? 'A');
   const [combos, setCombos] = useState<Record<TeamId, CombinationKind[]>>(init?.combos ?? { A: [], B: [] });
   const [bella, setBella] = useState<TeamId | null>(init?.bella ?? null);
   const [ski, setSki] = useState<TeamId | null>(init?.ski ?? null);
@@ -67,7 +72,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   );
   const [penaltyWithScore, setPenaltyWithScore] = useState(init?.penalty?.withScore ?? false);
   /** Чьи очки вводим (в обычной сдаче). */
-  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? 'A');
+  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? hangingOwner ?? 'A');
   const [digits, setDigits] = useState(() => initialDigits(init));
   const [hint, setHint] = useState('');
 

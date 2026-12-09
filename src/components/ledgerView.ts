@@ -95,6 +95,8 @@ export interface LedgerViewSettings {
   ledgerFormat?: LedgerFormat | string;
   markStyle?: MarkStyle;
   ledgerFont?: LedgerFontId;
+  newestFirst?: boolean;
+  showDealer?: boolean;
 }
 
 export interface LedgerView {
@@ -102,6 +104,10 @@ export interface LedgerView {
   markStyle: MarkStyle;
   font: LedgerFont;
   paper: boolean;
+  /** Новые сдачи сверху (по умолчанию да). */
+  newestFirst: boolean;
+  /** Помечать, кто сдавал (по умолчанию нет). */
+  showDealer: boolean;
 }
 
 /** Итоговый вид записки с учётом правил бумажных форматов и старых значений (например, «inline»). */
@@ -114,6 +120,8 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     markStyle: paper ? 'words' : (s.markStyle ?? DEFAULT_MARK_STYLE),
     font: LEDGER_FONTS.find((f) => f.id === fontId) ?? LEDGER_FONTS[0]!,
     paper,
+    newestFirst: s.newestFirst ?? true,
+    showDealer: s.showDealer ?? false,
   };
 }
 

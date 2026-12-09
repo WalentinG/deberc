@@ -1,3 +1,4 @@
+import { dealers } from '../domain/match';
 import { tn } from '../i18n';
 import { tr } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -84,6 +85,8 @@ function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView
             markStyle={props.view.markStyle}
             format={props.view.format}
             fontFamily={props.view.font.family}
+            newestFirst={props.view.newestFirst}
+            dealers={props.view.showDealer ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
             highlightLast={false}
           />
         </div>

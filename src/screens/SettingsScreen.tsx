@@ -48,6 +48,19 @@ export function SettingsScreen() {
         <Row label={tr("Формат счёта")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
         <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
         <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
+        <Row
+          label="Новые сдачи сверху"
+          right={
+            <Toggle label="Новые сдачи сверху" on={view.newestFirst} onChange={(newestFirst) => patchSettings({ newestFirst })} />
+          }
+        />
+        <Row
+          label="Показывать, кто сдавал"
+          hint="пометка у сдававшей пары"
+          right={
+            <Toggle label="Показывать, кто сдавал" on={view.showDealer} onChange={(showDealer) => patchSettings({ showDealer })} />
+          }
+        />
       </ListSection>
 
       <ListSection title={tr("Приложение")}>
