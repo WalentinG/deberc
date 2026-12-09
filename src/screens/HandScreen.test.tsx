@@ -57,6 +57,20 @@ describe('обычная сдача', () => {
     expect(points().placeholder).toBe('0–162');
   });
 
+  it('«Готово» на клавиатуре телефона в поле очков — сразу «Записать», без лишнего нажатия', async () => {
+    const { user, matchId, saved } = openHand();
+    await user.type(points(), '100{Enter}');
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0]).toMatchObject({ playing: 'A', cardsA: 100 });
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+  });
+
+  it('«Готово», пока записать нельзя (очков нет) — ничего не записывает', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '{Enter}');
+    expect(saved()).toHaveLength(0);
+  });
+
   it('сыграли: вторая команда считается сама, сдача записывается', async () => {
     const { user, matchId, saved } = openHand();
     await user.type(points(), '100');

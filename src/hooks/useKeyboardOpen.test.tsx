@@ -19,16 +19,18 @@ const open = () => document.documentElement.classList.contains('keyboard-open');
 afterEach(() => vi.useRealTimers());
 
 describe('клавиатура телефона (useKeyboardOpen)', () => {
-  it('фокус в поле — нижние кнопки не прилипают, поле прокручивается в середину; ушли из поля — как было', () => {
+  it('фокус в поле — поле поднимается над нижними кнопками (они над клавиатурой); ушли из поля — как было', () => {
     vi.useFakeTimers();
     const { getByLabelText, getByText } = render(<Form />);
     const input = getByLabelText('очки');
+    // Поле внизу видимой части (900 px при высоте окна jsdom 768) — его надо поднять.
+    input.getBoundingClientRect = () => ({ top: 860, bottom: 900, height: 40, left: 0, right: 0, width: 0, x: 0, y: 860, toJSON: () => ({}) });
     const scroll = vi.fn();
-    input.scrollIntoView = scroll;
+    window.scrollBy = scroll as unknown as typeof window.scrollBy;
     input.focus();
     expect(open()).toBe(true);
     vi.advanceTimersByTime(400);
-    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    expect(scroll).toHaveBeenCalledWith({ top: 900 - (window.innerHeight - 12), behavior: 'smooth' });
     getByText('кнопка').focus();
     // Не сразу: иначе экран перестроится посреди нажатия на кнопку.
     expect(open()).toBe(true);
@@ -73,5 +75,31 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
     expect(document.activeElement).not.toBe(input);
     vi.advanceTimersByTime(400);
     expect(open()).toBe(false);
+  });
+
+  it('очки сдачи (data-enter="submit"): «Готово» на клавиатуре — сразу «Записать», если можно', () => {
+    const save = vi.fn();
+    function Hand({ canSave }: { canSave: boolean }) {
+      useKeyboardOpen();
+      return (
+        <div className="screen">
+          <input aria-label="очки сдачи" inputMode="numeric" data-enter="submit" />
+          <div className="screen__footer">
+            <button className="btn btn--secondary">другое</button>
+            <button className="btn" disabled={!canSave} onClick={save}>Записать</button>
+          </div>
+        </div>
+      );
+    }
+    const { getByLabelText, rerender } = render(<Hand canSave={false} />);
+    const input = getByLabelText('очки сдачи');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(save).not.toHaveBeenCalled();
+    rerender(<Hand canSave />);
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).not.toBe(input);
   });
 });

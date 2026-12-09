@@ -530,6 +530,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                       inputMode={showKeypad ? 'none' : 'numeric'}
                       pattern="[0-9]*"
                       enterKeyHint="done"
+                      data-enter="submit"
                       autoComplete="off"
                       placeholder={`${range.min}–${range.max}`}
                       aria-label={tr(`Очки команды ${teams[t].name}`)}

@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 
-// Пока в поле ввода фокус (на телефоне — открыта клавиатура), нижние кнопки экрана не прилипают к низу
-// (класс keyboard-open на <html>, см. styles.css), а само поле прокручивается в середину видимой части —
-// иначе «Записать» над клавиатурой закрывает то, что вводишь.
-// Убрать клавиатуру: «Готово»/Enter на клавиатуре или нажатие на пустое место экрана.
+// Пока в поле ввода фокус (на телефоне — открыта клавиатура), нижние кнопки остаются прямо над клавиатурой —
+// «Записать» нажимается сразу, без лишнего движения. Чтобы кнопка не закрывала поле, само поле поднимается
+// над ней (класс keyboard-open на <html> даёт экрану запас снизу для прокрутки, см. styles.css).
+// «Готово»/Enter в поле с data-enter="submit" (очки сдачи) — сразу «Записать»; в остальных — убрать клавиатуру.
+// Нажатие на пустое место экрана тоже убирает клавиатуру.
 // В числовом поле прежнее значение при фокусе выделяется целиком — новая цифра его заменяет.
 
 /** Поле, для которого телефон открывает клавиатуру (не наша цифровая: у неё inputMode="none"). */
@@ -23,8 +24,32 @@ const isNumeric = (el: HTMLElement) => {
 const isInteractive = (el: EventTarget | null) =>
   el instanceof Element && el.closest('input, textarea, select, button, a, label, [role="button"], [role="switch"]') !== null;
 
-/** Через сколько после ухода из поля нижние кнопки снова прилипают к низу. */
+/** Через сколько после ухода из поля убираем запас снизу. */
 export const CLOSE_DELAY = 350;
+/** Зазор между полем и нижними кнопками. */
+const GAP = 12;
+
+/**
+ * Поднять поле над нижними кнопками (они над клавиатурой) и не дать ему уехать под верх экрана.
+ * Видимая высота — из visualViewport (без клавиатуры), низ — верх нижних кнопок, если они видны.
+ */
+export function liftAboveFooter(el: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  if (r.height === 0) return;
+  const vv = window.visualViewport;
+  const viewTop = vv?.offsetTop ?? 0;
+  let limit = viewTop + (vv?.height ?? window.innerHeight);
+  const footer = el.closest('.screen')?.querySelector<HTMLElement>('.screen__footer');
+  if (footer) {
+    const f = footer.getBoundingClientRect();
+    if (f.height > 0 && f.top < limit) limit = f.top;
+  }
+  const inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dn-inset-top')) || 0;
+  let delta = 0;
+  if (r.bottom > limit - GAP) delta = r.bottom - (limit - GAP);
+  else if (r.top < viewTop + inset + GAP) delta = r.top - (viewTop + inset + GAP);
+  if (delta !== 0) window.scrollBy({ top: delta, behavior: 'smooth' });
+}
 
 export function useKeyboardOpen(): void {
   useEffect(() => {
@@ -49,11 +74,13 @@ export function useKeyboardOpen(): void {
       // Прокручиваем, только если поле и правда спряталось за клавиатурой/краем, — иначе экран дёрнется
       // под пальцем в момент следующего нажатия.
       timer = setTimeout(() => {
-        if (document.activeElement !== el) return;
-        const r = el.getBoundingClientRect();
-        const h = window.visualViewport?.height ?? window.innerHeight;
-        if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        if (document.activeElement === el) liftAboveFooter(el);
       }, 300);
+    };
+    // Клавиатура доехала или сменила высоту (подсказки, смена раскладки) — ещё раз проверяем, что поле видно.
+    const onViewportResize = () => {
+      const el = document.activeElement;
+      if (opensKeyboard(el)) liftAboveFooter(el);
     };
     // Возвращаем нижние кнопки не сразу: поле теряет фокус уже при нажатии на кнопку, и если экран
     // перестроится между «нажал» и «отпустил», нажатие уйдёт мимо (так терялся выбор марса после ввода цены).
@@ -69,6 +96,14 @@ export function useKeyboardOpen(): void {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !opensKeyboard(e.target) || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
       const el = e.target as HTMLInputElement;
+      // Очки сдачи: «Готово» — это сразу «Записать» (главная кнопка внизу экрана), если записать уже можно.
+      if (el.dataset.enter === 'submit') {
+        e.preventDefault();
+        const main = el.closest('.screen')?.querySelector<HTMLButtonElement>('.screen__footer .btn:not(.btn--soft):not(.btn--secondary)');
+        el.blur();
+        if (main && !main.disabled) main.click();
+        return;
+      }
       // В форме (голосовой ввод) Enter отправляет форму — это сделает сам браузер; клавиатуру убираем в любом случае.
       if (!el.form) e.preventDefault();
       el.blur();
@@ -84,7 +119,9 @@ export function useKeyboardOpen(): void {
     document.addEventListener('focusout', onFocusOut);
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('pointerdown', onPointerDown);
+    window.visualViewport?.addEventListener('resize', onViewportResize);
     return () => {
+      window.visualViewport?.removeEventListener('resize', onViewportResize);
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
       clearTimeout(timer);
