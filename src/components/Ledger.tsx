@@ -146,7 +146,7 @@ interface MarkItem {
   word?: string;
 }
 
-/** Какие пометки показать у команды в сдаче. Порядок: бэйт, комбинации, белла, лыжа, партия, штраф. */
+/** Какие пометки показать у команды в сдаче. Порядок: бэйт, комбинации, белла, лыжа, штраф. */
 export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, dealer?: TeamId, win?: boolean | 'lose'): MarkItem[] {
   const { result } = row;
   const marks: MarkItem[] = [];
@@ -162,7 +162,6 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, de
   if (input.bella === team) marks.push({ kind: 'bella' });
   // При штрафе-пересдаче сдача не записана — лыжи в ней нет (старые записи могли её сохранить).
   if (input.ski === team && result.outcome !== 'penalty') marks.push({ kind: 'ski' });
-  if (result.outcome === 'closed' && input.closing?.team === team) marks.push({ kind: 'closing' });
   if (result.outcome === 'penalty' && input.penalty?.team === team) {
     marks.push({ kind: 'penalty', word: 'пересдача' });
   }
@@ -190,6 +189,7 @@ export function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, 
     const hang = tr(`вис. ${result.hangingOut?.points}`);
     return { scored: hang, delta: hang, tone: 'warning' as Tone };
   }
+  // Наследие: старая сдача с досрочным закрытием — зелёным у закрывших (у них очки), как раньше.
   const made = (isPlaying && result.outcome === 'made') || (result.outcome === 'closed' && result.scored[team] > 0);
   const tone: Tone = made ? 'success' : delta < 0 ? 'danger' : 'plain';
   return { scored: String(result.scored[team]), delta: signed, tone };

@@ -15,11 +15,11 @@ export interface TeamStats {
   finalScore: number;
   /**
    * «Игр сыграли»: сдачи, где пара играла (выбирала козырь) и сдача состоялась.
-   * Пересдачи из-за штрафа не считаются. «Партия!» считается только закрывшим, если играли они.
+   * Пересдачи из-за штрафа не считаются. Старая сдача с досрочным закрытием (наследие) — только закрывшим, если играли они.
    * Всегда `handsPlayed = handsMade + baits + hangings`.
    */
   handsPlayed: number;
-  /** Из них сыграны: набрали больше соперников или закрыли партию («Партия!»). */
+  /** Из них сыграны: набрали больше соперников (или закрыли партию досрочно — в старых сдачах). */
   handsMade: number;
   /** Бэйты пары (включая бэйт кнопкой) — то же, что `MatchState.baits`. */
   baits: number;
@@ -152,7 +152,7 @@ export function matchStats(
 
     if (input.ski) teams[input.ski].skis += 1;
     for (const t of TEAMS) {
-      // При «Партия!» соперникам за сдачу ничего не пишется — их слово тоже не считаем.
+      // Наследие: при досрочном закрытии соперникам за сдачу ничего не пишется — их слово тоже не считаем.
       if (input.closing && input.closing.team !== t) continue;
       if (input.ski !== t) for (const kind of input.combos[t]) teams[t][COMBO_FIELD[kind]] += 1;
       if (input.bella === t) teams[t].bellas += 1;

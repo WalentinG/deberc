@@ -23,7 +23,7 @@ describe('setTarget', () => {
 
 describe('applyPreset', () => {
   it('меняет только штрафы и висяк, цель и тумблеры остаются', () => {
-    const mine = { ...DEFAULT_PRESET.rules, target: 501, hundred: true, allowClosing: false, manualPenalty: 150 };
+    const mine = { ...DEFAULT_PRESET.rules, target: 501, hundred: true, penaltyWithScore: true, manualPenalty: 150 };
     const kharkiv = RULE_PRESETS.find((p) => p.id === 'kharkiv-501')!;
     expect(applyPreset(mine, kharkiv)).toEqual({ ...mine, skiPenalty: 50 });
   });

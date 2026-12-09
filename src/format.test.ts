@@ -72,7 +72,7 @@ describe('описание правил', () => {
     expect(presetName(rulesWith({ baitPenalty: 50 }))).toBe('Свои');
     expect(presetName(rulesWith({ baitPenaltyFrom: 2 }))).toBe('Свои');
     expect(presetName(rulesWith({ skiPenalty: 0 }))).toBe('Свои');
-    expect(presetName(rulesWith({ target: 301, hundred: true, allowClosing: false, penaltyWithScore: true }))).toBe('Клабор');
+    expect(presetName(rulesWith({ target: 301, hundred: true, penaltyWithScore: true }))).toBe('Клабор');
   });
 
   it('чипы показывают штрафы из правил', () => {

@@ -36,9 +36,15 @@ describe('помощник для спорных сдач: данные', () => 
     expect(new Set(ids).size).toBe(ids.length);
   });
 
+  it('нет досрочного закрытия «Партия!» — функцию убрали', () => {
+    expect(DISPUTES.map((d) => d.id)).not.toContain('closing-wrong');
+    const all = JSON.stringify([DISPUTES, HOW_TO, RULES_REFERENCE]);
+    expect(all).not.toMatch(/Партия!|Партія!/);
+  });
+
   it('есть все типичные споры', () => {
     expect(DISPUTES.map((d) => d.id)).toEqual(
-      expect.arrayContaining(['equal', 'terz', 'combo-no-trick', 'bella-taken', 'renounce', 'cut', 'closing-wrong', 'ski', 'third-bait']),
+      expect.arrayContaining(['equal', 'terz', 'combo-no-trick', 'bella-taken', 'renounce', 'cut', 'ski', 'third-bait']),
     );
   });
 
@@ -47,7 +53,6 @@ describe('помощник для спорных сдач: данные', () => 
     ['cut', '«Штраф»'],
     ['ski', '«Лыжа»'],
     ['combo-no-trick', '«Лыжа»'],
-    ['closing-wrong', '«Партия!»'],
     ['bella-taken', '«Белла 20»'],
     ['terz', '«За слово»'],
     ['equal', '«Кто играл»'],

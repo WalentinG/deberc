@@ -136,7 +136,7 @@ describe('особые сдачи', () => {
     );
   });
 
-  it('«Партия!»: закрывшим их очки, соперникам ничего', () => {
+  it('наследие — старая сдача с досрочным закрытием: закрывшим их очки, соперникам ничего', () => {
     const r = scoreHand(input({ closing: { team: 'B', cards: 40 }, combos: { A: [], B: ['terz'] } }), klabor);
     expect(r.outcome).toBe('closed');
     expect(r.scored).toEqual({ A: 0, B: 60 });
@@ -190,7 +190,7 @@ describe('suspectedSki', () => {
     expect(suspectedSki(input({ cardsA: 162 }))).toBe('B');
     expect(suspectedSki(input({ cardsA: 0 }))).toBe('A');
   });
-  it('обычная сдача, отмеченная лыжа, бэйт, «Партия!», штраф — не спрашиваем', () => {
+  it('обычная сдача, отмеченная лыжа, бэйт, старое досрочное закрытие, штраф — не спрашиваем', () => {
     expect(suspectedSki(input({ cardsA: 100 }))).toBeNull();
     expect(suspectedSki(input({ cardsA: 0, ski: 'A' }))).toBeNull();
     expect(suspectedSki(input({ cardsA: 0, forcedBait: true }))).toBeNull();

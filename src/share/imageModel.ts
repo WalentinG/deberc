@@ -89,7 +89,7 @@ export function shareImageContent(match: Match): ShareImageContent {
     const prev = row.index > 0 ? state.rows[row.index - 1]!.totals : state.start;
     const { outcome } = row.result;
     const tone: HandTone = outcome === 'bait' ? 'bait' : outcome === 'hanging' ? 'hanging' : outcome === 'penalty' ? null : 'made';
-    // «Партия!» — заслуга закрывших, а не обязательно игравших.
+    // Наследие: старая сдача с досрочным закрытием — заслуга закрывших, а не обязательно игравших.
     const toneTeam = outcome === 'closed' ? (match.hands[row.index]!.input.closing?.team ?? row.playing) : row.playing;
     return {
       no: row.index + 1,

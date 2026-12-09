@@ -5,6 +5,7 @@ import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS } from '../c
 import { MARK_STYLES } from '../components/marks/icons';
 import { DEFAULT_PRESET } from '../domain/rules';
 import { hands, klabor, rulesWith } from '../test/builders';
+import type { Rules } from '../domain/types';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 import { PREVIEW_TOKENS, THEMES } from '../themes/themes';
@@ -474,7 +475,6 @@ describe('Правила', () => {
   };
 
   it.each([
-    ['Можно закрыть досрочно', 'allowClosing', true],
     ['Сотня — 5 подряд', 'hundred', false],
     ['Можно записать и сдачу', 'penaltyWithScore', false],
   ] as const)('тумблер «%s» (%s) сохраняется в правила по умолчанию', async (label, key, initial) => {
@@ -516,8 +516,8 @@ describe('Правила', () => {
     expect(store().defaultRules).toMatchObject({ skiPenalty: 50, baitPenalty: 100, target: 1001 });
   });
 
-  it('выбор пресета не сбрасывает цель и переключатели (сотня, «Партия!», штраф + сдача, кто пересдаёт)', async () => {
-    const mine = rulesWith({ target: 301, hundred: true, allowClosing: false, penaltyWithScore: true, manualPenalty: 150, penaltyRedeal: 'next', baitPenalty: 50 });
+  it('выбор пресета не сбрасывает цель и переключатели (сотня, штраф + сдача, кто пересдаёт)', async () => {
+    const mine = rulesWith({ target: 301, hundred: true, penaltyWithScore: true, manualPenalty: 150, penaltyRedeal: 'next', baitPenalty: 50 });
     store().setDefaultRules(mine);
     const user = openRules();
     const presets = group('Пресет правил');
@@ -530,6 +530,16 @@ describe('Правила', () => {
     await user.click(group('Пресет правил').getByRole('button', { name: 'Клабор' }));
     await user.click(button('Сохранить'));
     expect(store().defaultRules).toEqual({ ...mine, baitPenalty: 100, skiPenalty: 100 });
+  });
+
+  it('досрочного закрытия «Партия!» в правилах нет; старые правила с этим полем открываются без ошибок', async () => {
+    store().setDefaultRules({ ...klabor, allowClosing: false } as Rules);
+    const user = openRules();
+    expect(screen.queryByText('Можно закрыть досрочно')).toBeNull();
+    expect(screen.queryByText(/Партия!/)).toBeNull();
+    await user.click(toggle('Сотня — 5 подряд'));
+    await user.click(button('Сохранить'));
+    expect(store().defaultRules.hundred).toBe(true);
   });
 
   it('цели партии на экране правил нет — она выбирается в «Новой партии»; сохранение правил её не трогает', async () => {
@@ -696,7 +706,7 @@ describe('Значки: какие пометки показывать', () => {
     expect(screen.queryByRole('button', { name: 'проиграли' })).toBeNull();
     // У каждого выключателя нарисован значок пометки.
     const rows = [...document.querySelectorAll('.marks-visibility .marks-visibility__label')];
-    expect(rows.map((r) => r.textContent)).toEqual(['терц', 'полтина', 'белла', 'лыжа', 'штраф', 'партия!']);
+    expect(rows.map((r) => r.textContent)).toEqual(['терц', 'полтина', 'белла', 'лыжа', 'штраф']);
     expect(rows.every((r) => r.querySelector('svg') !== null)).toBe(true);
   });
 

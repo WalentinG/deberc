@@ -137,7 +137,7 @@ describe('matchStats', () => {
     expect(teams.A).toMatchObject({ hundreds: 1, fifties: 1, wordPoints: 150 });
   });
 
-  it('«Партия!»: закрывшим — сыгранная игра и их слово, соперникам ничего', () => {
+  it('наследие (досрочное закрытие): закрывшим — сыгранная игра и их слово, соперникам ничего', () => {
     const { teams } = matchStats(
       match([hands.made({ playing: 'A', closing: { team: 'A', cards: 90 }, combos: { A: ['terz'], B: [] }, bella: 'B' })], {
         start: { A: 950, B: 0 },
@@ -147,7 +147,7 @@ describe('matchStats', () => {
     expect(teams.B).toMatchObject({ handsPlayed: 0, bellas: 0, wordPoints: 0 });
   });
 
-  it('«Партия!» закрыли не игравшие — игра никому не засчитывается', () => {
+  it('наследие (досрочное закрытие): закрыли не игравшие — игра никому не засчитывается', () => {
     const { hands: played, teams } = matchStats(match([hands.made({ playing: 'B', closing: { team: 'A', cards: 90 } })], { start: { A: 950, B: 0 } }));
     expect(played).toBe(1);
     expect([teams.A.handsPlayed, teams.B.handsPlayed]).toEqual([0, 0]);

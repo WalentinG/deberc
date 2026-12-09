@@ -40,8 +40,6 @@ export interface Rules {
   hanging?: HangingMode;
   /** Играем ли «сотню» (5 карт подряд, 100). Не задано — нет. */
   hundred?: boolean;
-  /** Можно ли закрыть партию досрочно («Партия!»). Не задано — да. */
-  allowClosing?: boolean;
   /** Ручной штраф по умолчанию (ренонс, срез и т.п.). Не задано — 100. */
   manualPenalty?: number;
   /** Можно ли при штрафе всё равно записать сдачу. Не задано — нет (штраф и пересдача). */
@@ -53,7 +51,6 @@ export interface Rules {
 /** Значения необязательных правил по умолчанию — для старых партий без этих полей. */
 export const RULE_DEFAULTS = {
   hundred: false,
-  allowClosing: true,
   manualPenalty: 100,
   penaltyWithScore: false,
   penaltyRedeal: 'same',
@@ -80,8 +77,11 @@ export interface HandInput {
    */
   forcedBait?: boolean;
   /**
-   * «Партия!» — команда закрыла партию досрочно, не доигрывая сдачу.
-   * cards — очки в картах во взятках этой команды на момент закрытия. Соперникам за сдачу ничего.
+   * НАСЛЕДИЕ (legacy): досрочное закрытие партии. Ввести такую сдачу больше нельзя — функцию убрали
+   * (0.47), но старые сохранения (localStorage, облако Telegram) могут его содержать: такие сдачи
+   * считаются как раньше (закрывшим — их карты + за слово, соперникам 0), см. scoreHand.
+   * cards — очки в картах во взятках закрывших. Правка сдачи сохраняет её уже без этого поля.
+   * @deprecated только для чтения старых сдач.
    */
   closing?: { team: TeamId; cards: number } | null;
   /**
@@ -100,7 +100,8 @@ export interface Hanging {
 
 /**
  * made — играющие сыграли; bait — бэйт; hanging — висяк (поровну);
- * closed — «Партия!» (закрыли досрочно); penalty — только штраф, сдача не записывается.
+ * closed — наследие: старая сдача с досрочным закрытием (см. HandInput.closing);
+ * penalty — только штраф, сдача не записывается.
  */
 export type HandOutcome = 'made' | 'bait' | 'hanging' | 'closed' | 'penalty';
 

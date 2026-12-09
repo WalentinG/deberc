@@ -46,9 +46,15 @@ describe('голосовой ввод: разбор фразы', () => {
     expect(p.points).toEqual({ team: 'B', value: 70 });
   });
 
-  it('лыжа и «партия» — у названной команды', () => {
+  it('лыжа — у названной команды', () => {
     expect(parse('мы играли вы лыжа').ski).toBe('B');
-    expect(parse('мы партия 120').closing).toBe('A');
+  });
+
+  it('«партия» больше ничего не значит (досрочного закрытия нет) — непонятое слово', () => {
+    const p = parse('мы партия 120');
+    expect(p.points).toEqual({ team: 'A', value: 120 });
+    expect(p.unknown).toEqual(['партия']);
+    expect(p).not.toHaveProperty('closing');
   });
 
   it('синонимы: полтина, берц, сотня, болт, бела', () => {

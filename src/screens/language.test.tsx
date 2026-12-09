@@ -174,9 +174,6 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
     await user.click(chipOf(/^Штраф/));
     expect(untranslated()).toEqual([]);
-    await user.click(chipOf(/^Партія!/));
-    await user.type(document.querySelector('.entry-input')!, '10');
-    expect(untranslated()).toEqual([]); // не хватает до цели
   });
 
   it('ввод сдачи: вопрос «похоже на лыжу»', async () => {

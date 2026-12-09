@@ -8,7 +8,7 @@ import type { CombinationKind, TeamId } from './types';
 // - первая названная команда — «играли»; дальше слова относятся к последней названной команде;
 // - число — то, что ввели бы в поле очков: очки команды вместе с «за слово»;
 // - «два терца», «2 терца» — количество комбинаций;
-// - бэйт / лыжа / партия — особые случаи.
+// - бэйт / лыжа — особые случаи.
 
 export interface VoiceParse {
   /** Кто играл — первая названная команда. */
@@ -19,7 +19,6 @@ export interface VoiceParse {
   bella: TeamId | null;
   ski: TeamId | null;
   bait: boolean;
-  closing: TeamId | null;
   /** Слова, которые не поняли (показываем пользователю). */
   unknown: string[];
 }
@@ -67,7 +66,6 @@ for (const w of ['сотня', 'сотни', 'сотку', 'сотка', 'сот
 const BELLA = new Set(['белла', 'бела', 'бэлла', 'бэла', 'белу', 'беллу', 'белла_']);
 const BAIT = new Set(['бэйт', 'бейт', 'байт', 'бэйд', 'байд', 'бейд', 'болт', 'бэйта', 'байта']);
 const SKI = new Set(['лыжа', 'лыжу', 'лыжи', 'лижа', 'лижу', 'лижі']);
-const CLOSING = new Set(['партия', 'партію', 'партию', 'партія']);
 /** Слова-связки, которые можно пропускать. */
 const FILLER = new Set([
   'и', 'і', 'й', 'а', 'плюс', 'еще', 'ещё', 'ще', 'у', 'в', 'с', 'со', 'з', 'за', 'слово', 'очков', 'очки', 'очка',
@@ -133,7 +131,6 @@ export function parseVoice(text: string, names: Record<TeamId, string>): VoicePa
     bella: null,
     ski: null,
     bait: false,
-    closing: null,
     unknown: [],
   };
   let current: TeamId | null = null;
@@ -165,7 +162,6 @@ export function parseVoice(text: string, names: Record<TeamId, string>): VoicePa
     else if (BELLA.has(w)) res.bella = team();
     else if (BAIT.has(w)) res.bait = true;
     else if (SKI.has(w)) res.ski = team();
-    else if (CLOSING.has(w)) res.closing = team();
     else if (!FILLER.has(w)) res.unknown.push(w);
     i++;
   }
@@ -179,5 +175,4 @@ export const isEmptyParse = (p: VoiceParse) =>
   p.combos.A.length + p.combos.B.length === 0 &&
   p.bella === null &&
   p.ski === null &&
-  !p.bait &&
-  p.closing === null;
+  !p.bait;

@@ -425,7 +425,7 @@ test.describe('старые сохранения', () => {
     await expect(app.page.locator('.ledger--stacked')).toBeVisible();
     await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
     await app.sheet.addHand();
-    await expect(app.hand.special('Партия!')).toBeVisible();
+    await expect(app.hand.special('Штраф')).toBeVisible();
     await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(0);
   });
 });

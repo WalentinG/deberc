@@ -85,7 +85,7 @@ test.describe('матрица: записка — формат × значки �
 
 test.describe('матрица: ввод сдачи — правила × своя клавиатура', () => {
   const cases = RULE_TOGGLE_CASES.flatMap((c) => [false, true].map((showKeypad) => ({ c, showKeypad })));
-  const dims = [(x: (typeof cases)[number]) => x.c.hundred, (x: (typeof cases)[number]) => x.c.allowClosing, (x: (typeof cases)[number]) => x.c.penaltyWithScore, (x: (typeof cases)[number]) => x.showKeypad];
+  const dims = [(x: (typeof cases)[number]) => x.c.hundred, (x: (typeof cases)[number]) => x.c.penaltyWithScore, (x: (typeof cases)[number]) => x.showKeypad];
   for (const { c, showKeypad } of lean(cases, ...dims)) {
     test(`${c.name}, клавиатура ${showKeypad ? 'своя' : 'телефона'}`, async ({ app }, testInfo) => {
       await app.open({
@@ -99,7 +99,8 @@ test.describe('матрица: ввод сдачи — правила × сво�
       await expect(app.hand.comboChip('Мы', 'Терц')).toBeVisible();
       await expect(app.hand.comboChip('Мы', 'Полтина')).toBeVisible();
       await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(c.hundred ? 1 : 0);
-      await expect(app.hand.special('Партия!')).toHaveCount(c.allowClosing ? 1 : 0);
+      // Досрочного закрытия («Партия!») нет ни при каких правилах.
+      await expect(app.page.locator('.chip--dashed')).toHaveText([/^Бэйт/, /^Лыжа/, /^Штраф/]);
       await expect(app.hand.keypad).toHaveCount(showKeypad ? 1 : 0);
       await expect(app.hand.pointsInput).toHaveAttribute('inputmode', showKeypad ? 'none' : 'numeric');
 
@@ -394,13 +395,9 @@ test.describe('матрица: язык × формат записки × зна
       await app.hand.penaltyKind('Записать сдачу');
       await check('penalty-score');
 
-      await app.hand.tap('Партия!');
-      await app.hand.key('50');
-      await expect(app.hand.saveButton).toBeDisabled();
-      await check('closing-short');
-
-      await app.hand.tap('Партия!');
+      await app.hand.tap('Штраф');
       await app.hand.playing(names.B);
+      await app.hand.clear();
       await app.hand.key('120');
       await app.hand.save();
       await app.sheet.expectHands(SAMPLE_HANDS + 1);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { hand, hands, input, int, klabor, pick, rng, rulesWith } from '../test/builders';
 import { gameNumberOf } from './combos';
 import { RULE_PRESETS } from './rules';
-import { closingShortfall, complementCards, computeMatch, combosPoints, decideWinner, scoreHand, validateHand } from './scoring';
+import { complementCards, computeMatch, combosPoints, decideWinner, scoreHand, validateHand } from './scoring';
 import { BASE_GAME_POINTS, type CombinationKind, type Hand, type HandInput, type Hanging, type Rules, type TeamId } from './types';
 
 // Табличные тесты подсчёта: одно и то же правило проверяется на всех сочетаниях настроек.
@@ -164,15 +164,11 @@ describe('«Бэйт» кнопкой + лыжа', () => {
     const errors = validateHand(input({ playing, forcedBait: true, ski }), klabor);
     expect(errors).toEqual(ok ? [] : ['При бэйте лыжа может быть только у получивших бэйт']);
   });
-
-  it('при «Партия!» лыжи не бывает', () => {
-    for (const ski of TEAMS) {
-      expect(validateHand(input({ closing: { team: 'A', cards: 40 }, ski }), klabor)).toEqual(['При «Партия!» лыжи не бывает']);
-    }
-  });
 });
 
-describe('«Партия!» (closing)', () => {
+// Наследие: досрочное закрытие («Партия!») убрали, ввести такую сдачу нельзя.
+// Старые сохранения со сдачами closing по-прежнему считаются как раньше.
+describe('наследие: старые сдачи с closing (досрочное закрытие)', () => {
   it('закрывшим — карты + за слово, соперникам 0, даже если закрыли не играющие', () => {
     for (const playing of TEAMS) {
       for (const team of TEAMS) {
@@ -194,16 +190,6 @@ describe('«Партия!» (closing)', () => {
     expect(scoreHand(closing, klabor, { team: 'B', points: 81 }).scored).toEqual({ A: 40, B: 0 });
   });
 
-  it.each([
-    { total: 1001, target: 1001, short: 0 },
-    { total: 1200, target: 1001, short: 0 },
-    { total: 1000, target: 1001, short: 1 },
-    { total: 0, target: 501, short: 501 },
-    { total: -100, target: 301, short: 401 },
-  ])('closingShortfall($total, $target) = $short', ({ total, target, short }) => {
-    expect(closingShortfall(total, target)).toBe(short);
-  });
-
   it('в партии: закрытие с достаточным счётом даёт победителя', () => {
     const s = computeMatch({
       rules: rulesWith({ target: 301 }),
@@ -211,18 +197,16 @@ describe('«Партия!» (closing)', () => {
     });
     expect(s.totals).toEqual({ A: 301, B: 62 });
     expect(s.winner).toBe('A');
-    expect(closingShortfall(s.totals.A, 301)).toBe(0);
   });
 
-  it('выключено в правилах — ошибка валидации', () => {
-    const closing = input({ closing: { team: 'A', cards: 40 } });
-    expect(validateHand(closing, klabor)).toEqual([]);
-    expect(validateHand(closing, rulesWith({ allowClosing: true }))).toEqual([]);
-    expect(validateHand(closing, rulesWith({ allowClosing: false }))).toEqual(['Досрочное закрытие выключено в правилах']);
+  it('старые правила с полем «можно закрыть досрочно» считаются так же (поле игнорируется)', () => {
+    const hands = [hand({ cardsA: 162 }), hand({ cardsA: 100 }), hand({ closing: { team: 'A', cards: 39 } })];
+    const legacyRules = { ...rulesWith({ target: 301 }), allowClosing: false } as Rules;
+    expect(computeMatch({ rules: legacyRules, hands })).toEqual(computeMatch({ rules: rulesWith({ target: 301 }), hands }));
   });
 
-  it.each([-1, 163, 1.5])('очки в картах %s вне 0…162 — ошибка', (cards) => {
-    expect(validateHand(input({ closing: { team: 'A', cards } }), klabor)).toEqual(['Очки в картах — от 0 до 162']);
+  it('ввести новую сдачу с closing нельзя — ошибка валидации', () => {
+    expect(validateHand(input({ closing: { team: 'A', cards: 40 } }), klabor)).toEqual(['Досрочное закрытие больше не поддерживается']);
   });
 });
 
@@ -281,12 +265,9 @@ describe('validateHand: очки и режимы', () => {
     expect(validateHand(input({ cardsA: 999, forcedBait: true }), klabor)).toEqual([]);
   });
 
-  it.each([
-    { name: 'бэйт + партия', over: { forcedBait: true, closing: { team: 'A', cards: 10 } } },
-    { name: 'бэйт + штраф-пересдача', over: { forcedBait: true, penalty: { team: 'A', points: 100, withScore: false } } },
-    { name: 'партия + штраф-пересдача', over: { closing: { team: 'A', cards: 10 }, penalty: { team: 'A', points: 100, withScore: false } } },
-  ] as { name: string; over: Partial<HandInput> }[])('нельзя одновременно: $name', ({ over }) => {
-    expect(validateHand(input(over), klabor)).toContain('Выберите что-то одно: бэйт, «Партия!» или штраф');
+  it('нельзя одновременно бэйт и штраф-пересдачу', () => {
+    const over: Partial<HandInput> = { forcedBait: true, penalty: { team: 'A', points: 100, withScore: false } };
+    expect(validateHand(input(over), klabor)).toContain('Выберите что-то одно: бэйт или штраф');
   });
 
   it('ошибки не повторяются', () => {
@@ -352,7 +333,6 @@ describe('свойства подсчёта на случайных сдачах
     const kind = int(rand, 0, 9);
     if (kind === 0) return { ...base, forcedBait: true };
     if (kind === 1) return { ...base, ski: pick(rand, TEAMS), bella: null };
-    if (kind === 2) return { ...base, closing: { team: pick(rand, TEAMS), cards: int(rand, 0, 162) } };
     if (kind === 3) return { ...base, penalty: { team: pick(rand, TEAMS), points: 50 * int(rand, 1, 4), withScore: rand() < 0.5 } };
     return base;
   }
@@ -378,10 +358,6 @@ describe('свойства подсчёта на случайных сдачах
       if (r.outcome === 'penalty') {
         expect(sum(r.scored)).toBe(0);
         expect(r.hangingOut).toEqual(hangingIn);
-      } else if (r.outcome === 'closed') {
-        // Соперникам ничего; чужой висяк сгорает.
-        expect(r.scored[other(hin.closing!.team)]).toBe(0);
-        expect(r.hangingOut).toBeNull();
       } else {
         expect(sum(r.raw)).toBe(r.gameNumber);
         expect(sum(r.scored) + carriedOut).toBe(r.gameNumber + carriedIn);
@@ -472,12 +448,6 @@ describe('начальный счёт (партию продолжили с бу
       expect(start).toEqual(frozen);
       expect(shifted.start).not.toBe(start);
     }
-  });
-
-  it('«Партия!»: недостача считается от счёта с началом', () => {
-    const s = computeMatch({ rules: rulesWith({ target: 301 }), start: { A: 250, B: 0 }, hands: [hand({ closing: { team: 'A', cards: 51 } })] });
-    expect(closingShortfall(s.totals.A, 301)).toBe(0);
-    expect(s.winner).toBe('A');
   });
 });
 

@@ -30,18 +30,14 @@ const inCardsRange = (n: number) => Number.isInteger(n) && n >= 0 && n <= BASE_G
 /** Проверка ввода сдачи без учёта счёта партии. Пустой массив — всё в порядке. */
 export function validateHand(input: HandInput, rules: Rules): string[] {
   const errors = validateCombos(input.combos, rules);
-  const modes = [input.forcedBait, input.closing, input.penalty && !input.penalty.withScore].filter(Boolean);
-  if (modes.length > 1) errors.push('Выберите что-то одно: бэйт, «Партия!» или штраф');
+  if (input.forcedBait && input.penalty && !input.penalty.withScore) errors.push('Выберите что-то одно: бэйт или штраф');
 
   if (input.forcedBait && input.ski !== null && input.ski !== input.playing) {
     errors.push('При бэйте лыжа может быть только у получивших бэйт');
   }
-  if (input.closing && input.ski !== null) errors.push('При «Партия!» лыжи не бывает');
-
-  if (input.closing) {
-    if (!(rules.allowClosing ?? RULE_DEFAULTS.allowClosing)) errors.push('Досрочное закрытие выключено в правилах');
-    if (!inCardsRange(input.closing.cards)) errors.push(`Очки в картах — от 0 до ${BASE_GAME_POINTS}`);
-  } else if (input.penalty && !input.penalty.withScore) {
+  // Старую сдачу с досрочным закрытием (наследие) ввести нельзя — только прочитать из сохранения.
+  if (input.closing) errors.push('Досрочное закрытие больше не поддерживается');
+  else if (input.penalty && !input.penalty.withScore) {
     // только штраф — очки сдачи не нужны
   } else if (!input.forcedBait && input.ski === null && !inCardsRange(input.cardsA)) {
     const { min, max } = entryRange(input, input.playing);
@@ -60,7 +56,7 @@ export function validateHand(input: HandInput, rules: Rules): string[] {
 /**
  * Похоже на лыжу: все очки в картах у одной команды, а лыжа не отмечена.
  * Возвращает команду, которой стоит поставить лыжу (у неё 0 в картах), иначе null.
- * Только для обычной сдачи (не бэйт, не «Партия!», не штраф без сдачи).
+ * Только для обычной сдачи (не бэйт, не штраф без сдачи).
  */
 export function suspectedSki(input: HandInput): TeamId | null {
   if (input.ski !== null || input.forcedBait || input.closing) return null;
@@ -68,11 +64,6 @@ export function suspectedSki(input: HandInput): TeamId | null {
   if (input.cardsA === 0) return 'A';
   if (input.cardsA === BASE_GAME_POINTS) return 'B';
   return null;
-}
-
-/** «Партия!» не засчитывается, если закрывшие так и не дошли до цели. */
-export function closingShortfall(totalAfter: number, target: number): number {
-  return Math.max(0, target - totalAfter);
 }
 
 /**
@@ -83,7 +74,8 @@ export function closingShortfall(totalAfter: number, target: number): number {
  *   - меньше → бэйт: всё уходит соперникам, играющим 0;
  *   - поровну → висяк: соперники записывают своё, играющим пока 0.
  * - «Бэйт» без подсчёта (forcedBait): соперникам вся игра (162 + за слово).
- * - «Партия!» (closing): закрывшим — их карты + за слово, соперникам за сдачу ничего.
+ * - Наследие: старая сдача с closing (досрочное закрытие, ввести больше нельзя) — закрывшим их карты
+ *   + за слово, соперникам за сдачу ничего. Так её считали раньше — так и читаем старые сохранения.
  * - Штраф: только штраф (сдача не пишется) или штраф поверх обычной сдачи.
  * - Что делать с очками висяка — решает правило из hanging.ts (rules.hanging).
  * - Лыжа — штраф rules.skiPenalty. Штраф за бэйты считается на уровне партии (computeMatch).
@@ -106,6 +98,7 @@ export function scoreHand(input: HandInput, rules: Rules, hangingIn: Hanging | n
 
   let outcome: HandOutcome;
   if (input.closing) {
+    // НАСЛЕДИЕ: только для старых сохранений, новые сдачи без closing (validateHand не пропустит).
     const c = input.closing.team;
     raw[c] = input.closing.cards + word[c];
     scored[c] = raw[c];

@@ -68,20 +68,6 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
       />
       <div className="muted small">{tr("Пресет заполняет всё сразу. Измените любой пункт — пресет станет «Свои».")}</div>
 
-      <ListSection title={tr("Партия")}>
-        <Row
-          label={tr("Можно закрыть досрочно")}
-          hint={tr("«Партия!» до конца сдачи")}
-          right={
-            <Toggle
-              label={tr("Можно закрыть досрочно")}
-              on={rules.allowClosing ?? RULE_DEFAULTS.allowClosing}
-              onChange={(allowClosing) => setRules({ ...rules, allowClosing })}
-            />
-          }
-        />
-      </ListSection>
-
       <ListSection title={tr("Бэйт (болт) — играющие набрали меньше")}>
         <Row
           label={tr("Штраф за бэйты")}

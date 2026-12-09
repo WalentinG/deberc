@@ -308,6 +308,32 @@ describe('сохранение (localStorage)', () => {
     expect(store().draft!.rules).toEqual(oldRules);
   });
 
+  it('наследие: старая партия со сдачей «Партия!» (closing) и правилами «можно закрыть досрочно» — открывается и считается как раньше', async () => {
+    // Досрочное закрытие убрали, но такие сдачи и правила могли остаться в сохранениях (и в облаке).
+    const oldRules = { ...klabor, target: 301, allowClosing: true };
+    const hands = [
+      { id: 'a', createdAt: 1, input: { playing: 'A', cardsA: 162, combos: { A: [], B: [] }, bella: null, ski: null } },
+      { id: 'b', createdAt: 2, input: { playing: 'A', cardsA: 100, combos: { A: [], B: [] }, bella: null, ski: null } },
+      // Закрыли «Мы»: 19 в картах + терц — им 39, соперникам 0.
+      { id: 'c', createdAt: 3, input: { playing: 'B', cardsA: 0, combos: { A: ['terz'], B: [] }, bella: null, ski: null, closing: { team: 'A', cards: 19 } } },
+    ];
+    await loadSaved({
+      matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: oldRules, firstDealer: 'A', hands, finishedAt: 4 }],
+      defaultRules: { ...klabor, allowClosing: false },
+      settings: { haptics: true, confirmUndo: false, hiddenMarks: ['terz', 'closing'] },
+    });
+    const old = store().matches[0]!;
+    const state = computeMatch(old);
+    expect(state.totals).toEqual({ A: 301, B: 62 });
+    expect(state.winner).toBe('A');
+    expect(state.rows[2]!.result.scored).toEqual({ A: 39, B: 0 });
+    // Старая пометка «партия!» в скрытых пометках просто пропадает.
+    expect(resolveLedgerView(store().settings).hiddenMarks).toEqual(['terz']);
+    // Новая партия по старым правилам по умолчанию создаётся без ошибок.
+    store().startDraft();
+    expect(store().draft!.rules.target).toBe(1001);
+  });
+
   it('старая партия без расчёта: открывается, рассчитываться не за что, реванш — без расчёта', async () => {
     const hands = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `h${n}`, createdAt: n, input: input({ cardsA: 162 }) }));
     await loadSaved({ matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands, finishedAt: 9 }] });

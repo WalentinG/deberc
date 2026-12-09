@@ -211,7 +211,7 @@ class SeriesPage {
 
 class RulesPage {
   constructor(private page: Page) {}
-  /** Тумблер по подписи: «Сотня — 5 подряд», «Можно закрыть досрочно», «Можно записать и сдачу». */
+  /** Тумблер по подписи: «Сотня — 5 подряд», «Можно записать и сдачу». */
   toggle(label: string): Locator {
     return this.page.getByRole('button', { name: L(label), exact: true });
   }
@@ -369,7 +369,7 @@ class SheetPage {
   }
 }
 
-type Special = 'Бэйт' | 'Лыжа' | 'Штраф' | 'Партия!';
+type Special = 'Бэйт' | 'Лыжа' | 'Штраф';
 /** Ответ на вопрос «Лыжа у …?» при записи сдачи, где у одной пары 0 в картах. */
 export type SkiAnswer = 'Да, лыжа' | 'Нет, записать так';
 
@@ -427,11 +427,12 @@ class HandPage {
   async penaltyKind(kind: 'Пересдача' | 'Записать сдачу') {
     await this.group('Что со сдачей').getByRole('button', { name: L(kind) }).click();
   }
-  async closedBy(team: string) {
-    await this.group('Кто закрыл партию').getByRole('button', { name: L(`Закрыли ${L(team)}`) }).click();
-  }
   async key(digits: string) {
     for (const d of digits) await this.group('Цифры').getByRole('button', { name: d, exact: true }).click();
+  }
+  /** Своя клавиатура: «Очистить» поле очков. */
+  async clear() {
+    await this.group('Цифры').getByRole('button', { name: L('Очистить') }).click();
   }
   get keypad(): Locator {
     return this.group('Цифры');

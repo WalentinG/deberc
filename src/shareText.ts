@@ -15,13 +15,12 @@ export interface ShareOptions {
   hands?: boolean;
 }
 
-/** Пометки сдачи словами: «Б1 Мы», «висяк Мы», «Партия!», «лыжа Вы», «штраф Мы −100», «пересдача». */
+/** Пометки сдачи словами: «Б1 Мы», «висяк Мы», «лыжа Вы», «штраф Мы −100», «пересдача». */
 export function handNotes(row: ScoresheetRow, input: HandInput, teams: Record<TeamId, Team>): string[] {
   const { outcome } = row.result;
   const notes: string[] = [];
   if (outcome === 'bait') notes.push(`${t('Б')}${row.baitNo ?? ''} ${teams[row.playing].name}`);
   if (outcome === 'hanging') notes.push(`${t('висяк')} ${teams[row.playing].name}`);
-  if (outcome === 'closed') notes.push(t('Партия!'));
   if (outcome !== 'penalty' && input.ski) notes.push(`${t('лыжа')} ${teams[input.ski].name}`);
   if (input.penalty) notes.push(`${t('штраф')} ${teams[input.penalty.team].name} −${input.penalty.points}`);
   if (outcome === 'penalty') notes.push(t('пересдача'));

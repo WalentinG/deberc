@@ -34,7 +34,7 @@ import { PREVIEW_TOKENS, tokensStyle } from '../themes/themes';
 // Устройство одинаковое: сверху одно компактное превью (светлая/тёмная), ниже список вариантов.
 // Нажатие на вариант сразу меняет превью и сохраняется.
 
-const LEGEND: MarkKind[] = ['bait', 'ski', 'terz', 'fifty', 'bella', 'penalty', 'closing', 'win', 'lose'];
+const LEGEND: MarkKind[] = ['bait', 'ski', 'terz', 'fifty', 'bella', 'penalty', 'win', 'lose'];
 
 /** Короткий пример партии для превью: 2 терца + белла, бэйт с полтиной у соперника, лыжа с −100. */
 function sampleMatch(): Match {

@@ -69,16 +69,13 @@ export const LANG_CASES = LANGS.map((l) => ({
 
 /** Все сочетания переключателей правил, влияющих на ввод сдачи. */
 export const RULE_TOGGLE_CASES = [false, true].flatMap((hundred) =>
-  [false, true].flatMap((allowClosing) =>
-    [false, true].map((penaltyWithScore) => ({
-      name: `сотня ${hundred ? 'вкл' : 'выкл'}, партия! ${allowClosing ? 'вкл' : 'выкл'}, штраф+сдача ${penaltyWithScore ? 'вкл' : 'выкл'}`,
-      file: `hundred-${+hundred}_closing-${+allowClosing}_penaltyscore-${+penaltyWithScore}`,
-      hundred,
-      allowClosing,
-      penaltyWithScore,
-      rules: rulesWith({ hundred, allowClosing, penaltyWithScore }),
-    })),
-  ),
+  [false, true].map((penaltyWithScore) => ({
+    name: `сотня ${hundred ? 'вкл' : 'выкл'}, штраф+сдача ${penaltyWithScore ? 'вкл' : 'выкл'}`,
+    file: `hundred-${+hundred}_penaltyscore-${+penaltyWithScore}`,
+    hundred,
+    penaltyWithScore,
+    rules: rulesWith({ hundred, penaltyWithScore }),
+  })),
 );
 
 /** #0f3d2e → rgb(15, 61, 46) — так цвет возвращает браузер. */

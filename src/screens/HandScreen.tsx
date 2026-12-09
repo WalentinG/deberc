@@ -22,7 +22,6 @@ import {
   wordPoints,
 } from '../domain/combos';
 import {
-  closingShortfall,
   computeMatch,
   decideWinner,
   pointsNeeded,
@@ -43,8 +42,8 @@ import { isEmptyParse, parseVoice } from '../domain/voice';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
 
-/** Как записываем сдачу: обычно, «Бэйт» без подсчёта, «Партия!» или штраф. */
-type Mode = 'normal' | 'bait' | 'closing' | 'penalty';
+/** Как записываем сдачу: обычно, «Бэйт» без подсчёта или штраф. */
+type Mode = 'normal' | 'bait' | 'penalty';
 
 const TEAMS = ['A', 'B'] as const;
 
@@ -84,14 +83,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [bella, setBella] = useState<TeamId | null>(init?.bella ?? null);
   const [ski, setSki] = useState<TeamId | null>(init?.ski ?? null);
   const [mode, setMode] = useState<Mode>(() => initialMode(init));
-  const [closingTeam, setClosingTeam] = useState<TeamId>(init?.closing?.team ?? init?.playing ?? 'A');
   const [penaltyTeam, setPenaltyTeam] = useState<TeamId>(init?.penalty?.team ?? 'A');
   const [penaltyPoints, setPenaltyPoints] = useState(
     init?.penalty?.points ?? rules?.manualPenalty ?? RULE_DEFAULTS.manualPenalty,
   );
   const [penaltyWithScore, setPenaltyWithScore] = useState(init?.penalty?.withScore ?? false);
-  /** Чьи очки вводим (в обычной сдаче). */
-  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.playing ?? hangingOwner ?? dealer ?? 'A');
+  /** Чьи очки вводим (в обычной сдаче). Старая сдача с досрочным закрытием (наследие) — очки закрывших. */
+  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.closing?.team ?? init?.playing ?? hangingOwner ?? dealer ?? 'A');
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
@@ -111,33 +109,27 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
   const { teams } = match;
   const handIndex = existing ? match.hands.indexOf(existing) : match.hands.length;
-  const allowClosing = rules.allowClosing ?? RULE_DEFAULTS.allowClosing;
   const allowWithScore = rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore;
 
   // --- Собираем ввод ---
-  // Лыжа: в «Партия!» и при штрафе-пересдаче (сдача не пишется) не бывает; при бэйте — только у получивших бэйт.
+  // Лыжа: при штрафе-пересдаче (сдача не пишется) не бывает; при бэйте — только у получивших бэйт.
   const redealOnly = mode === 'penalty' && !penaltyWithScore;
-  const effectiveSki = mode === 'closing' || redealOnly ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
+  const effectiveSki = redealOnly ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
   const word = { combos, bella, ski: effectiveSki };
   const gameNumber = gameNumberOf(word);
   const activeSki = word.ski;
-  const pointsTeam = mode === 'closing' ? closingTeam : entryTeam;
-  const needsPoints =
-    mode === 'closing' || ((mode === 'normal' || (mode === 'penalty' && penaltyWithScore)) && activeSki === null);
+  const pointsTeam = entryTeam;
+  const needsPoints = (mode === 'normal' || (mode === 'penalty' && penaltyWithScore)) && activeSki === null;
   const range = entryRange(word, pointsTeam);
   const entered = digits === '' ? null : Number(digits);
 
   const draft: HandInput = {
     playing,
-    cardsA: mode !== 'closing' && needsPoints && entered !== null ? cardsAFromTotal(word, entryTeam, entered) : 0,
+    cardsA: needsPoints && entered !== null ? cardsAFromTotal(word, entryTeam, entered) : 0,
     combos,
     bella,
     ski: activeSki,
     forcedBait: mode === 'bait' || undefined,
-    closing:
-      mode === 'closing' && entered !== null
-        ? { team: closingTeam, cards: entered - wordPoints(word, closingTeam) }
-        : null,
     penalty: mode === 'penalty' ? { team: penaltyTeam, points: penaltyPoints, withScore: penaltyWithScore } : null,
   };
 
@@ -148,10 +140,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const ready = !needsPoints || entered !== null;
   if (ready) errors.push(...validateHand(draft, rules));
   const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
-  if (row && mode === 'closing') {
-    const short = closingShortfall(row.totals[closingTeam], rules.target);
-    if (short > 0) errors.push(`Не хватает ${short} до ${rules.target} — «Партия!» не засчитается`);
-  }
   const canSave = row !== null && errors.length === 0;
 
   // --- Действия ---
@@ -165,7 +153,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     setDigits(clean);
   };
   const switchEntry = (t: TeamId) => {
-    if (t === entryTeam || mode === 'closing') return;
+    if (t === entryTeam) return;
     setEntryTeam(t);
     setDigits(entered === null ? '' : String(opponentTotal(word, entered)));
   };
@@ -179,12 +167,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     const next = mode === m ? 'normal' : m;
     setMode(next);
     setHint('');
-    if (next === 'closing') {
-      setDigits('');
-    } else if (mode === 'closing') {
-      setDigits('');
-      setEntryTeam(playing);
-    }
   };
   /** Изменили «за слово» — уже введённый итог сдвигаем на разницу (очки в картах те же). */
   const changeWord = (raw: { combos: Record<TeamId, CombinationKind[]>; bella: TeamId | null; ski: TeamId | null }) => {
@@ -235,7 +217,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       return;
     }
     const nextPlaying = p.playing ?? playing;
-    const nextMode: Mode = p.bait ? 'bait' : p.closing ? 'closing' : 'normal';
+    const nextMode: Mode = p.bait ? 'bait' : 'normal';
     const touchedWord = p.combos.A.length + p.combos.B.length > 0 || p.bella !== null || p.ski !== null;
     // Комбинации добавляем по одной, с теми же проверками, что и кнопки.
     let nextCombos = touchedWord ? { A: [] as CombinationKind[], B: [] as CombinationKind[] } : combos;
@@ -259,9 +241,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     setBella(nextBella);
     setSki(nextSki);
 
-    const pointsTeam = nextMode === 'closing' ? (p.closing ?? nextPlaying) : (p.points?.team ?? nextPlaying);
-    if (nextMode === 'closing') setClosingTeam(pointsTeam);
-    else setEntryTeam(pointsTeam);
+    const pointsTeam = p.points?.team ?? nextPlaying;
+    setEntryTeam(pointsTeam);
     let digitsHint = '';
     if (p.points && nextMode !== 'bait') {
       const r = entryRange({ combos: nextCombos, bella: nextBella, ski: null }, pointsTeam);
@@ -270,7 +251,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         setDigits('');
         digitsHint = tr(`${p.points.value} не подходит: у ${teams[pointsTeam].name} от ${r.min} до ${r.max}`);
       }
-    } else if (!p.points && pointsTeam !== (mode === 'closing' ? closingTeam : entryTeam)) {
+    } else if (!p.points && pointsTeam !== entryTeam) {
       // Сменилась команда, чьи очки вводим, — старое число относилось к другой команде.
       setDigits('');
     }
@@ -282,7 +263,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     if (nextBella) heard.push(tr(`белла ${teams[nextBella].name}`));
     if (p.bait) heard.push(tr('бэйт'));
     if (nextSki) heard.push(tr(`лыжа ${teams[nextSki].name}`));
-    if (p.closing) heard.push(tr('партия!'));
     setVoiceHeard(heard.join(' · '));
     const problems = [digitsHint, ...rejected, p.unknown.length ? tr(`не понял: ${p.unknown.join(' ')}`) : ''].filter(Boolean);
     setHint(problems.join('. '));
@@ -466,7 +446,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         <Chip
           dashed
           on={activeSki !== null}
-          disabled={mode === 'closing' || redealOnly}
+          disabled={redealOnly}
           onClick={cycleSki}
         >
           {activeSki === null ? tr('Лыжа') : tr(`Лыжа у ${teams[activeSki].name}`)}
@@ -474,11 +454,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         <Chip dashed danger on={mode === 'penalty'} onClick={() => toggleMode('penalty')}>
           {tr("Штраф")}
         </Chip>
-        {allowClosing && (
-          <Chip dashed on={mode === 'closing'} onClick={() => toggleMode('closing')}>
-            {tr("Партия!")}
-          </Chip>
-        )}
       </div>
 
       {mode === 'bait' && (
@@ -523,23 +498,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </div>
       )}
 
-      {mode === 'closing' && (
-        <div className="card panel">
-          <SegmentedControl<TeamId>
-            label={tr("Кто закрыл партию")}
-            value={closingTeam}
-            options={TEAMS.map((t) => ({ value: t, label: tr(`Закрыли ${teams[t].name}`) }))}
-            onChange={(t) => {
-              setClosingTeam(t);
-              setDigits('');
-            }}
-          />
-          <div className="muted small">
-            {tr("Введите очки во взятках закрывших вместе с «за слово». Соперникам за эту сдачу ничего.")}
-          </div>
-        </div>
-      )}
-
       {/* --- Очки только для чтения: бэйт, лыжа, штраф со сдачей без ввода --- */}
       {!needsPoints && !(mode === 'penalty' && !penaltyWithScore) && (
         <>
@@ -562,14 +520,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
           <div className="row-flex" style={{ alignItems: 'stretch' }}>
             {TEAMS.map((t) => {
               const isEntry = t === pointsTeam;
-              if (mode === 'closing' && !isEntry) {
-                return (
-                  <div key={t} className="card entry-card">
-                    <div className="muted small">{teams[t].name} {tr("· за сдачу")}</div>
-                    <div className="entry-card__value entry-card__value--auto">0</div>
-                  </div>
-                );
-              }
               if (isEntry) {
                 return (
                   <label key={t} className="card card--active entry-card">
@@ -638,7 +588,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
 function initialMode(init: HandInput | undefined): Mode {
   if (!init) return 'normal';
-  if (init.closing) return 'closing';
+  // Наследие: старая сдача с досрочным закрытием открывается как обычная.
+  if (init.closing) return 'normal';
   if (init.forcedBait) return 'bait';
   if (init.penalty) return 'penalty';
   return 'normal';
@@ -646,6 +597,7 @@ function initialMode(init: HandInput | undefined): Mode {
 
 function initialDigits(init: HandInput | undefined): string {
   if (!init) return '';
+  // Наследие: досрочное закрытие — очки закрывших как есть (карты + за слово); сохранится уже обычной сдачей.
   if (init.closing) return String(init.closing.cards + wordPoints(init, init.closing.team));
   if (init.forcedBait || init.ski !== null || (init.penalty && !init.penalty.withScore)) return '';
   return String(totalFromCardsA(init, init.playing));
@@ -688,7 +640,7 @@ function previewRow(match: Match, index: number, input: HandInput, existingId?: 
   return computeMatch({ ...match, hands }).rows[index] ?? null;
 }
 
-/** Строка результата: сыграли / бэйт / висяк / партия / штраф и что станет со счётом. */
+/** Строка результата: сыграли / бэйт / висяк / штраф и что станет со счётом. */
 function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }) {
   const { match, row, errors, forcedBait } = props;
   if (errors.length > 0) {
@@ -762,22 +714,9 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
           {o} {tr("запишут ")}<b>{result.scored[other(playing)]}</b>{tr(", у ")}{p} {tr("зависнет ")}<b>{result.hangingOut?.points}</b> {tr("до следующей сдачи")}{fines} · {willBe}
         </div>
       );
-    case 'closed': {
-      const c = TEAMS.find((t) => result.scored[t] > 0) ?? playing;
-      return (
-        <div className="result result--made" aria-live="polite">
-          <span className="result__title success">
-            <Icon name="check" size={18} stroke={3} />
-            {tr("Партия! Закрыли ")}{teams[c].name}
-          </span>
-          {tr("Запишется")}{' '}
-          <b>
-            {result.scored.A} : {result.scored.B}
-          </b>{' '}
-          · {willBe}
-        </div>
-      );
-    }
+    case 'closed':
+      // Наследие: досрочное закрытие ввести нельзя — сюда не попадаем (черновик сдачи всегда без closing).
+      return null;
     case 'penalty':
       return (
         <div className="result result--bait" aria-live="polite">

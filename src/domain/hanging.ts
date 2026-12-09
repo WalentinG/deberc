@@ -52,7 +52,7 @@ const carry: HangingPolicy = ({ outcome, playing, raw, hangingIn }) => {
     return { bonus, hangingOut: hangingIn };
   }
   if (outcome === 'closed') {
-    // «Партия!»: висяк забирают закрывшие, если он их; чужой висяк сгорает вместе с партией.
+    // Наследие (старые сдачи с досрочным закрытием): висяк забирают закрывшие, если он их; чужой висяк сгорает вместе с партией.
     if (owner === playing) bonus[owner] += points;
     return { bonus, hangingOut: null };
   }

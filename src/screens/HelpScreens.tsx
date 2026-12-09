@@ -52,7 +52,7 @@ export function RulesHelpScreen() {
       <ListSection>
         <Row
           label={tr('Правила по умолчанию')}
-          hint={tr('штрафы, сотня, «Партия!» — для новых партий')}
+          hint={tr('штрафы, сотня, висяк — для новых партий')}
           onClick={() => go({ name: 'rules', scope: 'defaults' })}
         />
         <Row label={tr('Помощник для спорных сдач')} onClick={() => go({ name: 'helpDisputes' })} />

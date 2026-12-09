@@ -188,28 +188,31 @@ test.describe('партия от начала до конца', () => {
     });
   });
 
-  test('«Партия!»: досрочное закрытие засчитывается только с достаточным счётом', async ({ app }) => {
-    await app.open();
-    await app.startMatch(() => app.newMatch.playTo(301));
-    await app.playHand('Мы', 162, 'Нет, записать так');
-    await app.playHand('Мы', 100);
-    await app.sheet.expectScore(262, 62);
+  test('старое сохранение со сдачей «Партия!» (досрочное закрытие, функции больше нет): считается как раньше, правка сохраняет её обычной сдачей', async ({ app }) => {
+    // Старые правила с полем «можно закрыть досрочно» и старая сдача с closing: закрывшим 100, соперникам 0.
+    const oldRules = { ...rulesWith({ target: 501 }), allowClosing: true };
+    const old = match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 100 }), { playing: 'B', cardsA: 0, closing: { team: 'A', cards: 100 } }], {
+      rules: oldRules,
+    });
+    await app.open({ matches: [old] });
+    await app.home.expectCurrentScore(362, 62);
+    await app.home.continueMatch();
+    await app.sheet.expectScore(362, 62);
+    await expect(app.page.getByText('Партия!')).toHaveCount(0);
+    await expect(app.sheet.ledger.getByRole('img', { name: 'партия!' })).toHaveCount(0);
 
-    await app.sheet.addHand();
-    await app.hand.tap('Партия!');
-    await app.hand.points(30);
-    await expect(app.hand.result).toHaveText('Не хватает 9 до 301 — «Партия!» не засчитается');
-    await expect(app.hand.saveButton).toBeDisabled();
-    await app.hand.points(39);
-    await expect(app.hand.result).toContainText('Партия! Закрыли Мы');
+    await app.sheet.editHand(3);
+    await app.hand.expectOpen(3);
+    // Открылась обычной сдачей: очки закрывших как есть, особых режимов нет.
+    await expect(app.hand.pointsInput).toHaveValue('100');
+    await expect(app.page.getByText('Партия!')).toHaveCount(0);
+    await app.hand.playing('Мы');
+    await expect(app.hand.result).toContainText('Мы сыграли');
     await app.hand.save();
-
-    // «Партия!» с достаточным счётом — победа, партия завершается сама.
-    await app.expectEnd('Победа «Мы»');
-    await app.endOpenSheet();
-    await app.sheet.expectScore(301, 62);
-    await app.sheet.expectSubtitle('партия окончена');
-    await expect(app.sheet.ledger.getByRole('img', { name: 'партия!' })).toBeVisible();
+    await app.sheet.expectScore(362, 124);
+    const saved = (await app.saved()).matches![0]!.hands[2]!.input;
+    expect(saved).toMatchObject({ playing: 'A', cardsA: 100 });
+    expect(saved.closing ?? null).toBeNull();
   });
 
   test('висяк и третий бэйт: записка ведёт подсчёт сама', async ({ app }) => {

@@ -65,7 +65,7 @@ describe('обычная сдача', () => {
     expect(result()).toContain('Запишется 100 : 62');
     expect(result()).toContain('счёт станет 100 : 62');
     await user.click(saveButton());
-    expect(saved()).toEqual([{ playing: 'A', cardsA: 100, combos: { A: [], B: [] }, bella: null, ski: null, forcedBait: undefined, closing: null, penalty: null }]);
+    expect(saved()).toEqual([{ playing: 'A', cardsA: 100, combos: { A: [], B: [] }, bella: null, ski: null, forcedBait: undefined, penalty: null }]);
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
   });
 
@@ -454,17 +454,6 @@ describe('партия с начальным счётом', () => {
     expect(currentScreen()).toEqual({ name: 'end', matchId });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
   });
-
-  it('«Партия!»: недостача считается от счёта с началом', async () => {
-    const { user } = openWithStart({ A: 950, B: 0 });
-    await user.click(chip('Партия!'));
-    await user.type(points(), '50');
-    expect(result()).toBe('Не хватает 1 до 1001 — «Партия!» не засчитается');
-    await user.type(points(), '1'); // 501 не бывает — остаётся 50
-    await user.clear(points());
-    await user.type(points(), '51');
-    expect(result()).toContain('Партия! Закрыли Мы');
-  });
 });
 
 describe('победная сдача сама завершает партию', () => {
@@ -488,15 +477,6 @@ describe('победная сдача сама завершает партию',
     await user.click(saveButton());
     expect(matchById(matchId).finishedAt).toBeNull();
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
-  });
-
-  it('«Партия!» с достаточным счётом тоже завершает', async () => {
-    const { user, matchId } = openHand(rulesWith({ target: 301 }), almost);
-    await user.click(chip('Партия!'));
-    await user.type(points(), '39');
-    await user.click(saveButton());
-    expect(matchById(matchId).finishedAt).not.toBeNull();
-    expect(currentScreen()).toEqual({ name: 'end', matchId });
   });
 
   it('победу принесло исправление старой сдачи — партия тоже завершается', async () => {
@@ -573,16 +553,6 @@ describe('авто-пересчёт введённых очков при изм�
     await user.click(word('Вы').getByRole('button', { name: 'Терц 20' }));
     expect(hint()).toBe('Комбинации уже записаны соперникам');
     expect(points().value).toBe('120');
-  });
-
-  it('«Партия!»: итог закрывших тоже пересчитывается', async () => {
-    const { user, saved } = openHand(rulesWith({ target: 301 }), [hands.made({ cardsA: 162 }), hands.made()]);
-    await user.click(chip('Партия!'));
-    await user.type(points(), '39');
-    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
-    expect(points().value).toBe('59');
-    await user.click(saveButton());
-    expect(saved()[2]).toMatchObject({ closing: { team: 'A', cards: 39 } });
   });
 
   it('у пары с лыжей беллы не бывает: отметили лыжу — её белла снялась и недоступна, у второй пары — можно', async () => {
@@ -845,65 +815,14 @@ describe('режим «Штраф»', () => {
   });
 });
 
-describe('режим «Партия!» (досрочное закрытие)', () => {
+describe('досрочного закрытия «Партия!» нет', () => {
   it.each([
-    { rules: klabor, shown: true, name: 'по умолчанию разрешено' },
-    { rules: rulesWith({ allowClosing: true }), shown: true, name: 'разрешено явно' },
-    { rules: rulesWith({ allowClosing: false }), shown: false, name: 'выключено в правилах' },
-  ])('$name — кнопка «Партия!» $shown', ({ rules, shown }) => {
+    { rules: klabor, name: 'клабор' },
+    { rules: { ...klabor, allowClosing: true } as Rules, name: 'старые правила с «можно закрыть досрочно»' },
+  ])('$name — кнопки нет, особые случаи: бэйт, лыжа, штраф', ({ rules }) => {
     openHand(rules);
-    expect(queryButton('Партия!') !== null).toBe(shown);
-  });
-
-  it('не хватает до цели — записать нельзя, видно сколько не хватает', async () => {
-    const { user } = openHand(klabor, [hands.made()]);
-    await user.click(chip('Партия!'));
-    expect(screen.getByText('Вы · за сдачу')).toBeTruthy();
-    expect(chip('Лыжа').disabled).toBe(true);
-    await user.type(points(), '60');
-    expect(result()).toBe('Не хватает 841 до 1001 — «Партия!» не засчитается');
-    expect(saveButton().disabled).toBe(true);
-  });
-
-  it('хватает — закрывшим их очки вместе с «за слово», соперникам 0', async () => {
-    const { user, saved } = openHand(rulesWith({ target: 301 }), [hands.made({ cardsA: 162 }), hands.made()]);
-    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
-    await user.click(chip('Партия!'));
-    await user.type(points(), '39');
-    expect(result()).toContain('Партия! Закрыли Мы');
-    expect(result()).toContain('Запишется 39 : 0');
-    expect(result()).toContain('счёт станет 301 : 62');
-    await user.click(saveButton());
-    expect(saved()[2]).toMatchObject({ closing: { team: 'A', cards: 19 }, cardsA: 0, forcedBait: undefined, penalty: null });
-  });
-
-  it('закрыть могут и не игравшие: ввод переходит к закрывшим и очищается', async () => {
-    const { user, saved } = openHand(rulesWith({ target: 301 }), [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 62 })]);
-    await user.click(chip('Партия!'));
-    await user.type(points(), '5');
-    await user.click(group('Кто закрыл партию').getByRole('button', { name: 'Закрыли Вы' }));
-    expect(points('Вы').value).toBe('');
-    await user.type(points('Вы'), '40');
-    expect(result()).toContain('Партия! Закрыли Вы');
-    await user.click(saveButton());
-    expect(saved()[2]).toMatchObject({ playing: 'A', closing: { team: 'B', cards: 40 } });
-  });
-
-  it('в режиме «Партия!» лыжа, отмеченная раньше, не действует', async () => {
-    const { user } = openHand();
-    await user.click(chip('Лыжа'));
-    await user.click(chip('Партия!'));
-    expect(chip('Лыжа').disabled).toBe(true);
-    expect(points()).toBeTruthy();
-  });
-
-  it('выход из режима очищает очки', async () => {
-    const { user } = openHand();
-    await user.click(chip('Партия!'));
-    await user.type(points(), '60');
-    await user.click(chip('Партия!'));
-    expect(points().value).toBe('');
-    expect(saveButton().disabled).toBe(true);
+    expect(queryButton('Партия!')).toBeNull();
+    expect([...document.querySelectorAll('.chip--dashed')].map((c) => c.textContent)).toEqual(['Бэйт', 'Лыжа', 'Штраф']);
   });
 });
 
@@ -916,9 +835,7 @@ describe('переключение режимов', () => {
     expect(active()).toEqual(['Бэйт у Мы']);
     await user.click(chip('Штраф'));
     expect(active()).toEqual(['Штраф']);
-    await user.click(chip('Партия!'));
-    expect(active()).toEqual(['Партия!']);
-    await user.click(chip('Партия!'));
+    await user.click(chip('Штраф'));
     expect(active()).toEqual([]);
   });
 
@@ -949,16 +866,32 @@ describe('исправление сдачи', () => {
   it.each([
     { name: 'бэйт кнопкой', hand: hands.forcedBait(), on: /^Бэйт у Мы/ },
     { name: 'штраф', hand: hands.penalty(), on: 'Штраф' },
-    { name: 'партия!', hand: { closing: { team: 'A' as const, cards: 40 } }, on: 'Партия!' },
     { name: 'лыжа', hand: hands.ski(), on: 'Лыжа у Вы' },
   ])('режим сдачи восстанавливается: $name', ({ hand, on }) => {
     openEdit([hand], 1);
     expect(isOn(chip(on))).toBe(true);
   });
 
-  it('«Партия!» при исправлении показывает итог закрывших', () => {
-    openEdit([{ closing: { team: 'A', cards: 40 }, combos: { A: ['terz'], B: [] } }], 1);
-    expect(points().value).toBe('60');
+  describe('наследие: старая сдача с досрочным закрытием (closing)', () => {
+    // Ввести такую сдачу больше нельзя, но она могла остаться в старых сохранениях.
+    const legacy: Partial<HandInput> = { playing: 'B', cardsA: 0, closing: { team: 'A', cards: 100 }, combos: { A: ['terz'], B: [] } };
+
+    it('открывается обычной сдачей: очки закрывших как есть (карты + за слово), особых режимов нет', () => {
+      openEdit([legacy], 1);
+      expect(points().value).toBe('120');
+      expect(document.querySelectorAll('.chip--dashed[aria-pressed="true"]')).toHaveLength(0);
+      expect(queryButton('Партия!')).toBeNull();
+      expect(screen.queryByText(/Партия!/)).toBeNull();
+    });
+
+    it('при сохранении — обычная сдача без closing', async () => {
+      const { user, saved } = openEdit([legacy], 1);
+      await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
+      expect(result()).toContain('Мы сыграли');
+      await user.click(button('Сохранить'));
+      expect(saved()[0]).toMatchObject({ playing: 'A', cardsA: 100, combos: { A: ['terz'], B: [] } });
+      expect(saved()[0]).not.toHaveProperty('closing');
+    });
   });
 
   it('«Удалить сдачу» убирает её и возвращает в записку', async () => {

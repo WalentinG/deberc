@@ -36,21 +36,20 @@ test.describe('правило «Сотня»', () => {
   });
 });
 
-test.describe('правило «Можно закрыть досрочно»', () => {
-  test('включено (по умолчанию): кнопка «Партия!» есть', async ({ app }) => {
+test.describe('досрочного закрытия «Партия!» нет', () => {
+  test('ни переключателя в правилах, ни кнопки при вводе сдачи', async ({ app }) => {
     await app.open();
+    await app.home.openSettings();
+    await app.settings.open('Правила по умолчанию');
+    await expect(app.page.getByText('Можно закрыть досрочно')).toHaveCount(0);
+    await app.back();
+    await app.back();
     await app.startMatch();
-    await app.sheet.addHand();
-    await expect(app.hand.special('Партия!')).toBeVisible();
-  });
-
-  test('выключено: кнопки «Партия!» нет, остальные особые случаи на месте', async ({ app }) => {
-    await matchWithRules(app, () => app.rules.set('Можно закрыть досрочно', false));
     await app.sheet.addHand();
     await expect(app.hand.special('Бэйт')).toBeVisible();
     await expect(app.hand.special('Лыжа')).toBeVisible();
     await expect(app.hand.special('Штраф')).toBeVisible();
-    await expect(app.hand.special('Партия!')).toHaveCount(0);
+    await expect(app.page.getByText('Партия!')).toHaveCount(0);
   });
 });
 
@@ -249,7 +248,6 @@ test.describe('правила по умолчанию (Настройки)', () 
     await app.home.openSettings();
     await app.settings.open('Правила по умолчанию');
     await app.rules.set('Сотня — 5 подряд', true);
-    await app.rules.set('Можно закрыть досрочно', false);
     await app.rules.save();
     await app.back();
 
@@ -257,7 +255,6 @@ test.describe('правила по умолчанию (Настройки)', () 
       await app.home.continueMatch();
       await app.sheet.addHand();
       await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(0);
-      await expect(app.hand.special('Партия!')).toBeVisible();
       await app.hand.cancel();
       await app.back();
     });
@@ -267,7 +264,6 @@ test.describe('правила по умолчанию (Настройки)', () 
       await app.startMatch();
       await app.sheet.addHand();
       await expect(app.hand.comboChip('Мы', 'Сотня')).toBeVisible();
-      await expect(app.hand.special('Партия!')).toHaveCount(0);
     });
   });
 });
