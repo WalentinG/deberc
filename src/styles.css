@@ -1169,3 +1169,39 @@ button:disabled {
 .list-group:first-child {
   border-top: 0;
 }
+
+/* ---------- Расположение цифр в колонках записки ---------- */
+.lcol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ledger--align-mirror .lcol--B,
+.ledger--align-center .lcol {
+  text-align: inherit;
+}
+.ledger--align-mirror .lcol--B {
+  align-items: flex-end;
+  text-align: right;
+}
+.ledger--align-center .lcol {
+  align-items: center;
+  text-align: center;
+}
+.ledger--align-mirror .lcol--B :is(.lcell, .lcell__delta, .lcell__side, .lcell__marks, .ledger__points, .paper__line) {
+  align-items: flex-end;
+  justify-content: flex-end;
+}
+.ledger--align-center .lcol :is(.lcell, .lcell__delta, .lcell__side, .lcell__marks, .ledger__points, .paper__line) {
+  align-items: center;
+  justify-content: center;
+}
+/* В строке с прибавкой и пометками выравниваем по базовой линии и в зеркальном/центральном виде. */
+.ledger--align-mirror .lcol--B .lcell__side,
+.ledger--align-center .lcol .lcell__side {
+  align-items: baseline;
+}
+.ledger--align-mirror .lcol--B .ledger__total,
+.ledger--align-center .lcol .ledger__total {
+  display: block;
+}
