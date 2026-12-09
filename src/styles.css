@@ -279,7 +279,11 @@ html.keyboard-open .screen__footer {
 .action-bar__btn:active:not(:disabled) {
   background: var(--dn-accent-soft);
 }
+/* Опасное действие в капсуле не кричит красным: значок приглушён, красным — только подтверждение. */
 .action-bar__btn--danger {
+  color: var(--dn-hint);
+}
+.action-bar__btn--danger:active:not(:disabled) {
   color: var(--dn-danger);
 }
 .action-bar__btn:disabled {
