@@ -166,6 +166,15 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]); // не хватает до цели
   });
 
+  it('ввод сдачи: вопрос «похоже на лыжу»', async () => {
+    const matchId = seedUk();
+    const user = openUk({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
+    await user.type(document.querySelector('.entry-input')!, '162');
+    await user.click(button('Записати'));
+    expect(screen.getByRole('alertdialog', { name: 'Лижа у «Київ»?' })).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+
   it('ввод сдачи: подсказки о комбинациях', async () => {
     const matchId = seedUk({ rules: rulesWith({ hundred: true }) });
     const user = openUk({ name: 'scoresheet', matchId }, { name: 'hand', matchId });

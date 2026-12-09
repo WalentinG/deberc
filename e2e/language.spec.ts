@@ -31,7 +31,7 @@ test.describe('язык интерфейса', () => {
     await expect(app.page.getByRole('button', { name: '+ Новая партия' })).toBeVisible();
   });
 
-  test('партия по-украински: новая партия → сдачи → меню ⋯ → завершение → история', async ({ app }) => {
+  test('партия по-украински: новая партия → сдачи → меню ⋯ → победная сдача → история', async ({ app }) => {
     await app.open();
     await app.home.openSettings();
     await app.settings.language('uk');
@@ -43,10 +43,10 @@ test.describe('язык интерфейса', () => {
     await expect(app.page.getByLabel('Команда 1')).toHaveValue('Ми');
     await expect(app.page.getByLabel('Команда 2')).toHaveValue('Ви');
     expect(await app.untranslated()).toEqual([]);
-    await app.newMatch.playTo(301);
+    await app.newMatch.playTo(501);
     await app.newMatch.start();
 
-    await app.sheet.expectTitle('До 301 · Клабор');
+    await app.sheet.expectTitle('До 501 · Клабор');
     await app.sheet.expectSubtitle('роздача 1 · роздають Ми');
     await expect(app.page.getByText('Поки жодної роздачі')).toBeVisible();
     await expect(app.page.getByRole('button', { name: '+ Роздача' })).toBeVisible();
@@ -59,12 +59,12 @@ test.describe('язык интерфейса', () => {
       await app.hand.combo('Мы', 'Терц');
       await app.hand.bella('Вы');
       await expect(app.hand.hint).toHaveText('Гра 202: від 20 до 182');
-      await app.hand.points(182);
+      await app.hand.points(180);
       await expect(app.hand.result).toContainText('Ми зіграли');
-      await expect(app.hand.result).toContainText('рахунок стане 182 : 20');
+      await expect(app.hand.result).toContainText('рахунок стане 180 : 22');
       expect(await app.untranslated()).toEqual([]);
       await app.hand.save();
-      await app.sheet.expectScore(182, 20);
+      await app.sheet.expectScore(180, 22);
     });
 
     await test.step('бэйт кнопкой, лыжа, штраф', async () => {
@@ -75,31 +75,36 @@ test.describe('язык интерфейса', () => {
       await expect(app.hand.result).toContainText('Бейт у Ви');
       expect(await app.untranslated()).toEqual([]);
       await app.hand.save();
-      await app.sheet.expectScore(344, 20);
+      await app.sheet.expectScore(342, 22);
 
       await app.sheet.addHand();
       await app.hand.tap('Штраф');
       await expect(app.hand.result).toContainText('перероздача');
       expect(await app.untranslated()).toEqual([]);
       await app.hand.save();
-      await app.sheet.expectScore(244, 20);
+      await app.sheet.expectScore(242, 22);
       await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
-      await app.sheet.expectSubtitle('перемога «Ми»');
       expect(await app.untranslated()).toEqual([]);
     });
 
-    await test.step('меню ⋯ и завершение', async () => {
+    await test.step('меню ⋯, вопрос про лыжу и победная сдача', async () => {
       await app.sheet.undoLastHand();
-      await app.sheet.expectScore(344, 20);
+      await app.sheet.expectScore(342, 22);
       await app.sheet.openMenu();
-      await expect(app.sheet.menuItem('Завершить партию')).toContainText('перемога «Ми»');
+      await expect(app.sheet.menuItem('Завершить партию')).toContainText('переможця ще немає');
       expect(await app.untranslated()).toEqual([]);
-      await app.sheet.menuItem('Завершить партию').click();
-      await expect(app.dialogs.confirm).toContainText('Завершити партію?');
+      await app.sheet.closeMenu();
+
+      // 162 без лыжи — приложение уточняет; сдача доводит до 501 и сама завершает партию.
+      await app.sheet.addHand();
+      await app.hand.playing('Мы');
+      await app.hand.points(162);
+      await app.hand.save();
+      await expect(app.hand.skiQuestion).toContainText('Лижа у «Ви»?');
       expect(await app.untranslated()).toEqual([]);
-      await app.dialogs.accept('Завершить');
-      await expect(app.page.getByText('Перемога «Ми»')).toBeVisible();
-      await expect(app.page.getByText(/2 роздачі/)).toBeVisible();
+      await app.hand.answerSki('Нет, записать так');
+      await app.expectEnd('Победа «Ми»');
+      await expect(app.page.getByText(/3 роздачі/)).toBeVisible();
       expect(await app.untranslated()).toEqual([]);
     });
 
@@ -108,7 +113,7 @@ test.describe('язык интерфейса', () => {
       await expect(app.home.recent).toContainText('перемога Ми');
       expect(await app.untranslated()).toEqual([]);
       await app.home.openHistory();
-      await expect(app.page.locator('.match-row')).toContainText('2 роздачі · Клабор до 301');
+      await expect(app.page.locator('.match-row')).toContainText('3 роздачі · Клабор до 501');
       expect(await app.untranslated()).toEqual([]);
     });
   });

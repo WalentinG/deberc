@@ -320,6 +320,143 @@ describe('комбинации («за слово»)', () => {
   });
 });
 
+describe('«Похоже на лыжу»: все очки в картах у одной команды, а лыжа не отмечена', () => {
+  const skiDialog = (team: string) => within(screen.getByRole('alertdialog', { name: `Лыжа у «${team}»?` }));
+
+  it('162 у «Мы» → спрашиваем про лыжу у «Вы»; «Да, лыжа» записывает лыжу со штрафом', async () => {
+    const { user, matchId, saved } = openHand();
+    await user.type(points(), '162');
+    await user.click(saveButton());
+    expect(saved()).toEqual([]);
+    expect(screen.getByRole('alertdialog').textContent).toContain('У них 0 в картах — все взятки у соперников.');
+    await user.click(skiDialog('Вы').getByRole('button', { name: 'Да, лыжа' }));
+    expect(saved()[0]).toMatchObject({ ski: 'B', playing: 'A' });
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+    expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['162', '-100']);
+  });
+
+  it('«Нет, записать так» — сдача как ввели, без лыжи и штрафа', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '162');
+    await user.click(saveButton());
+    await user.click(skiDialog('Вы').getByRole('button', { name: 'Нет, записать так' }));
+    expect(saved()[0]).toMatchObject({ ski: null, cardsA: 162 });
+    expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['162', '0']);
+  });
+
+  it('0 у играющих → лыжа у них самих (бэйт и штраф за лыжу)', async () => {
+    const { user, saved } = openHand();
+    await user.type(points(), '0');
+    await user.click(saveButton());
+    await user.click(skiDialog('Мы').getByRole('button', { name: 'Да, лыжа' }));
+    expect(saved()[0]).toMatchObject({ ski: 'A', playing: 'A' });
+    expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['-100', '162']);
+  });
+
+  it('с «за слово»: 0 в картах — это итог, равный сказанному; лыжа отменяет комбинации', async () => {
+    const { user, saved } = openHand();
+    await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
+    await user.type(points(), '20');
+    await user.click(saveButton());
+    await user.click(skiDialog('Мы').getByRole('button', { name: 'Да, лыжа' }));
+    expect(saved()[0]).toMatchObject({ ski: 'A', combos: { A: ['terz'], B: [] } });
+    // Терц команды с лыжей не считается: соперникам 162, а не 182.
+    expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['-100', '162']);
+  });
+
+  it('нажали мимо окна — ничего не записано, остаёмся на вводе', async () => {
+    const { user, matchId, saved } = openHand();
+    await user.type(points(), '162');
+    await user.click(saveButton());
+    await user.click(screen.getByRole('alertdialog').parentElement!);
+    expect(saved()).toEqual([]);
+    expect(currentScreen()).toEqual({ name: 'hand', matchId });
+  });
+
+  it.each([
+    { name: 'обычные очки', act: async (user: ReturnType<typeof renderApp>) => user.type(points(), '161') },
+    { name: 'лыжа уже отмечена', act: async (user: ReturnType<typeof renderApp>) => user.click(chip('Лыжа')) },
+    { name: 'бэйт кнопкой', act: async (user: ReturnType<typeof renderApp>) => user.click(chip('Бэйт')) },
+    { name: 'штраф-пересдача', act: async (user: ReturnType<typeof renderApp>) => user.click(chip('Штраф')) },
+  ])('не спрашиваем: $name', async ({ act }) => {
+    const { user, saved } = openHand();
+    await act(user);
+    await user.click(saveButton());
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(saved()).toHaveLength(1);
+  });
+
+  it('не спрашиваем при исправлении старой сдачи', async () => {
+    const { user, saved } = openEdit([hands.made({ cardsA: 162 }), hands.made()], 1);
+    await user.click(button('Сохранить'));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(saved()[0]).toMatchObject({ cardsA: 162, ski: null });
+  });
+
+  it('«штраф + записать сдачу» с 162 — тоже спрашиваем, штраф сохраняется', async () => {
+    const { user, saved } = openHand(rulesWith({ penaltyWithScore: true }));
+    await user.click(chip('Штраф'));
+    await user.click(group('Что со сдачей').getByRole('button', { name: 'Записать сдачу' }));
+    await user.type(points(), '162');
+    await user.click(saveButton());
+    await user.click(skiDialog('Вы').getByRole('button', { name: 'Да, лыжа' }));
+    expect(saved()[0]).toMatchObject({ ski: 'B', penalty: { team: 'A', points: 100, withScore: true } });
+  });
+});
+
+describe('победная сдача сама завершает партию', () => {
+  const almost = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 100 })]; // 262 : 62 до 301
+
+  it('сдача довела до цели — партия завершена, открыты итоги', async () => {
+    const { user, matchId, saved } = openHand(rulesWith({ target: 301 }), almost);
+    await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
+    await user.type(points('Мы'), '100');
+    await user.click(saveButton());
+    expect(saved()).toHaveLength(3);
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+  });
+
+  it('цель не достигнута — партия продолжается, возвращаемся в записку', async () => {
+    const { user, matchId } = openHand(rulesWith({ target: 301 }), almost);
+    await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
+    await user.type(points('Мы'), '30'); // бэйт: у «Мы» остаётся 262
+    await user.click(saveButton());
+    expect(matchById(matchId).finishedAt).toBeNull();
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+  });
+
+  it('«Партия!» с достаточным счётом тоже завершает', async () => {
+    const { user, matchId } = openHand(rulesWith({ target: 301 }), almost);
+    await user.click(chip('Партия!'));
+    await user.type(points(), '39');
+    await user.click(saveButton());
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+  });
+
+  it('победу принесло исправление старой сдачи — партия тоже завершается', async () => {
+    const { user, matchId } = openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 161 })], 1, rulesWith({ target: 301 }));
+    await user.clear(points());
+    await user.type(points(), '150');
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+  });
+
+  it('победная сдача с лыжей: сначала вопрос про лыжу, потом итоги', async () => {
+    const { user, matchId } = openHand(rulesWith({ target: 301 }), [hands.made({ cardsA: 161 }), hands.made({ cardsA: 100 })]);
+    await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
+    await user.type(points('Мы'), '162');
+    await user.click(saveButton());
+    expect(matchById(matchId).finishedAt).toBeNull();
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Да, лыжа' }));
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+  });
+});
+
 describe('авто-пересчёт введённых очков при изменении «за слово»', () => {
   it('ввёл 100, добавил терц и беллу → 140, убрал терц → 120: очки в картах те же', async () => {
     const { user, saved } = openHand();

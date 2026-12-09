@@ -155,12 +155,18 @@ describe('меню «⋯»', () => {
 describe('конец партии', () => {
   const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
 
-  it('есть победитель: «Завершить партию» — в меню «⋯», с подтверждением; внизу по-прежнему «+ Сдача»', async () => {
+  it('есть победитель, а партия не завершена: внизу «Завершить партию» вместо «+ Сдача»', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
     expect(screen.getByText('победа «Мы»')).toBeTruthy();
-    expect(button('+ Сдача')).toBeTruthy();
-    expect(queryButton(/Завершить партию/)).toBeNull();
+    expect(queryButton('+ Сдача')).toBeNull();
+    await user.click(button('Завершить партию'));
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+  });
 
+  it('то же из меню «⋯» — с подтверждением', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
     await user.click(button(MENU));
     expect(menuItem(/Завершить партию/).textContent).toContain('победа «Мы»');
     await user.click(menuItem(/Завершить партию/));
@@ -176,7 +182,6 @@ describe('конец партии', () => {
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Завершить' }));
     expect(matchById(matchId).finishedAt).not.toBeNull();
     expect(currentScreen()).toEqual({ name: 'end', matchId });
-    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
   });
 
   it('без победителя партию тоже можно завершить — досрочно, с предупреждением', async () => {
@@ -190,12 +195,6 @@ describe('конец партии', () => {
     expect(screen.getByText('Партия завершена')).toBeTruthy();
   });
 
-  it('после победы можно играть дальше: «+ Сдача» открывает ввод', async () => {
-    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
-    await user.click(button('+ Сдача'));
-    expect(currentScreen()).toEqual({ name: 'hand', matchId });
-  });
-
   it('отмена сдачи возвращает партию в игру', async () => {
     const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
     await user.click(button(MENU));
@@ -204,16 +203,28 @@ describe('конец партии', () => {
     expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
   });
 
-  it('законченная партия: только просмотр — сдачи не открываются, отмены нет', async () => {
+  it('законченная партия: сдачи не открываются, завершать нечего, но последнюю сдачу можно отменить', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     expect(screen.getByText('партия окончена')).toBeTruthy();
     expect(queryButton(/Сдача 1, исправить/)).toBeNull();
     await user.click(button(MENU));
-    expect(menuItem(/Отменить последнюю сдачу/).disabled).toBe(true);
+    expect(menuItem(/Отменить последнюю сдачу/).disabled).toBe(false);
     expect(menuItem(/Завершить партию/).disabled).toBe(true);
     await user.click(button('Закрыть'));
     await user.click(button('Итоги партии'));
     expect(currentScreen()).toEqual({ name: 'end', matchId });
+  });
+
+  it('отмена победной сдачи открывает завершённую партию заново', async () => {
+    const { user, matchId, handsLeft } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+    await user.click(button(MENU));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(handsLeft()).toBe(1);
+    expect(matchById(matchId).finishedAt).toBeNull();
+    expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
+    expect(button('+ Сдача')).toBeTruthy();
+    // Сдачи снова можно исправлять.
+    expect(button('Сдача 1, исправить')).toBeTruthy();
   });
 });
 

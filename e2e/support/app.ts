@@ -234,6 +234,8 @@ class SheetPage {
 }
 
 type Special = 'Бэйт' | 'Лыжа' | 'Штраф' | 'Партия!';
+/** Ответ на вопрос «Лыжа у …?» при записи сдачи, где у одной пары 0 в картах. */
+export type SkiAnswer = 'Да, лыжа' | 'Нет, записать так';
 
 class HandPage {
   constructor(private page: Page) {}
@@ -312,6 +314,14 @@ class HandPage {
   }
   async save() {
     await this.saveButton.click();
+  }
+  /** Окно «Лыжа у «…»?»: «Да, лыжа» или «Нет, записать так». */
+  get skiQuestion(): Locator {
+    return this.page.getByRole('alertdialog').filter({ hasText: startsWith('Лыжа у «') });
+  }
+  async answerSki(answer: SkiAnswer) {
+    await this.skiQuestion.getByRole('button', { name: L(answer), exact: true }).click();
+    await expect(this.skiQuestion).toBeHidden();
   }
   async remove() {
     await this.page.getByRole('button', { name: L('Удалить сдачу') }).click();
@@ -442,12 +452,21 @@ export class App {
     await this.sheet.expectOpen();
   }
 
-  /** Записывает обычную сдачу: кто играл и сколько набрал (итогом, с «за слово»). */
-  async playHand(playing: string, points: number) {
+  /**
+   * Записывает обычную сдачу: кто играл и сколько набрал (итогом, с «за слово»).
+   * Если у кого-то выходит 0 в картах, приложение спросит про лыжу — ответ передаётся третьим аргументом.
+   */
+  async playHand(playing: string, points: number, ski?: SkiAnswer) {
     await this.sheet.addHand();
     await this.hand.playing(playing);
     await this.hand.points(points);
     await this.hand.save();
+    if (ski) await this.hand.answerSki(ski);
+  }
+
+  /** Итоги партии открыты (победная сдача завершает партию сама). */
+  async expectEnd(title: string) {
+    await expect(this.page.locator('.hero__title')).toHaveText(L(title));
   }
 
   /** Значение CSS-токена темы (--dn-bg и т.п.). */

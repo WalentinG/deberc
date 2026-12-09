@@ -1,3 +1,4 @@
+import { hands, match, rulesWith } from '../src/test/builders';
 import { expect, test } from './support/app';
 
 // Главный сценарий: партия от «Новая партия» до истории.
@@ -99,7 +100,7 @@ test.describe('партия от начала до конца', () => {
     });
   });
 
-  test('победа → «Завершить партию» → итоги → история → реванш', async ({ app }) => {
+  test('победная сдача сама завершает партию → итоги → отмена открывает заново → история → реванш', async ({ app }) => {
     await app.open();
     await app.startMatch(async () => {
       await app.newMatch.teamName(1, 'Одесса');
@@ -110,31 +111,38 @@ test.describe('партия от начала до конца', () => {
     await app.sheet.expectTitle('До 301 · Клабор');
     await app.sheet.expectSubtitle('сдача 1 · сдают Киев');
 
-    await app.playHand('Одесса', 162);
-    await app.playHand('Одесса', 162);
-    await app.sheet.expectScore(324, 0);
-    await app.sheet.expectSubtitle('победа «Одесса»');
-    // «Завершить партию» — в меню «⋯» и с подтверждением; внизу по-прежнему «+ Сдача».
-    await expect(app.sheet.addHandButton).toBeVisible();
-    await app.sheet.openMenu();
-    await expect(app.sheet.menuItem('Завершить партию')).toContainText('победа «Одесса»');
-    await app.sheet.menuItem('Завершить партию').click();
-    await expect(app.dialogs.confirm).toContainText('Завершить партию?');
-    await app.dialogs.cancel();
-    await app.sheet.expectSubtitle('победа «Одесса»');
-
-    await app.sheet.finish();
-    await expect(app.page.getByText('Победа «Одесса»')).toBeVisible();
+    await app.playHand('Одесса', 162, 'Нет, записать так');
+    await app.sheet.expectScore(162, 0);
+    // Вторая сдача доводит до 301 — партия заканчивается сама, без «Завершить».
+    await app.playHand('Одесса', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Одесса»');
     await expect(app.page.getByText(/2 сдачи/)).toBeVisible();
 
-    await test.step('законченная партия открывается только на просмотр', async () => {
+    await test.step('законченная партия: сдачи не открываются, завершать нечего', async () => {
       await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
       await app.sheet.expectSubtitle('партия окончена');
+      await app.sheet.expectScore(324, 0);
       await expect(app.sheet.rows).toHaveCount(0);
       await app.sheet.openMenu();
-      await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toBeDisabled();
       await expect(app.sheet.menuItem('Завершить партию')).toBeDisabled();
+      await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toBeEnabled();
       await app.sheet.closeMenu();
+    });
+
+    await test.step('отмена победной сдачи открывает партию заново; новая победная сдача снова завершает', async () => {
+      await app.sheet.undoLastHand();
+      await app.sheet.expectScore(162, 0);
+      await app.sheet.expectSubtitle('сдача 2 · сдают Одесса');
+      await expect(app.sheet.addHandButton).toBeVisible();
+      await expect(app.sheet.rows).toHaveCount(1);
+      // После перезапуска партия снова «текущая» на главной.
+      await app.restart();
+      await app.home.expectCurrentScore(162, 0);
+      await app.home.continueMatch();
+
+      await app.playHand('Одесса', 162, 'Нет, записать так');
+      await app.expectEnd('Победа «Одесса»');
+      await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
     });
 
@@ -168,7 +176,7 @@ test.describe('партия от начала до конца', () => {
   test('«Партия!»: досрочное закрытие засчитывается только с достаточным счётом', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.playTo(301));
-    await app.playHand('Мы', 162);
+    await app.playHand('Мы', 162, 'Нет, записать так');
     await app.playHand('Мы', 100);
     await app.sheet.expectScore(262, 62);
 
@@ -181,11 +189,12 @@ test.describe('партия от начала до конца', () => {
     await expect(app.hand.result).toContainText('Партия! Закрыли Мы');
     await app.hand.save();
 
+    // «Партия!» с достаточным счётом — победа, партия завершается сама.
+    await app.expectEnd('Победа «Мы»');
+    await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
     await app.sheet.expectScore(301, 62);
-    await app.sheet.expectSubtitle('победа «Мы»');
+    await app.sheet.expectSubtitle('партия окончена');
     await expect(app.sheet.ledger.getByRole('img', { name: 'партия!' })).toBeVisible();
-    await app.sheet.finish();
-    await expect(app.page.getByText('Победа «Мы»')).toBeVisible();
   });
 
   test('висяк и третий бэйт: записка ведёт подсчёт сама', async ({ app }) => {
@@ -210,7 +219,73 @@ test.describe('партия от начала до конца', () => {
   });
 });
 
+test.describe('похоже на лыжу', () => {
+  test('162 без отмеченной лыжи: приложение спрашивает; «Да, лыжа» — со штрафом, «Нет» — как ввели', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+
+    await app.sheet.addHand();
+    await app.hand.points(162);
+    await app.hand.save();
+    await expect(app.hand.skiQuestion).toContainText('Лыжа у «Вы»?');
+    await expect(app.hand.skiQuestion).toContainText('У них 0 в картах — все взятки у соперников.');
+    await app.hand.answerSki('Да, лыжа');
+    await app.sheet.expectScore(162, -100);
+    await expect(app.sheet.mark('лыжа')).toBeVisible();
+
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.sheet.expectScore(324, -100);
+    await expect(app.sheet.mark('лыжа')).toHaveCount(1);
+
+    await test.step('0 у играющих — лыжа у них самих', async () => {
+      await app.sheet.addHand();
+      await app.hand.playing('Вы');
+      await app.hand.points(0);
+      await app.hand.save();
+      await expect(app.hand.skiQuestion).toContainText('Лыжа у «Вы»?');
+      await app.hand.answerSki('Да, лыжа');
+      await app.sheet.expectScore(486, -200);
+    });
+
+    await test.step('лыжа отмечена заранее или очки обычные — вопроса нет', async () => {
+      await app.sheet.addHand();
+      await app.hand.tap('Лыжа', 2);
+      await app.hand.save();
+      await app.sheet.expectScore(648, -300);
+      await app.playHand('Мы', 161);
+      await app.sheet.expectScore(809, -299);
+    });
+
+    await test.step('при исправлении сдачи вопроса тоже нет', async () => {
+      await app.sheet.editHand(5);
+      await app.hand.points(162);
+      await app.hand.save();
+      await app.sheet.expectScore(810, -300);
+    });
+  });
+});
+
 test.describe('досрочное завершение', () => {
+  test('победитель есть, а партия не завершена (старое сохранение): внизу «Завершить партию»', async ({ app }) => {
+    const m = match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], { rules: rulesWith({ target: 301 }) });
+    await app.open({ matches: [m] });
+    await expect(app.page.getByText('Победа «Мы» — осталось завершить партию')).toBeVisible();
+    await app.home.continueMatch();
+    await app.sheet.expectSubtitle('победа «Мы»');
+    await expect(app.sheet.addHandButton).toBeHidden();
+
+    // Из меню — с подтверждением; можно передумать.
+    await app.sheet.openMenu();
+    await expect(app.sheet.menuItem('Завершить партию')).toContainText('победа «Мы»');
+    await app.sheet.menuItem('Завершить партию').click();
+    await expect(app.dialogs.confirm).toContainText('Завершить партию?');
+    await app.dialogs.cancel();
+    await app.sheet.expectSubtitle('победа «Мы»');
+
+    await app.page.getByRole('button', { name: 'Завершить партию', exact: true }).click();
+    await app.expectEnd('Победа «Мы»');
+  });
+
   test('партию без победителя можно завершить через ⋯ — с предупреждением', async ({ app }) => {
     await app.open();
     await app.startMatch();
@@ -272,9 +347,9 @@ test.describe('удаление партии', () => {
   test('законченная партия удаляется из истории', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.playTo(301));
-    await app.playHand('Мы', 162);
-    await app.playHand('Мы', 162);
-    await app.sheet.finish();
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
     await app.page.getByRole('button', { name: 'Закрыть' }).click();
     await app.home.openHistory();
     await app.page.getByRole('button', { name: 'Удалить партию' }).click();

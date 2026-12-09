@@ -61,6 +61,24 @@ describe('ConfirmDialog — своё окно подтверждения', () =>
     expect(onOk).not.toHaveBeenCalled();
   });
 
+  it('своя вторая кнопка: подпись и действие вместо простой «Отмены»', async () => {
+    const onCancel = vi.fn();
+    const onOk = ask(vi.fn(), { cancelLabel: 'Нет, записать так', onCancel });
+    expect(screen.queryByRole('button', { name: 'Отмена' })).toBeNull();
+    await userEvent.click(await screen.findByRole('button', { name: 'Нет, записать так' }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onOk).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('нажатие мимо окна — не «вторая кнопка»: её действие не выполняется', async () => {
+    const onCancel = vi.fn();
+    ask(vi.fn(), { cancelLabel: 'Нет', onCancel });
+    fireEvent.click((await screen.findByRole('alertdialog')).parentElement!);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
   it('действие может сразу открыть следующее окно', async () => {
     render(<ConfirmDialog />);
     const second = vi.fn();

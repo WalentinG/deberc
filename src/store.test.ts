@@ -115,6 +115,17 @@ describe('партии и сдачи', () => {
     expect(get(a).hands).toHaveLength(1);
   });
 
+  it('удаление сдачи снова открывает завершённую партию', () => {
+    const a = store().createMatch(teams(), klabor, 'A');
+    store().addHand(a, input());
+    store().addHand(a, input());
+    store().finishMatch(a);
+    const last = store().matches[0]!.hands[1]!;
+    store().removeHand(a, last.id);
+    expect(store().matches[0]).toMatchObject({ finishedAt: null });
+    expect(store().matches[0]!.hands).toHaveLength(1);
+  });
+
   it('завершить и удалить партию', () => {
     const a = store().createMatch(teams(), klabor, 'A');
     const b = store().createMatch(teams(), klabor, 'A');
