@@ -1,6 +1,6 @@
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
-import { cloneElement, useMemo, useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
@@ -29,7 +29,6 @@ import {
 } from '../domain/scoring';
 import {
   COMBINATION_POINTS,
-  other,
   RULE_DEFAULTS,
   type CombinationKind,
   type HandInput,
@@ -94,7 +93,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
-  const [voiceHeard, setVoiceHeard] = useState('');
 
   if (!match || !rules) {
     return (
@@ -204,12 +202,11 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     changeWord({ combos, bella, ski: next });
   };
 
-  /** Голосовой ввод: разбираем фразу и заполняем форму. Что поняли — показываем строкой. */
+  /** Голосовой ввод: разбираем фразу и заполняем форму (что поняли — видно по самой форме). */
   const applyVoice = () => {
     const p = parseVoice(voiceText, { A: teams.A.name, B: teams.B.name });
     setVoiceOpen(false);
     if (isEmptyParse(p)) {
-      setVoiceHeard('');
       setHint(tr('Не разобрал фразу. Скажите, например: «мы сто двенадцать терц»'));
       haptic.warning();
       return;
@@ -254,14 +251,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       setDigits('');
     }
 
-    const heard: string[] = [];
-    if (p.playing) heard.push(tr(`играли ${teams[p.playing].name}`));
-    if (p.points) heard.push(`${teams[p.points.team].name} ${p.points.value}`);
-    for (const t of TEAMS) for (const k of nextCombos[t]) if (touchedWord) heard.push(`${tr(COMBO_TITLES[k]).toLowerCase()} ${teams[t].name}`);
-    if (nextBella) heard.push(tr(`белла ${teams[nextBella].name}`));
-    if (p.bait) heard.push(tr('бэйт'));
-    if (nextSki) heard.push(tr(`лыжа ${teams[nextSki].name}`));
-    setVoiceHeard(heard.join(' · '));
     const problems = [digitsHint, ...rejected, p.unknown.length ? tr(`не понял: ${p.unknown.join(' ')}`) : ''].filter(Boolean);
     setHint(problems.join('. '));
     if (problems.length) haptic.warning();
@@ -545,10 +534,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         errors={errors}
         forcedBait={mode === 'bait'}
         warn={hint ? tr(hint) : ''}
-        notes={[
-          voiceInput && voiceHeard && !voiceOpen ? tr('Понял: ') + voiceHeard : '',
-          mode === 'bait' ? tr("Очки можно не считать: ") + teams[other(playing)].name + ' ' + tr("получат всю игру — ") + gameNumber + '.' : '',
-        ].filter(Boolean)}
       />
 
       {showKeypad && needsPoints && (
@@ -626,8 +611,8 @@ function previewRow(match: Match, index: number, input: HandInput, existingId?: 
 }
 
 /**
- * Окно результата: сверху — предупреждение ввода и заметки (голос, бэйт), ниже — сыграли / бэйт / висяк / штраф
- * и что станет со счётом. Всё в одном окне, чтобы экран не дёргался от появляющихся строк.
+ * Окно результата — всегда две короткие строки, высота не меняется (экран не дёргается):
+ * 1) что произошло (или предупреждение ввода), 2) что запишется и каким станет счёт.
  */
 function ResultBox(props: {
   match: Match;
@@ -635,107 +620,123 @@ function ResultBox(props: {
   errors: string[];
   forcedBait: boolean;
   warn?: string;
-  notes?: string[];
 }) {
-  const { warn = '', notes = [] } = props;
-  const body = ResultBody(props);
-  if (!warn && notes.length === 0) return body;
-  const head = (
-    <>
-      {warn && <span className="result__warn danger">{warn}</span>}
-      {notes.map((n) => (
-        <span key={n} className="result__note muted">
-          {n}
-        </span>
-      ))}
-    </>
+  const { warn = '' } = props;
+  const { tone, title, line } = resultLines(props);
+  return (
+    <div className={`result result--${warn ? 'bait' : tone}`} aria-live="polite">
+      <span className={warn ? 'result__title danger' : 'result__title'}>{warn || title}</span>
+      <span className="result__line">{line}</span>
+    </div>
   );
-  if (!body) return <div className={warn ? 'result result--warn' : 'result'} aria-live="polite">{head}</div>;
-  const el = body as ReactElement<{ className?: string; children?: React.ReactNode }>;
-  return cloneElement(el, { className: (el.props.className ?? 'result') + (warn ? ' result--warn' : '') }, head, el.props.children);
 }
 
-function ResultBody(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }) {
+function resultLines(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }): {
+  tone: 'made' | 'bait' | 'hanging' | 'empty';
+  title: ReactNode;
+  line: ReactNode;
+} {
   const { match, row, errors, forcedBait } = props;
-  if (errors.length > 0) {
-    return (
-      <div className="result result--bait danger" aria-live="polite">
-        {errors.map(tr).join('. ')}
-      </div>
-    );
-  }
-  if (!row) {
-    return (
-      <div className="result muted" aria-live="polite">
-        {tr("Введите очки — результат сдачи появится здесь")}
-      </div>
-    );
-  }
+  if (errors.length > 0) return { tone: 'bait', title: <span className="danger">{errors.map(tr).join('. ')}</span>, line: '' };
+  if (!row) return { tone: 'empty', title: <span className="muted">{tr('Введите очки')}</span>, line: '' };
 
   const { result, playing, baitNo, totals } = row;
   const { rules, teams } = match;
   const p = teams[playing].name;
-  const o = teams[other(playing)].name;
-  const willBe = tr(`счёт станет ${totals.A} : ${totals.B}`);
-  const fines = TEAMS.filter((t) => result.penalties[t] > 0)
-    .map((t) => ` · штраф ${teams[t].name} −${result.penalties[t]}`)
+  const score = (
+    <>
+      {' → '}
+      {totals.A} : {totals.B}
+    </>
+  );
+  // Штрафы сверх сдачи (лыжа, штраф + запись). Штраф за бэйт уже в первой строке («Б3 −100») — его не повторяем.
+  const fine = (t: TeamId) => result.penalties[t] - (t === playing ? row.baitPenalty : 0);
+  const fines = TEAMS.filter((t) => fine(t) > 0)
+    .map((t) => ` · ${teams[t].name} −${fine(t)}`)
     .join('');
 
   switch (result.outcome) {
     case 'made':
-      return (
-        <div className="result result--made" aria-live="polite">
-          <span className="result__title success">
-            <Icon name="check" size={18} stroke={3} />
-            {p} {tr("сыграли")}
+      return {
+        tone: 'made',
+        title: (
+          <span className="success">
+            <Icon name="check" size={16} stroke={3} /> {p} {tr('сыграли')}
           </span>
-          {tr("Запишется")}{' '}
-          <b>
-            {result.scored.A} : {result.scored.B}
-          </b>
-          {fines} · {willBe}
-        </div>
-      );
+        ),
+        line: (
+          <>
+            <b>
+              {result.scored.A} : {result.scored.B}
+            </b>
+            {score}
+            {fines}
+          </>
+        ),
+      };
     case 'bait': {
       const cell = (t: TeamId) => (t !== playing ? result.scored[t] : forcedBait ? '0' : `0 (${result.raw[t]})`);
       const fined = baitNo !== null && baitNo >= rules.baitPenaltyFrom;
-      return (
-        <div className="result result--bait" aria-live="polite">
-          <b className="danger">{tr("Бэйт у ")}{p}</b> — {result.scored[other(playing)]} {tr("уходят ")}{o}.
-          <br />
-          {tr("Запишется")}{' '}
-          <b>
-            {cell('A')} : {cell('B')}
-          </b>{' '}
-          {tr("· у ")}{p} {tr("будет")}{' '}
-          <b className="danger">
-            {tr("Б")}{baitNo}
-            {!fined && tr(` из ${rules.baitPenaltyFrom}`)}
-          </b>
-          {fined ? tr(`, штраф −${rules.baitPenalty}`) : tr(`, на ${rules.baitPenaltyFrom}-м −${rules.baitPenalty}`)}
-          {fines} · {willBe}
-        </div>
-      );
+      return {
+        tone: 'bait',
+        title: (
+          <span className="danger">
+            {tr('Бэйт у ')}
+            {p} · {tr('Б')}
+            {baitNo}
+            {fined ? ` −${rules.baitPenalty}` : tr(` из ${rules.baitPenaltyFrom}`)}
+          </span>
+        ),
+        line: (
+          <>
+            <b>
+              {cell('A')} : {cell('B')}
+            </b>
+            {score}
+            {fines}
+          </>
+        ),
+      };
     }
     case 'hanging':
-      return (
-        <div className="result result--hanging" aria-live="polite">
-          <b>{tr("Висяк")}</b> {tr("— очков поровну.")}
-          <br />
-          {o} {tr("запишут ")}<b>{result.scored[other(playing)]}</b>{tr(", у ")}{p} {tr("зависнет ")}<b>{result.hangingOut?.points}</b> {tr("до следующей сдачи")}{fines} · {willBe}
-        </div>
-      );
+      return {
+        tone: 'hanging',
+        title: (
+          <>
+            <b>{tr('Висяк')}</b> · {p} {tr('зависнет ')}
+            {result.hangingOut?.points}
+          </>
+        ),
+        line: (
+          <>
+            <b>
+              {result.scored.A} : {result.scored.B}
+            </b>
+            {score}
+            {fines}
+          </>
+        ),
+      };
     case 'closed':
       // Наследие: досрочное закрытие ввести нельзя — сюда не попадаем (черновик сдачи всегда без closing).
-      return null;
+      return { tone: 'empty', title: '', line: '' };
     case 'penalty':
-      return (
-        <div className="result result--bait" aria-live="polite">
-          <b className="danger">
-            {tr("Штраф ")}{TEAMS.filter((t) => result.penalties[t] > 0).map((t) => `${teams[t].name} −${result.penalties[t]}`).join(', ')}
-          </b>{' '}
-          {tr("· сдача не записывается, пересдача · ")}{willBe}
-        </div>
-      );
+      return {
+        tone: 'bait',
+        title: (
+          <span className="danger">
+            {tr('Штраф ')}
+            {TEAMS.filter((t) => result.penalties[t] > 0)
+              .map((t) => `${teams[t].name} −${result.penalties[t]}`)
+              .join(', ')}{' '}
+            · {tr('пересдача')}
+          </span>
+        ),
+        line: (
+          <>
+            {tr('счёт')} {totals.A} : {totals.B}
+          </>
+        ),
+      };
   }
 }

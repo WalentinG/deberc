@@ -74,8 +74,8 @@ test.describe('правило «Штраф: можно записать и сд�
     await app.hand.penaltyKind('Записать сдачу');
     await expect(app.hand.saveButton).toBeDisabled();
     await app.hand.points(100);
-    await expect(app.hand.result).toContainText('Запишется 100 : 62');
-    await expect(app.hand.result).toContainText('штраф Вы −100');
+    await expect(app.hand.resultLine).toContainText('100 : 62 →');
+    await expect(app.hand.resultLine).toContainText(' · Вы −100');
     await app.hand.save();
     await app.sheet.expectScore(100, -38);
   });
@@ -126,7 +126,7 @@ test.describe('бэйт и лыжа вместе', () => {
 
     await app.hand.tap('Лыжа');
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Мы');
-    await expect(app.hand.result).toContainText('штраф Мы −100');
+    await expect(app.hand.resultLine).toContainText(' · Мы −100');
     // Смена играющих переносит и бэйт, и лыжу.
     await app.hand.playing('Вы');
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
@@ -153,7 +153,7 @@ test.describe('бэйт и лыжа вместе', () => {
     await app.hand.tap('Штраф');
     await expect(app.hand.special('Лыжа')).toBeDisabled();
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа');
-    await expect(app.hand.result).toContainText('счёт станет -100 : 0');
+    await expect(app.hand.resultLine).toHaveText('счёт -100 : 0');
     await app.hand.save();
     await app.sheet.expectScore(-100, 0);
     await expect(app.sheet.mark('лыжа')).toHaveCount(0);
@@ -205,13 +205,13 @@ test.describe('штрафы из правил', () => {
     await app.sheet.addHand();
     await app.hand.playing('Мы');
     await app.hand.points(50);
-    await expect(app.hand.result).toContainText('Б2, штраф −150');
+    await expect(app.hand.resultTitle).toContainText('Бэйт у Мы · Б2 −150');
     await app.hand.save();
     await app.sheet.expectScore(-150, 324);
 
     await app.sheet.addHand();
     await app.hand.tap('Лыжа', 2);
-    await expect(app.hand.result).toContainText('штраф Вы −50');
+    await expect(app.hand.resultLine).toContainText(' · Вы −50');
     await app.hand.save();
     await app.sheet.expectScore(12, 274);
 
@@ -304,13 +304,13 @@ test.describe('ввод сдачи: умолчания и авто-пересч�
     await app.hand.bella('Мы');
     await expect(app.hand.pointsInput).toHaveValue('140');
     await expect(app.hand.gameBadge).toHaveText(/^Игра 202( ·|$)/);
-    await expect(app.hand.result).toContainText('Запишется 140 : 62');
+    await expect(app.hand.resultLine).toContainText('140 : 62 →');
     await app.hand.removeCombo('Мы', 'Терц');
     await expect(app.hand.pointsInput).toHaveValue('120');
     // «За слово» соперников своё число не меняет.
     await app.hand.combo('Вы', 'Полтина');
     await expect(app.hand.pointsInput).toHaveValue('120');
-    await expect(app.hand.result).toContainText('Запишется 120 : 112');
+    await expect(app.hand.resultLine).toContainText('120 : 112 →');
     await app.hand.save();
     await app.sheet.expectScore(120, 112);
   });
@@ -363,7 +363,7 @@ test.describe('ограничения ввода', () => {
     await app.sheet.addHand();
     await app.hand.enterFor('Вы');
     await app.hand.points(62);
-    await expect(app.hand.result).toContainText('Запишется 100 : 62');
+    await expect(app.hand.resultLine).toContainText('100 : 62 →');
     await app.hand.save();
     await app.sheet.expectScore(100, 62);
   });

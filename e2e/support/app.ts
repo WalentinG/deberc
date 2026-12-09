@@ -505,11 +505,19 @@ class HandPage {
     await this.page.getByLabel(L('Скажите сдачу')).fill(phrase);
     await this.page.getByRole('button', { name: L('Готово') }).click();
   }
+  /** Окно результата — всегда две строки: resultTitle (что произошло) и resultLine (что запишется → счёт после). */
   get result(): Locator {
     return this.page.locator('.result');
   }
+  get resultTitle(): Locator {
+    return this.page.locator('.result__title');
+  }
+  get resultLine(): Locator {
+    return this.page.locator('.result__line');
+  }
+  /** Предупреждение ввода — заменяет первую строку окна результата. */
   get hint(): Locator {
-    return this.page.locator('.result__warn');
+    return this.page.locator('.result__title.danger');
   }
   get gameBadge(): Locator {
     return this.page.locator('.topbar .badge');

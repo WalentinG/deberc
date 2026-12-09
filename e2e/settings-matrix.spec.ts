@@ -267,7 +267,7 @@ test.describe('матрица: начальный счёт × формат × п
       await app.sheet.addHand();
       await app.hand.playing('Вы');
       await app.hand.points(100);
-      await expect(app.hand.result).toContainText(`счёт станет ${SAMPLE_SCORE.A + START.A + 62} : ${SAMPLE_SCORE.B + START.B + 100 + 81}`);
+      await expect(app.hand.resultLine).toContainText(`→ ${SAMPLE_SCORE.A + START.A + 62} : ${SAMPLE_SCORE.B + START.B + 100 + 81}`);
       await app.hand.cancel();
 
       await expectFitsWidth(app.page);

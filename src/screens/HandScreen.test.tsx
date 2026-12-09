@@ -34,8 +34,12 @@ function openEdit(played: Partial<HandInput>[], n: number, rules: Rules = klabor
 }
 
 const points = (team = 'Мы') => screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
-const result = () => document.querySelector('.result')!.textContent!;
-const hint = () => document.querySelector('.result__warn')?.textContent ?? '';
+/** Окно результата — всегда две строки: что произошло (или предупреждение) и что запишется / счёт после. */
+const title = () => document.querySelector('.result__title')!.textContent!.trim();
+const line = () => document.querySelector('.result__line')!.textContent!.trim();
+const result = () => `${title()} | ${line()}`;
+/** Предупреждение ввода — заменяет первую строку окна результата (пусто, если его нет). */
+const hint = () => document.querySelector('.result__title.danger')?.textContent ?? '';
 const saveButton = () => (queryButton('Записать') ?? button('Сохранить')) as HTMLButtonElement;
 /** Чипы «за слово» команды. */
 const word = (team: string) => within(screen.getByText(team, { selector: '.combo-team__name' }).closest('.combo-team') as HTMLElement);
@@ -52,7 +56,8 @@ describe('обычная сдача', () => {
     expect(screen.getByText('Сдача 1')).toBeTruthy();
     expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
-    expect(result()).toBe('Введите очки — результат сдачи появится здесь');
+    expect(title()).toBe('Введите очки');
+    expect(line()).toBe('');
     expect(hint()).toBe(''); // диапазон — в подсказке поля «0–162», отдельной строки нет
     expect(points().placeholder).toBe('0–162');
   });
@@ -96,31 +101,31 @@ describe('обычная сдача', () => {
     const { user, matchId, saved } = openHand();
     await user.type(points(), '100');
     expect((screen.getByLabelText('Вводить очки команды Вы') as HTMLInputElement).value).toContain('62');
-    expect(result()).toContain('Мы сыграли');
-    expect(result()).toContain('Запишется 100 : 62');
-    expect(result()).toContain('счёт станет 100 : 62');
+    expect(title()).toBe('Мы сыграли');
+    expect(line()).toBe('100 : 62 → 100 : 62');
     await user.click(saveButton());
     expect(saved()).toEqual([{ playing: 'A', cardsA: 100, combos: { A: [], B: [] }, bella: null, ski: null, forcedBait: undefined, penalty: null }]);
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
   });
 
   it.each([
-    { typed: '50', text: ['Бэйт у Мы', '162 уходят Вы', 'Запишется 0 (50) : 162', 'Б1 из 3', 'на 3-м −100'] },
-    { typed: '81', text: ['Висяк', 'Вы запишут 81', 'у Мы зависнет 81'] },
-    { typed: '162', text: ['Мы сыграли', 'Запишется 162 : 0'] },
-    { typed: '0', text: ['Бэйт у Мы', 'Запишется 0 (0) : 162'] },
-  ])('ввели $typed → $text.0', async ({ typed, text }) => {
+    { typed: '50', title: 'Бэйт у Мы · Б1 из 3', line: '0 (50) : 162 → 0 : 162' },
+    { typed: '81', title: 'Висяк · Мы зависнет 81', line: '0 : 81 → 0 : 81' },
+    { typed: '162', title: 'Мы сыграли', line: '162 : 0 → 162 : 0' },
+    { typed: '0', title: 'Бэйт у Мы · Б1 из 3', line: '0 (0) : 162 → 0 : 162' },
+  ])('ввели $typed → $title', async ({ typed, title: t, line: l }) => {
     const { user } = openHand();
     await user.type(points(), typed);
-    for (const t of text) expect(result()).toContain(t);
+    expect(title()).toBe(t);
+    expect(line()).toBe(l);
     expect(saveButton().disabled).toBe(false);
   });
 
   it('третий бэйт: предупреждение о штрафе из правил', async () => {
     const { user } = openHand(rulesWith({ baitPenalty: 150 }), [hands.bait(), hands.bait()]);
     await user.type(points(), '50');
-    expect(result()).toContain('Б3, штраф −150');
-    expect(result()).toContain('счёт станет -150 : 486');
+    expect(title()).toBe('Бэйт у Мы · Б3 −150');
+    expect(line()).toBe('0 (50) : 162 → -150 : 486');
   });
 
   it('штраф уже со второго бэйта, если так в правилах', async () => {
@@ -128,15 +133,15 @@ describe('обычная сдача', () => {
     // Вторую сдачу сдают «Вы» — по умолчанию играют они; нам нужен второй бэйт у «Мы».
     await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
     await user.type(points(), '50');
-    expect(result()).toContain('Б2, штраф −100');
+    expect(title()).toBe('Бэйт у Мы · Б2 −100');
   });
 
   it('играли «Вы»: ввод переходит к ним, исход считается от них', async () => {
     const { user, saved } = openHand();
     await user.click(group('Кто играл').getByRole('button', { name: 'Вы' }));
     await user.type(points('Вы'), '100');
-    expect(result()).toContain('Вы сыграли');
-    expect(result()).toContain('Запишется 62 : 100');
+    expect(title()).toBe('Вы сыграли');
+    expect(line()).toBe('62 : 100 → 62 : 100');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ playing: 'B', cardsA: 62 });
   });
@@ -151,6 +156,33 @@ describe('обычная сдача', () => {
     expect(result()).toContain('Бэйт у Мы');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ playing: 'A', cardsA: 72 });
+  });
+
+  it('окно результата — всегда ровно две строки (что произошло · что запишется и счёт), без лишних элементов', async () => {
+    const { user } = openHand(klabor, [hands.bait(), hands.bait()]);
+    const lines = () => [...document.querySelector('.result')!.children].map((c) => c.className);
+    const shapes: string[][] = [];
+    const check = () => shapes.push(lines());
+    check(); // пусто
+    await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
+    await user.type(points(), '100'); // сыграли
+    check();
+    await user.clear(points());
+    await user.type(points(), '50'); // третий бэйт со штрафом
+    check();
+    await user.clear(points());
+    await user.type(points(), '81'); // висяк
+    check();
+    await user.type(points(), '9'); // 819 — предупреждение ввода вместо первой строки
+    check();
+    expect(hint()).toContain('Больше 162 не бывает');
+    await user.click(chip('Штраф')); // штраф-пересдача
+    check();
+    await user.click(chip('Штраф'));
+    await user.click(chip('Бэйт')); // бэйт кнопкой
+    check();
+    for (const shape of shapes) expect(shape).toEqual([expect.stringMatching(/^result__title( danger)?$/), 'result__line']);
+    expect(screen.queryByText(/уходят|Запишется|счёт станет|до следующей сдачи|Понял|Очки можно не считать/)).toBeNull();
   });
 
   it('номер сдачи — следующий по счёту', () => {
@@ -257,12 +289,13 @@ describe('ограничения ввода очков', () => {
     expect(points().placeholder).toBe('40–202');
 
     await user.type(points(), '30');
-    expect(result()).toContain('У Мы не меньше 40 — столько сказали за слово');
+    expect(title()).toBe('У Мы не меньше 40 — столько сказали за слово. Очки — от 40 до 202');
+    expect(line()).toBe('');
     expect(saveButton().disabled).toBe(true);
 
     await user.clear(points());
     await user.type(points(), '202');
-    expect(result()).toContain('Запишется 202 : 0');
+    expect(line()).toBe('202 : 0 → 202 : 0');
     await user.clear(points());
     await user.type(points(), '203');
     expect(points().value).toBe('20');
@@ -280,7 +313,7 @@ describe('ограничения ввода очков', () => {
     expect(points().value).toBe('1');
     await user.click(keys.getByRole('button', { name: '0' }));
     await user.click(keys.getByRole('button', { name: '0' }));
-    expect(result()).toContain('Запишется 100 : 62');
+    expect(line()).toBe('100 : 62 → 100 : 62');
     await user.click(keys.getByRole('button', { name: 'Очистить' }));
     expect(points().value).toBe('');
   });
@@ -368,7 +401,7 @@ describe('комбинации («за слово»)', () => {
     await user.click(word('Мы').getByRole('button', { name: 'Полтина 50' }));
     await user.click(word('Вы').getByRole('button', { name: 'Белла 20' }));
     await user.type(points(), '170');
-    expect(result()).toContain('Запишется 170 : 82');
+    expect(line()).toBe('170 : 82 → 170 : 82');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ cardsA: 100, combos: { A: ['terz', 'fifty'], B: [] }, bella: 'B' });
   });
@@ -465,24 +498,23 @@ describe('партия с начальным счётом', () => {
     return { user, matchId };
   };
 
-  it('предпросмотр «счёт станет» учитывает начало', async () => {
+  it('предпросмотр счёта после сдачи учитывает начало', async () => {
     const { user } = openWithStart({ A: 500, B: 300 });
     await user.type(points(), '100');
-    expect(result()).toContain('Запишется 100 : 62');
-    expect(result()).toContain('счёт станет 600 : 362');
+    expect(line()).toBe('100 : 62 → 600 : 362');
   });
 
   it('предпросмотр показывает счёт после сдачи, без «до победы» (лишнее)', async () => {
     const { user } = openWithStart({ A: 500, B: 300 });
     await user.type(points(), '100');
-    expect(result()).toContain('счёт станет 600 : 362');
+    expect(line()).toBe('100 : 62 → 600 : 362');
     expect(result()).not.toContain('до победы');
   });
 
   it('900 : 400 и сдача на 120 — победа: партия завершается, открываются итоги', async () => {
     const { user, matchId } = openWithStart({ A: 900, B: 400 });
     await user.type(points(), '120');
-    expect(result()).toContain('счёт станет 1020 : 442');
+    expect(line()).toBe('120 : 42 → 1020 : 442');
     // Сдача приносит победу — «до победы» уже не пишем.
     expect(result()).not.toContain('до победы');
     await user.click(saveButton());
@@ -545,10 +577,10 @@ describe('авто-пересчёт введённых очков при изм�
     await user.click(word('Мы').getByRole('button', { name: 'Белла 20' }));
     expect(points().value).toBe('140');
     expect(screen.getByText(/^Игра 202( ·|$)/)).toBeTruthy();
-    expect(result()).toContain('Запишется 140 : 62');
+    expect(line()).toBe('140 : 62 → 140 : 62');
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
     expect(points().value).toBe('120');
-    expect(result()).toContain('Запишется 120 : 62');
+    expect(line()).toBe('120 : 62 → 120 : 62');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ cardsA: 100, combos: { A: [], B: [] }, bella: 'A' });
   });
@@ -661,8 +693,8 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     await user.click(chip('Бэйт'));
     expect(isOn(chip('Бэйт у Мы'))).toBe(true);
     expect(screen.queryByLabelText('Очки команды Мы')).toBeNull();
-    expect(screen.getByText('Очки можно не считать: Вы получат всю игру — 182.')).toBeTruthy();
-    expect(result()).toContain('Запишется 0 : 182');
+    expect(title()).toBe('Бэйт у Мы · Б1 из 3');
+    expect(line()).toBe('0 : 182 → 0 : 182');
     // Очки не вводятся, но видно, кто сколько получит.
     expect(readOnlyPoints()).toEqual({ Мы: '0', Вы: '182' });
 
@@ -686,9 +718,8 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     // Терц команды с лыжей не считается: игра снова 162.
     expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
     expect(readOnlyPoints()).toEqual({ Мы: '0', Вы: '162' });
-    expect(result()).toContain('Бэйт у Мы');
-    expect(result()).toContain('штраф Мы −100');
-    expect(result()).toContain('счёт станет -100 : 162');
+    expect(title()).toBe('Бэйт у Мы · Б1 из 3');
+    expect(line()).toBe('0 : 162 → -100 : 162 · Мы −100');
 
     await user.click(chip('Лыжа у Мы'));
     expect(chip('Лыжа')).toBeTruthy();
@@ -716,7 +747,7 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     await user.click(chip('Лыжа у Мы')); // теперь лыжа у Вы
     await user.click(chip('Бэйт'));
     expect(chip('Лыжа')).toBeTruthy();
-    expect(result()).not.toContain('штраф');
+    expect(result()).not.toContain('−');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ forcedBait: true, ski: null });
   });
@@ -732,7 +763,8 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     await user.click(group('Кто играл').getByRole('button', { name: 'Вы' }));
     await user.click(chip('Бэйт'));
     expect(chip('Бэйт у Вы')).toBeTruthy();
-    expect(result()).toContain('Запишется 162 : 0');
+    expect(title()).toBe('Бэйт у Вы · Б1 из 3');
+    expect(line()).toBe('162 : 0 → 162 : 0');
   });
 });
 
@@ -743,11 +775,10 @@ describe('режим «Лыжа»', () => {
     expect(chip('Лыжа у Мы')).toBeTruthy();
     expect(screen.queryByLabelText('Очки команды Мы')).toBeNull();
     expect(readOnlyPoints()).toEqual({ Мы: '0', Вы: '162' });
-    expect(result()).toContain('Бэйт у Мы');
+    expect(title()).toBe('Бэйт у Мы · Б1 из 3');
     await user.click(chip('Лыжа у Мы'));
-    expect(result()).toContain('Мы сыграли');
-    expect(result()).toContain('штраф Вы −100');
-    expect(result()).toContain('счёт станет 162 : -100');
+    expect(title()).toBe('Мы сыграли');
+    expect(line()).toBe('162 : 0 → 162 : -100 · Вы −100');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ ski: 'B', cardsA: 0 });
   });
@@ -756,7 +787,7 @@ describe('режим «Лыжа»', () => {
     const { user } = openHand(rulesWith({ skiPenalty: 50 }));
     await user.click(chip('Лыжа'));
     await user.click(chip('Лыжа у Мы'));
-    expect(result()).toContain('штраф Вы −50');
+    expect(line()).toContain(' · Вы −50');
   });
 
   it('третье нажатие снимает лыжу', async () => {
@@ -780,8 +811,8 @@ describe('режим «Штраф»', () => {
 
     await user.click(group('Кому штраф').getByRole('button', { name: 'Штраф Вы' }));
     await user.click(group('Размер штрафа').getByRole('button', { name: 'Больше' }));
-    expect(result()).toContain('Штраф Вы −200');
-    expect(result()).toContain('сдача не записывается, пересдача');
+    expect(title()).toBe('Штраф Вы −200 · пересдача');
+    expect(line()).toBe('счёт 0 : -200');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ penalty: { team: 'B', points: 200, withScore: false } });
   });
@@ -793,9 +824,9 @@ describe('режим «Штраф»', () => {
     await user.click(chip('Штраф'));
     expect(chip('Лыжа').disabled).toBe(true);
     expect(isOn(chip('Лыжа'))).toBe(false);
-    expect(result()).toContain('Штраф Мы −100');
+    expect(title()).toBe('Штраф Мы −100 · пересдача');
     expect(result()).not.toContain('Вы −100');
-    expect(result()).toContain('счёт станет -100 : 0');
+    expect(line()).toBe('счёт -100 : 0');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ ski: null, penalty: { team: 'A', points: 100, withScore: false } });
   });
@@ -808,8 +839,7 @@ describe('режим «Штраф»', () => {
     expect(chip('Лыжа').disabled).toBe(false);
     await user.click(chip('Лыжа'));
     await user.click(chip('Лыжа у Мы'));
-    expect(result()).toContain('штраф Мы −100');
-    expect(result()).toContain('штраф Вы −100');
+    expect(line()).toContain(' · Мы −100 · Вы −100');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ ski: 'B', penalty: { withScore: true } });
   });
@@ -833,9 +863,8 @@ describe('режим «Штраф»', () => {
     await user.click(group('Что со сдачей').getByRole('button', { name: 'Записать сдачу' }));
     expect(saveButton().disabled).toBe(true);
     await user.type(points(), '100');
-    expect(result()).toContain('Запишется 100 : 62');
-    expect(result()).toContain('штраф Мы −100');
-    expect(result()).toContain('счёт станет 0 : 62');
+    expect(title()).toBe('Мы сыграли');
+    expect(line()).toBe('100 : 62 → 0 : 62 · Мы −100');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ cardsA: 100, penalty: { team: 'A', points: 100, withScore: true } });
   });
@@ -893,7 +922,7 @@ describe('исправление сдачи', () => {
     await user.clear(points());
     await user.type(points(), '120');
     // Предпросмотр учитывает сдачи до исправляемой.
-    expect(result()).toContain('счёт станет 220 : 144');
+    expect(line()).toBe('120 : 82 → 220 : 144');
     await user.click(button('Сохранить'));
     expect(saved().map((h) => h.cardsA)).toEqual([100, 100, 100]);
     expect(saved()).toHaveLength(3);
@@ -968,9 +997,11 @@ describe('голосовой ввод', () => {
     await sayHand(user, 'мы сто двенадцать терц');
     expect(points().value).toBe('112');
     expect(screen.getByText(/^Игра 182( ·|$)/)).toBeTruthy();
-    expect(result()).toContain('Мы сыграли');
-    expect(result()).toContain('Запишется 112 : 70');
-    expect(screen.getByText(/Понял:/).textContent).toContain('играли Мы');
+    expect(isOn(group('Кто играл').getByRole('button', { name: 'Мы' }))).toBe(true);
+    expect(isOn(word('Мы').getByRole('button', { name: /^Терц/ }))).toBe(true);
+    expect(title()).toBe('Мы сыграли');
+    expect(line()).toBe('112 : 70 → 112 : 70');
+    expect(screen.queryByText(/Понял/)).toBeNull();
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ playing: 'A', combos: { A: ['terz'], B: [] } });
   });
@@ -979,7 +1010,10 @@ describe('голосовой ввод', () => {
     setSettings({ voiceInput: true });
     const { user } = openHand();
     await sayHand(user, 'вы пятьдесят шесть бэйт');
-    expect(result()).toContain('Бэйт у Вы');
+    expect(isOn(group('Кто играл').getByRole('button', { name: 'Вы' }))).toBe(true);
+    expect(isOn(chip('Бэйт у Вы'))).toBe(true);
+    expect(title()).toBe('Бэйт у Вы · Б1 из 3');
+    expect(line()).toBe('162 : 0 → 162 : 0');
   });
 
   it('непонятная фраза — подсказка, форма не меняется', async () => {

@@ -63,7 +63,7 @@ test.describe('язык интерфейса', () => {
       await expect(app.hand.pointsInput).toHaveAttribute('placeholder', '20–182');
       await app.hand.points(180);
       await expect(app.hand.result).toContainText('Ми зіграли');
-      await expect(app.hand.result).toContainText('рахунок стане 180 : 22');
+      await expect(app.hand.resultLine).toContainText('180 : 22 → 180 : 22');
       expect(await app.untranslated()).toEqual([]);
       await app.hand.save();
       await app.sheet.expectScore(180, 22);

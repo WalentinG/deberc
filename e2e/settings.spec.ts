@@ -460,7 +460,7 @@ test.describe('настройки приложения', () => {
     await expect(app.hand.pointsInput).toHaveValue('16');
     await app.hand.keypad.getByRole('button', { name: 'Стереть' }).click();
     await app.hand.key('00');
-    await expect(app.hand.result).toContainText('Запишется 100 : 62');
+    await expect(app.hand.resultLine).toContainText('100 : 62 →');
     await app.hand.save();
     await app.sheet.expectScore(100, 62);
   });
@@ -503,7 +503,7 @@ test.describe('голосовой ввод', () => {
     await app.hand.say('мы сто двенадцать терц');
     await expect(app.hand.pointsInput).toHaveValue('112');
     await expect(app.hand.gameBadge).toContainText('182');
-    await expect(app.hand.result).toContainText('Запишется 112 : 70');
+    await expect(app.hand.resultLine).toContainText('112 : 70 →');
     await app.hand.save();
     await app.sheet.expectScore(112, 70);
   });

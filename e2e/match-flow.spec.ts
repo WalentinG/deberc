@@ -18,7 +18,7 @@ test.describe('партия от начала до конца', () => {
       await expect(app.hand.saveButton).toBeDisabled();
       await app.hand.points(100);
       await expect(app.hand.result).toContainText('Мы сыграли');
-      await expect(app.hand.result).toContainText('Запишется 100 : 62');
+      await expect(app.hand.resultLine).toContainText('100 : 62 →');
       await app.hand.save();
       await app.sheet.expectScore(100, 62);
       await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
@@ -33,7 +33,7 @@ test.describe('партия от начала до конца', () => {
       await expect(app.hand.pointsInput).toHaveAttribute('placeholder', '20–182');
       await app.hand.points(120);
       await expect(app.hand.result).toContainText('Вы сыграли');
-      await expect(app.hand.result).toContainText('Запишется 82 : 120');
+      await expect(app.hand.resultLine).toContainText('82 : 120 →');
       await app.hand.save();
       await app.sheet.expectScore(182, 182);
       await expect(app.sheet.ledger.getByRole('img', { name: 'терц' })).toBeVisible();
@@ -45,7 +45,7 @@ test.describe('партия от начала до конца', () => {
       await app.hand.tap('Бэйт');
       await expect(app.hand.pointsInput).toBeHidden();
       await expect(app.hand.result).toContainText('Бэйт у Мы');
-      await expect(app.hand.result).toContainText('Б1 из 3');
+      await expect(app.hand.resultTitle).toContainText('Бэйт у Мы · Б1 из 3');
       await app.hand.save();
       await app.sheet.expectScore(182, 344);
       await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
@@ -56,7 +56,7 @@ test.describe('партия от начала до конца', () => {
       await app.sheet.addHand();
       await app.hand.tap('Лыжа', 2);
       await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
-      await expect(app.hand.result).toContainText('штраф Вы −100');
+      await expect(app.hand.resultLine).toContainText(' · Вы −100');
       await app.hand.save();
       await app.sheet.expectScore(344, 244);
       await expect(app.sheet.ledger.getByRole('img', { name: 'лыжа' })).toBeVisible();
@@ -67,7 +67,7 @@ test.describe('партия от начала до конца', () => {
       await app.hand.tap('Штраф');
       await app.hand.penaltyTo('Вы');
       await expect(app.hand.result).toContainText('Штраф Вы −100');
-      await expect(app.hand.result).toContainText('сдача не записывается, пересдача');
+      await expect(app.hand.resultTitle).toContainText('Штраф Вы −100 · пересдача');
       await app.hand.save();
       await app.sheet.expectScore(344, 144);
       await app.sheet.expectHands(5);
@@ -229,7 +229,7 @@ test.describe('партия от начала до конца', () => {
       await app.sheet.addHand();
       await app.hand.playing('Мы');
       await app.hand.points(50);
-      await expect(app.hand.result).toContainText(bait < 3 ? `Б${bait} из 3` : 'Б3, штраф −100');
+      await expect(app.hand.resultTitle).toContainText(bait < 3 ? `Б${bait} из 3` : 'Б3 −100');
       await app.hand.save();
     }
     await app.sheet.expectScore(81, 143 + 162 * 3);
@@ -272,8 +272,7 @@ test.describe('начальный счёт: продолжаем партию с
     await test.step('сдача на 120 доводит до 1020 — победа, партия завершается сама', async () => {
       await app.sheet.addHand();
       await app.hand.points(120);
-      await expect(app.hand.result).toContainText('Запишется 120 : 42');
-      await expect(app.hand.result).toContainText('счёт станет 1020 : 442');
+      await expect(app.hand.resultLine).toHaveText('120 : 42 → 1020 : 442');
       await app.hand.save();
       await app.expectEnd('Победа «Мы»');
     });
