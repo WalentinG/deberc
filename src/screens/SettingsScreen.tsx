@@ -4,6 +4,7 @@ import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
 import { APP_COMMIT, APP_VERSION } from '../version';
 import { ListSection, Row } from '../components/List';
+import { SecondaryButton } from '../components/Button';
 import { Screen, TopBar } from '../components/Screen';
 import { presetName, storageNote } from '../format';
 import { useStore } from '../store';
@@ -30,6 +31,15 @@ export function SettingsScreen() {
   const themeTitle = THEMES.find((t) => t.id === themeId)?.title ?? THEMES[0]!.title;
 
   const openRules = () => go({ name: 'rules', scope: 'defaults' });
+  // Редкое действие: внизу экрана и только через подтверждение.
+  const askReset = () =>
+    useStore.getState().ask({
+      title: 'Сбросить настройки?',
+      text: 'Вид записки, оформление и правила по умолчанию вернутся к исходным. Партии и язык останутся как есть.',
+      okLabel: 'Сбросить',
+      danger: true,
+      onOk: () => useStore.getState().resetSettings(),
+    });
 
   return (
     <Screen
@@ -139,6 +149,10 @@ export function SettingsScreen() {
         />
         <Row label={tr("Написать автору")} onClick={() => openExternal(AUTHOR_LINK)} />
       </ListSection>
+
+      <SecondaryButton plain onClick={askReset}>
+        {tr("Сбросить настройки")}
+      </SecondaryButton>
     </Screen>
   );
 }

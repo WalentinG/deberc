@@ -150,6 +150,8 @@ interface State {
   finishMatch(matchId: string): void;
   deleteMatch(matchId: string): void;
   setTheme(id: string): void;
+  /** Вернуть вид записки, оформление и правила по умолчанию к исходным (партии, язык и расчёт не трогаем). */
+  resetSettings(): void;
 }
 
 /** Меняет партию и отмечает время изменения. */
@@ -160,6 +162,9 @@ const patchMatch = (matches: Match[], id: string, fn: (m: Match) => Match) =>
 const rememberStake = (s: Pick<State, 'settings'>, stake: Stake | null | undefined) =>
   stake ? { settings: { ...s.settings, lastStake: { ...stake } }, settingsAt: Date.now() } : {};
 
+/** Настройки нового пользователя — к ним же возвращает «Сбросить настройки». */
+const defaultSettings = (): AppSettings => ({ haptics: true, confirmUndo: false, showKeypad: false, markStyle: DEFAULT_MARK_STYLE, ledgerFormat: DEFAULT_LEDGER_FORMAT });
+
 export const useStore = create<State>()(
   persist(
     (set) => ({
@@ -167,7 +172,7 @@ export const useStore = create<State>()(
       deleted: {},
       cloud: 'off',
       themeId: TELEGRAM_THEME_ID,
-      settings: { haptics: true, confirmUndo: false, showKeypad: false, markStyle: DEFAULT_MARK_STYLE, ledgerFormat: DEFAULT_LEDGER_FORMAT },
+      settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
       stack: [{ name: 'home' }],
@@ -196,6 +201,14 @@ export const useStore = create<State>()(
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
       setDefaultRules: (defaultRules) => set({ defaultRules, settingsAt: Date.now() }),
       patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, settingsAt: Date.now() })),
+      resetSettings: () =>
+        set((s) => ({
+          // Язык, «Что нового» и последний расчёт — не настройки вида: их не трогаем. Партии тоже.
+          settings: { ...defaultSettings(), language: s.settings.language, seenVersion: s.settings.seenVersion, lastStake: s.settings.lastStake },
+          themeId: TELEGRAM_THEME_ID,
+          defaultRules: { ...DEFAULT_PRESET.rules },
+          settingsAt: Date.now(),
+        })),
 
       createMatch: (teams, rules, firstDealer, start, stake) => {
         const id = uid();

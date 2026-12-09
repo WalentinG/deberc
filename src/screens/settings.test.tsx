@@ -632,3 +632,32 @@ describe('Значки: какие пометки показывать', () => {
     expect(store().settings.hiddenMarks).toEqual(['bella']);
   });
 });
+
+describe('Настройки: сбросить к исходным', () => {
+  it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчёт', async () => {
+    setSettings({ ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
+    act(() => {
+      useStore.getState().setTheme(THEMES[1]!.id);
+      useStore.getState().setDefaultRules(rulesWith({ target: 501 }));
+    });
+    const user = renderApp({ name: 'settings' });
+    const matchesBefore = store().matches;
+
+    await user.click(button('Сбросить настройки'));
+    // Пока не подтвердили — ничего не меняется.
+    expect(store().settings.scoreHeader).toBe('big');
+    await user.click(button('Сбросить'));
+
+    const s = store();
+    expect(s.settings.ledgerFormat).not.toBe('paper');
+    expect(s.settings.scoreHeader).toBeUndefined();
+    expect(s.settings.hiddenMarks).toBeUndefined();
+    expect(s.settings.haptics).toBe(true);
+    expect(s.themeId).toBe(THEMES[0]!.id);
+    expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
+    expect(s.settings.language).toBe('ru');
+    expect(s.settings.lastStake?.amount).toBe(5);
+    expect(s.matches).toBe(matchesBefore);
+    expect(row('Счёт вверху').textContent).toContain('Авто');
+  });
+});
