@@ -233,12 +233,12 @@ describe('где видна серия', () => {
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
   });
 
-  it('итоги партии серии без расчёта: счёт есть, «Партий с расчётом пока нет»', () => {
+  it('итоги партии серии без расчёта: счёт есть, пустого расчёта нет', () => {
     const { ids } = seedSeries([game(won), game(lost)]);
     renderApp({ name: 'end', matchId: ids[1]! });
     const block = within(screen.getByRole('group', { name: 'Серия' }));
     expect(block.getByText('Мы 1 : 1 Вы')).toBeTruthy();
-    expect(block.getByText('Партий с расчётом пока нет')).toBeTruthy();
+    expect(block.queryByText(/Партий с расчётом/)).toBeNull();
   });
 
   it('главная: у текущей партии — тот же чип серии со счётом, нажатие открывает серию; недавние партии серии помечены', async () => {
@@ -320,9 +320,9 @@ describe('экран серии', () => {
     expect(rows()[2]).toContain('без победителя');
   });
 
-  it('серия без расчёта — «Партий с расчётом пока нет»', () => {
+  it('серия без расчёта — блока «Общий расчёт» нет вовсе (пустой блок не показываем)', () => {
     open([game(won), game(won)]);
-    expect(totals().getByText('Партий с расчётом пока нет')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Общий расчёт' })).toBeNull();
   });
 
   it('нажатие на законченную партию открывает её итоги; «Назад» возвращает к серии', async () => {

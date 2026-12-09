@@ -11,12 +11,14 @@ export function useSeriesPrefs(): SeriesPrefs {
 
 /**
  * Общий расчёт серии: по строке на валюту — «Вы → Мы: 140 грн» и «по 70 грн с игрока». Суммы считает домен.
- * Общий расчёт выключен у этой серии (или, если у неё нет своих настроек, в Настройках) — ничего не показывает.
+ * Общий расчёт выключен у этой серии (или, если у неё нет своих настроек, в Настройках) или партий с расчётом нет —
+ * ничего не показывает.
  */
 export function SeriesTotals({ series }: { series: SeriesSummary }) {
   const { totals } = resolveSeriesOptions(series.options, useSeriesPrefs());
   if (!totals) return null;
-  if (series.totals.length === 0) return <span className="muted small">{tr('Партий с расчётом пока нет')}</span>;
+  // Играли без расчёта — показывать нечего: блок «Общий расчёт» не рисуется вовсе.
+  if (series.totals.length === 0) return null;
   return (
     <>
       {series.totals.map((total) => {

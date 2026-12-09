@@ -57,7 +57,7 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
 
       <SeriesHero series={series} closed={closed} autoClose={options.autoClose} />
 
-      {options.totals && (
+      {options.totals && series.totals.length > 0 && (
         <section className="card card--pad series-card" role="group" aria-label={tr('Общий расчёт')}>
           <span className="label">{tr('Общий расчёт')}</span>
           <SeriesTotals series={series} />

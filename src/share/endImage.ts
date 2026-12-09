@@ -349,10 +349,6 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
       text({ x: mid, y: cy, text: s.label, size: 28, weight: 600, color: 'hint', align: 'center' });
       cy += 58;
       text({ x: mid, y: cy, text: s.score, size: 46, weight: 700, align: 'center' });
-      if (s.totals.length === 0) {
-        cy += 48;
-        text({ x: mid, y: cy, text: t('Партий с расчётом пока нет'), size: 28, color: 'hint', align: 'center' });
-      }
       for (const total of s.totals) {
         cy += 52;
         text({ x: mid, y: cy, text: total.main, size: 36, weight: 700, align: 'center' });
