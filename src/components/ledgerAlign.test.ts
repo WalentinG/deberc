@@ -12,8 +12,12 @@ describe('расположение цифр', () => {
       expect(resolveLedgerView({ ledgerFormat, ledgerAlign: 'center' }).align).toBe('center');
     }
   });
-  it('новые сдачи сверху — по умолчанию, кто сдавал — по умолчанию выключено', () => {
+  it('новые сдачи сверху — по умолчанию, кто сдавал — по умолчанию не показываем', () => {
     expect(resolveLedgerView({}).newestFirst).toBe(true);
-    expect(resolveLedgerView({}).showDealer).toBe(false);
+    expect(resolveLedgerView({}).dealerStyle).toBe('off');
+  });
+  it('старая настройка showDealer=true превращается в «значком»', () => {
+    expect(resolveLedgerView({ showDealer: true }).dealerStyle).toBe('icon');
+    expect(resolveLedgerView({ showDealer: true, dealerStyle: 'tint' }).dealerStyle).toBe('tint');
   });
 });

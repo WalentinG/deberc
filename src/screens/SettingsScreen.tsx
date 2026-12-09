@@ -10,7 +10,7 @@ import { useStore } from '../store';
 import { notify } from '../telegram';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
-import { LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
+import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -60,11 +60,9 @@ export function SettingsScreen() {
           }
         />
         <Row
-          label="Показывать, кто сдавал"
-          hint="пометка у сдававшей пары"
-          right={
-            <Toggle label="Показывать, кто сдавал" on={view.showDealer} onChange={(showDealer) => patchSettings({ showDealer })} />
-          }
+          label="Кто сдавал"
+          value={DEALER_STYLES.find((d) => d.id === view.dealerStyle)?.title}
+          onClick={() => go({ name: 'dealerStyle' })}
         />
       </ListSection>
 

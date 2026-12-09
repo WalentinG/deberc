@@ -485,7 +485,7 @@ button:disabled {
 /* ---------- Записка ---------- */
 .ledger__row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
   width: 100%;
   min-height: 48px;
@@ -1204,4 +1204,25 @@ button:disabled {
 .ledger--align-mirror .lcol--B .ledger__total,
 .ledger--align-center .lcol .ledger__total {
   display: block;
+}
+
+/* ---------- Кто сдавал: фон и стрелка ---------- */
+.lcol--dealer {
+  align-self: stretch;
+  justify-content: center;
+  margin: -4px 4px -4px -6px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--dn-hint) 11%, transparent);
+}
+.ledger__num {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.dealer-arrow {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--dn-accent);
 }

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import type { MatchState, ScoresheetRow } from '../domain/scoring';
 import { countCombo } from '../domain/combos';
 import type { HandInput, Match, TeamId } from '../domain/types';
-import { DEFAULT_LEDGER_FORMAT, type LedgerAlign, type LedgerFormat } from './ledgerView';
+import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFormat } from './ledgerView';
 import { Mark } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
 import { SymbolNumber } from './SymbolNumber';
@@ -27,6 +27,8 @@ interface LedgerProps {
   dealers?: readonly TeamId[];
   /** Расположение цифр: слева, зеркально, по центру. */
   align?: LedgerAlign;
+  /** Как показывать сдающего (если dealers заданы). */
+  dealerStyle?: DealerStyle;
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
@@ -57,14 +59,21 @@ export function Ledger(props: LedgerProps) {
         const isLast = row.index === state.rows.length - 1;
         const cls = highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row';
         const dealer = props.dealers?.[row.index];
-        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer };
+        const style = props.dealerStyle ?? 'icon';
+        // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
+        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined };
+        const tint = (team: TeamId) => (style === 'tint' && dealer === team ? ' lcol--dealer' : '');
         const cells = (
           <>
-            <span className="muted small">{row.index + 1}</span>
-            <span className="lcol lcol--A">
+            <span className="muted small ledger__num">
+              {style === 'arrow' && dealer === 'A' && <span className="dealer-arrow" aria-label={tr('сдавали')}>‹</span>}
+              {row.index + 1}
+              {style === 'arrow' && dealer === 'B' && <span className="dealer-arrow" aria-label={tr('сдавали')}>›</span>}
+            </span>
+            <span className={`lcol lcol--A${tint('A')}`}>
               <Cell {...cellProps} team="A" />
             </span>
-            <span className="lcol lcol--B">
+            <span className={`lcol lcol--B${tint('B')}`}>
               <Cell {...cellProps} team="B" />
             </span>
           </>
