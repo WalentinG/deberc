@@ -19,6 +19,7 @@ import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useWakeLock } from './hooks/useWakeLock';
+import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
@@ -65,6 +66,7 @@ export function App() {
 
   const screen = useStore((s) => s.stack[s.stack.length - 1]!);
   useFullscreen();
+  useKeyboardOpen();
   // Экран не гаснет (по настройке), пока открыта записка или ввод сдачи незаконченной партии.
   const keepAwake = useStore((s) => {
     if (!s.settings.keepAwake) return false;

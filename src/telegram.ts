@@ -36,6 +36,9 @@ export interface TelegramWebApp {
   offEvent?(event: string, cb: (payload?: unknown) => void): void;
   /** Полноэкранный режим (Bot API 8.0+). */
   isFullscreen?: boolean;
+  /** Отступы от выреза экрана и от кнопок Telegram (Bot API 8.0+), в пикселях. */
+  safeAreaInset?: { top: number; bottom: number; left: number; right: number };
+  contentSafeAreaInset?: { top: number; bottom: number; left: number; right: number };
   requestFullscreen?(): void;
   exitFullscreen?(): void;
   /** Ярлык на главном экране телефона (Bot API 8.0+). */

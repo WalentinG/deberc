@@ -16,6 +16,8 @@ const tgStub = vi.hoisted(() => {
     expand: () => {},
     isVersionAtLeast: () => true,
     isFullscreen: false,
+    safeAreaInset: { top: 47, bottom: 34, left: 0, right: 0 },
+    contentSafeAreaInset: { top: 46, bottom: 0, left: 0, right: 0 },
     requestFullscreen: vi.fn(() => {
       stub.isFullscreen = true;
       handlers.fullscreenChanged?.forEach((h) => h());
@@ -69,6 +71,17 @@ describe('полноэкранный режим (Telegram 8.0)', () => {
     expect(settings().fullscreen).toBe(false);
     expect(tgStub.exitFullscreen).toHaveBeenCalledTimes(1);
     expect(document.documentElement.classList.contains('is-fullscreen')).toBe(false);
+  });
+
+  it('открыли уже развёрнутым (без события) — отступ сверху от кнопок Telegram и выреза есть сразу', () => {
+    tgStub.isFullscreen = true;
+    setSettings({ fullscreen: true });
+    renderApp({ name: 'home' });
+    const root = document.documentElement;
+    expect(root.classList.contains('is-fullscreen')).toBe(true);
+    expect(root.style.getPropertyValue('--dn-inset-top')).toBe('93px');
+    expect(root.style.getPropertyValue('--dn-inset-bottom')).toBe('34px');
+    expect(tgStub.requestFullscreen).not.toHaveBeenCalled();
   });
 
   it('сохранённая настройка применяется при запуске', () => {
