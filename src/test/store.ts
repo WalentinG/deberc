@@ -16,16 +16,19 @@ interface SeedOptions {
   names?: Record<TeamId, string>;
   firstDealer?: TeamId;
   finished?: boolean;
+  /** Начальный счёт (партию продолжили с бумаги). */
+  start?: Record<TeamId, number>;
 }
 
 /** Создаёт в сторе партию со сдачами и возвращает её id. */
 export function seedMatch(options: SeedOptions = {}): string {
-  const { rules = klabor, hands = [], names = { A: 'Мы', B: 'Вы' }, firstDealer = 'A', finished = false } = options;
+  const { rules = klabor, hands = [], names = { A: 'Мы', B: 'Вы' }, firstDealer = 'A', finished = false, start } = options;
   const s = useStore.getState();
   const id = s.createMatch(
     { A: { name: names.A, players: ['', ''] }, B: { name: names.B, players: ['', ''] } },
     { ...rules },
     firstDealer,
+    start,
   );
   for (const h of hands) s.addHand(id, input(h));
   if (finished) s.finishMatch(id);

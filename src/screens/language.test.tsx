@@ -210,6 +210,25 @@ describe('украинский интерфейс: ключевые экраны
     expect(win).toBeTruthy();
   });
 
+  it('новая партия с начальным счётом и записка с ним', async () => {
+    const user = openUk();
+    await user.click(button('+ Нова партія'));
+    await user.click(button(UK['Начальный счёт']!));
+    expect(untranslated()).toEqual([]);
+    await user.type(screen.getByLabelText('Початковий рахунок «Ми»'), '900');
+    await user.click(button('Почати партію'));
+    expect(document.querySelector('.ledger__row--start')!.textContent).toContain(UK['начало']);
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('шапка законченной партии: «перемога» и «програли»', () => {
+    const matchId = seedUk({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 120 })], finished: true });
+    openUk({ name: 'scoresheet', matchId });
+    expect(document.querySelector('.score-card__won')!.textContent).toContain(UK['победа']);
+    expect(document.body.textContent).toContain(UK['проиграли']);
+    expect(untranslated()).toEqual([]);
+  });
+
   it('конец партии и история', () => {
     const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
     openUk({ name: 'end', matchId });

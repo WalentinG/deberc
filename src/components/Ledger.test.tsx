@@ -41,10 +41,12 @@ interface Extra {
   align?: LedgerAlign;
   /** До скольки играют (по умолчанию 1001 — в образце победителя нет). */
   target?: number;
+  /** Начальный счёт партии. */
+  start?: { A: number; B: number };
 }
 
 function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE, onRowClick?: () => void, extra: Extra = {}) {
-  const m = match(list, extra.target ? { rules: rulesWith({ target: extra.target }) } : {});
+  const m = match(list, { ...(extra.target ? { rules: rulesWith({ target: extra.target }) } : {}), ...(extra.start ? { start: extra.start } : {}) });
   // Как на экране записки: вид проходит через resolveLedgerView (бумажные форматы — всегда словами).
   const view = resolveLedgerView({ ledgerFormat: format, markStyle });
   const utils = render(
@@ -60,7 +62,7 @@ function shownTotals(root: HTMLElement, format: LedgerFormat): { A: string[]; B:
     const [a, b] = [...root.querySelectorAll('.paper__col')];
     return { A: texts(a!.querySelectorAll('.paper__total')), B: texts(b!.querySelectorAll('.paper__total')) };
   }
-  const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+  const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--start)')];
   const cell = (row: Element, i: number): string => {
     const c = row.children[i]!;
     if (format === 'symbols') return c.querySelector('svg[role="img"]')?.getAttribute('aria-label') ?? c.querySelector('b')!.textContent!;
@@ -289,6 +291,73 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     expect(root.querySelectorAll('.lcol--A')).toHaveLength(perTeam);
     expect(root.querySelectorAll('.lcol--B')).toHaveLength(perTeam);
     expect(shownTotals(root, format)).toEqual(straight);
+  });
+});
+
+describe.each(MATRIX)('начальный счёт: формат $format × значки $markStyle', ({ format, markStyle }) => {
+  const START = { A: 500, B: 300 };
+  const list = [hands.made({ cardsA: 90 }), hands.made({ cardsA: 100 })]; // 590 : 372, 690 : 434
+
+  /** Строки записки сверху вниз: 'начало' или номер сдачи; и итоги первой пары в них. */
+  function lines(root: HTMLElement) {
+    if (format === 'paper') {
+      const col = root.querySelector('.paper__col')!;
+      const all = [...col.querySelectorAll('.paper__line')];
+      return { kinds: all.map((l) => (l.querySelector('.paper__delta') ? 'сдача' : 'начало')), totalsA: all.map((l) => l.querySelector('.paper__total')!.textContent) };
+    }
+    const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+    const total = (row: Element) =>
+      row.classList.contains('ledger__row--start')
+        ? row.querySelector('.lcol--A .lcell__total')!.textContent
+        : shownTotals(root, format).A[rows.filter((r) => !r.classList.contains('ledger__row--start')).indexOf(row)];
+    return { kinds: rows.map((r) => (r.classList.contains('ledger__row--start') ? 'начало' : 'сдача')), totalsA: rows.map(total) };
+  }
+
+  it('без начального счёта строки «начало» нет', () => {
+    const { root } = renderLedger(format, markStyle, list);
+    expect(lines(root).kinds).toEqual(['сдача', 'сдача']);
+    expect(root.querySelector('.ledger__row--start')).toBeNull();
+  });
+
+  it.each([
+    { newestFirst: false, kinds: ['начало', 'сдача', 'сдача'], totalsA: ['500', '590', '690'] },
+    { newestFirst: true, kinds: ['сдача', 'сдача', 'начало'], totalsA: ['690', '590', '500'] },
+  ])('строка «начало» стоит перед первой сдачей (новые сверху: $newestFirst), итоги идут от неё', ({ newestFirst, kinds, totalsA }) => {
+    const { root } = renderLedger(format, markStyle, list, undefined, { start: START, newestFirst });
+    expect(lines(root)).toEqual({ kinds, totalsA });
+    if (format !== 'paper') {
+      const start = root.querySelector('.ledger__row--start')!;
+      expect(start.textContent).toBe('0начало500начало300');
+      // Начало — не сдача: его нельзя открыть на исправление.
+      expect(start.tagName).toBe('DIV');
+    }
+  });
+
+  it('прибавка первой сдачи считается от начального счёта, а не от нуля', () => {
+    const { root } = renderLedger(format, markStyle, list, undefined, { start: START });
+    if (format === 'paper') {
+      expect([...root.querySelector('.paper__col')!.querySelectorAll('.paper__delta')].map((d) => d.textContent)).toEqual(['+90', '+100']);
+    } else if (format === 'stacked' || format === 'side') {
+      const first = root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--start)')[0]!;
+      expect(first.querySelector('.lcol--A .lcell__delta')!.textContent).toContain('+90');
+      expect(first.querySelector('.lcol--B .lcell__delta')!.textContent).toContain('+72');
+    }
+    expect(root.textContent).not.toContain('+590');
+  });
+
+  it('партия только началась: вместо «Пока ни одной сдачи» — строка «начало»', () => {
+    const { root, queryByText } = renderLedger(format, markStyle, [], undefined, { start: START });
+    expect(queryByText('Пока ни одной сдачи')).toBeNull();
+    expect(root.textContent).toContain('500');
+    expect(root.textContent).toContain('300');
+  });
+
+  it('«номером сбоку»: у строки «начало» номера нет, сетка та же', () => {
+    if (format === 'paper') return;
+    const { root } = renderLedger(format, markStyle, list, undefined, { start: START, dealerStyle: 'number' });
+    const start = root.querySelector('.ledger__row--start')!;
+    expect(start.firstElementChild!.textContent).toBe('');
+    expect(start.children).toHaveLength(root.querySelector('.ledger__row--head')!.children.length);
   });
 });
 

@@ -404,6 +404,42 @@ describe('«Похоже на лыжу»: все очки в картах у о�
   });
 });
 
+describe('партия с начальным счётом', () => {
+  const openWithStart = (start: { A: number; B: number }, rules = klabor) => {
+    const matchId = seedMatch({ rules, start });
+    const user = renderApp({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
+    return { user, matchId };
+  };
+
+  it('предпросмотр «счёт станет» учитывает начало', async () => {
+    const { user } = openWithStart({ A: 500, B: 300 });
+    await user.type(points(), '100');
+    expect(result()).toContain('Запишется 100 : 62');
+    expect(result()).toContain('счёт станет 600 : 362');
+  });
+
+  it('900 : 400 и сдача на 120 — победа: партия завершается, открываются итоги', async () => {
+    const { user, matchId } = openWithStart({ A: 900, B: 400 });
+    await user.type(points(), '120');
+    expect(result()).toContain('счёт станет 1020 : 442');
+    await user.click(saveButton());
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+  });
+
+  it('«Партия!»: недостача считается от счёта с началом', async () => {
+    const { user } = openWithStart({ A: 950, B: 0 });
+    await user.click(chip('Партия!'));
+    await user.type(points(), '50');
+    expect(result()).toBe('Не хватает 1 до 1001 — «Партия!» не засчитается');
+    await user.type(points(), '1'); // 501 не бывает — остаётся 50
+    await user.clear(points());
+    await user.type(points(), '51');
+    expect(result()).toContain('Партия! Закрыли Мы');
+  });
+});
+
 describe('победная сдача сама завершает партию', () => {
   const almost = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 100 })]; // 262 : 62 до 301
 

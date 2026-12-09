@@ -229,6 +229,54 @@ test.describe('матрица: расположение цифр × формат
   }
 });
 
+test.describe('матрица: начальный счёт × формат × порядок сдач × номер сбоку', () => {
+  const START = { A: 300, B: 200 };
+  for (const format of FORMATS) {
+    for (const newestFirst of [false, true]) {
+      for (const dealerStyle of ['off', 'number'] as const) {
+        test(`${format.id} · ${newestFirst ? 'новые сверху' : 'по порядку'} · кто сдавал: ${dealerStyle}`, async ({ app }, testInfo) => {
+          await app.open({
+            matches: [{ ...sampleMatch(), start: START }],
+            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, newestFirst, dealerStyle },
+          });
+          // Главная и записка считают от начального счёта.
+          await app.home.expectCurrentScore(SAMPLE_SCORE.A + START.A, SAMPLE_SCORE.B + START.B);
+          await app.home.continueMatch();
+          await app.sheet.expectScore(SAMPLE_SCORE.A + START.A, SAMPLE_SCORE.B + START.B);
+          await app.sheet.expectHands(SAMPLE_HANDS);
+          const inOrder = Array.from({ length: SAMPLE_HANDS }, (_, i) => i + 1);
+          expect(await app.sheet.handOrder()).toEqual(newestFirst ? [...inOrder].reverse() : inOrder);
+
+          if (format.id === 'paper') {
+            // На бумаге начало — первая строчка столбика (последняя, если новые сверху), без прибавки.
+            const lines = app.sheet.column(0).locator('.paper__line');
+            await expect(lines).toHaveCount(SAMPLE_HANDS + 1);
+            const start = newestFirst ? lines.last() : lines.first();
+            await expect(start).toHaveText(String(START.A));
+          } else {
+            await expect(app.sheet.startRow).toHaveCount(1);
+            await expect(app.sheet.startRow).toContainText(`начало${START.A}начало${START.B}`);
+            // Строка «начало» — перед первой сдачей: сверху или, если новые сверху, в самом низу.
+            const rows = app.sheet.ledger.locator('.ledger__row:not(.ledger__row--head)');
+            await expect(rows).toHaveCount(SAMPLE_HANDS + 1);
+            await expect(newestFirst ? rows.last() : rows.first()).toHaveClass(/ledger__row--start/);
+          }
+
+          // Новая сдача считается от счёта с началом.
+          await app.sheet.addHand();
+          await app.hand.playing('Вы');
+          await app.hand.points(100);
+          await expect(app.hand.result).toContainText(`счёт станет ${SAMPLE_SCORE.A + START.A + 62} : ${SAMPLE_SCORE.B + START.B + 100 + 81}`);
+          await app.hand.cancel();
+
+          await expectFitsWidth(app.page);
+          await shot(app.page, testInfo, 'start', `${format.id}_newest-${+newestFirst}_dealer-${dealerStyle}`);
+        });
+      }
+    }
+  }
+});
+
 test.describe('матрица: пометка победы × формат × значки', () => {
   for (const format of FORMATS) {
     for (const marks of MARKS) {

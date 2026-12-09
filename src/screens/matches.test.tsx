@@ -194,6 +194,73 @@ describe('Новая партия', () => {
     expect(created().rules.target).toBe(751);
   });
 
+  describe('начальный счёт', () => {
+    const startToggle = () => button('Начальный счёт');
+    const field = (team: string) => screen.getByLabelText(`Начальный счёт «${team}»`) as HTMLInputElement;
+
+    it('по умолчанию выключен: полей нет, партия с нуля', async () => {
+      const user = open();
+      expect(isOn(startToggle())).toBe(false);
+      expect(screen.queryByLabelText('Начальный счёт «Мы»')).toBeNull();
+      await user.click(button('Начать партию'));
+      expect(created().start).toBeUndefined();
+    });
+
+    it('включили и ввели 900 : 400 — партия начинается с этого счёта (только цифры, до 4 знаков)', async () => {
+      const user = open();
+      await user.click(startToggle());
+      await user.type(field('Мы'), '9a0-0');
+      await user.type(field('Вы'), '40012');
+      expect(field('Мы').value).toBe('900');
+      expect(field('Вы').value).toBe('4001');
+      await user.clear(field('Вы'));
+      await user.type(field('Вы'), '400');
+      await user.click(button('Начать партию'));
+      expect(created().start).toEqual({ A: 900, B: 400 });
+      expect(currentScreen().name).toBe('scoresheet');
+      expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['900', '400']);
+      expect(screen.getByText('до победы 101')).toBeTruthy();
+      expect(document.querySelector('.ledger__row--start')!.textContent).toBe('0начало900начало400');
+    });
+
+    it('включили, но оставили 0 : 0 — обычная партия без строки «начало»', async () => {
+      const user = open();
+      await user.click(startToggle());
+      await user.click(button('Начать партию'));
+      expect(created().start).toBeUndefined();
+      expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
+    });
+
+    it('выключили обратно — введённое не применяется', async () => {
+      const user = open();
+      await user.click(startToggle());
+      await user.type(field('Мы'), '500');
+      await user.click(startToggle());
+      await user.click(button('Начать партию'));
+      expect(created().start).toBeUndefined();
+    });
+
+    it('подписи полей — по названиям команд', async () => {
+      const user = open();
+      const [nameA] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
+      await user.clear(nameA!);
+      await user.type(nameA!, 'Одесса');
+      await user.click(startToggle());
+      expect(field('Одесса')).toBeTruthy();
+    });
+
+    it('главная показывает счёт с началом; реванш начинается с нуля', async () => {
+      const matchId = seedMatch({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 120 })], finished: true });
+      seedMatch({ start: { A: 300, B: 200 }, hands: [hands.made()] });
+      const user = renderApp();
+      expect([...document.querySelectorAll('.big-score')].map((n) => n.textContent)).toEqual(['400', '262']);
+      expect(screen.getByText('1020 : 442')).toBeTruthy();
+      store().startDraft(matchById(matchId));
+      await user.click(button('+ Новая партия'));
+      expect(store().draft!.start ?? null).toBeNull();
+    });
+  });
+
   it('правила меняются на отдельном экране и возвращаются в черновик, имена не теряются', async () => {
     const user = open();
     const [nameA] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];

@@ -223,6 +223,72 @@ test.describe('партия от начала до конца', () => {
   });
 });
 
+test.describe('начальный счёт: продолжаем партию с бумаги', () => {
+  test('900 : 400, сдача на 120 → победа; счёт с началом виден в записке, на главной и в истории', async ({ app }) => {
+    await app.open();
+    await app.startMatch(() => app.newMatch.startScore({ Мы: 900, Вы: 400 }));
+
+    await app.sheet.expectScore(900, 400);
+    await expect(app.sheet.scoreCard(0)).toContainText('до победы 101');
+    await expect(app.sheet.scoreCard(1)).toContainText('до победы 601');
+    await expect(app.sheet.startRow).toHaveText('0начало900начало400');
+    await expect(app.page.getByText('Пока ни одной сдачи')).toBeHidden();
+    await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
+
+    await test.step('после перезапуска начало на месте', async () => {
+      await app.restart();
+      await app.home.expectCurrentScore(900, 400);
+      await app.home.continueMatch();
+      await app.sheet.expectScore(900, 400);
+    });
+
+    await test.step('сдача на 120 доводит до 1020 — победа, партия завершается сама', async () => {
+      await app.sheet.addHand();
+      await app.hand.points(120);
+      await expect(app.hand.result).toContainText('Запишется 120 : 42');
+      await expect(app.hand.result).toContainText('счёт станет 1020 : 442');
+      await app.hand.save();
+      await app.expectEnd('Победа «Мы»');
+    });
+
+    await test.step('записка: кубок и «победа» в шапке, у соперников «проиграли»; прибавка первой сдачи — от начала', async () => {
+      await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
+      await app.sheet.expectScore(1020, 442);
+      await expect(app.sheet.scoreCard(0)).toContainText('победа');
+      await expect(app.sheet.scoreCard(1)).toContainText('проиграли');
+      await expect(app.page.getByText(/до победы/)).toHaveCount(0);
+      await expect(app.sheet.startRow).toBeVisible();
+      await expect(app.sheet.column(0).last()).toContainText('+120');
+      await expect(app.sheet.mark('победа')).toHaveCount(1);
+    });
+
+    await test.step('отмена сдачи возвращает к начальному счёту, реванш — с нуля', async () => {
+      await app.sheet.undoLastHand();
+      await app.sheet.expectScore(900, 400);
+      await expect(app.sheet.startRow).toBeVisible();
+      await app.playHand('Мы', 120);
+      await app.expectEnd('Победа «Мы»');
+      await app.page.getByRole('button', { name: 'Закрыть' }).click();
+      await expect(app.home.recent).toContainText('1020 : 442');
+      await app.home.openHistory();
+      await app.page.locator('.match-row__main').click();
+      await app.page.getByRole('button', { name: 'Итоги партии' }).click();
+      await app.page.getByRole('button', { name: 'Реванш' }).click();
+      await app.newMatch.start();
+      await app.sheet.expectScore(0, 0);
+      await expect(app.sheet.startRow).toHaveCount(0);
+    });
+  });
+
+  test('начальный счёт включили, но оставили 0 : 0 — обычная партия', async ({ app }) => {
+    await app.open();
+    await app.startMatch(() => app.newMatch.startScore({}));
+    await app.sheet.expectScore(0, 0);
+    await expect(app.sheet.startRow).toHaveCount(0);
+    await app.sheet.expectHands(0);
+  });
+});
+
 test.describe('главная: какая партия текущая', () => {
   test('текущая — та, с которой работали последней; если последнюю завершили — большой карточки нет', async ({ app }) => {
     await app.open();

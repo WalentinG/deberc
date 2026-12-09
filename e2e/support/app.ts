@@ -90,6 +90,14 @@ class NewMatchPage {
   async openRules() {
     await this.page.getByRole('button', { name: L('Изменить ›') }).click();
   }
+  /** «Начальный счёт»: продолжаем партию с бумаги. Команды — по их названиям. */
+  async startScore(scores: Record<string, number>) {
+    const toggle = this.page.getByRole('button', { name: L('Начальный счёт'), exact: true });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+    for (const [team, score] of Object.entries(scores)) {
+      await this.page.getByLabel(L(`Начальный счёт «${L(team)}»`)).fill(String(score));
+    }
+  }
   async start() {
     await this.page.getByRole('button', { name: L('Начать партию') }).click();
   }
@@ -183,6 +191,14 @@ class SheetPage {
   /** Колонка пары в строке сдачи №n (0 — первая пара, 1 — вторая). */
   column(team: 0 | 1): Locator {
     return this.ledger.locator(`.lcol--${'AB'[team]}`);
+  }
+  /** Строка «начало» — начальный счёт партии, продолженной с бумаги. */
+  get startRow(): Locator {
+    return this.ledger.locator('.ledger__row--start');
+  }
+  /** Карточка пары в шапке записки (0 — первая пара, 1 — вторая). */
+  scoreCard(team: 0 | 1): Locator {
+    return this.page.locator('.score-card').nth(team);
   }
   baitDots(team: 0 | 1): Locator {
     return this.page.locator('.bait-dots').nth(team);

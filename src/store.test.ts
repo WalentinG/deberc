@@ -91,6 +91,20 @@ describe('партии и сдачи', () => {
     expect(store().matches[0]).toMatchObject({ hands: [], finishedAt: null, firstDealer: 'B' });
   });
 
+  it.each([
+    { start: undefined, saved: undefined },
+    { start: null, saved: undefined },
+    { start: { A: 0, B: 0 }, saved: undefined },
+    { start: { A: 900, B: 400 }, saved: { A: 900, B: 400 } },
+    { start: { A: 0, B: 62 }, saved: { A: 0, B: 62 } },
+  ])('начальный счёт $start сохраняется как $saved (нулевой — не хранится)', ({ start, saved }) => {
+    const id = store().createMatch(teams(), klabor, 'A', start);
+    const m = store().matches.find((x) => x.id === id)!;
+    expect(m.start).toEqual(saved);
+    if (start && saved) expect(m.start).not.toBe(start);
+    expect(computeMatch(m).totals).toEqual(saved ?? { A: 0, B: 0 });
+  });
+
   it('сдачи: добавить, исправить, удалить — только в своей партии', () => {
     const a = store().createMatch(teams(), klabor, 'A');
     const b = store().createMatch(teams(), klabor, 'A');

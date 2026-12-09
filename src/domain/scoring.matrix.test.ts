@@ -426,6 +426,61 @@ describe('свойства подсчёта на случайных сдачах
   });
 });
 
+describe('начальный счёт (партию продолжили с бумаги)', () => {
+  it.each([
+    { start: undefined, expected: { A: 0, B: 0 } },
+    { start: { A: 0, B: 0 }, expected: { A: 0, B: 0 } },
+    { start: { A: 900, B: 400 }, expected: { A: 900, B: 400 } },
+    { start: { A: -100, B: 62 }, expected: { A: -100, B: 62 } },
+  ])('без сдач: счёт = началу ($start), победителя нет', ({ start, expected }) => {
+    const s = computeMatch({ rules: klabor, hands: [], start });
+    expect(s.totals).toEqual(expected);
+    expect(s.start).toEqual(expected);
+    expect(s.rows).toEqual([]);
+    expect(s.winner).toBeNull();
+  });
+
+  it('900 : 400 и сдача на 120 — победа', () => {
+    const s = computeMatch({ rules: klabor, start: { A: 900, B: 400 }, hands: [hand({ cardsA: 120 })] });
+    expect(s.totals).toEqual({ A: 1020, B: 442 });
+    expect(s.rows[0]!.totals).toEqual({ A: 1020, B: 442 });
+    expect(s.winner).toBe('A');
+  });
+
+  it('начальный счёт не трогает бэйты, висяк и штрафы — они считаются только по записанным сдачам', () => {
+    const s = computeMatch({ rules: klabor, start: { A: 500, B: 500 }, hands: [hands.bait(), hands.bait(), hands.bait(), hands.hanging()].map((h) => hand(h)) });
+    expect(s.baits).toEqual({ A: 3, B: 0 });
+    expect(s.totals).toEqual({ A: 400, B: 500 + 162 * 3 + 81 });
+    expect(s.hanging).toEqual({ team: 'A', points: 81 });
+  });
+
+  it('свойство: счёт с началом = счёт без начала + начало, строка за строкой; сами данные не меняются', () => {
+    const rand = rng(21);
+    for (let i = 0; i < 40; i++) {
+      const start = { A: 10 * int(rand, -20, 90), B: 10 * int(rand, -20, 90) };
+      const frozen = { ...start };
+      const list = Array.from({ length: int(rand, 0, 8) }, () => hand({ playing: pick(rand, TEAMS), cardsA: int(rand, 0, 162) }));
+      // Цель далеко — чтобы победитель не мешал сравнению.
+      const rules = rulesWith({ target: 100_000 });
+      const plain = computeMatch({ rules, hands: list });
+      const shifted = computeMatch({ rules, hands: list, start });
+      expect(shifted.totals).toEqual({ A: plain.totals.A + start.A, B: plain.totals.B + start.B });
+      shifted.rows.forEach((row, n) => {
+        expect(row.totals).toEqual({ A: plain.rows[n]!.totals.A + start.A, B: plain.rows[n]!.totals.B + start.B });
+        expect(row.result).toEqual(plain.rows[n]!.result);
+      });
+      expect(start).toEqual(frozen);
+      expect(shifted.start).not.toBe(start);
+    }
+  });
+
+  it('«Партия!»: недостача считается от счёта с началом', () => {
+    const s = computeMatch({ rules: rulesWith({ target: 301 }), start: { A: 250, B: 0 }, hands: [hand({ closing: { team: 'A', cards: 51 } })] });
+    expect(closingShortfall(s.totals.A, 301)).toBe(0);
+    expect(s.winner).toBe('A');
+  });
+});
+
 describe('пресеты правил в подсчёте', () => {
   it.each(RULE_PRESETS.map((p) => ({ id: p.id, rules: p.rules })))('$id: третий бэйт и лыжа по своим штрафам', ({ rules }) => {
     const s = computeMatch({ rules, hands: [hands.bait(), hands.bait(), hands.bait(), hands.ski()].map((h) => hand(h)) });

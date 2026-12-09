@@ -63,6 +63,25 @@ describe('записка: шапка и счёт', () => {
     expect(screen.getByText('сдача 3 · сдают Мы')).toBeTruthy();
   });
 
+  it('партия с начальным счётом: шапка и остаток до победы считаются от него', () => {
+    openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 90 })] });
+    expect(scoreCards()).toEqual(['990', '472']);
+    expect(screen.getByText('до победы 11')).toBeTruthy();
+    expect(screen.getByText('до победы 529')).toBeTruthy();
+    expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
+  });
+
+  it('есть победитель: в шапке у победителей кубок и «победа», у соперников «проиграли», вместо «до победы»', () => {
+    openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 120 })], finished: true });
+    const cards = [...document.querySelectorAll('.score-card')];
+    expect(cards[0]!.querySelector('.score-card__won')!.textContent).toContain('победа');
+    expect(cards[0]!.querySelector('.score-card__won svg')).not.toBeNull();
+    expect(cards[1]!.textContent).toContain('проиграли');
+    expect(document.body.textContent).not.toContain('до победы');
+    // Победитель обведён, даже если бы у соперников очков было больше.
+    expect(cards[0]!.className).toContain('card--active');
+  });
+
   it('висяк виден под счётом, пока не решился', () => {
     openSheet({ hands: [hands.hanging()] });
     expect(screen.getByText('Висяк: 81 у «Мы» — решится в следующей сдаче')).toBeTruthy();
