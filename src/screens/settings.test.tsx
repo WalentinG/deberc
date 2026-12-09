@@ -616,6 +616,13 @@ describe('Значки: какие пометки показывать', () => {
     renderApp({ name: 'markStyle' });
     expect(screen.queryByRole('button', { name: 'бэйт' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'сотня' })).toBeNull();
+    // Победа и «проиграли» видны всегда — выключателей для них нет.
+    expect(screen.queryByRole('button', { name: 'победа' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'проиграли' })).toBeNull();
+    // У каждого выключателя нарисован значок пометки.
+    const rows = [...document.querySelectorAll('.marks-visibility .marks-visibility__label')];
+    expect(rows.map((r) => r.textContent)).toEqual(['терц', 'полтина', 'белла', 'лыжа', 'штраф', 'партия!']);
+    expect(rows.every((r) => r.querySelector('svg') !== null)).toBe(true);
   });
 
   it.each([{ ledgerFormat: 'paper' as const }, { markStyle: 'none' as const }])('%o: тумблеры выключены, выбор не теряется', (s) => {

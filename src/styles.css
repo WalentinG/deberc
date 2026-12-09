@@ -1657,6 +1657,19 @@ button:disabled {
 }
 
 /* Названия пометок в словаре — со строчной; в списке настроек — с прописной. */
-.marks-visibility .list-row__text::first-letter {
+.marks-visibility__name::first-letter {
   text-transform: uppercase;
+}
+.marks-visibility__name {
+  display: inline-block;
+}
+.marks-visibility__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.marks-visibility__icon {
+  display: flex;
+  flex: none;
+  background: none;
 }

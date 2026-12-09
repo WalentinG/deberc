@@ -214,7 +214,16 @@ export function MarkStyleScreen() {
       {kinds.map((k) => (
         <Row
           key={k}
-          label={MARK_NAMES[k]}
+          label={
+            <span className="marks-visibility__label">
+              {iconStyle && (
+                <span className={`mark--${MARK_TONES[iconStyle][k]} marks-visibility__icon`} aria-hidden="true">
+                  <MarkIcon kind={k} style={iconStyle} size={20} />
+                </span>
+              )}
+              <span className="marks-visibility__name">{tr(MARK_NAMES[k])}</span>
+            </span>
+          }
           right={<Toggle label={MARK_NAMES[k]} on={!locked && !hidden.includes(k)} disabled={locked} onChange={(on) => setShown(k, on)} />}
         />
       ))}
