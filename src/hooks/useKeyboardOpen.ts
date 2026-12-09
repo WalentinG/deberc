@@ -43,9 +43,17 @@ export function useKeyboardOpen(): void {
       }
       // Клавиатура выезжает не сразу — прокручиваем, когда экран уже уменьшился.
       clearTimeout(timer);
-      timer = setTimeout(() => el.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 300);
+      // Прокручиваем, только если поле и правда спряталось за клавиатурой/краем, — иначе экран дёрнется
+      // под пальцем в момент следующего нажатия.
+      timer = setTimeout(() => {
+        if (document.activeElement !== el) return;
+        const r = el.getBoundingClientRect();
+        const h = window.visualViewport?.height ?? window.innerHeight;
+        if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      }, 300);
     };
     const onFocusOut = (e: FocusEvent) => {
+      clearTimeout(timer);
       if (opensKeyboard(e.relatedTarget)) return;
       root.classList.remove('keyboard-open');
     };
@@ -57,6 +65,8 @@ export function useKeyboardOpen(): void {
       el.blur();
     };
     const onPointerDown = (e: PointerEvent) => {
+      // Человек уже нажимает что-то другое — никаких отложенных прокруток под пальцем.
+      clearTimeout(timer);
       const active = document.activeElement;
       if (!opensKeyboard(active) || isInteractive(e.target)) return;
       (active as HTMLElement).blur();
