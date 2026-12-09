@@ -19,7 +19,8 @@ describe('Настройки: меню', () => {
   it('показывает текущие значения', () => {
     renderApp({ name: 'settings' });
     expect(row('Правила по умолчанию').textContent).toContain('Клабор');
-    expect(row('Играем до').textContent).toContain('1001');
+    // Цель партии выбирается только в «Новой партии» — в настройках её нет.
+    expect(screen.queryByText('Играем до')).toBeNull();
     expect(row('Формат счёта').textContent).toContain('Прибавка над итогом');
     expect(row('Значки').textContent).toContain('Игривые');
     expect(row('Шрифт').textContent).toContain('Системный');
@@ -365,16 +366,14 @@ describe('Правила', () => {
     expect(store().defaultRules).toEqual({ ...mine, baitPenalty: 100, skiPenalty: 100 });
   });
 
-  it('«Играем до» перебирает 301 → 501 → 1001', async () => {
+  it('цели партии на экране правил нет — она выбирается в «Новой партии»; сохранение правил её не трогает', async () => {
+    store().setDefaultRules(rulesWith({ target: 501 }));
     const user = openRules();
-    const target = () => row('Играем до').textContent;
-    expect(target()).toContain('1001');
-    await user.click(row('Играем до'));
-    expect(target()).toContain('301');
-    await user.click(row('Играем до'));
-    expect(target()).toContain('501');
+    expect(screen.queryByText('Играем до')).toBeNull();
+    await user.click(toggle('Сотня — 5 подряд'));
+    await user.click(group('Пресет правил').getByRole('button', { name: 'Харьков' }));
     await user.click(button('Сохранить'));
-    expect(store().defaultRules.target).toBe(501);
+    expect(store().defaultRules).toEqual(rulesWith({ target: 501, hundred: true, skiPenalty: 50 }));
   });
 
   it('«Сброс» возвращает клабор до 1001', async () => {

@@ -2,11 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/app';
-import { FORMATS, LANG_CASES, MARKS, rgb, RULE_TOGGLE_CASES, SAMPLE_HANDS, SAMPLE_SCORE, sampleMatch, THEME_CASES } from './support/matrix';
+import { ALIGNS, DEALERS, FORMATS, LANG_CASES, MARKS, rgb, RULE_TOGGLE_CASES, SAMPLE_HANDS, SAMPLE_SCORE, sampleMatch, THEME_CASES } from './support/matrix';
 
 // МАТРИЦА НАСТРОЕК. Настройки вида записки и правила влияют друг на друга, поэтому проверяем
 // не по одной, а все сочетания: формат × значки × тема (записка), переключатели правил × клавиатура (ввод сдачи)
-// и язык × формат × значки (перевод записки и ввода сдачи).
+// порядок сдач × «кто сдавал», расположение цифр × формат и язык × формат × значки (перевод записки и ввода сдачи).
 // Для каждого сочетания: экран открывается, счёт верный, ничего не вылезает за ширину телефона — и скриншот.
 //
 // Скриншоты складываются в e2e-artifacts/ (в CI — артефакт сборки): их удобно пролистать глазами.
@@ -121,36 +121,88 @@ test.describe('матрица: ввод сдачи — правила × сво�
   }
 });
 
-test.describe('матрица: порядок сдач × «кто сдавал» × формат × значки', () => {
+test.describe('матрица: порядок сдач × «кто сдавал» × формат', () => {
+  // Значки: игривые для всех способов; «Без пометок» — только со «Значком» (там пометка становится тегом).
+  const cases = FORMATS.flatMap((format) =>
+    [true, false].flatMap((newestFirst) => [
+      ...DEALERS.map((dealerStyle) => ({ format, newestFirst, dealerStyle, marks: 'playful' as const })),
+      { format, newestFirst, dealerStyle: 'icon' as const, marks: 'none' as const },
+    ]),
+  );
+  for (const { format, newestFirst, dealerStyle, marks } of cases) {
+    test(`${format.id} · ${marks} · ${newestFirst ? 'новые сверху' : 'по порядку'} · кто сдавал: ${dealerStyle}`, async ({ app }, testInfo) => {
+      await app.open({
+        matches: [sampleMatch()],
+        settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, newestFirst, dealerStyle },
+      });
+      await app.home.continueMatch();
+      await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+
+      const inOrder = Array.from({ length: SAMPLE_HANDS }, (_, i) => i + 1);
+      expect(await app.sheet.handOrder()).toEqual(newestFirst ? [...inOrder].reverse() : inOrder);
+
+      // Сдававшая пара отмечена в каждой сдаче — или нигде — и только выбранным способом.
+      await expect(app.sheet.dealerMarks).toHaveCount(dealerStyle === 'off' ? 0 : SAMPLE_HANDS);
+      if (format.id !== 'paper') {
+        await expect(app.sheet.ledger.locator('.lcol--dealer')).toHaveCount(dealerStyle === 'tint' ? SAMPLE_HANDS : 0);
+        await expect(app.sheet.ledger.locator('.dealer-arrow')).toHaveCount(dealerStyle === 'arrow' ? SAMPLE_HANDS : 0);
+      }
+      if (dealerStyle === 'arrow' && format.id !== 'paper') {
+        // Сдают по очереди, начиная с первой пары; пятая сдача — пересдача, её сдают те же, кто сдал бы шестую.
+        const arrows = await app.sheet.ledger.locator('.dealer-arrow').allTextContents();
+        expect(newestFirst ? arrows.reverse() : arrows).toEqual(['‹', '›', '‹', '›', '‹']);
+      }
+      // Бэйт виден при любом сочетании.
+      if (!format.paper && marks === 'playful') await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
+      else await expect(app.sheet.ledger).toContainText('Б1');
+
+      // Нажатие на вторую сдачу открывает именно её, где бы она ни стояла.
+      await app.sheet.editHand(2);
+      await app.hand.expectOpen(2);
+      await app.hand.cancel();
+
+      await expectFitsWidth(app.page);
+      await shot(app.page, testInfo, 'order-dealer', `${format.id}_${marks}_newest-${+newestFirst}_dealer-${dealerStyle}`);
+    });
+  }
+});
+
+test.describe('матрица: расположение цифр × формат × «кто сдавал» фоном', () => {
   for (const format of FORMATS) {
-    for (const marks of ['playful', 'none'] as const) {
-      for (const newestFirst of [true, false]) {
-        for (const showDealer of [false, true]) {
-          test(`${format.id} · ${marks} · ${newestFirst ? 'новые сверху' : 'по порядку'} · сдававшие ${showDealer ? 'показаны' : 'скрыты'}`, async ({ app }, testInfo) => {
-            await app.open({
-              matches: [sampleMatch()],
-              settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, newestFirst, showDealer },
-            });
-            await app.home.continueMatch();
-            await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
-
-            const inOrder = Array.from({ length: SAMPLE_HANDS }, (_, i) => i + 1);
-            expect(await app.sheet.handOrder()).toEqual(newestFirst ? [...inOrder].reverse() : inOrder);
-            // Сдававшая пара помечена в каждой сдаче — или нигде.
-            await expect(app.sheet.dealerMarks).toHaveCount(showDealer ? SAMPLE_HANDS : 0);
-            // Бэйт виден при любом сочетании.
-            if (!format.paper && marks === 'playful') await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
-            else await expect(app.sheet.ledger).toContainText('Б1');
-
-            // Нажатие на вторую сдачу открывает именно её, где бы она ни стояла.
-            await app.sheet.editHand(2);
-            await app.hand.expectOpen(2);
-            await app.hand.cancel();
-
-            await expectFitsWidth(app.page);
-            await shot(app.page, testInfo, 'order-dealer', `${format.id}_${marks}_newest-${+newestFirst}_dealer-${+showDealer}`);
+    for (const align of ALIGNS) {
+      for (const dealerStyle of ['off', 'tint'] as const) {
+        test(`${format.id} · ${align} · кто сдавал: ${dealerStyle}`, async ({ app }, testInfo) => {
+          await app.open({
+            matches: [sampleMatch()],
+            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, ledgerAlign: align, dealerStyle },
           });
-        }
+          await app.home.continueMatch();
+          await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+          await app.sheet.expectHands(SAMPLE_HANDS);
+          await expect(app.sheet.ledger).toHaveClass(new RegExp(`ledger--align-${align}`));
+
+          // Слева: обе колонки от левого края. Зеркально: вторая пара — от правого. По центру: обе по центру.
+          const a = app.sheet.column(0).first();
+          const b = app.sheet.column(1).first();
+          if (align === 'center') {
+            await expect(a).toHaveCSS('text-align', 'center');
+            await expect(b).toHaveCSS('text-align', 'center');
+          } else {
+            await expect(a).not.toHaveCSS('text-align', /right|center/);
+            if (align === 'mirror') await expect(b).toHaveCSS('text-align', 'right');
+            else await expect(b).not.toHaveCSS('text-align', /right|center/);
+          }
+          // Цифры обеих пар остаются внутри записки при любом расположении.
+          const box = (await app.sheet.ledger.boundingBox())!;
+          for (const col of [a, b]) {
+            const c = (await col.boundingBox())!;
+            expect(c.x).toBeGreaterThanOrEqual(box.x - 1);
+            expect(c.x + c.width).toBeLessThanOrEqual(box.x + box.width + 1);
+          }
+
+          await expectFitsWidth(app.page);
+          await shot(app.page, testInfo, 'align', `${format.id}_${align}_dealer-${dealerStyle}`);
+        });
       }
     }
   }
@@ -165,7 +217,7 @@ test.describe('матрица: язык × формат записки × зна
           await app.open({
             matches: [sampleMatch(undefined, names)],
             // «Кто сдавал» включено, чтобы проверить и перевод этой пометки.
-            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, language: lang, showDealer: true },
+            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, language: lang, dealerStyle: 'icon', ledgerAlign: 'mirror' },
           });
           await expect(app.page.locator('html')).toHaveAttribute('lang', lang);
           await app.home.continueMatch();

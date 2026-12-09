@@ -2,7 +2,7 @@
 // набор значков или готовая тема попадают в матрицу сами. Новое измерение (новая настройка вида) —
 // добавь сюда и в settings-matrix.spec.ts (см. docs/TESTING.md).
 
-import { LEDGER_FORMATS } from '../../src/components/ledgerView';
+import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS } from '../../src/components/ledgerView';
 import { MARK_STYLES } from '../../src/components/marks/icons';
 import type { Match, Rules } from '../../src/domain/types';
 import { LANGS } from '../../src/i18n';
@@ -11,6 +11,8 @@ import { PREVIEW_TOKENS, TELEGRAM_THEME_ID, THEMES } from '../../src/themes/them
 
 export const FORMATS = LEDGER_FORMATS.map((f) => ({ id: f.id, paper: f.paper === true }));
 export const MARKS = MARK_STYLES.map((m) => m.id);
+export const DEALERS = DEALER_STYLES.map((d) => d.id);
+export const ALIGNS = LEDGER_ALIGNS.map((a) => a.id);
 
 export interface ThemeCase {
   /** Имя для названий тестов и файлов. */

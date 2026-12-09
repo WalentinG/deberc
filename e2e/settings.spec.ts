@@ -66,7 +66,7 @@ test.describe('вид записки', () => {
     await app.sheet.expectScore(282, 124);
   });
 
-  test('«Новые сдачи сверху» и «Показывать, кто сдавал»: умолчания и переключение', async ({ app }) => {
+  test('«Новые сдачи сверху» и «Кто сдавал»: умолчания и переключение', async ({ app }) => {
     await app.open({ matches: [sample()] });
     await app.home.continueMatch();
     expect(await app.sheet.handOrder()).toEqual([3, 2, 1]);
@@ -75,17 +75,21 @@ test.describe('вид записки', () => {
 
     await app.home.openSettings();
     await app.settings.toggle('Новые сдачи сверху', false);
-    await app.settings.toggle('Показывать, кто сдавал', true);
+    await expect(app.settings.row('Кто сдавал')).toContainText('Не показывать');
+    await app.settings.open('Кто сдавал');
+    await app.settings.choose('Значком');
+    await app.back();
+    await expect(app.settings.row('Кто сдавал')).toContainText('Значком');
     await app.back();
     await app.home.continueMatch();
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
-    await expect(app.sheet.dealerMarks).toHaveCount(3);
+    await expect(app.sheet.mark('сдавали')).toHaveCount(3);
     await app.sheet.expectScore(282, 124);
 
     await test.step('новая сдача встаёт в конец, после перезапуска настройки те же', async () => {
       await app.playHand('Мы', 100);
       expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
-      await expect(app.sheet.dealerMarks).toHaveCount(4);
+      await expect(app.sheet.mark('сдавали')).toHaveCount(4);
       await app.restart();
       await app.home.continueMatch();
       expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
@@ -99,6 +103,82 @@ test.describe('вид записки', () => {
       await app.home.continueMatch();
       expect(await app.sheet.handOrder()).toEqual([4, 3, 2, 1]);
     });
+  });
+
+  test('«Кто сдавал»: значком, фоном, стрелкой у номера — и снова «Не показывать»', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    const choose = async (title: string) => {
+      await app.home.openSettings();
+      await app.settings.open('Кто сдавал');
+      await app.settings.choose(title);
+      await app.back();
+      await app.back();
+      await app.home.continueMatch();
+    };
+    const ledger = app.sheet.ledger;
+
+    await choose('Значком');
+    await expect(app.sheet.mark('сдавали')).toHaveCount(3);
+    await app.back();
+
+    await choose('Фоном');
+    await expect(ledger.locator('.lcol--dealer')).toHaveCount(3);
+    await expect(app.sheet.mark('сдавали')).toHaveCount(0);
+    // Подложка действительно закрашена.
+    await expect(ledger.locator('.lcol--dealer').first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await app.back();
+
+    await choose('Стрелкой у номера');
+    // Новые сдачи сверху: сдавали Мы (3-я), Вы (2-я), Мы (1-я) — стрелка в сторону сдававших.
+    await expect(ledger.locator('.dealer-arrow')).toHaveText(['‹', '›', '‹']);
+    await expect(ledger.locator('.lcol--dealer')).toHaveCount(0);
+    await app.back();
+
+    await choose('Не показывать');
+    await expect(app.sheet.dealerMarks).toHaveCount(0);
+    await app.sheet.expectScore(282, 124);
+  });
+
+  test('«Расположение цифр»: слева, зеркально, по центру — на экране «Формат счёта»', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    for (const [title, cls, second] of [
+      ['Зеркально', 'mirror', 'right'],
+      ['По центру', 'center', 'center'],
+    ] as const) {
+      await app.home.openSettings();
+      await app.settings.open('Расположение цифр');
+      await app.settings.align(title);
+      await app.back();
+      await expect(app.settings.row('Расположение цифр')).toContainText(title);
+      await app.back();
+      await app.home.continueMatch();
+      await expect(app.sheet.ledger).toHaveClass(new RegExp(`ledger--align-${cls}`));
+      await expect(app.sheet.column(1).first()).toHaveCSS('text-align', second);
+      await app.sheet.expectScore(282, 124);
+      await app.back();
+    }
+    await app.home.openSettings();
+    await app.settings.open('Формат счёта');
+    await app.settings.align('Слева');
+    await app.back();
+    await app.back();
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger).toHaveClass(/ledger--align-left/);
+  });
+
+  test('цель партии выбирается только в «Новой партии»: в настройках и правилах её нет', async ({ app }) => {
+    await app.open();
+    await app.home.openSettings();
+    await expect(app.page.getByText('Играем до')).toHaveCount(0);
+    await app.settings.open('Правила по умолчанию');
+    await expect(app.page.getByText('Играем до')).toHaveCount(0);
+    await app.rules.preset('Харьков');
+    await app.rules.save();
+    await app.back();
+    await app.home.newMatch();
+    await app.newMatch.playTo(501);
+    await app.newMatch.start();
+    await app.sheet.expectTitle('До 501 · Харьков');
   });
 
   test('шрифты сгруппированы; узкий Oswald выбирается и применяется', async ({ app }) => {

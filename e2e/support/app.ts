@@ -170,8 +170,14 @@ class SheetPage {
         `.tag:text-is("${word}")`, // «Словами» и «Без пометок»
         `.paper__delta:text-matches(" ${L('с')}$")`, // «Как на бумаге»
         `.lcell__word.muted:text-is("${L('С')}")`, // «Символами»
+        '.lcol--dealer', // «Фоном»: подложка ячейки
+        '.dealer-arrow', // «Стрелкой у номера»
       ].join(', '),
     );
+  }
+  /** Колонка пары в строке сдачи №n (0 — первая пара, 1 — вторая). */
+  column(team: 0 | 1): Locator {
+    return this.ledger.locator(`.lcol--${'AB'[team]}`);
   }
   baitDots(team: 0 | 1): Locator {
     return this.page.locator('.bait-dots').nth(team);
@@ -326,6 +332,12 @@ class SettingsPage {
   async choose(title: string) {
     await this.option(title).click();
     await expect(this.option(title)).toHaveAttribute('aria-pressed', 'true');
+  }
+  /** «Расположение цифр» на экране «Формат счёта»: Слева / Зеркально / По центру. */
+  async align(title: string) {
+    const btn = this.page.getByRole('group', { name: L('Расположение цифр') }).getByRole('button', { name: L(title), exact: true });
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
   }
   theme(title: string): Locator {
     return this.page.locator('.theme-card').filter({ hasText: L(title) });
