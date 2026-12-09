@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_PRESETS } from './rules';
-import { computeMatch, decideWinner, scoreHand, validateHand } from './scoring';
+import { computeMatch, decideWinner, scoreHand, suspectedSki, validateHand } from './scoring';
 import type { Hand, HandInput, TeamId } from './types';
 
 const klabor = RULE_PRESETS[0]!.rules; // 1001, бэйт с 3-го −100, лыжа −100
@@ -159,5 +159,20 @@ describe('особые сдачи', () => {
     expect(validateHand(input({ combos: { A: ['terz'], B: ['terz'] } }), klabor)).toContain(
       'Комбинации засчитываются только одной команде',
     );
+  });
+});
+
+describe('suspectedSki', () => {
+  it('все 162 в картах у одной команды — предлагаем лыжу другой', () => {
+    expect(suspectedSki(input({ cardsA: 162 }))).toBe('B');
+    expect(suspectedSki(input({ cardsA: 0 }))).toBe('A');
+  });
+  it('обычная сдача, отмеченная лыжа, бэйт, «Партия!», штраф — не спрашиваем', () => {
+    expect(suspectedSki(input({ cardsA: 100 }))).toBeNull();
+    expect(suspectedSki(input({ cardsA: 0, ski: 'A' }))).toBeNull();
+    expect(suspectedSki(input({ cardsA: 0, forcedBait: true }))).toBeNull();
+    expect(suspectedSki(input({ cardsA: 0, closing: { team: 'A', cards: 100 } }))).toBeNull();
+    expect(suspectedSki(input({ cardsA: 0, penalty: { team: 'A', points: 100, withScore: false } }))).toBeNull();
+    expect(suspectedSki(input({ cardsA: 0, penalty: { team: 'A', points: 100, withScore: true } }))).toBe('A');
   });
 });

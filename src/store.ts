@@ -69,6 +69,9 @@ export interface ConfirmRequest {
   okLabel: string;
   danger?: boolean;
   onOk: () => void;
+  /** Своя вторая кнопка вместо «Отмена». */
+  cancelLabel?: string;
+  onCancel?: () => void;
 }
 
 interface State {
