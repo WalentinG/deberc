@@ -55,10 +55,8 @@ html.is-fullscreen .preview-sticky {
   top: var(--dn-inset-top, 0px);
 }
 /* Открыта клавиатура телефона: нижние кнопки не прилипают к ней и не закрывают поле ввода. */
-/* Клавиатура открыта: нижние кнопки остаются над ней, а экрану нужен запас снизу,
-   чтобы поле можно было поднять над кнопками (useKeyboardOpen). */
-html.keyboard-open .screen {
-  padding-bottom: 45vh;
+html.keyboard-open .screen__footer {
+  position: static;
 }
 .screen__grow {
   flex: 1;
@@ -617,6 +615,10 @@ html.keyboard-open .screen {
 }
 
 /* ---------- Ввод сдачи ---------- */
+/* «Записать» прямо под полем очков, пока открыта клавиатура телефона. */
+.entry-save {
+  margin-top: 8px;
+}
 .entry-card {
   flex: 1;
   min-width: 0;

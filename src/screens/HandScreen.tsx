@@ -93,6 +93,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
+  /** Открыта клавиатура телефона в поле очков — «Записать» показываем прямо под полем, а не внизу экрана. */
+  const [typing, setTyping] = useState(false);
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
@@ -539,6 +541,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                         setEntered(e.target.value);
                         setFresh(false);
                       }}
+                      onFocus={() => setTyping(true)}
+                      onBlur={() => setTyping(false)}
                     />
                   </label>
                 );
@@ -558,6 +562,24 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               );
             })}
           </div>
+          {typing && !showKeypad && (
+            // Пока открыта клавиатура, нижняя «Записать» уезжает вниз (чтобы не закрывать поле) —
+            // поэтому та же кнопка стоит прямо под полем. Нажатие не снимает фокус с поля, иначе кнопка исчезнет до «клика».
+            <button
+              type="button"
+              className="btn entry-save"
+              // Дубль нижней «Записать» для пальца: экранному диктору и клавиатуре хватает нижней кнопки.
+              aria-hidden="true"
+              tabIndex={-1}
+              data-testid="entry-save"
+              disabled={!canSave}
+              onPointerDown={(e) => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={save}
+            >
+              {existing ? tr('Сохранить') : tr('Записать')}
+            </button>
+          )}
         </>
       )}
 
