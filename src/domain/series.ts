@@ -32,55 +32,48 @@ export function seriesIdleMs(autoClose: SeriesAutoClose | undefined): number | n
 }
 
 /**
- * Свои настройки конкретной серии — выбираются в карточке «Серия» новой партии и хранятся у партий серии (`seriesOptions`).
- * Действуют настройки самой поздней партии серии, у которой они есть; не задано (старые серии) — глобальные
- * из Настройки → «Серии партий» (они же — значения по умолчанию для новых серий).
+ * Свои настройки серии (`seriesOptions` у партий) — остались от старых версий, где их выбирали в карточке «Серия».
+ * Новые партии их не пишут: автозакрытие задаётся только глобально (Настройки → «Серии партий»). У старых серий
+ * своё «закончится сама через» по-прежнему действует (настройки самой поздней партии серии, у которой они есть).
+ * Прежнее поле `totals` («Общий расчёт в серии») читается, но игнорируется: общий расчёт показываем всегда,
+ * когда в серии есть партии с расчётом.
  */
 export interface SeriesOptions {
   /** Через сколько часов без событий серия закрывается сама. */
   autoClose?: SeriesAutoClose;
-  /** Показывать общий расчёт серии. */
-  totals?: boolean;
 }
 
 /** Настройки серии со значениями по умолчанию. */
 export interface ResolvedSeriesOptions {
   autoClose: SeriesAutoClose;
-  totals: boolean;
 }
 
-/** Только известные значения: из облака может прийти что угодно. */
+/** Только известные значения: из облака может прийти что угодно (и старое поле `totals` — его отбрасываем). */
 function cleanOptions(o: SeriesOptions | undefined): SeriesOptions {
   const out: SeriesOptions = {};
   if (o && SERIES_AUTO_CLOSE.includes(o.autoClose as SeriesAutoClose)) out.autoClose = o.autoClose;
-  if (o && typeof o.totals === 'boolean') out.totals = o.totals;
   return out;
 }
 
 /** Свои настройки серии из её партий (по порядку игры): действуют настройки самой поздней партии, где они есть. */
 export function ownSeriesOptions(list: readonly Pick<Match, 'seriesOptions'>[]): SeriesOptions {
   for (let i = list.length - 1; i >= 0; i--) {
-    const own = list[i]!.seriesOptions;
-    if (own) return cleanOptions(own);
+    const own = cleanOptions(list[i]!.seriesOptions);
+    if (own.autoClose !== undefined) return own;
   }
   return {};
 }
 
 /** Настройки серии: свои, а чего нет — из глобальных (Настройки → «Серии партий»). */
-export function resolveSeriesOptions(
-  own: SeriesOptions | undefined,
-  prefs: Pick<SeriesPrefs, 'autoClose' | 'totals'>,
-): ResolvedSeriesOptions {
-  const o = cleanOptions(own);
-  return { autoClose: o.autoClose ?? prefs.autoClose, totals: o.totals ?? prefs.totals };
+export function resolveSeriesOptions(own: SeriesOptions | undefined, prefs: Pick<SeriesPrefs, 'autoClose'>): ResolvedSeriesOptions {
+  return { autoClose: cleanOptions(own).autoClose ?? prefs.autoClose };
 }
 
-/** Настройки серий как их хранят (поля AppSettings; не задано — по умолчанию). */
+/** Настройки серий как их хранят (поля AppSettings; не задано — по умолчанию). Старое `seriesTotals` игнорируется. */
 export interface SeriesSettingsInput {
   seriesEnabled?: boolean;
   seriesRematch?: boolean;
   seriesAutoClose?: SeriesAutoClose;
-  seriesTotals?: boolean;
   seriesLedgerLine?: boolean;
 }
 
@@ -93,8 +86,6 @@ export interface SeriesPrefs {
   autoClose: SeriesAutoClose;
   /** Через сколько серия закрывается сама; null — только вручную. */
   idleMs: number | null;
-  /** Показывать общий расчёт серии. */
-  totals: boolean;
   /** Чип серии в записке. */
   ledgerLine: boolean;
 }
@@ -106,7 +97,6 @@ export function resolveSeriesPrefs(s: SeriesSettingsInput): SeriesPrefs {
     rematch: s.seriesRematch ?? true,
     autoClose,
     idleMs: seriesIdleMs(autoClose),
-    totals: s.seriesTotals ?? true,
     ledgerLine: s.seriesLedgerLine ?? true,
   };
 }
@@ -138,7 +128,7 @@ export interface SeriesSummary {
   names: [string, string];
   /** Счёт по партиям: победы каждой пары (только законченные партии с победителем). */
   wins: [number, number];
-  /** Общий расчёт: по строке на валюту, в порядке появления валют. Пусто — рассчитываться не за что. */
+  /** Общий расчёт: по строке на валюту, в порядке появления валют. Пусто — рассчитываться не за что (блока нет). */
   totals: SeriesTotal[];
   /** Когда создали первую партию серии. */
   createdAt: number;
@@ -408,10 +398,6 @@ export interface SeriesCandidate {
   no: number;
   /** Счёт по партиям со сторон новой партии: names[0] — слева. */
   wins: [number, number];
-  /** Свои настройки серии (пусто — у серии их нет, действуют глобальные). */
-  own: SeriesOptions;
-  /** Настройки серии: свои или глобальные. */
-  options: ResolvedSeriesOptions;
 }
 
 /**
@@ -443,8 +429,6 @@ export function seriesCandidate(
     names: [names[0], names[1]],
     no: summary.matches.length + 1,
     wins: summary.wins,
-    own: summary.options,
-    options: resolveSeriesOptions(summary.options, prefs),
   };
 }
 
@@ -458,40 +442,29 @@ export function seriesPrefill(candidate: Pick<SeriesCandidate, 'from'>): { rules
 export interface SeriesDraft {
   /** Тумблер «Серия». Не задано — включён сам, если есть что продолжить (и включено «Реванш продолжает серию»). */
   on?: boolean;
-  /** «Продолжить серию» / «Начать новую». Не задано — продолжить (если есть что). */
+  /** Тихая ссылка «начать новую серию» (есть что продолжить, но хотим с нуля). Не задано — продолжаем. */
   mode?: 'continue' | 'new';
-  autoClose?: SeriesAutoClose;
-  totals?: boolean;
 }
 
 /** Что выбрано в карточке «Серия» и как партия встанет в серию. */
 export interface SeriesChoice {
   on: boolean;
   mode: 'continue' | 'new';
-  /** Настройки серии, как их видно в карточке. */
-  options: ResolvedSeriesOptions;
   /** Что передать в createMatch; null — партия сама по себе. */
   start: SeriesStart | null;
-  /** Что записать новой партии в `seriesOptions`; undefined — ничего (продолжаем серию без своих настроек и ничего не меняли). */
-  save: SeriesOptions | undefined;
 }
 
 /**
  * Выбор в карточке «Серия» → как создать партию. Чистая функция:
  *   тумблер — как тронули, иначе включён сам, если есть что продолжить;
- *   «Продолжить» — настройки серии (свои или глобальные) + правки в карточке; «Начать новую» — глобальные + правки.
- * Новая серия всегда запоминает свои настройки; продолжение — только если у серии они уже есть или их поменяли.
+ *   есть что продолжить — продолжаем, пока не нажали «начать новую серию»; нечего — новая серия с этой партии.
+ * Своих настроек серия больше не запоминает: автозакрытие — из Настроек, общий расчёт — когда есть что считать.
  */
 export function seriesChoice(candidate: SeriesCandidate | null, draft: SeriesDraft | undefined, prefs: SeriesPrefs): SeriesChoice {
   const d = draft ?? {};
   const on = prefs.enabled && (d.on ?? (candidate ? prefs.rematch : false));
   const mode: SeriesChoice['mode'] = candidate && d.mode !== 'new' ? 'continue' : 'new';
-  const base = mode === 'continue' && candidate ? candidate.options : resolveSeriesOptions(undefined, prefs);
-  const options: ResolvedSeriesOptions = { autoClose: d.autoClose ?? base.autoClose, totals: d.totals ?? base.totals };
-  if (!on) return { on, mode, options, start: null, save: undefined };
-  if (mode === 'continue' && candidate) {
-    const touched = d.autoClose !== undefined || d.totals !== undefined || Object.keys(candidate.own).length > 0;
-    return { on, mode, options, start: candidate.link, save: touched ? options : undefined };
-  }
-  return { on, mode, options, start: { kind: 'new' }, save: options };
+  if (!on) return { on, mode, start: null };
+  if (mode === 'continue' && candidate) return { on, mode, start: candidate.link };
+  return { on, mode, start: { kind: 'new' } };
 }

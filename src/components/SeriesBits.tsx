@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { resolveSeriesOptions, resolveSeriesPrefs, type SeriesPrefs, type SeriesSummary } from '../domain/series';
+import { resolveSeriesPrefs, type SeriesPrefs, type SeriesSummary } from '../domain/series';
 import { seriesTotalText } from '../format';
 import { useStore } from '../store';
 
@@ -11,12 +11,9 @@ export function useSeriesPrefs(): SeriesPrefs {
 
 /**
  * Общий расчёт серии: по строке на валюту — «Вы → Мы: 140 грн» и «по 70 грн с игрока». Суммы считает домен.
- * Общий расчёт выключен у этой серии (или, если у неё нет своих настроек, в Настройках) или партий с расчётом нет —
- * ничего не показывает.
+ * Настройки нет: общий расчёт показывается сам, если хотя бы в одной партии серии был расчёт; нет — ничего.
  */
 export function SeriesTotals({ series }: { series: SeriesSummary }) {
-  const { totals } = resolveSeriesOptions(series.options, useSeriesPrefs());
-  if (!totals) return null;
   // Играли без расчёта — показывать нечего: блок «Общий расчёт» не рисуется вовсе.
   if (series.totals.length === 0) return null;
   return (

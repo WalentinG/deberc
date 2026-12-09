@@ -134,7 +134,8 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
   const earned = achievements(match, inSeries?.series.matches ?? null);
   const order: TeamId[] = winner === 'B' ? ['B', 'A'] : ['A', 'B'];
 
-  const players = winner ? teams[winner].players.filter(Boolean).join(' и ') : '';
+  // Кто играл — только у круговой: у обычной партии игроков больше нет (старые сохранения их не показывают).
+  const players = winner && match.roundRobin ? teams[winner].players.filter(Boolean).join(' и ') : '';
   const facts = [players, handsCount(match.hands.length), match.finishedAt !== null ? duration(match.finishedAt - match.createdAt) : '']
     .filter(Boolean)
     .join(' · ');

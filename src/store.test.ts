@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import { computeMatch } from './domain/scoring';
 import { matchSeries, seriesSummary } from './domain/series';
 import { settlement } from './domain/stake';
-import { joinPlayers, splitPlayers, useStore } from './store';
+import { joinPlayers, useStore } from './store';
 import { input, klabor, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 import { resetStore } from './test/store';
 
@@ -72,12 +72,11 @@ describe('черновик новой партии', () => {
     expect(d.rules).not.toBe(store().defaultRules);
   });
 
-  it('реванш: команды, игроки, правила и сдающий — из прошлой партии', () => {
+  it('реванш: команды, правила и сдающий — из прошлой партии; игроков в черновике нет (даже если они есть в старой партии)', () => {
     const id = store().createMatch({ A: { name: 'Одесса', players: ['Я', 'Дима'] }, B: { name: 'Киев', players: ['Аня', ''] } }, rulesWith({ target: 301 }), 'B');
     store().startDraft(store().matches.find((m) => m.id === id));
     expect(store().draft).toEqual({
       names: { A: 'Одесса', B: 'Киев' },
-      players: { A: 'Я, Дима', B: 'Аня' },
       rules: rulesWith({ target: 301 }),
       firstDealer: 'B',
       stake: null,
@@ -412,18 +411,7 @@ describe('сохранение (localStorage)', () => {
   });
 });
 
-describe('игроки одной строкой', () => {
-  it.each([
-    ['Я, Дима', ['Я', 'Дима']],
-    ['  Я ,Дима  ', ['Я', 'Дима']],
-    ['Я', ['Я', '']],
-    ['', ['', '']],
-    [',,', ['', '']],
-    ['Я, Дима, Аня', ['Я', 'Дима']],
-  ])('splitPlayers(%j) → %j', (text, players) => {
-    expect(splitPlayers(text)).toEqual(players);
-  });
-
+describe('игроки команды (круговая и старые сохранения)', () => {
   it('joinPlayers пропускает пустых', () => {
     expect(joinPlayers({ name: 'Мы', players: ['Я', 'Дима'] })).toBe('Я, Дима');
     expect(joinPlayers({ name: 'Мы', players: ['', 'Дима'] })).toBe('Дима');

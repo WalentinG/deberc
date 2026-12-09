@@ -230,23 +230,45 @@ describe('Новая партия', () => {
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: created().id });
   });
 
-  it('названия, игроки, цель и кто сдаёт попадают в партию', async () => {
+  it('названия, цель и кто сдаёт попадают в партию; поля игроков нет', async () => {
     const user = open();
+    // Только названия команд: ни поля «Игроки», ни подсказки «Имена через запятую».
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
+    expect(screen.queryByLabelText(/Игроки/)).toBeNull();
+    expect(screen.queryByPlaceholderText(/через запятую/)).toBeNull();
     const [nameA, nameB] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
-    const [playersA] = screen.getAllByLabelText(/^Игроки/) as HTMLInputElement[];
     await user.clear(nameA!);
     await user.type(nameA!, 'Одесса');
     await user.clear(nameB!);
-    await user.type(playersA!, 'Я, Дима, Лишний');
     await user.click(group('Играем до').getByRole('button', { name: '501' }));
     // Пустое название заменяется на «Вы» — в том числе в выборе сдающего.
     await user.click(group('Первыми сдают').getByRole('button', { name: 'Вы' }));
     await user.click(button('Начать партию'));
     expect(created()).toMatchObject({
-      teams: { A: { name: 'Одесса', players: ['Я', 'Дима'] }, B: { name: 'Вы', players: ['', ''] } },
+      teams: { A: { name: 'Одесса', players: ['', ''] }, B: { name: 'Вы', players: ['', ''] } },
       rules: { ...klabor, target: 501 },
       firstDealer: 'B',
     });
+  });
+
+  it('старое сохранение с игроками у пары: записка, итоги и реванш открываются, игроков не показывают', async () => {
+    const id = store().createMatch(
+      { A: { name: 'Одесса', players: ['Петя', 'Дима'] }, B: { name: 'Киев', players: ['Аня', 'Оля'] } },
+      rulesWith({ target: 301 }),
+      'A',
+    );
+    for (const h of won) store().addHand(id, input(h));
+    store().finishMatch(id);
+    const user = renderApp({ name: 'scoresheet', matchId: id });
+    expect(document.body.textContent).toContain('Одесса');
+    expect(document.body.textContent).not.toMatch(/Петя|Дима|Аня|Оля/);
+    store().reset({ name: 'end', matchId: id });
+    expect(await screen.findByRole('button', { name: 'Реванш' })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Петя|Дима|Аня|Оля/);
+    await user.click(button('Реванш'));
+    expect(store().draft).not.toHaveProperty('players');
+    await user.click(button('Начать партию'));
+    expect(created().teams).toEqual({ A: { name: 'Одесса', players: ['', ''] }, B: { name: 'Киев', players: ['', ''] } });
   });
 
   it.each([301, 501, 1001])('цель %i выбирается кнопкой', async (target) => {

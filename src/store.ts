@@ -2,7 +2,7 @@ import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
-import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesOptions, type SeriesStart } from './domain/series';
+import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
 import { TELEGRAM_THEME_ID } from './themes/themes';
@@ -52,9 +52,8 @@ export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
 export interface MatchDraft {
+  /** Названия пар. Игроков у обычной партии больше не вписывают (поле убрали); у старых партий они могут остаться. */
   names: Record<TeamId, string>;
-  /** Имена игроков одной строкой через запятую (необязательно). */
-  players: Record<TeamId, string>;
   rules: Rules;
   firstDealer: TeamId;
   /** Начальный счёт; null — с нуля. */
@@ -63,7 +62,7 @@ export interface MatchDraft {
   stake?: Stake | null;
   /** Реванш: id партии, после которой играем, — с ней новая партия может составить серию. */
   rematchOf?: string;
-  /** Карточка «Серия»: что тронули руками (тумблер, продолжить/новая, настройки серии). См. domain/series.ts: seriesChoice. */
+  /** Карточка «Серия»: что тронули руками (тумблер, «начать новую серию»). См. domain/series.ts: seriesChoice. */
   series?: SeriesDraft;
   /** С какой партии уже подставили правила и расчёт продолжаемой серии — чтобы не подставлять поверх правок ещё раз. */
   prefilledFrom?: string;
@@ -119,8 +118,6 @@ export interface AppSettings {
   seriesRematch?: boolean;
   /** Серия заканчивается сама через 3 / 6 / 12 / 24 часа без событий или никогда. Не задано — 12. Для новых серий — по умолчанию. */
   seriesAutoClose?: SeriesAutoClose;
-  /** Показывать общий расчёт серии. Не задано — да. Для новых серий — по умолчанию (у серии может быть своя). */
-  seriesTotals?: boolean;
   /** Чип серии в записке. Не задано — да. */
   seriesLedgerLine?: boolean;
 }
@@ -198,8 +195,6 @@ interface State {
     stake?: Stake | null,
     /** Серия, в которую встаёт партия (см. domain/series.ts: seriesChoice); нет — партия сама по себе. */
     series?: SeriesStart | null,
-    /** Свои настройки серии — записываются новой партии (действуют настройки самой поздней партии серии). */
-    seriesOptions?: SeriesOptions,
   ): string;
   /** Партия круговой (первая или следующая) — см. domain/roundRobin.ts. Возвращает id партии. */
   createRoundRobinMatch(setup: RoundRobinMatchSetup): string;
@@ -281,14 +276,13 @@ export const useStore = create<State>()(
           draft: rematchOf
             ? {
                 names: { A: rematchOf.teams.A.name, B: rematchOf.teams.B.name },
-                players: { A: joinPlayers(rematchOf.teams.A), B: joinPlayers(rematchOf.teams.B) },
                 rules: { ...rematchOf.rules },
                 firstDealer: rematchOf.firstDealer,
                 // Реванш — на тех же условиях. В новой партии расчёт выключен, пока его не включат.
                 stake: rematchOf.stake ? { ...rematchOf.stake } : null,
                 rematchOf: rematchOf.id,
               }
-            : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
+            : { names: { A: t('Мы'), B: t('Вы') }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
         })),
       startRoundRobinDraft: (from) =>
         set((s) => {
@@ -296,7 +290,6 @@ export const useStore = create<State>()(
           return {
             draft: {
               names: { A: '', B: '' },
-              players: { A: '', B: '' },
               rules: tpl.rules,
               firstDealer: 'A',
               stake: tpl.stake,
@@ -316,7 +309,7 @@ export const useStore = create<State>()(
           settingsAt: Date.now(),
         })),
 
-      createMatch: (teams, rules, firstDealer, start, stake, series, seriesOptions) => {
+      createMatch: (teams, rules, firstDealer, start, stake, series) => {
         const id = uid();
         const now = Date.now();
         const match: Match = { id, createdAt: now, teams, rules, firstDealer, hands: [], finishedAt: null, updatedAt: now };
@@ -333,7 +326,6 @@ export const useStore = create<State>()(
             match.seriesId = seriesId;
             matches = patchMatch(matches, series.withMatch, (m) => ({ ...m, seriesId }));
           }
-          if (match.seriesId && seriesOptions) match.seriesOptions = { ...seriesOptions };
           return { matches: [match, ...matches], ...rememberStake(s, stake) };
         });
         return id;
@@ -425,10 +417,4 @@ export const useStore = create<State>()(
 /** Игроки команды одной строкой: «Я, Дима». */
 export function joinPlayers(team: Team): string {
   return team.players.filter(Boolean).join(', ');
-}
-
-/** «Я, Дима» → ['Я', 'Дима']; лишние имена отбрасываем. */
-export function splitPlayers(text: string): [string, string] {
-  const [a = '', b = ''] = text.split(',').map((p) => p.trim()).filter(Boolean);
-  return [a, b];
 }

@@ -12,12 +12,12 @@ import { resolveSeriesPrefs, seriesCandidate, seriesChoice, seriesPrefill } from
 import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
 import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
-import { splitPlayers, useStore } from '../store';
+import { useStore } from '../store';
 import { haptic } from '../telegram';
 
 const TARGETS = [301, 501, 1001];
 
-/** 02 · Новая партия: команды, до скольки играем, правила, начальный счёт, кто сдаёт первым, расчёт, серия. */
+/** 02 · Новая партия: названия команд (без игроков), до скольки играем, правила, начальный счёт, кто сдаёт первым, расчёт, серия. */
 export function NewMatchScreen() {
   const draft = useStore((s) => s.draft);
   const patchDraft = useStore((s) => s.patchDraft);
@@ -50,7 +50,7 @@ export function NewMatchScreen() {
   // Черновик создаётся перед переходом сюда (startDraft). Его нет только после перезагрузки страницы.
   if (!draft) return <Screen><TopBar title={tr("Новая партия")} /></Screen>;
 
-  const { players, rules, firstDealer } = draft;
+  const { rules, firstDealer } = draft;
   const teamName = (t: TeamId) => names[t === 'A' ? 0 : 1];
   const isCustom = custom || !TARGETS.includes(rules.target);
 
@@ -61,19 +61,18 @@ export function NewMatchScreen() {
 
   const start = () => {
     if (!ready) return;
-    // «Начать новую» вместо открытой серии тех же пар — та закончена: в неё больше никто не встанет.
+    // «начать новую серию» вместо открытой серии тех же пар — та закончена: в неё больше никто не встанет.
     if (choice.start?.kind === 'new' && candidate?.link.kind === 'join') closeSeries(candidate.link.seriesId);
     const id = createMatch(
       {
-        A: { name: teamName('A'), players: splitPlayers(players.A) },
-        B: { name: teamName('B'), players: splitPlayers(players.B) },
+        A: { name: teamName('A'), players: ['', ''] },
+        B: { name: teamName('B'), players: ['', ''] },
       },
       { ...rules },
       firstDealer,
       draft.start ?? null,
       stake,
       choice.start,
-      choice.save,
     );
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
@@ -85,7 +84,7 @@ export function NewMatchScreen() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {(['A', 'B'] as const).map((t) => (
-          <div key={t} className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div key={t} className="card card--pad">
             <label className="label field">
               {tr("Команда ")}{t === 'A' ? 1 : 2}
               <input
@@ -94,16 +93,6 @@ export function NewMatchScreen() {
                 maxLength={12}
                 value={draft.names[t]}
                 onChange={(e) => patchDraft({ names: { ...draft.names, [t]: e.target.value } })}
-              />
-            </label>
-            <label className="label field">
-              {tr("Игроки (необязательно)")}
-              <input
-                className="input"
-                type="text"
-                placeholder={tr("Имена через запятую")}
-                value={players[t]}
-                onChange={(e) => patchDraft({ players: { ...players, [t]: e.target.value } })}
               />
             </label>
           </div>

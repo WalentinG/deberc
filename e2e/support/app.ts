@@ -157,17 +157,12 @@ class NewMatchPage {
     if ((await this.seriesToggle.getAttribute('aria-pressed')) !== String(on)) await this.seriesToggle.click();
     await expect(this.seriesToggle).toHaveAttribute('aria-pressed', String(on));
   }
-  /** Внутри карточки «Серия»: «Продолжить серию» / «Начать новую». */
-  async seriesMode(mode: 'Продолжить серию' | 'Начать новую') {
-    await this.group('Продолжить или начать новую серию').getByRole('button', { name: L(mode), exact: true }).click();
-  }
-  /** Внутри карточки «Серия»: «Закончится сама через» (3 ч / 6 ч / 12 ч / 24 ч / никогда) и «Общий расчёт в серии». */
-  async seriesOptions(options: { autoClose?: string; totals?: boolean }) {
-    if (options.autoClose) await this.group('Закончится сама через').getByRole('button', { name: L(options.autoClose), exact: true }).click();
-    if (options.totals !== undefined) {
-      const toggle = this.page.getByRole('button', { name: L('Общий расчёт в серии'), exact: true });
-      if ((await toggle.getAttribute('aria-pressed')) !== String(options.totals)) await toggle.click();
-    }
+  /**
+   * Тихая ссылка под подписью карточки «Серия» (только когда есть что продолжить): «начать новую серию» — с этой партии
+   * начнётся новая серия (открытая серия тех же пар закончится), «продолжить серию» — передумали.
+   */
+  async seriesMode(mode: 'продолжить серию' | 'начать новую серию') {
+    await this.page.getByTestId('series-card').getByRole('button', { name: L(mode), exact: true }).click();
   }
   async start() {
     await this.page.getByRole('button', { name: L('Начать партию') }).click();

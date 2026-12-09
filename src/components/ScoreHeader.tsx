@@ -41,7 +41,9 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
   return (
     <div className={big ? (fill ? 'score-header score-header--big score-header--fill' : 'score-header score-header--big') : 'score-header'}>
       {(['A', 'B'] as const).map((t) => {
-        const players = joinPlayers(match.teams[t]);
+        // Игроки — только у круговой (название пары там из имён). У обычной партии игроков больше не вписывают,
+        // а оставшиеся в старых сохранениях не показываем.
+        const players = match.roundRobin ? joinPlayers(match.teams[t]) : '';
         return (
           <div key={t} className={leader === t ? 'card card--active score-card' : 'card score-card'}>
             {winner === t && (

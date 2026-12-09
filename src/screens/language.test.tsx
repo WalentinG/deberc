@@ -389,7 +389,7 @@ describe('украинский интерфейс: ключевые экраны
 
     store().startDraft(store().matches.find((m) => m.id === ids[1]));
     store().reset({ name: 'newMatch' });
-    expect(await screen.findByRole('button', { name: 'Продовжити серію' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'почати нову серію' })).toBeTruthy();
     expect(untranslated()).toEqual([]);
   });
 });

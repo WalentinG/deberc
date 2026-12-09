@@ -282,10 +282,13 @@ describe('закрытие по времени: настройка «Серия 
   });
 
   it('настройки серий: не задано — серии выключены, остальное включено и 12 ч; заданное берётся как есть', () => {
-    expect(resolveSeriesPrefs({})).toEqual({ enabled: false, rematch: true, autoClose: 12, idleMs: 12 * HOUR, totals: true, ledgerLine: true });
+    expect(resolveSeriesPrefs({})).toEqual({ enabled: false, rematch: true, autoClose: 12, idleMs: 12 * HOUR, ledgerLine: true });
     expect(
-      resolveSeriesPrefs({ seriesEnabled: false, seriesRematch: false, seriesAutoClose: 'never', seriesTotals: false, seriesLedgerLine: false }),
-    ).toEqual({ enabled: false, rematch: false, autoClose: 'never', idleMs: null, totals: false, ledgerLine: false });
+      resolveSeriesPrefs({ seriesEnabled: false, seriesRematch: false, seriesAutoClose: 'never', seriesLedgerLine: false }),
+    ).toEqual({ enabled: false, rematch: false, autoClose: 'never', idleMs: null, ledgerLine: false });
+    // Старое сохранение с «Общим расчётом в серии» — поле читается без ошибок и игнорируется.
+    const old = { seriesEnabled: true, seriesTotals: false } as Parameters<typeof resolveSeriesPrefs>[0];
+    expect(resolveSeriesPrefs(old)).toEqual({ enabled: true, rematch: true, autoClose: 12, idleMs: 12 * HOUR, ledgerLine: true });
     expect(resolveSeriesPrefs({ seriesAutoClose: 3 }).idleMs).toBe(3 * HOUR);
     // Неизвестное значение (например, из облака с другой версии) — по умолчанию.
     expect(resolveSeriesPrefs({ seriesAutoClose: 48 as never }).autoClose).toBe(12);
@@ -361,10 +364,10 @@ describe('карточка «Серия» в новой партии: что п�
     const first = played({ price: 100, over: { seriesId: undefined } });
     const c = seriesCandidate([first], names, NOW, prefs, first.id)!;
     expect(c.link).toEqual({ kind: 'start', withMatch: first.id });
-    expect(c).toMatchObject({ no: 2, wins: [1, 0], names: ['Мы', 'Вы'], own: {}, options: { autoClose: 12, totals: true } });
+    expect(c).toMatchObject({ no: 2, wins: [1, 0], names: ['Мы', 'Вы'] });
     expect(c.from.id).toBe(first.id);
     const choice = seriesChoice(c, undefined, prefs);
-    expect(choice).toMatchObject({ on: true, mode: 'continue', start: { kind: 'start', withMatch: first.id }, save: undefined });
+    expect(choice).toMatchObject({ on: true, mode: 'continue', start: { kind: 'start', withMatch: first.id } });
   });
 
   it('новая партия тех же пар после законченной серии-партии → продолжить и подставить настройки последней партии', () => {
@@ -387,48 +390,27 @@ describe('карточка «Серия» в новой партии: что п�
     expect(seriesCandidate([played({ at: NOW - 13 * HOUR })], names, NOW, prefs)).toBeNull();
     expect(seriesCandidate([played({ over: { seriesClosedAt: NOW - 1 } })], names, NOW, prefs)).toBeNull();
     expect(seriesCandidate([played()], names, NOW, resolveSeriesPrefs({ seriesEnabled: false }))).toBeNull();
-    expect(seriesChoice(null, undefined, prefs)).toMatchObject({ on: false, mode: 'new', start: null, save: undefined });
+    expect(seriesChoice(null, undefined, prefs)).toMatchObject({ on: false, mode: 'new', start: null });
   });
 
-  it('серия закрывается по своей настройке, а не по глобальной', () => {
+  it('старая серия со своим «закончится сама через» закрывается по нему, а не по глобальной настройке', () => {
     const own = played({ at: NOW - 5 * HOUR, over: { seriesOptions: { autoClose: 3 } } });
     expect(seriesCandidate([own], names, NOW, prefs)).toBeNull();
     expect(seriesSummary([own], 's', NOW)!.closedAt).toBe(NOW - 5 * HOUR + 1 + 3 * HOUR);
     const long = played({ at: NOW - 20 * HOUR, over: { seriesOptions: { autoClose: 24 } } });
     expect(seriesCandidate([long], names, NOW, prefs)!.link).toEqual({ kind: 'join', seriesId: 's' });
-    expect(seriesCandidate([long], names, NOW, prefs)!.options).toEqual({ autoClose: 24, totals: true });
   });
 
-  it('продолжать нечего, включили → новая серия с этой партии, настройки — глобальные по умолчанию', () => {
-    const g = resolveSeriesPrefs({ seriesEnabled: true, seriesAutoClose: 6, seriesTotals: false });
-    expect(seriesChoice(null, { on: true }, g)).toEqual({
-      on: true,
-      mode: 'new',
-      options: { autoClose: 6, totals: false },
-      start: { kind: 'new' },
-      save: { autoClose: 6, totals: false },
-    });
-    // Донастроили в карточке.
-    expect(seriesChoice(null, { on: true, autoClose: 'never', totals: true }, g).save).toEqual({ autoClose: 'never', totals: true });
+  it('продолжать нечего, включили → новая серия с этой партии', () => {
+    const g = resolveSeriesPrefs({ seriesEnabled: true });
+    expect(seriesChoice(null, { on: true }, g)).toEqual({ on: true, mode: 'new', start: { kind: 'new' } });
   });
 
-  it('«Начать новую» при открытой серии — новая серия с глобальными настройками, а не со своими у старой', () => {
-    const c = seriesCandidate([played({ over: { seriesOptions: { autoClose: 24, totals: false } } })], names, NOW, prefs)!;
-    expect(seriesChoice(c, undefined, prefs).options).toEqual({ autoClose: 24, totals: false });
-    expect(seriesChoice(c, { mode: 'new' }, prefs)).toMatchObject({
-      on: true,
-      mode: 'new',
-      start: { kind: 'new' },
-      options: { autoClose: 12, totals: true },
-    });
-  });
-
-  it('продолжение: свои настройки запоминаются, только если у серии они есть или их поменяли', () => {
-    const plain = seriesCandidate([played()], names, NOW, prefs)!;
-    expect(seriesChoice(plain, undefined, prefs).save).toBeUndefined();
-    expect(seriesChoice(plain, { totals: false }, prefs).save).toEqual({ autoClose: 12, totals: false });
-    const own = seriesCandidate([played({ over: { seriesOptions: { totals: false } } })], names, NOW, prefs)!;
-    expect(seriesChoice(own, undefined, prefs).save).toEqual({ autoClose: 12, totals: false });
+  it('есть что продолжить — продолжаем; «начать новую серию» — новая серия; «продолжить серию» — обратно', () => {
+    const c = seriesCandidate([played()], names, NOW, prefs)!;
+    expect(seriesChoice(c, undefined, prefs)).toEqual({ on: true, mode: 'continue', start: { kind: 'join', seriesId: 's' } });
+    expect(seriesChoice(c, { on: true, mode: 'new' }, prefs)).toEqual({ on: true, mode: 'new', start: { kind: 'new' } });
+    expect(seriesChoice(c, { on: true, mode: 'continue' }, prefs)).toMatchObject({ mode: 'continue', start: { kind: 'join', seriesId: 's' } });
   });
 
   it('«Реванш продолжает серию» выключено: есть что продолжить, но тумблер выключен, пока не включат', () => {
@@ -438,13 +420,16 @@ describe('карточка «Серия» в новой партии: что п�
     expect(seriesChoice(c, { on: true }, off)).toMatchObject({ on: true, mode: 'continue', start: { kind: 'join', seriesId: 's' } });
   });
 
-  it('настройки серии: самая поздняя партия со своими; мусор из облака отбрасывается; нет своих — глобальные', () => {
-    expect(ownSeriesOptions([{ seriesOptions: { autoClose: 3 } }, {}, { seriesOptions: { totals: false } }, {}])).toEqual({ totals: false });
-    expect(ownSeriesOptions([{ seriesOptions: { autoClose: 48 as never, totals: 'да' as never } }])).toEqual({});
+  it('старые свои настройки серии: действует автозакрытие самой поздней партии, где оно есть; старое totals и мусор — игнорируются', () => {
+    const old = (o: object) => ({ seriesOptions: o as never });
+    expect(ownSeriesOptions([old({ autoClose: 3 }), {}, old({ autoClose: 6, totals: false }), {}])).toEqual({ autoClose: 6 });
+    // Только «Общий расчёт в серии» — своего автозакрытия нет, берём более раннее.
+    expect(ownSeriesOptions([old({ autoClose: 3 }), old({ totals: false })])).toEqual({ autoClose: 3 });
+    expect(ownSeriesOptions([old({ autoClose: 48, totals: 'да' })])).toEqual({});
     expect(ownSeriesOptions([{}])).toEqual({});
-    const g = resolveSeriesPrefs({ seriesEnabled: true, seriesAutoClose: 'never', seriesTotals: false });
-    expect(resolveSeriesOptions(undefined, g)).toEqual({ autoClose: 'never', totals: false });
-    expect(resolveSeriesOptions({ autoClose: 6 }, g)).toEqual({ autoClose: 6, totals: false });
+    const g = resolveSeriesPrefs({ seriesEnabled: true, seriesAutoClose: 'never' });
+    expect(resolveSeriesOptions(undefined, g)).toEqual({ autoClose: 'never' });
+    expect(resolveSeriesOptions(old({ autoClose: 6, totals: false }).seriesOptions, g)).toEqual({ autoClose: 6 });
   });
 });
 

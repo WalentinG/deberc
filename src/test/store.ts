@@ -24,7 +24,7 @@ interface SeedOptions {
   stake?: Stake;
   /** Серия: продолжить открытую или начать вместе с прошлой партией (см. seedSeries). */
   series?: SeriesStart;
-  /** Свои настройки серии у этой партии. */
+  /** Свои настройки серии у этой партии — как в старых сохранениях (новые партии их не пишут). */
   seriesOptions?: SeriesOptions;
 }
 
@@ -39,8 +39,8 @@ export function seedMatch(options: SeedOptions = {}): string {
     start,
     stake,
     series,
-    seriesOptions,
   );
+  if (seriesOptions) useStore.setState((st) => ({ matches: st.matches.map((m) => (m.id === id ? { ...m, seriesOptions } : m)) }));
   for (const h of hands) s.addHand(id, input(h));
   if (finished) s.finishMatch(id);
   return id;

@@ -161,14 +161,20 @@ test.describe('серия партий', () => {
     await expect(app.seriesLine).toHaveCount(0);
   });
 
-  test('серия с первой партии: включили «Серию» в новой партии, донастроили; следующая партия продолжает её сама', async ({ app }) => {
+  test('серия с первой партии: в карточке «Серия» только тумблер и подпись; следующая партия продолжает её сама', async ({ app }) => {
     await app.open(SERIES_ON);
     await app.home.newMatch();
+    // Новая партия — только названия пар, без поля игроков.
+    await expect(app.page.getByLabel(/Игроки/)).toHaveCount(0);
+    await expect(app.page.getByPlaceholder(/через запятую/)).toHaveCount(0);
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(app.newMatch.seriesHint).toHaveText('Общий счёт по партиям и общий расчёт');
     await app.newMatch.series(true);
     await expect(app.newMatch.seriesHint).toHaveText('Новая серия: эта партия — первая');
-    await app.newMatch.seriesOptions({ autoClose: '3 ч', totals: false });
+    // Внутри карточки ничего не раскрывается: ни автозакрытия, ни общего расчёта, ни выбора «продолжить / новая».
+    const card = app.page.getByTestId('series-card');
+    await expect(card.getByRole('group')).toHaveCount(0);
+    await expect(card.getByRole('button')).toHaveCount(1);
     await app.newMatch.playTo(301);
     await app.newMatch.stake({ mode: 'За партию', price: 100, mars: 'без марса' });
     await app.newMatch.start();
@@ -177,28 +183,28 @@ test.describe('серия партий', () => {
     await app.playHand('Мы', 162, 'Нет, записать так');
     await app.playHand('Мы', 162, 'Нет, записать так');
     await app.expectEnd('Победа «Мы»');
-    // Общий расчёт у этой серии выключен — на итогах только счёт по партиям.
+    // Играли на интерес — общий расчёт серии показывается сам.
     await expect(app.endSeries).toContainText('Мы 1 : 0 Вы');
-    await expect(app.endSeries).not.toContainText('Вы → Мы');
+    await expect(app.endSeries).toContainText('Вы → Мы: 100 грн');
 
-    // Новая партия (не реванш) тех же пар: серия продолжается сама, подставлены цель и расчёт, настройки серии — её.
+    // Новая партия (не реванш) тех же пар: серия продолжается сама, подставлены цель и расчёт.
     await app.page.goto('/');
     await app.home.newMatch();
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
     await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(app.page.getByRole('group', { name: 'Закончится сама через' }).locator('[aria-pressed="true"]')).toHaveText('3 ч');
     await app.newMatch.start();
     await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
     await app.seriesLine.click();
     await app.series.expectOpen('2 партии · идёт');
-    await expect(app.page.getByText('Закончится сама через 3 ч без новых партий')).toBeVisible();
-    await expect(app.series.totals).toHaveCount(0);
+    // Автозакрытие — глобальное, из Настроек.
+    await expect(app.page.getByText('Закончится сама через 12 ч без новых партий')).toBeVisible();
+    await expect(app.series.totals).toContainText('Вы → Мы: 100 грн');
 
-    // «Начать новую»: старая серия закончена, новая — с этой партии.
+    // «начать новую серию» — тихая ссылка: старая серия закончена, новая — с этой партии.
     await app.page.goto('/');
     await app.home.newMatch();
-    await app.newMatch.seriesMode('Начать новую');
+    await app.newMatch.seriesMode('начать новую серию');
     await expect(app.newMatch.seriesHint).toHaveText('Новая серия: эта партия — первая');
     await app.newMatch.start();
     await expect(app.seriesLine).toHaveText('Серия · партия 1 · 0 : 0');
@@ -207,6 +213,20 @@ test.describe('серия партий', () => {
     expect(ids[0]).toBeTruthy();
     expect(ids[1]).toBe(ids[2]);
     expect(ids[0]).not.toBe(ids[1]);
+    expect(saved.matches!.every((m) => m.seriesOptions === undefined)).toBe(true);
+  });
+
+  test('серия без расчёта — блока «Общий расчёт» нет', async ({ app }) => {
+    await app.open(SERIES_ON);
+    await app.startMatch((a) => a.newMatch.playTo(301));
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await app.rematch();
+    await app.newMatch.start();
+    await app.seriesLine.click();
+    await app.series.expectOpen('2 партии · идёт');
+    await expect(app.series.totals).toHaveCount(0);
   });
 
   test('выключили серии в настройках — реванш без серии, строк серии нет, номера серий целы', async ({ app }) => {

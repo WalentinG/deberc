@@ -33,7 +33,7 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
     );
   }
 
-  // Автозакрытие и общий расчёт — свои у серии (выбраны в новой партии) или из Настроек.
+  // Автозакрытие — из Настроек (у старых серий может быть своё). Общий расчёт — если в партиях серии есть расчёт.
   const options = resolveSeriesOptions(series.options, prefs);
   const closed = series.closedAt !== null;
   // Вверху — капсула значков: «Поделиться» картинкой и «Закончить серию» у идущей / «Возобновить серию» у закончившейся
@@ -57,7 +57,7 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
 
       <SeriesHero series={series} closed={closed} autoClose={options.autoClose} />
 
-      {options.totals && series.totals.length > 0 && (
+      {series.totals.length > 0 && (
         <section className="card card--pad series-card" role="group" aria-label={tr('Общий расчёт')}>
           <span className="label">{tr('Общий расчёт')}</span>
           <SeriesTotals series={series} />

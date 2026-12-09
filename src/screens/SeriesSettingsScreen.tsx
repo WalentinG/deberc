@@ -41,9 +41,6 @@ export function SeriesSettingsScreen() {
             />
           </ListSection>
 
-          <div className="muted small settings-intro">
-            {tr('Значения по умолчанию для новых серий; у серии можно поменять в новой партии.')}
-          </div>
           <div className="label">{tr('Серия заканчивается сама через')}</div>
           <SegmentedControl<SeriesAutoClose>
             label={tr('Серия заканчивается сама через')}
@@ -58,11 +55,6 @@ export function SeriesSettingsScreen() {
           </div>
 
           <ListSection title={tr('Показывать')}>
-            <Row
-              label={tr('Общий расчёт в серии')}
-              hint={tr('иначе — только счёт по партиям')}
-              right={<Toggle label={tr('Общий расчёт в серии')} on={prefs.totals} onChange={(seriesTotals) => patchSettings({ seriesTotals })} />}
-            />
             <Row
               label={tr('Строка серии в записке')}
               hint={tr('«Серия · партия 3 · 2 : 1» под счётом')}
