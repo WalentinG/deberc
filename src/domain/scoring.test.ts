@@ -56,6 +56,12 @@ describe('scoreHand', () => {
     expect(r.scored).toEqual({ A: 162 + 81, B: 0 });
   });
 
+  it('висяк у соперников, играющие получили бэйт — играющим всё равно 0', () => {
+    const r = scoreHand(input({ playing: 'A', cardsA: 50 }), klabor, { team: 'B', points: 81 });
+    expect(r.outcome).toBe('bait');
+    expect(r.scored).toEqual({ A: 0, B: 162 + 81 });
+  });
+
   it('лыжа: 0 в картах, комбинации не засчитываются, штраф', () => {
     const r = scoreHand(input({ playing: 'A', ski: 'B', combos: { A: [], B: ['terz'] } }), klabor);
     expect(r.raw).toEqual({ A: 162, B: 0 });
