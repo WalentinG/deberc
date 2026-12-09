@@ -27,6 +27,7 @@ export interface TelegramWebApp {
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
   isVersionAtLeast?(version: string): boolean;
+  disableVerticalSwipes?(): void;
   showAlert?(message: string): void;
   showConfirm?(message: string, cb: (ok: boolean) => void): void;
 }
@@ -45,6 +46,8 @@ export const isInTelegram = Boolean(tg && (tg as unknown as { initData?: string 
 export function initTelegram(): void {
   tg?.ready();
   tg?.expand();
+  // Свайп вниз по приложению не должен сворачивать его в чат с ботом (Bot API 7.7+).
+  if (tg?.isVersionAtLeast?.('7.7')) tg.disableVerticalSwipes?.();
 }
 
 // Вибрацию можно выключить в настройках; App синхронизирует флаг со стором.
