@@ -72,13 +72,23 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     },
     // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
     { label: 'Поделиться запиской', hint: 'скоро', onClick: () => notify('Скоро: поделиться запиской в чат') },
+    {
+      label: 'Завершить партию',
+      hint: state.winner ? `победа «${teams[state.winner].name}»` : 'победителя ещё нет',
+      disabled: finished,
+      onClick: () =>
+        useStore.getState().ask({
+          title: 'Завершить партию?',
+          text: state.winner ? `Победа «${teams[state.winner].name}».` : 'Победителя пока нет — партия закончится досрочно.',
+          okLabel: 'Завершить',
+          onOk: finish,
+        }),
+    },
     { label: 'Удалить партию', danger: true, onClick: () => askDeleteMatch(match, goHome) },
   ];
 
   const footer = finished ? (
     <PrimaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</PrimaryButton>
-  ) : state.winner ? (
-    <PrimaryButton onClick={finish}>Завершить партию</PrimaryButton>
   ) : (
     <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>+ Сдача</PrimaryButton>
   );
@@ -89,7 +99,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         small
         title={`До ${rules.target} · ${presetName(rules)}`}
         subtitle={subtitle}
-        right={<IconButton icon="more" label="Ещё: отменить сдачу, удалить партию" onClick={() => setMenu(true)} />}
+        right={<IconButton icon="more" label="Ещё: отменить сдачу, завершить или удалить партию" onClick={() => setMenu(true)} />}
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 

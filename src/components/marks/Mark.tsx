@@ -1,4 +1,4 @@
-import { ICONS, MARK_NAMES, MARK_TONES, type MarkKind, type MarkStyle, type MarkTone } from './icons';
+import { ICONS, MARK_NAMES, MARK_TONES, type IconStyle, type MarkKind, type MarkStyle, type MarkTone } from './icons';
 
 /** Тон тега в режиме «Словами»: красная рамка для плохого, мягкая подложка для остального. */
 const WORD_DANGER: Partial<Record<MarkKind, true>> = { ski: true, bait: true, penalty: true };
@@ -18,6 +18,11 @@ interface MarkProps {
 export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
   const name = MARK_NAMES[kind];
   const times = count > 1 ? `${count}×` : '';
+
+  // «Без пометок»: оставляем только номер бэйта.
+  if (style === 'none') {
+    return kind === 'bait' ? <span className="tag tag--danger">{word ?? name}</span> : null;
+  }
 
   if (style === 'words') {
     return (
@@ -40,7 +45,7 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
 }
 
 /** Голый значок (для легенды и превью). */
-export function MarkIcon({ kind, style, size }: { kind: MarkKind; style: Exclude<MarkStyle, 'words'>; size: number }) {
+export function MarkIcon({ kind, style, size }: { kind: MarkKind; style: IconStyle; size: number }) {
   return (
     <svg
       width={size}

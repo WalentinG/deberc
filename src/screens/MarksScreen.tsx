@@ -147,7 +147,7 @@ export function LedgerFormatScreen() {
 export function MarkStyleScreen() {
   const view = useLedgerView();
   const patchSettings = useStore((s) => s.patchSettings);
-  const iconStyle = view.markStyle === 'words' ? null : view.markStyle;
+  const iconStyle = view.markStyle === 'words' || view.markStyle === 'none' ? null : view.markStyle;
 
   const legend = iconStyle && (
     <div className="style-option__legend">
@@ -196,7 +196,12 @@ export function LedgerFontScreen() {
       hint={view.paper ? paperHint(view) : 'Шрифт цифр в записке. Меню и кнопки остаются как в Telegram.'}
       view={view}
     >
-      {LEDGER_FONTS.map((f) => (
+      {LEDGER_FONTS.map((f, i) => [
+        LEDGER_FONTS[i - 1]?.group !== f.group && (
+          <div key={`g-${f.group}`} className="list-group">
+            {f.group}
+          </div>
+        ),
         <OptionRow
           key={f.id}
           title={<span style={{ fontFamily: f.family, fontSize: 18 }}>{f.title} · 1 001</span>}
@@ -204,8 +209,8 @@ export function LedgerFontScreen() {
           selected={!view.paper && f.id === view.font.id}
           disabled={view.paper}
           onSelect={() => patchSettings({ ledgerFont: f.id })}
-        />
-      ))}
+        />,
+      ])}
     </PreviewLayout>
   );
 }

@@ -26,7 +26,7 @@ export interface LedgerFormatInfo {
 export const LEDGER_FORMATS: LedgerFormatInfo[] = [
   { id: 'stacked', title: 'Прибавка над итогом', description: 'Сверху мелко «+182», под ней крупно счёт.' },
   { id: 'side', title: 'Итог и прибавка рядом', description: 'Крупно счёт, рядом мелко «+182». Одна строка на сдачу.' },
-  { id: 'classic', title: 'Классика', description: 'Крупно очки за сдачу, мелко итог «= 182».' },
+  { id: 'classic', title: 'Очки за сдачу', description: 'Крупно — сколько записали за сдачу, мелко итог «= 182».' },
   {
     id: 'paper',
     title: 'Как на бумаге',
@@ -41,39 +41,51 @@ export const LEDGER_FORMATS: LedgerFormatInfo[] = [
   },
 ];
 
-export type LedgerFontId = 'system' | 'inter' | 'manrope' | 'rubik' | 'mono' | 'neucha' | 'caveat';
+export type LedgerFontId = 'system' | 'manrope' | 'rubik' | 'oswald' | 'mono' | 'neucha' | 'caveat';
 export const DEFAULT_LEDGER_FONT: LedgerFontId = 'system';
 
 export interface LedgerFont {
   id: LedgerFontId;
   title: string;
   description: string;
+  /** Группа в списке: обычные, узкие, табло, рукописные. */
+  group: string;
   /** CSS font-family. */
   family: string;
   /** Параметр Google Fonts (css2), null — системный, ничего не грузим. */
   google: string | null;
 }
 
+/** Шрифты по группам — в этом порядке и показываются. Все с кириллицей. */
 export const LEDGER_FONTS: LedgerFont[] = [
   {
     id: 'system',
     title: 'Системный',
     description: 'Как в Telegram: SF на iPhone, Roboto на Android.',
+    group: 'Обычные',
     family: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     google: null,
   },
-  { id: 'inter', title: 'Inter', description: 'Ровные цифры, столбики не скачут.', family: "'Inter', sans-serif", google: 'Inter:wght@400;600;700;800' },
-  { id: 'manrope', title: 'Manrope', description: 'Мягкий и современный.', family: "'Manrope', sans-serif", google: 'Manrope:wght@400;600;700;800' },
-  { id: 'rubik', title: 'Rubik', description: 'Округлый, дружелюбный.', family: "'Rubik', sans-serif", google: 'Rubik:wght@400;600;700;800' },
+  { id: 'manrope', title: 'Manrope', description: 'Мягкий и современный.', group: 'Обычные', family: "'Manrope', sans-serif", google: 'Manrope:wght@400;600;700;800' },
+  { id: 'rubik', title: 'Rubik', description: 'Округлый, дружелюбный.', group: 'Обычные', family: "'Rubik', sans-serif", google: 'Rubik:wght@400;600;700;800' },
+  {
+    id: 'oswald',
+    title: 'Oswald',
+    description: 'Узкий и высокий, как на табло стадиона — большие цифры влезают в колонку.',
+    group: 'Узкие',
+    family: "'Oswald', sans-serif",
+    google: 'Oswald:wght@400;500;600;700',
+  },
   {
     id: 'mono',
     title: 'JetBrains Mono',
-    description: 'Моноширинный — как табло, всё по колонкам.',
+    description: 'Все цифры одной ширины — столбики ровные.',
+    group: 'Табло',
     family: "'JetBrains Mono', monospace",
     google: 'JetBrains+Mono:wght@400;600;700;800',
   },
-  { id: 'neucha', title: 'Neucha', description: 'Рукописный, как карандашом.', family: "'Neucha', cursive", google: 'Neucha' },
-  { id: 'caveat', title: 'Caveat', description: 'Рукописный, пожирнее.', family: "'Caveat', cursive", google: 'Caveat:wght@500;700' },
+  { id: 'neucha', title: 'Neucha', description: 'Как карандашом.', group: 'Рукописные', family: "'Neucha', cursive", google: 'Neucha' },
+  { id: 'caveat', title: 'Caveat', description: 'Как ручкой, пожирнее.', group: 'Рукописные', family: "'Caveat', cursive", google: 'Caveat:wght@500;700' },
 ];
 
 /** Шрифт бумажных форматов — не меняется. */

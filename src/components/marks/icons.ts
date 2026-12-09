@@ -14,8 +14,9 @@ export type MarkKind =
   | 'closing';
 
 /** Как показывать пометки в записке. */
-export type MarkStyle = 'words' | 'line' | 'fill' | 'playful';
-export type IconStyle = Exclude<MarkStyle, 'words'>;
+/** none — без пометок, только номер бэйта «Б1». */
+export type MarkStyle = 'words' | 'line' | 'fill' | 'playful' | 'none';
+export type IconStyle = Exclude<MarkStyle, 'words' | 'none'>;
 
 export const DEFAULT_MARK_STYLE: MarkStyle = 'playful';
 
@@ -158,4 +159,5 @@ export const MARK_STYLES: { id: MarkStyle; title: string; description: string }[
   { id: 'line', title: 'Линейные', description: 'Тонкий контур в духе Telegram, спокойно и аккуратно.' },
   { id: 'fill', title: 'Заливка', description: 'Плотные значки — лучше всех читаются на маленьком экране.' },
   { id: 'words', title: 'Словами', description: 'Без значков: «терц», «белла», «лыжа», «Б1» — как на бумаге.' },
+  { id: 'none', title: 'Без пометок', description: 'Только «Б1» у бэйта. Остальное видно по цифрам.' },
 ];
