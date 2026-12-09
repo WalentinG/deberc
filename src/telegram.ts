@@ -1,3 +1,4 @@
+import { t } from './i18n';
 // Тонкая обёртка над Telegram WebApp. Приложение должно работать и в обычном браузере (для разработки),
 // поэтому все вызовы — через optional chaining.
 
@@ -19,7 +20,7 @@ export interface TelegramWebApp {
   expand(): void;
   colorScheme: 'light' | 'dark';
   themeParams: Record<string, string | undefined>;
-  initDataUnsafe?: { user?: { id: number; first_name: string; username?: string } };
+  initDataUnsafe?: { user?: { id: number; first_name: string; username?: string; language_code?: string } };
   BackButton: TelegramBackButton;
   HapticFeedback: TelegramHaptic;
   onEvent(event: 'themeChanged', cb: () => void): void;
@@ -65,6 +66,7 @@ const hasPopups = isInTelegram && Boolean(tg?.isVersionAtLeast?.('6.2'));
 
 /** Короткое сообщение пользователю (например, «скоро» для ещё не готовых функций). */
 export function notify(message: string): void {
+  message = t(message);
   if (hasPopups && tg?.showAlert) tg.showAlert(message);
   else window.alert(message);
 }

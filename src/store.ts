@@ -1,3 +1,4 @@
+import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
@@ -44,6 +45,8 @@ export interface AppSettings {
   ledgerFormat?: LedgerFormat;
   /** Шрифт цифр записки (в бумажных форматах не используется). */
   ledgerFont?: LedgerFontId;
+  /** Язык интерфейса. Не задано — по языку Telegram. */
+  language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */
   seenVersion?: string;
 }
@@ -126,7 +129,7 @@ export const useStore = create<State>()(
                 rules: { ...rematchOf.rules },
                 firstDealer: rematchOf.firstDealer,
               }
-            : { names: { A: 'Мы', B: 'Вы' }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A' },
+            : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A' },
         })),
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
       setDefaultRules: (defaultRules) => set({ defaultRules }),

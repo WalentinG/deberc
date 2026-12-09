@@ -1,3 +1,5 @@
+import { tn } from '../i18n';
+import { tr } from '../i18n';
 import type { ReactNode } from 'react';
 import { useStore } from '../store';
 import { isInTelegram } from '../telegram';
@@ -29,8 +31,8 @@ export function TopBar({ title, subtitle, left, right, small }: TopBarProps) {
     <div className="topbar">
       <div className="topbar__side">{left === undefined ? <BackArrow /> : left}</div>
       <div className="topbar__center">
-        <div className={small ? 'topbar__title topbar__title--small' : 'topbar__title'}>{title}</div>
-        {subtitle && <div className="topbar__subtitle">{subtitle}</div>}
+        <div className={small ? 'topbar__title topbar__title--small' : 'topbar__title'}>{tn(title)}</div>
+        {subtitle && <div className="topbar__subtitle">{tn(subtitle)}</div>}
       </div>
       <div className="topbar__side topbar__side--right">{right}</div>
     </div>
@@ -42,7 +44,7 @@ function BackArrow() {
   const back = useStore((s) => s.back);
   if (isInTelegram) return null;
   return (
-    <button className="icon-btn icon-btn--accent" aria-label="Назад" onClick={back}>
+    <button className="icon-btn icon-btn--accent" aria-label={tr("Назад")} onClick={back}>
       <Icon name="back" stroke={2.5} />
     </button>
   );

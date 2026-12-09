@@ -1,3 +1,4 @@
+import { t, tn } from '../i18n';
 import type { ReactNode } from 'react';
 
 export interface SegmentOption<T> {
@@ -17,7 +18,7 @@ interface Props<T> {
 /** Переключатель «один из нескольких»: кто играл, до скольки играем, пресет правил. */
 export function SegmentedControl<T extends string | number>({ label, value, options, onChange }: Props<T>) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="seg" role="group" aria-label={t(label)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -26,7 +27,7 @@ export function SegmentedControl<T extends string | number>({ label, value, opti
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
         >
-          {o.label}
+          {tn(o.label)}
         </button>
       ))}
     </div>

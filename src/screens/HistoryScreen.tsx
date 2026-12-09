@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import { Badge, Chip } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
@@ -22,21 +23,21 @@ export function HistoryScreen() {
     ({ match, state }) => filter === 'all' || (match.finishedAt !== null && state.winner === filter),
   );
   // Команды в разных партиях могут называться по-разному — берём имена из последней.
-  const names = matches[0]?.teams ?? { A: { name: 'Мы' }, B: { name: 'Вы' } };
+  const names = matches[0]?.teams ?? { A: { name: tr('Мы') }, B: { name: tr('Вы') } };
 
   return (
     <Screen>
-      <TopBar title="История" />
+      <TopBar title={tr("История")} />
 
       <div className="row-flex">
         <Chip on={filter === 'all'} onClick={() => setFilter('all')}>
-          Все
+          {tr("Все")}
         </Chip>
         <Chip on={filter === 'A'} onClick={() => setFilter('A')}>
-          Победы {names.A.name}
+          {tr("Победы ")}{names.A.name}
         </Chip>
         <Chip on={filter === 'B'} onClick={() => setFilter('B')}>
-          Победы {names.B.name}
+          {tr("Победы ")}{names.B.name}
         </Chip>
       </div>
 
@@ -48,23 +49,23 @@ export function HistoryScreen() {
         <span className="stat">
           <b className="stat__value">— : —</b>
           <span className="muted small">
-            {names.A.name} : {names.B.name} по партиям
+            {names.A.name} : {names.B.name} {tr("по партиям")}
           </span>
         </span>
         <span className="stat">
           <b className="stat__value">{matches.length}</b>
-          <span className="muted small">партий</span>
+          <span className="muted small">{tr("партий")}</span>
         </span>
         <span className="stat">
           <b className="stat__value danger">—</b>
-          <span className="muted small">бэйтов всего</span>
+          <span className="muted small">{tr("бэйтов всего")}</span>
         </span>
       </div>
       <div className="row-flex" style={{ justifyContent: 'center' }}>
-        <Badge>итоги — скоро</Badge>
+        <Badge>{tr("итоги — скоро")}</Badge>
       </div>
 
-      {shown.length === 0 && <div className="muted center">Партий пока нет</div>}
+      {shown.length === 0 && <div className="muted center">{tr("Партий пока нет")}</div>}
       {shown.map(({ match, state }) => (
         <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} />
       ))}
@@ -104,7 +105,7 @@ function HistoryItem({ match, totals, winner }: ItemProps) {
       </span>
       <WinnerBadge match={match} winner={winner} />
       </button>
-      <IconButton icon="close" muted label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+      <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
     </div>
   );
 }

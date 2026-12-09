@@ -2,10 +2,11 @@
 
 import { findPreset } from './domain/rules';
 import type { Rules } from './domain/types';
+import { getLang, t } from './i18n';
 
 /** Имя пресета правил: «Клабор», «Харьков» или «Свои». */
 export function presetName(rules: Rules): string {
-  return findPreset(rules)?.shortTitle ?? 'Свои';
+  return t(findPreset(rules)?.shortTitle ?? 'Свои');
 }
 
 /** Короткая выжимка правил чипами — для экрана «Новая партия». */
@@ -16,7 +17,7 @@ export function ruleChips(rules: Rules): string[] {
     'висяк — победителю',
     'белла — взявшим',
   ];
-  return chips;
+  return chips.map(t);
 }
 
 /** 1 сдача, 2 сдачи, 5 сдач. */
@@ -27,21 +28,23 @@ export function plural(n: number, one: string, few: string, many: string): strin
   return `${n} ${word}`;
 }
 
-export const handsCount = (n: number) => plural(n, 'сдача', 'сдачи', 'сдач');
+export const handsCount = (n: number) =>
+  getLang() === 'uk' ? plural(n, 'роздача', 'роздачі', 'роздач') : plural(n, 'сдача', 'сдачи', 'сдач');
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+const MONTHS_UK = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
 
 export function dayMonth(ts: number): { day: number; month: string } {
   const d = new Date(ts);
-  return { day: d.getDate(), month: MONTHS[d.getMonth()]! };
+  return { day: d.getDate(), month: (getLang() === 'uk' ? MONTHS_UK : MONTHS)[d.getMonth()]! };
 }
 
 /** «Сегодня», «Вчера» или «5 дек». */
 export function shortDate(ts: number, now = Date.now()): string {
   const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);
   const days = Math.round((startOfDay(now) - startOfDay(ts)) / 86_400_000);
-  if (days === 0) return 'Сегодня';
-  if (days === 1) return 'Вчера';
+  if (days === 0) return t('Сегодня');
+  if (days === 1) return t('Вчера');
   const { day, month } = dayMonth(ts);
   return `${day} ${month}`;
 }
@@ -50,5 +53,5 @@ export function shortDate(ts: number, now = Date.now()): string {
 export function duration(ms: number): string {
   const min = Math.max(1, Math.round(ms / 60_000));
   const h = Math.floor(min / 60);
-  return h > 0 ? `${h} ч ${min % 60} мин` : `${min} мин`;
+  return h > 0 ? t(`${h} ч ${min % 60} мин`) : t(`${min} мин`);
 }

@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { joinPlayers } from '../store';
@@ -6,7 +7,7 @@ import { joinPlayers } from '../store';
 export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: number }) {
   const total = Math.max(penaltyFrom, count);
   return (
-    <span className="bait-dots" role="img" aria-label={`Бэйтов: ${count} из ${penaltyFrom}`}>
+    <span className="bait-dots" role="img" aria-label={tr(`Бэйтов: ${count} из ${penaltyFrom}`)}>
       {Array.from({ length: total }, (_, i) => (
         <span key={i} className={i < count ? 'bait-dots__dot bait-dots__dot--on' : 'bait-dots__dot'} />
       ))}
@@ -43,7 +44,7 @@ export function ScoreHeader({ match, state }: { match: Match; state: MatchState 
             <div className="score-card__total">{totals[t]}</div>
             <ProgressBar value={totals[t]} target={match.rules.target} team={t} />
             <div className="muted small">
-              до победы {left}
+              {tr("до победы ")}{left}
               {players && ` · ${players}`}
             </div>
           </div>

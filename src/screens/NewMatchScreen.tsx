@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
@@ -22,10 +23,10 @@ export function NewMatchScreen() {
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
   // Черновик создаётся перед переходом сюда (startDraft). Его нет только после перезагрузки страницы.
-  if (!draft) return <Screen><TopBar title="Новая партия" /></Screen>;
+  if (!draft) return <Screen><TopBar title={tr("Новая партия")} /></Screen>;
 
   const { names, players, rules, firstDealer } = draft;
-  const teamName = (t: TeamId) => names[t].trim() || (t === 'A' ? 'Мы' : 'Вы');
+  const teamName = (t: TeamId) => names[t].trim() || tr(t === 'A' ? 'Мы' : 'Вы');
 
   const start = () => {
     const id = createMatch(
@@ -41,14 +42,14 @@ export function NewMatchScreen() {
   };
 
   return (
-    <Screen footer={<PrimaryButton disabled={!(rules.target > 0)} onClick={start}>Начать партию</PrimaryButton>}>
-      <TopBar title="Новая партия" />
+    <Screen footer={<PrimaryButton disabled={!(rules.target > 0)} onClick={start}>{tr("Начать партию")}</PrimaryButton>}>
+      <TopBar title={tr("Новая партия")} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
         {(['A', 'B'] as const).map((t) => (
           <div key={t} className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <label className="label field">
-              Команда {t === 'A' ? 1 : 2}
+              {tr("Команда ")}{t === 'A' ? 1 : 2}
               <input
                 className="input input--strong"
                 type="text"
@@ -58,11 +59,11 @@ export function NewMatchScreen() {
               />
             </label>
             <label className="label field">
-              Игроки (необязательно)
+              {tr("Игроки (необязательно)")}
               <input
                 className="input"
                 type="text"
-                placeholder="Имена через запятую"
+                placeholder={tr("Имена через запятую")}
                 value={players[t]}
                 onChange={(e) => patchDraft({ players: { ...players, [t]: e.target.value } })}
               />
@@ -71,11 +72,11 @@ export function NewMatchScreen() {
         ))}
       </div>
 
-      <div className="label">Играем до</div>
+      <div className="label">{tr("Играем до")}</div>
       <SegmentedControl<number | 'custom'>
-        label="Играем до"
+        label={tr("Играем до")}
         value={custom ? 'custom' : rules.target}
-        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: 'Своё' }]}
+        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Своё') }]}
         onChange={(v) => {
           setCustom(v === 'custom');
           if (v !== 'custom') patchDraft({ rules: setTarget(rules, v) });
@@ -86,16 +87,16 @@ export function NewMatchScreen() {
           className="input input--strong"
           type="text"
           inputMode="numeric"
-          aria-label="Своя цель партии"
-          placeholder="Например, 751"
+          aria-label={tr("Своя цель партии")}
+          placeholder={tr("Например, 751")}
           value={rules.target || ''}
           onChange={(e) => patchDraft({ rules: setTarget(rules, Number(e.target.value.replace(/\D/g, '').slice(0, 4))) })}
         />
       )}
 
-      <div className="label">Первыми сдают</div>
+      <div className="label">{tr("Первыми сдают")}</div>
       <SegmentedControl<TeamId>
-        label="Первыми сдают"
+        label={tr("Первыми сдают")}
         value={firstDealer}
         options={[
           { value: 'A', label: teamName('A') },
@@ -106,9 +107,9 @@ export function NewMatchScreen() {
 
       <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <span className="row-flex between">
-          <b>Правила: {presetName(rules)}</b>
+          <b>{tr("Правила: ")}{presetName(rules)}</b>
           <LinkButton small onClick={() => go({ name: 'rules', scope: 'draft' })}>
-            Изменить ›
+            {tr("Изменить ›")}
           </LinkButton>
         </span>
         <div className="row-flex wrap" style={{ gap: 6 }}>

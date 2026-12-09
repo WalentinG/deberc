@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { IconButton, PrimaryButton, SecondaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
@@ -18,8 +19,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
   if (!match) {
     return (
       <Screen>
-        <TopBar title="Партия окончена" />
-        <div className="muted center">Партия не найдена</div>
+        <TopBar title={tr("Партия окончена")} />
+        <div className="muted center">{tr("Партия не найдена")}</div>
       </Screen>
     );
   }
@@ -43,29 +44,29 @@ export function EndScreen({ matchId }: { matchId: string }) {
     <Screen
       footer={
         <>
-          <SecondaryButton onClick={() => go({ name: 'scoresheet', matchId })}>Посмотреть записку</SecondaryButton>
+          <SecondaryButton onClick={() => go({ name: 'scoresheet', matchId })}>{tr("Посмотреть записку")}</SecondaryButton>
           {/* TODO: «Поделиться в чат» — результат партии картинкой/текстом (см. идеи продвижения в SPEC). */}
           <SecondaryButton plain onClick={() => notify('Скоро: поделиться результатом в чат')}>
             <span style={{ color: 'var(--dn-accent)', display: 'flex' }}>
               <Icon name="share" size={20} />
             </span>
-            Поделиться в чат
+            {tr("Поделиться в чат")}
           </SecondaryButton>
-          <PrimaryButton onClick={rematch}>Реванш</PrimaryButton>
+          <PrimaryButton onClick={rematch}>{tr("Реванш")}</PrimaryButton>
         </>
       }
     >
       <TopBar
-        title="Партия окончена"
+        title={tr("Партия окончена")}
         left={null}
-        right={<IconButton icon="close" label="Закрыть" accent onClick={back} />}
+        right={<IconButton icon="close" label={tr("Закрыть")} accent onClick={back} />}
       />
 
       <div className="hero">
         <span className="trophy">
           <Icon name="trophy" size={56} />
         </span>
-        <div className="hero__title">{winner ? `Победа «${teams[winner].name}»` : 'Партия завершена'}</div>
+        <div className="hero__title">{winner ? tr(`Победа «${teams[winner].name}»`) : tr('Партия завершена')}</div>
         <div className="muted">{facts.join(' · ')}</div>
       </div>
 
@@ -88,11 +89,11 @@ export function EndScreen({ matchId }: { matchId: string }) {
         «Сыграли», «Лыжа» и «Лучшая сдача» — заглушки: нужна чистая функция в src/domain (с тестом),
         которая соберёт их из computeMatch(match).rows.
       */}
-      <ListSection title={<span className="row-flex">Статистика <Badge>скоро</Badge></span>}>
+      <ListSection title={<span className="row-flex">{tr("Статистика ")}<Badge>{tr("скоро")}</Badge></span>}>
         {(['A', 'B'] as const).map((t) => (
           <Row
             key={t}
-            label={<span className="muted">Сыграли / бэйтов — {teams[t].name}</span>}
+            label={<span className="muted">{tr("Сыграли / бэйтов — ")}{teams[t].name}</span>}
             right={
               <b>
                 — / <span className={state.baits[t] > 0 ? 'danger' : undefined}>{state.baits[t]}</span>
@@ -100,8 +101,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
             }
           />
         ))}
-        <Row label={<span className="muted">Лыжа</span>} right={<b>—</b>} />
-        <Row label={<span className="muted">Лучшая сдача</span>} right={<b>—</b>} />
+        <Row label={<span className="muted">{tr("Лыжа")}</span>} right={<b>—</b>} />
+        <Row label={<span className="muted">{tr("Лучшая сдача")}</span>} right={<b>—</b>} />
       </ListSection>
     </Screen>
   );

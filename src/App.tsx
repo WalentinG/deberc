@@ -1,3 +1,4 @@
+import { detectLang, setLang } from './i18n';
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { ConfirmDialog } from './components/ConfirmDialog';
@@ -47,6 +48,10 @@ function useBackButton() {
 }
 
 export function App() {
+  // Язык ставим до рендера экранов: t() читает его синхронно. key={lang} перерисовывает всё при смене.
+  const language = useStore((s) => s.settings.language);
+  const lang = language ?? detectLang(tg?.initDataUnsafe?.user?.language_code ?? navigator.language);
+  setLang(lang);
   useTheme();
   useBackButton();
   const haptics = useStore((s) => s.settings.haptics);
@@ -62,7 +67,7 @@ export function App() {
 
   return (
     <>
-      <CurrentScreen screen={screen} />
+      <CurrentScreen key={lang} screen={screen} />
       <ConfirmDialog />
     </>
   );

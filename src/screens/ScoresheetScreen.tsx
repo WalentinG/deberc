@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { IconButton, PrimaryButton } from '../components/Button';
 import { ScoreHeader } from '../components/ScoreHeader';
 import { useState } from 'react';
@@ -29,8 +30,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   if (!match) {
     return (
       <Screen>
-        <TopBar title="Записка" />
-        <div className="muted center">Партия не найдена</div>
+        <TopBar title={tr("Записка")} />
+        <div className="muted center">{tr("Партия не найдена")}</div>
       </Screen>
     );
   }
@@ -47,7 +48,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       removeHand(matchId, lastHand.id);
       haptic.warning();
     };
-    if (confirmUndo) useStore.getState().ask({ title: `Отменить сдачу ${hands.length}?`, okLabel: 'Отменить сдачу', danger: true, onOk: undo });
+    if (confirmUndo) useStore.getState().ask({ title: tr(`Отменить сдачу ${hands.length}?`), okLabel: tr('Отменить сдачу'), danger: true, onOk: undo });
     else undo();
   };
 
@@ -65,41 +66,41 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
 
   const actions: SheetAction[] = [
     {
-      label: 'Отменить последнюю сдачу',
-      hint: lastHand ? `сдача ${hands.length}` : 'сдач пока нет',
+      label: tr('Отменить последнюю сдачу'),
+      hint: lastHand ? tr(`сдача ${hands.length}`) : tr('сдач пока нет'),
       disabled: !lastHand || finished,
       onClick: undoLast,
     },
     // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
-    { label: 'Поделиться запиской', hint: 'скоро', onClick: () => notify('Скоро: поделиться запиской в чат') },
+    { label: tr('Поделиться запиской'), hint: tr('скоро'), onClick: () => notify('Скоро: поделиться запиской в чат') },
     {
-      label: 'Завершить партию',
-      hint: state.winner ? `победа «${teams[state.winner].name}»` : 'победителя ещё нет',
+      label: tr('Завершить партию'),
+      hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя ещё нет'),
       disabled: finished,
       onClick: () =>
         useStore.getState().ask({
-          title: 'Завершить партию?',
-          text: state.winner ? `Победа «${teams[state.winner].name}».` : 'Победителя пока нет — партия закончится досрочно.',
-          okLabel: 'Завершить',
+          title: tr('Завершить партию?'),
+          text: state.winner ? tr(`Победа «${teams[state.winner].name}».`) : tr('Победителя пока нет — партия закончится досрочно.'),
+          okLabel: tr('Завершить'),
           onOk: finish,
         }),
     },
-    { label: 'Удалить партию', danger: true, onClick: () => askDeleteMatch(match, goHome) },
+    { label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome) },
   ];
 
   const footer = finished ? (
-    <PrimaryButton onClick={() => reset({ name: 'end', matchId })}>Итоги партии</PrimaryButton>
+    <PrimaryButton onClick={() => reset({ name: 'end', matchId })}>{tr("Итоги партии")}</PrimaryButton>
   ) : (
-    <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>+ Сдача</PrimaryButton>
+    <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>{tr("+ Сдача")}</PrimaryButton>
   );
 
   return (
     <Screen footer={footer}>
       <TopBar
         small
-        title={`До ${rules.target} · ${presetName(rules)}`}
+        title={tr(`До ${rules.target} · ${presetName(rules)}`)}
         subtitle={subtitle}
-        right={<IconButton icon="more" label="Ещё: отменить сдачу, завершить или удалить партию" onClick={() => setMenu(true)} />}
+        right={<IconButton icon="more" label={tr("Ещё: отменить сдачу, завершить или удалить партию")} onClick={() => setMenu(true)} />}
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
@@ -107,7 +108,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
 
       {state.hanging && (
         <div className="muted small center">
-          Висяк: {state.hanging.points} у «{teams[state.hanging.team].name}» — решится в следующей сдаче
+          {tr("Висяк: ")}{state.hanging.points} {tr("у «")}{teams[state.hanging.team].name}{tr("» — решится в следующей сдаче")}
         </div>
       )}
 
@@ -121,8 +122,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
 
       <div className="legend">
-        <span className="success">зелёный — сыграли</span>
-        <span className="danger">0 (56) — бэйт</span>
+        <span className="success">{tr("зелёный — сыграли")}</span>
+        <span className="danger">{tr("0 (56) — бэйт")}</span>
       </div>
     </Screen>
   );

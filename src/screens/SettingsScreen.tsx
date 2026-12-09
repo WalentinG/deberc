@@ -1,3 +1,5 @@
+import { getLang, LANGS, tr, type Lang } from '../i18n';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { Badge } from '../components/Chip';
 import { Toggle } from '../components/Controls';
 import { APP_COMMIT, APP_VERSION } from '../version';
@@ -18,6 +20,7 @@ export function SettingsScreen() {
   const patchSettings = useStore((s) => s.patchSettings);
   const themeId = useStore((s) => s.themeId);
   const view = resolveLedgerView(settings);
+  const lang = getLang();
   const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
   const markTitle = view.paper ? 'словами' : (MARK_STYLES.find((m) => m.id === view.markStyle)?.title ?? '');
   const fontTitle = view.paper ? 'рукописный' : view.font.title;
@@ -29,48 +32,57 @@ export function SettingsScreen() {
     <Screen
       footer={
         <div className="muted small center">
-          Deberts Notes · версия {APP_VERSION}
+          {tr("Deberts Notes · версия ")}{APP_VERSION}
           {APP_COMMIT && ` (${APP_COMMIT})`}
         </div>
       }
     >
-      <TopBar title="Настройки" />
+      <TopBar title={tr("Настройки")} />
 
-      <ListSection title="Игра">
-        <Row label="Правила по умолчанию" value={presetName(defaultRules)} onClick={openRules} />
-        <Row label="Играем до" value={defaultRules.target} onClick={openRules} />
+      <ListSection title={tr("Игра")}>
+        <Row label={tr("Правила по умолчанию")} value={presetName(defaultRules)} onClick={openRules} />
+        <Row label={tr("Играем до")} value={defaultRules.target} onClick={openRules} />
       </ListSection>
 
-      <ListSection title="Вид записки">
-        <Row label="Формат счёта" value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
-        <Row label="Значки" value={markTitle} onClick={() => go({ name: 'markStyle' })} />
-        <Row label="Шрифт" value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
+      <ListSection title={tr("Вид записки")}>
+        <Row label={tr("Формат счёта")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
+        <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
+        <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
       </ListSection>
 
-      <ListSection title="Приложение">
-        <Row label="Оформление" value={themeTitle} onClick={() => go({ name: 'appearance' })} />
+      <ListSection title={tr("Приложение")}>
+        <Row label={tr("Оформление")} value={themeTitle} onClick={() => go({ name: 'appearance' })} />
         <Row
-          label="Вибрация при записи"
-          right={<Toggle label="Вибрация при записи" on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
+          label={tr("Вибрация при записи")}
+          right={<Toggle label={tr("Вибрация при записи")} on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
         />
         <Row
-          label="Своя цифровая клавиатура"
-          hint="иначе — цифровая клавиатура телефона"
+          label={tr("Своя цифровая клавиатура")}
+          hint={tr("иначе — цифровая клавиатура телефона")}
           right={
             <Toggle
-              label="Своя цифровая клавиатура"
+              label={tr("Своя цифровая клавиатура")}
               on={settings.showKeypad ?? false}
               onChange={(showKeypad) => patchSettings({ showKeypad })}
             />
           }
         />
-        {/* TODO: другие языки интерфейса. */}
-        <Row label="Язык" value="Русский" onClick={() => notify('Скоро: другие языки')} />
         <Row
-          label="Спрашивать перед «Отменить»"
+          label="Язык"
+          right={
+            <SegmentedControl<Lang>
+              label="Язык интерфейса"
+              value={lang}
+              options={LANGS.map((l) => ({ value: l.id, label: l.title }))}
+              onChange={(language) => patchSettings({ language })}
+            />
+          }
+        />
+        <Row
+          label={tr("Спрашивать перед «Отменить»")}
           right={
             <Toggle
-              label="Спрашивать перед «Отменить»"
+              label={tr("Спрашивать перед «Отменить»")}
               on={settings.confirmUndo}
               onChange={(confirmUndo) => patchSettings({ confirmUndo })}
             />
@@ -78,19 +90,19 @@ export function SettingsScreen() {
         />
       </ListSection>
 
-      <ListSection title="О приложении">
+      <ListSection title={tr("О приложении")}>
         <Row
-          label="Что нового"
-          value={settings.seenVersion === APP_VERSION ? APP_VERSION : <Badge tone="accent">новое</Badge>}
+          label={tr("Что нового")}
+          value={settings.seenVersion === APP_VERSION ? APP_VERSION : <Badge tone="accent">{tr("новое")}</Badge>}
           onClick={() => go({ name: 'changelog' })}
         />
       </ListSection>
 
       {/* TODO: справочные экраны и ссылка на автора. */}
-      <ListSection title="Справка">
-        <Row label="Как вести записку" onClick={() => notify('Скоро: как вести записку')} />
-        <Row label="Правила деберца и клабора" onClick={() => notify('Скоро: правила деберца и клабора')} />
-        <Row label="Написать автору" onClick={() => notify('Скоро: написать автору')} />
+      <ListSection title={tr("Справка")}>
+        <Row label={tr("Как вести записку")} onClick={() => notify('Скоро: как вести записку')} />
+        <Row label={tr("Правила деберца и клабора")} onClick={() => notify('Скоро: правила деберца и клабора')} />
+        <Row label={tr("Написать автору")} onClick={() => notify('Скоро: написать автору')} />
       </ListSection>
     </Screen>
   );

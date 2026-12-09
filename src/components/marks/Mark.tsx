@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { ICONS, MARK_NAMES, MARK_TONES, type IconStyle, type MarkKind, type MarkStyle, type MarkTone } from './icons';
 
 /** Тон тега в режиме «Словами»: красная рамка для плохого, мягкая подложка для остального. */
@@ -21,14 +22,14 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
 
   // «Без пометок»: оставляем только номер бэйта.
   if (style === 'none') {
-    return kind === 'bait' ? <span className="tag tag--danger">{word ?? name}</span> : null;
+    return kind === 'bait' ? <span className="tag tag--danger">{t(word ?? name)}</span> : null;
   }
 
   if (style === 'words') {
     return (
       <span className={WORD_DANGER[kind] ? 'tag tag--danger' : 'tag'}>
         {times}
-        {word ?? name}
+        {t(word ?? name)}
       </span>
     );
   }
@@ -36,7 +37,7 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
   const tone: MarkTone = MARK_TONES[style][kind];
   const label = `${count > 1 ? `${count} × ` : ''}${name}${suffix ? ` ${suffix}` : ''}`;
   return (
-    <span className={`mark mark--${tone}`} role="img" aria-label={label} title={label}>
+    <span className={`mark mark--${tone}`} role="img" aria-label={t(label)} title={t(label)}>
       {times && <span className="mark__count">{times}</span>}
       <MarkIcon kind={kind} style={style} size={16} />
       {suffix && <span className="mark__suffix">{suffix}</span>}

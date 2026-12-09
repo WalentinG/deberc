@@ -1,3 +1,4 @@
+import { t, tn } from '../i18n';
 import type { ReactNode } from 'react';
 
 interface ChipProps {
@@ -20,13 +21,13 @@ export function Chip({ children, on, dashed, danger, dimmed, disabled, label, on
     .filter(Boolean)
     .join(' ');
   return (
-    <button className={cls} aria-pressed={on} aria-label={label} disabled={disabled} onClick={onClick}>
-      {children}
+    <button className={cls} aria-pressed={on} aria-label={label && t(label)} disabled={disabled} onClick={onClick}>
+      {tn(children)}
     </button>
   );
 }
 
 /** Бэйдж-пилюля: «победа Мы», «идёт», «лыжа −100», «Игра 182». */
 export function Badge({ children, tone }: { children: ReactNode; tone?: 'accent' | 'warning' | 'plain' | 'outline' }) {
-  return <span className={tone ? `badge badge--${tone}` : 'badge'}>{children}</span>;
+  return <span className={tone ? `badge badge--${tone}` : 'badge'}>{tn(children)}</span>;
 }

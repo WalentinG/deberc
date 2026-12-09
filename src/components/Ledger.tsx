@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { CSSProperties } from 'react';
 import type { MatchState, ScoresheetRow } from '../domain/scoring';
 import { countCombo } from '../domain/combos';
@@ -41,7 +42,7 @@ export function Ledger(props: LedgerProps) {
       </div>
       {state.rows.length === 0 && (
         <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
-          Пока ни одной сдачи
+          {tr("Пока ни одной сдачи")}
         </div>
       )}
       {state.rows.map((row) => {
@@ -60,7 +61,7 @@ export function Ledger(props: LedgerProps) {
           <button
             key={row.handId}
             className={cls}
-            aria-label={`Сдача ${row.index + 1}, исправить`}
+            aria-label={tr(`Сдача ${row.index + 1}, исправить`)}
             onClick={() => onRowClick(row)}
           >
             {cells}
@@ -119,7 +120,7 @@ function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, team: T
     return { scored: zero, delta: delta < 0 ? signed : zero, tone: 'danger' as Tone };
   }
   if (isPlaying && result.outcome === 'hanging') {
-    const hang = `вис. ${result.hangingOut?.points}`;
+    const hang = tr(`вис. ${result.hangingOut?.points}`);
     return { scored: hang, delta: hang, tone: 'warning' as Tone };
   }
   const made = (isPlaying && result.outcome === 'made') || (result.outcome === 'closed' && result.scored[team] > 0);
@@ -182,7 +183,7 @@ function Cell(props: {
         <span className={isLast ? 'lcell lcell--sym' : 'lcell lcell--sym lcell--old'}>
           <span className="lcell__side">
             {total >= 0 ? <SymbolNumber value={total} size={isLast ? 24 : 19} /> : <b className="danger">{total}</b>}
-            {bait && <b className="danger lcell__word">Б{row.baitNo}</b>}
+            {bait && <b className="danger lcell__word">{tr("Б")}{row.baitNo}</b>}
           </span>
         </span>
       );
@@ -223,7 +224,7 @@ function PaperLedger({ match, state, fontFamily, onRowClick }: LedgerProps) {
         <button
           key={row.handId}
           className="paper__line"
-          aria-label={`Сдача ${row.index + 1}, исправить`}
+          aria-label={tr(`Сдача ${row.index + 1}, исправить`)}
           onClick={() => onRowClick(row)}
         >
           {content}

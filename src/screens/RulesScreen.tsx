@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
@@ -13,7 +14,7 @@ const TARGETS = [301, 501, 1001];
 const penalty = (n: number) => `−${n}`;
 
 /** Пометка у настроек, которые нарисованы по макету, но ещё не влияют на подсчёт. */
-const SOON = <Badge>скоро</Badge>;
+const SOON = <Badge>{tr("скоро")}</Badge>;
 
 /**
  * 03 · Правила игры: пресеты и тонкая настройка.
@@ -45,42 +46,42 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
   };
 
   return (
-    <Screen footer={<PrimaryButton onClick={save}>Сохранить</PrimaryButton>}>
+    <Screen footer={<PrimaryButton onClick={save}>{tr("Сохранить")}</PrimaryButton>}>
       <TopBar
-        title={scope === 'draft' ? 'Правила игры' : 'Правила по умолчанию'}
+        title={scope === 'draft' ? tr('Правила игры') : tr('Правила по умолчанию')}
         right={
           <LinkButton small onClick={() => setRules({ ...DEFAULT_PRESET.rules })}>
-            Сброс
+            {tr("Сброс")}
           </LinkButton>
         }
       />
 
       <SegmentedControl
-        label="Пресет правил"
-        value={preset?.shortTitle ?? 'Свои'}
+        label={tr("Пресет правил")}
+        value={preset?.shortTitle ?? tr('Свои')}
         options={[
-          { value: 'Клабор', label: 'Клабор' },
-          { value: 'Харьков', label: 'Харьков' },
+          { value: 'Клабор', label: tr('Клабор') },
+          { value: 'Харьков', label: tr('Харьков') },
           // TODO: пресета «Классика» пока нет в src/domain/rules.ts.
-          { value: 'Классика', label: 'Классика', disabled: true },
-          { value: 'Свои', label: 'Свои', disabled: preset !== null },
+          { value: 'Классика', label: tr('Классика'), disabled: true },
+          { value: 'Свои', label: tr('Свои'), disabled: preset !== null },
         ]}
         onChange={(title) => {
           const p = RULE_PRESETS.find((x) => x.shortTitle === title);
           if (p) setRules({ ...p.rules });
         }}
       />
-      <div className="muted small">Пресет заполняет всё сразу. Измените любой пункт — пресет станет «Свои».</div>
+      <div className="muted small">{tr("Пресет заполняет всё сразу. Измените любой пункт — пресет станет «Свои».")}</div>
 
-      <ListSection title="Партия">
+      <ListSection title={tr("Партия")}>
         {/* TODO: выбор своего числа; пока по нажатию перебираем 301 → 501 → 1001. */}
-        <Row label="Играем до" value={<b style={{ color: 'var(--dn-accent)' }}>{rules.target}</b>} onClick={nextTarget} />
+        <Row label={tr("Играем до")} value={<b style={{ color: 'var(--dn-accent)' }}>{rules.target}</b>} onClick={nextTarget} />
         <Row
-          label="Можно закрыть досрочно"
-          hint="«Партия!» до конца сдачи"
+          label={tr("Можно закрыть досрочно")}
+          hint={tr("«Партия!» до конца сдачи")}
           right={
             <Toggle
-              label="Можно закрыть досрочно"
+              label={tr("Можно закрыть досрочно")}
               on={rules.allowClosing ?? RULE_DEFAULTS.allowClosing}
               onChange={(allowClosing) => setRules({ ...rules, allowClosing })}
             />
@@ -88,12 +89,12 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
         />
       </ListSection>
 
-      <ListSection title="Бэйт (болт) — играющие набрали меньше">
+      <ListSection title={tr("Бэйт (болт) — играющие набрали меньше")}>
         <Row
-          label="Штраф за бэйты"
+          label={tr("Штраф за бэйты")}
           right={
             <Stepper
-              label="Штраф за бэйты"
+              label={tr("Штраф за бэйты")}
               value={rules.baitPenalty}
               format={penalty}
               step={50}
@@ -104,11 +105,11 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
           }
         />
         <Row
-          label="Срабатывает на"
-          hint="считаются за всю партию, не подряд"
+          label={tr("Срабатывает на")}
+          hint={tr("считаются за всю партию, не подряд")}
           right={
             <Stepper
-              label="На каком бэйте штраф"
+              label={tr("На каком бэйте штраф")}
               value={rules.baitPenaltyFrom}
               format={(n) => `${n}-м`}
               step={1}
@@ -120,31 +121,31 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
         />
         {/* TODO: сейчас в домене всегда «да» — сделать настройкой. */}
         <Row
-          label="Каждый следующий тоже"
-          hint={`дальше — ещё по −${rules.baitPenalty}`}
+          label={tr("Каждый следующий тоже")}
+          hint={tr(`дальше — ещё по −${rules.baitPenalty}`)}
           value={SOON}
-          right={<Toggle label="Каждый следующий тоже" on disabled />}
+          right={<Toggle label={tr("Каждый следующий тоже")} on disabled />}
         />
       </ListSection>
 
       {/* TODO: вариант «Вистующие» — нет в домене, сейчас висяк забирает победитель следующей сдачи. */}
-      <div className="label row-flex">Висяк — очки поровну, забирает {SOON}</div>
+      <div className="label row-flex">{tr("Висяк — очки поровну, забирает ")}{SOON}</div>
       <SegmentedControl
-        label="Кто забирает висяк"
+        label={tr("Кто забирает висяк")}
         value="next"
         options={[
-          { value: 'next', label: 'Победитель след. сдачи' },
-          { value: 'defenders', label: 'Вистующие', disabled: true },
+          { value: 'next', label: tr('Победитель след. сдачи') },
+          { value: 'defenders', label: tr('Вистующие'), disabled: true },
         ]}
         onChange={() => {}}
       />
 
-      <ListSection title="Лыжа — ни одной взятки">
+      <ListSection title={tr("Лыжа — ни одной взятки")}>
         <Row
-          label="Штраф"
+          label={tr("Штраф")}
           right={
             <Stepper
-              label="Штраф за лыжу"
+              label={tr("Штраф за лыжу")}
               value={rules.skiPenalty}
               format={penalty}
               step={50}
@@ -157,34 +158,34 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
       </ListSection>
 
       {/* TODO: варианты беллы — нет в домене; сейчас беллу записывают той команде, которую выбрали при вводе. */}
-      <div className="label row-flex">Белла — козырные К + Д, 20 очков {SOON}</div>
+      <div className="label row-flex">{tr("Белла — козырные К + Д, 20 очков ")}{SOON}</div>
       <SegmentedControl
-        label="Кому белла"
+        label={tr("Кому белла")}
         value="taken"
         options={[
-          { value: 'declared', label: 'Объявившим', disabled: true },
-          { value: 'taken', label: 'Взявшим взятку' },
-          { value: 'strict', label: 'Строгач', disabled: true },
+          { value: 'declared', label: tr('Объявившим'), disabled: true },
+          { value: 'taken', label: tr('Взявшим взятку') },
+          { value: 'strict', label: tr('Строгач'), disabled: true },
         ]}
         onChange={() => {}}
       />
       <div className="muted small">
-        Клабор: 20 очков тем, кто забрал взятку с беллой. Строгач — нужно взять обе карты.
+        {tr("Клабор: 20 очков тем, кто забрал взятку с беллой. Строгач — нужно взять обе карты.")}
       </div>
 
-      <ListSection title="Комбинации">
+      <ListSection title={tr("Комбинации")}>
         {/* TODO: сейчас в домене всегда «да» — сделать настройкой. */}
         <Row
-          label="Только если взяли взятку"
-          hint="терц и полтина без взятки не пишутся"
+          label={tr("Только если взяли взятку")}
+          hint={tr("терц и полтина без взятки не пишутся")}
           value={SOON}
-          right={<Toggle label="Комбинации только со взяткой" on disabled />}
+          right={<Toggle label={tr("Комбинации только со взяткой")} on disabled />}
         />
         <Row
-          label="Сотня — 5 подряд, 100"
+          label={tr("Сотня — 5 подряд, 100")}
           right={
             <Toggle
-              label="Сотня — 5 подряд"
+              label={tr("Сотня — 5 подряд")}
               on={rules.hundred ?? RULE_DEFAULTS.hundred}
               onChange={(hundred) => setRules({ ...rules, hundred })}
             />
@@ -192,20 +193,20 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
         />
         {/* TODO: клабор/деберц как мгновенная победа — нет в домене. */}
         <Row
-          label="Клабор / деберц = победа"
-          hint="6 подряд с туза сразу при сдаче"
+          label={tr("Клабор / деберц = победа")}
+          hint={tr("6 подряд с туза сразу при сдаче")}
           value={SOON}
-          right={<Toggle label="Клабор / деберц = победа" on={false} disabled />}
+          right={<Toggle label={tr("Клабор / деберц = победа")} on={false} disabled />}
         />
       </ListSection>
 
-      <ListSection title="Штраф (кнопка «Штраф» при вводе сдачи)">
+      <ListSection title={tr("Штраф (кнопка «Штраф» при вводе сдачи)")}>
         <Row
-          label="По умолчанию"
-          hint="ренонс, не дал на срез и т.п."
+          label={tr("По умолчанию")}
+          hint={tr("ренонс, не дал на срез и т.п.")}
           right={
             <Stepper
-              label="Штраф по умолчанию"
+              label={tr("Штраф по умолчанию")}
               value={rules.manualPenalty ?? RULE_DEFAULTS.manualPenalty}
               format={penalty}
               step={50}
@@ -216,25 +217,25 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
           }
         />
         <Row
-          label="После штрафа пересдаёт"
+          label={tr("После штрафа пересдаёт")}
           right={
             <SegmentedControl<'same' | 'next'>
-              label="Кто пересдаёт после штрафа"
+              label={tr("Кто пересдаёт после штрафа")}
               value={rules.penaltyRedeal ?? RULE_DEFAULTS.penaltyRedeal}
               options={[
-                { value: 'same', label: 'тот же' },
-                { value: 'next', label: 'следующий' },
+                { value: 'same', label: tr('тот же') },
+                { value: 'next', label: tr('следующий') },
               ]}
               onChange={(penaltyRedeal) => setRules({ ...rules, penaltyRedeal })}
             />
           }
         />
         <Row
-          label="Можно записать и сдачу"
-          hint="иначе штраф и пересдача"
+          label={tr("Можно записать и сдачу")}
+          hint={tr("иначе штраф и пересдача")}
           right={
             <Toggle
-              label="Можно записать и сдачу"
+              label={tr("Можно записать и сдачу")}
               on={rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore}
               onChange={(penaltyWithScore) => setRules({ ...rules, penaltyWithScore })}
             />

@@ -1,3 +1,5 @@
+import { tn } from '../i18n';
+import { tr } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { Ledger } from '../components/Ledger';
@@ -36,7 +38,7 @@ function sampleMatch(): Match {
   return {
     id: 'sample',
     createdAt: 0,
-    teams: { A: { name: 'Мы', players: ['', ''] }, B: { name: 'Вы', players: ['', ''] } },
+    teams: { A: { name: tr('Мы'), players: ['', ''] }, B: { name: tr('Вы'), players: ['', ''] } },
     rules: { ...DEFAULT_PRESET.rules, target: 2000 },
     firstDealer: 'A',
     finishedAt: null,
@@ -57,7 +59,7 @@ function useLedgerView(): LedgerView {
 /** Общая часть экранов: переключатель темы превью + липкое превью + список вариантов. */
 function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView; extra?: ReactNode; children: ReactNode }) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
-  const match = useMemo(sampleMatch, []);
+  const match = useMemo(sampleMatch, []); // язык меняется с перерисовкой всего экрана (key)
   const state = useMemo(() => computeMatch(match), [match]);
   useFont(props.view.font);
 
@@ -66,11 +68,11 @@ function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView
       <TopBar title={props.title} />
       <div className="preview-sticky">
         <SegmentedControl<'light' | 'dark'>
-          label="Тема превью"
+          label={tr("Тема превью")}
           value={scheme}
           options={[
-            { value: 'light', label: 'Светлая' },
-            { value: 'dark', label: 'Тёмная' },
+            { value: 'light', label: tr('Светлая') },
+            { value: 'dark', label: tr('Тёмная') },
           ]}
           onChange={setScheme}
         />
@@ -110,8 +112,8 @@ function OptionRow(props: {
       }}
     >
       <span className="list-row__text">
-        {props.title}
-        <span className="list-row__hint">{props.description}</span>
+        {tn(props.title)}
+        <span className="list-row__hint">{tr(props.description)}</span>
       </span>
       <span className="option-check" aria-hidden="true">
         {props.selected && <Icon name="check" size={20} stroke={3} />}
@@ -129,7 +131,7 @@ export function LedgerFormatScreen() {
   const patchSettings = useStore((s) => s.patchSettings);
 
   return (
-    <PreviewLayout title="Формат счёта" hint={view.paper ? paperHint(view) : 'Как писать очки в записке.'} view={view}>
+    <PreviewLayout title={tr("Формат счёта")} hint={view.paper ? paperHint(view) : tr('Как писать очки в записке.')} view={view}>
       {LEDGER_FORMATS.map((opt) => (
         <OptionRow
           key={opt.id}
@@ -156,7 +158,7 @@ export function MarkStyleScreen() {
           <span className={`mark--${MARK_TONES[iconStyle][k]}`} style={{ background: 'none', display: 'flex' }}>
             <MarkIcon kind={k} style={iconStyle} size={18} />
           </span>
-          {MARK_NAMES[k]}
+          {tr(MARK_NAMES[k])}
         </span>
       ))}
     </div>
@@ -164,8 +166,8 @@ export function MarkStyleScreen() {
 
   return (
     <PreviewLayout
-      title="Значки"
-      hint={view.paper ? paperHint(view) : 'Как отмечать бэйт, лыжу, комбинации и штрафы. Повторы пишутся числом: 2× терц.'}
+      title={tr("Значки")}
+      hint={view.paper ? paperHint(view) : tr('Как отмечать бэйт, лыжу, комбинации и штрафы. Повторы пишутся числом: 2× терц.')}
       view={view}
       extra={legend}
     >
@@ -192,14 +194,14 @@ export function LedgerFontScreen() {
 
   return (
     <PreviewLayout
-      title="Шрифт записки"
-      hint={view.paper ? paperHint(view) : 'Шрифт цифр в записке. Меню и кнопки остаются как в Telegram.'}
+      title={tr("Шрифт записки")}
+      hint={view.paper ? paperHint(view) : tr('Шрифт цифр в записке. Меню и кнопки остаются как в Telegram.')}
       view={view}
     >
       {LEDGER_FONTS.map((f, i) => [
         LEDGER_FONTS[i - 1]?.group !== f.group && (
           <div key={`g-${f.group}`} className="list-group">
-            {f.group}
+            {tr(f.group)}
           </div>
         ),
         <OptionRow

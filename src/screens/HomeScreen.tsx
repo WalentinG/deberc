@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { IconButton, LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
@@ -26,25 +27,25 @@ export function HomeScreen() {
   };
 
   return (
-    <Screen footer={<div className="muted small center">Партии сохраняются на этом устройстве</div>}>
+    <Screen footer={<div className="muted small center">{tr("Партии сохраняются на этом устройстве")}</div>}>
       <div className="topbar">
         <span className="row-flex" style={{ gap: 10 }}>
-          <span className="brand">Д</span>
+          <span className="brand">{tr("Д")}</span>
           <span>
-            <b style={{ fontSize: 18 }}>Деберц</b>
+            <b style={{ fontSize: 18 }}>{tr("Деберц")}</b>
             <span className="muted small" style={{ display: 'block' }}>
-              записка для пары на пару
+              {tr("записка для пары на пару")}
             </span>
           </span>
         </span>
-        <IconButton icon="menu" label="Настройки" onClick={() => go({ name: 'settings' })} />
+        <IconButton icon="menu" label={tr("Настройки")} onClick={() => go({ name: 'settings' })} />
       </div>
 
       {current && <CurrentMatchCard match={current} />}
 
       {otherUnfinished.length > 0 && (
         <>
-          <span className="label">Ещё не закончены</span>
+          <span className="label">{tr("Ещё не закончены")}</span>
           <div className="card">
             {otherUnfinished.map((m) => (
               <MatchRow key={m.id} match={m} />
@@ -54,20 +55,20 @@ export function HomeScreen() {
       )}
 
       {current ? (
-        <SecondaryButton onClick={newMatch}>+ Новая партия</SecondaryButton>
+        <SecondaryButton onClick={newMatch}>{tr("+ Новая партия")}</SecondaryButton>
       ) : (
-        <PrimaryButton onClick={newMatch}>+ Новая партия</PrimaryButton>
+        <PrimaryButton onClick={newMatch}>{tr("+ Новая партия")}</PrimaryButton>
       )}
 
       <div className="row-flex between" style={{ marginTop: 8 }}>
-        <span className="label">Недавние партии</span>
+        <span className="label">{tr("Недавние партии")}</span>
         <LinkButton small onClick={() => go({ name: 'history' })}>
-          Все
+          {tr("Все")}
         </LinkButton>
       </div>
       <div className="card list">
         {recent.length === 0 && (
-          <div className="list-row muted">Сыгранных партий пока нет</div>
+          <div className="list-row muted">{tr("Сыгранных партий пока нет")}</div>
         )}
         {recent.map((m) => (
           <RecentRow key={m.id} match={m} />
@@ -90,12 +91,12 @@ function CurrentMatchCard({ match }: { match: Match }) {
   return (
     <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div className="row-flex between">
-        <span className="label">Текущая партия</span>
+        <span className="label">{tr("Текущая партия")}</span>
         <span className="row-flex" style={{ gap: 0 }}>
           <span className="muted small">
-            {presetName(rules)} · до {rules.target}
+            {presetName(rules)} {tr("· до ")}{rules.target}
           </span>
-          <IconButton icon="close" muted label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+          <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
         </span>
       </div>
       <div className="row-flex between">
@@ -117,10 +118,10 @@ function CurrentMatchCard({ match }: { match: Match }) {
       </div>
       <div className="muted" style={{ fontSize: 13 }}>
         {state.winner
-          ? `Победа «${teams[state.winner].name}» — осталось завершить партию`
-          : `Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`}
+          ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
+          : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`)}
       </div>
-      <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>Продолжить</SoftButton>
+      <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>{tr("Продолжить")}</SoftButton>
     </div>
   );
 }
@@ -140,11 +141,11 @@ function MatchRow({ match }: { match: Match }) {
             {state.totals.A} : {state.totals.B}
           </b>
           <span className="muted small" style={{ display: 'block' }}>
-            {match.teams.A.name} — {match.teams.B.name} · сдача {match.hands.length + 1}
+            {match.teams.A.name} — {match.teams.B.name} {tr("· сдача ")}{match.hands.length + 1}
           </span>
         </span>
       </button>
-      <IconButton icon="close" muted label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+      <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
     </div>
   );
 }
@@ -167,7 +168,7 @@ function RecentRow({ match }: { match: Match }) {
 
 /** Бэйдж итога партии: победа первой команды — акцентом, второй — нейтральным. */
 export function WinnerBadge({ match, winner }: { match: Match; winner: 'A' | 'B' | null }) {
-  if (match.finishedAt === null) return <Badge tone="warning">идёт</Badge>;
-  if (winner === null) return <Badge>без победителя</Badge>;
-  return <Badge tone={winner === 'A' ? 'accent' : undefined}>победа {match.teams[winner].name}</Badge>;
+  if (match.finishedAt === null) return <Badge tone="warning">{tr("идёт")}</Badge>;
+  if (winner === null) return <Badge>{tr("без победителя")}</Badge>;
+  return <Badge tone={winner === 'A' ? 'accent' : undefined}>{tr("победа ")}{match.teams[winner].name}</Badge>;
 }

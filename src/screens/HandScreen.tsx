@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
@@ -73,8 +74,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   if (!match || !rules) {
     return (
       <Screen>
-        <TopBar title="Сдача" />
-        <div className="muted center">Партия не найдена</div>
+        <TopBar title={tr("Сдача")} />
+        <div className="muted center">{tr("Партия не найдена")}</div>
       </Screen>
     );
   }
@@ -202,31 +203,31 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                 back();
               }}
             >
-              Удалить сдачу
+              {tr("Удалить сдачу")}
             </LinkButton>
           )}
           <PrimaryButton disabled={!canSave} onClick={save}>
-            {existing ? 'Сохранить' : 'Записать'}
+            {existing ? tr('Сохранить') : tr('Записать')}
           </PrimaryButton>
         </>
       }
     >
       <TopBar
-        title={`Сдача ${handIndex + 1}`}
-        left={<LinkButton onClick={back}>Отмена</LinkButton>}
-        right={<Badge tone="outline">Игра {gameNumber}</Badge>}
+        title={tr(`Сдача ${handIndex + 1}`)}
+        left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
+        right={<Badge tone="outline">{tr("Игра ")}{gameNumber}</Badge>}
       />
 
-      <div className="label">Кто играл</div>
+      <div className="label">{tr("Кто играл")}</div>
       <SegmentedControl<TeamId>
-        label="Кто играл"
+        label={tr("Кто играл")}
         value={playing}
         options={TEAMS.map((t) => ({ value: t, label: teams[t].name }))}
         onChange={choosePlaying}
       />
 
       {/* --- За слово --- */}
-      <div className="label">За слово</div>
+      <div className="label">{tr("За слово")}</div>
       <div className="card">
         {TEAMS.map((t) => {
           const points = wordPoints(word, t);
@@ -235,7 +236,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               <div className="combo-team__head">
                 <b>{teams[t].name}</b>
                 <span className={points > 0 ? 'word-pill' : 'word-pill word-pill--empty'}>
-                  {points > 0 ? `+${points}` : 'ничего'}
+                  {points > 0 ? `+${points}` : tr('ничего')}
                 </span>
               </div>
               <div className="combo-team__chips">
@@ -250,7 +251,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   />
                 ))}
                 <Chip on={bella === t} onClick={() => setBella(bella === t ? null : t)}>
-                  Белла 20
+                  {tr("Белла 20")}
                 </Chip>
               </div>
             </div>
@@ -261,7 +262,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {/* --- Особые случаи --- */}
       <div className="row-flex wrap" style={{ gap: 8 }}>
         <Chip dashed danger on={mode === 'bait'} onClick={() => toggleMode('bait')}>
-          {mode === 'bait' ? `Бэйт у ${teams[playing].name}` : 'Бэйт'}
+          {mode === 'bait' ? tr(`Бэйт у ${teams[playing].name}`) : tr('Бэйт')}
         </Chip>
         <Chip
           dashed
@@ -269,36 +270,36 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
           disabled={mode === 'closing'}
           onClick={cycleSki}
         >
-          {activeSki === null ? 'Лыжа' : `Лыжа у ${teams[activeSki].name}`}
+          {activeSki === null ? tr('Лыжа') : tr(`Лыжа у ${teams[activeSki].name}`)}
         </Chip>
         <Chip dashed danger on={mode === 'penalty'} onClick={() => toggleMode('penalty')}>
-          Штраф
+          {tr("Штраф")}
         </Chip>
         {allowClosing && (
           <Chip dashed on={mode === 'closing'} onClick={() => toggleMode('closing')}>
-            Партия!
+            {tr("Партия!")}
           </Chip>
         )}
       </div>
 
       {mode === 'bait' && (
         <div className="muted small">
-          Очки можно не считать: {teams[other(playing)].name} получат всю игру — {gameNumber}.
+          {tr("Очки можно не считать: ")}{teams[other(playing)].name} {tr("получат всю игру — ")}{gameNumber}.
         </div>
       )}
 
       {mode === 'penalty' && (
         <div className="card panel">
           <SegmentedControl<TeamId>
-            label="Кому штраф"
+            label={tr("Кому штраф")}
             value={penaltyTeam}
-            options={TEAMS.map((t) => ({ value: t, label: `Штраф ${teams[t].name}` }))}
+            options={TEAMS.map((t) => ({ value: t, label: tr(`Штраф ${teams[t].name}`) }))}
             onChange={setPenaltyTeam}
           />
           <div className="row-flex" style={{ justifyContent: 'space-between' }}>
-            <span>Сколько</span>
+            <span>{tr("Сколько")}</span>
             <Stepper
-              label="Размер штрафа"
+              label={tr("Размер штрафа")}
               value={penaltyPoints}
               format={(n) => `−${n}`}
               step={50}
@@ -309,16 +310,16 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
           </div>
           {allowWithScore ? (
             <SegmentedControl<'only' | 'score'>
-              label="Что со сдачей"
+              label={tr("Что со сдачей")}
               value={penaltyWithScore ? 'score' : 'only'}
               options={[
-                { value: 'only', label: 'Пересдача' },
-                { value: 'score', label: 'Записать сдачу' },
+                { value: 'only', label: tr('Пересдача') },
+                { value: 'score', label: tr('Записать сдачу') },
               ]}
               onChange={(v) => setPenaltyWithScore(v === 'score')}
             />
           ) : (
-            <div className="muted small">Сдача не записывается — пересдача.</div>
+            <div className="muted small">{tr("Сдача не записывается — пересдача.")}</div>
           )}
         </div>
       )}
@@ -326,16 +327,16 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {mode === 'closing' && (
         <div className="card panel">
           <SegmentedControl<TeamId>
-            label="Кто закрыл партию"
+            label={tr("Кто закрыл партию")}
             value={closingTeam}
-            options={TEAMS.map((t) => ({ value: t, label: `Закрыли ${teams[t].name}` }))}
+            options={TEAMS.map((t) => ({ value: t, label: tr(`Закрыли ${teams[t].name}`) }))}
             onChange={(t) => {
               setClosingTeam(t);
               setDigits('');
             }}
           />
           <div className="muted small">
-            Введите очки во взятках закрывших вместе с «за слово». Соперникам за эту сдачу ничего.
+            {tr("Введите очки во взятках закрывших вместе с «за слово». Соперникам за эту сдачу ничего.")}
           </div>
         </div>
       )}
@@ -343,11 +344,11 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {/* --- Очки только для чтения: бэйт, лыжа, штраф со сдачей без ввода --- */}
       {!needsPoints && !(mode === 'penalty' && !penaltyWithScore) && (
         <>
-          <div className="label">Очки за сдачу</div>
+          <div className="label">{tr("Очки за сдачу")}</div>
           <div className="row-flex" style={{ alignItems: 'stretch' }}>
             {TEAMS.map((t) => (
-              <div key={t} className="card entry-card" aria-label={`${teams[t].name} получат`}>
-                <div className="muted small">{teams[t].name} · авто</div>
+              <div key={t} className="card entry-card" aria-label={tr(`${teams[t].name} получат`)}>
+                <div className="muted small">{teams[t].name} {tr("· авто")}</div>
                 <div className="entry-card__value entry-card__value--auto">{row ? row.result.scored[t] : '—'}</div>
               </div>
             ))}
@@ -358,14 +359,14 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {/* --- Очки --- */}
       {needsPoints && (
         <>
-          <div className="label">Очки с «за слово»</div>
+          <div className="label">{tr("Очки с «за слово»")}</div>
           <div className="row-flex" style={{ alignItems: 'stretch' }}>
             {TEAMS.map((t) => {
               const isEntry = t === pointsTeam;
               if (mode === 'closing' && !isEntry) {
                 return (
                   <div key={t} className="card entry-card">
-                    <div className="muted small">{teams[t].name} · за сдачу</div>
+                    <div className="muted small">{teams[t].name} {tr("· за сдачу")}</div>
                     <div className="entry-card__value entry-card__value--auto">0</div>
                   </div>
                 );
@@ -373,7 +374,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               if (isEntry) {
                 return (
                   <label key={t} className="card card--active entry-card">
-                    <div className="muted small">{teams[t].name} · вводите</div>
+                    <div className="muted small">{teams[t].name} {tr("· вводите")}</div>
                     <input
                       className="entry-input"
                       type="text"
@@ -381,7 +382,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                       pattern="[0-9]*"
                       autoComplete="off"
                       placeholder={`${range.min}–${range.max}`}
-                      aria-label={`Очки команды ${teams[t].name}`}
+                      aria-label={tr(`Очки команды ${teams[t].name}`)}
                       value={digits}
                       onChange={(e) => setEntered(e.target.value)}
                     />
@@ -392,10 +393,10 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                 <button
                   key={t}
                   className="card entry-card"
-                  aria-label={`Вводить очки команды ${teams[t].name}`}
+                  aria-label={tr(`Вводить очки команды ${teams[t].name}`)}
                   onClick={() => switchEntry(t)}
                 >
-                  <div className="muted small">{teams[t].name} · авто</div>
+                  <div className="muted small">{teams[t].name} {tr("· авто")}</div>
                   <div className="entry-card__value entry-card__value--auto">
                     {entered === null ? '—' : opponentTotal(word, entered)}
                   </div>
@@ -407,7 +408,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       )}
 
       <div className={hint ? 'form-hint form-hint--warn' : 'form-hint'} aria-live="polite">
-        {hint || (needsPoints ? `Игра ${gameNumber}: от ${range.min} до ${range.max}` : '')}
+        {tr(hint) || (needsPoints ? tr(`Игра ${gameNumber}: от ${range.min} до ${range.max}`) : '')}
       </div>
 
       <ResultBox match={match} row={row} errors={errors} forcedBait={mode === 'bait'} />
@@ -451,17 +452,17 @@ function ComboChip(props: {
   if (count === 0) {
     return (
       <Chip dimmed={blocked} onClick={onAdd}>
-        {COMBO_TITLES[kind]} {points}
+        {tr(COMBO_TITLES[kind])} {points}
       </Chip>
     );
   }
   return (
     <span className="row-flex" style={{ gap: 4 }}>
-      <Chip on label={`${COMBO_TITLES[kind]}: ${count}, добавить ещё`} onClick={onAdd}>
-        {COMBO_TITLES[kind]}
+      <Chip on label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
+        {tr(COMBO_TITLES[kind])}
         {count > 1 && ` ×${count}`} · {points * count}
       </Chip>
-      <button className="chip-minus" aria-label={`Убрать: ${COMBO_TITLES[kind]}`} onClick={onRemove}>
+      <button className="chip-minus" aria-label={tr(`Убрать: ${COMBO_TITLES[kind]}`)} onClick={onRemove}>
         −
       </button>
     </span>
@@ -481,14 +482,14 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
   if (errors.length > 0) {
     return (
       <div className="result result--bait danger" aria-live="polite">
-        {errors.join('. ')}
+        {errors.map(tr).join('. ')}
       </div>
     );
   }
   if (!row) {
     return (
       <div className="result muted" aria-live="polite">
-        Введите очки — результат сдачи появится здесь
+        {tr("Введите очки — результат сдачи появится здесь")}
       </div>
     );
   }
@@ -497,7 +498,7 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
   const { rules, teams } = match;
   const p = teams[playing].name;
   const o = teams[other(playing)].name;
-  const willBe = `счёт станет ${totals.A} : ${totals.B}`;
+  const willBe = tr(`счёт станет ${totals.A} : ${totals.B}`);
   const fines = TEAMS.filter((t) => result.penalties[t] > 0)
     .map((t) => ` · штраф ${teams[t].name} −${result.penalties[t]}`)
     .join('');
@@ -508,9 +509,9 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
         <div className="result result--made" aria-live="polite">
           <span className="result__title success">
             <Icon name="check" size={18} stroke={3} />
-            {p} сыграли
+            {p} {tr("сыграли")}
           </span>
-          Запишется{' '}
+          {tr("Запишется")}{' '}
           <b>
             {result.scored.A} : {result.scored.B}
           </b>
@@ -522,18 +523,18 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
       const fined = baitNo !== null && baitNo >= rules.baitPenaltyFrom;
       return (
         <div className="result result--bait" aria-live="polite">
-          <b className="danger">Бэйт у {p}</b> — {result.scored[other(playing)]} уходят {o}.
+          <b className="danger">{tr("Бэйт у ")}{p}</b> — {result.scored[other(playing)]} {tr("уходят ")}{o}.
           <br />
-          Запишется{' '}
+          {tr("Запишется")}{' '}
           <b>
             {cell('A')} : {cell('B')}
           </b>{' '}
-          · у {p} будет{' '}
+          {tr("· у ")}{p} {tr("будет")}{' '}
           <b className="danger">
-            Б{baitNo}
-            {!fined && ` из ${rules.baitPenaltyFrom}`}
+            {tr("Б")}{baitNo}
+            {!fined && tr(` из ${rules.baitPenaltyFrom}`)}
           </b>
-          {fined ? `, штраф −${rules.baitPenalty}` : `, на ${rules.baitPenaltyFrom}-м −${rules.baitPenalty}`}
+          {fined ? tr(`, штраф −${rules.baitPenalty}`) : tr(`, на ${rules.baitPenaltyFrom}-м −${rules.baitPenalty}`)}
           {fines} · {willBe}
         </div>
       );
@@ -541,10 +542,9 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
     case 'hanging':
       return (
         <div className="result result--hanging" aria-live="polite">
-          <b>Висяк</b> — очков поровну.
+          <b>{tr("Висяк")}</b> {tr("— очков поровну.")}
           <br />
-          {o} запишут <b>{result.scored[other(playing)]}</b>, у {p} зависнет <b>{result.hangingOut?.points}</b> до
-          следующей сдачи{fines} · {willBe}
+          {o} {tr("запишут ")}<b>{result.scored[other(playing)]}</b>{tr(", у ")}{p} {tr("зависнет ")}<b>{result.hangingOut?.points}</b> {tr("до следующей сдачи")}{fines} · {willBe}
         </div>
       );
     case 'closed': {
@@ -553,9 +553,9 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
         <div className="result result--made" aria-live="polite">
           <span className="result__title success">
             <Icon name="check" size={18} stroke={3} />
-            Партия! Закрыли {teams[c].name}
+            {tr("Партия! Закрыли ")}{teams[c].name}
           </span>
-          Запишется{' '}
+          {tr("Запишется")}{' '}
           <b>
             {result.scored.A} : {result.scored.B}
           </b>{' '}
@@ -567,9 +567,9 @@ function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: str
       return (
         <div className="result result--bait" aria-live="polite">
           <b className="danger">
-            Штраф {TEAMS.filter((t) => result.penalties[t] > 0).map((t) => `${teams[t].name} −${result.penalties[t]}`).join(', ')}
+            {tr("Штраф ")}{TEAMS.filter((t) => result.penalties[t] > 0).map((t) => `${teams[t].name} −${result.penalties[t]}`).join(', ')}
           </b>{' '}
-          · сдача не записывается, пересдача · {willBe}
+          {tr("· сдача не записывается, пересдача · ")}{willBe}
         </div>
       );
   }

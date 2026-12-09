@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { useStore } from '../store';
 
 /**
@@ -20,9 +21,9 @@ export function ConfirmDialog() {
         onClick={(e) => e.stopPropagation()}
       >
         <div id="confirm-title" className="sheet__title">
-          {request.title}
+          {t(request.title)}
         </div>
-        {request.text && <div className="muted small center">{request.text}</div>}
+        {request.text && <div className="muted small center">{t(request.text)}</div>}
         <button
           className={request.danger ? 'btn btn--danger' : 'btn'}
           autoFocus
@@ -31,10 +32,10 @@ export function ConfirmDialog() {
             request.onOk();
           }}
         >
-          {request.okLabel}
+          {t(request.okLabel)}
         </button>
         <button className="btn btn--secondary btn--plain" onClick={close}>
-          Отмена
+          {t('Отмена')}
         </button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 interface ToggleProps {
   label: string;
   on: boolean;
@@ -8,7 +9,7 @@ interface ToggleProps {
 /** Тумблер вкл/выкл. */
 export function Toggle({ label, on, onChange, disabled }: ToggleProps) {
   return (
-    <button className="toggle" aria-label={label} aria-pressed={on} disabled={disabled} onClick={() => onChange?.(!on)} />
+    <button className="toggle" aria-label={t(label)} aria-pressed={on} disabled={disabled} onClick={() => onChange?.(!on)} />
   );
 }
 
@@ -27,7 +28,7 @@ interface StepperProps {
 /** Число с кнопками «−» и «+». */
 export function Stepper({ label, value, format, step, min, max, onChange, disabled }: StepperProps) {
   return (
-    <span className="stepper" role="group" aria-label={label}>
+    <span className="stepper" role="group" aria-label={t(label)}>
       <button
         className="stepper__btn"
         aria-label="Меньше"

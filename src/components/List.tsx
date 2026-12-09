@@ -1,3 +1,4 @@
+import { tn } from '../i18n';
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
 
@@ -5,7 +6,7 @@ import { Icon } from './Icon';
 export function ListSection({ title, children }: { title?: ReactNode; children: ReactNode }) {
   return (
     <>
-      {title && <div className="label">{title}</div>}
+      {title && <div className="label">{tn(title)}</div>}
       <div className="card list">{children}</div>
     </>
   );
@@ -27,10 +28,10 @@ export function Row({ label, hint, value, right, onClick }: RowProps) {
   const content = (
     <>
       <span className="list-row__text">
-        {label}
-        {hint && <span className="list-row__hint">{hint}</span>}
+        {tn(label)}
+        {hint && <span className="list-row__hint">{tn(hint)}</span>}
       </span>
-      {value && <span className="list-row__value">{value}</span>}
+      {value && <span className="list-row__value">{tn(value)}</span>}
       {right}
       {onClick && (
         <span className="list-row__chevron">

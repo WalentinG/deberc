@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useEffect } from 'react';
 import { Badge } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
@@ -14,15 +15,15 @@ export function ChangelogScreen() {
 
   return (
     <Screen>
-      <TopBar title="Что нового" />
+      <TopBar title={tr("Что нового")} />
       {CHANGELOG.map((r) => (
         <div key={r.version} className="card release">
           <div className="release__head">
             <b>{r.title}</b>
-            {r.version === APP_VERSION && <Badge tone="accent">сейчас</Badge>}
+            {r.version === APP_VERSION && <Badge tone="accent">{tr("сейчас")}</Badge>}
           </div>
           <div className="muted small">
-            Версия {r.version} · {releaseDate(r.date)}
+            {tr("Версия ")}{r.version} · {releaseDate(r.date)}
           </div>
           <ul className="release__items">
             {r.items.map((item, i) => (
