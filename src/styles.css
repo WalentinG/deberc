@@ -16,6 +16,8 @@ body {
   font-size: 15px;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  /* Без «резинки» у края прокрутки — иначе на iOS экран елозит при свайпе вниз. */
+  overscroll-behavior: none;
 }
 
 button,
