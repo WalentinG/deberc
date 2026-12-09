@@ -32,6 +32,7 @@ describe('cellMarks: пометки в клетке', () => {
     { name: 'лыжа: комбинации лыжи не показываем', list: [hands.ski({ combos: { A: [], B: ['terz'] } })], A: [], B: ['ski'] },
     { name: 'партия!', list: [{ closing: { team: 'B', cards: 40 } }], A: [], B: ['closing'] },
     { name: 'штраф-пересдача', list: [hands.penalty()], A: ['penalty:пересдача'], B: [] },
+    { name: 'штраф-пересдача со старой отметкой лыжи: лыжу не показываем', list: [hands.penalty({ ski: 'B' })], A: ['penalty:пересдача'], B: [] },
     { name: 'штраф + сдача — без пометки пересдачи', list: [hands.made({ penalty: { team: 'B', points: 100, withScore: true } })], A: [], B: [] },
     { name: 'висяк — без пометки (пишется вместо очков)', list: [hands.hanging()], A: [], B: [] },
   ] as { name: string; list: Partial<HandInput>[]; A: string[]; B: string[] }[])('$name', ({ list, A, B }) => {

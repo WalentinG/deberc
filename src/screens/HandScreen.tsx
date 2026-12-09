@@ -86,8 +86,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const allowWithScore = rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore;
 
   // --- Собираем ввод ---
-  // Лыжа: в «Партия!» не бывает; при бэйте — только у получивших бэйт.
-  const effectiveSki = mode === 'closing' ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
+  // Лыжа: в «Партия!» и при штрафе-пересдаче (сдача не пишется) не бывает; при бэйте — только у получивших бэйт.
+  const redealOnly = mode === 'penalty' && !penaltyWithScore;
+  const effectiveSki = mode === 'closing' || redealOnly ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
   const word = { combos, bella, ski: effectiveSki };
   const gameNumber = gameNumberOf(word);
   const activeSki = word.ski;
@@ -267,7 +268,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         <Chip
           dashed
           on={activeSki !== null}
-          disabled={mode === 'closing'}
+          disabled={mode === 'closing' || redealOnly}
           onClick={cycleSki}
         >
           {activeSki === null ? tr('Лыжа') : tr(`Лыжа у ${teams[activeSki].name}`)}

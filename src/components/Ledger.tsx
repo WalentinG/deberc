@@ -97,7 +97,8 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput): M
     }
   }
   if (input.bella === team) marks.push({ kind: 'bella' });
-  if (input.ski === team) marks.push({ kind: 'ski' });
+  // При штрафе-пересдаче сдача не записана — лыжи в ней нет (старые записи могли её сохранить).
+  if (input.ski === team && result.outcome !== 'penalty') marks.push({ kind: 'ski' });
   if (result.outcome === 'closed' && input.closing?.team === team) marks.push({ kind: 'closing' });
   if (result.outcome === 'penalty' && input.penalty?.team === team) {
     marks.push({ kind: 'penalty', word: 'пересдача' });

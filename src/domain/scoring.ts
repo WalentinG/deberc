@@ -83,13 +83,13 @@ export function scoreHand(input: HandInput, rules: Rules, hangingIn: Hanging | n
   const raw = zero();
   const scored = zero();
   const penalties = zero();
-  if (input.ski) penalties[input.ski] += rules.skiPenalty;
   if (input.penalty) penalties[input.penalty.team] += input.penalty.points;
 
-  // Только штраф: сдача переигрывается, висяк ждёт дальше.
+  // Только штраф: сдача переигрывается, висяк ждёт дальше. Лыжа не учитывается — сдачи не было.
   if (input.penalty && !input.penalty.withScore) {
     return { outcome: 'penalty', gameNumber, raw, scored, penalties, hangingOut: hangingIn };
   }
+  if (input.ski) penalties[input.ski] += rules.skiPenalty;
 
   let outcome: HandOutcome;
   if (input.closing) {

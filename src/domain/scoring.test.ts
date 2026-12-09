@@ -148,6 +148,21 @@ describe('особые сдачи', () => {
     expect(r.hangingOut).toEqual({ team: 'B', points: 81 });
   });
 
+  it('штраф без сдачи: отмеченная лыжа не учитывается — сдачи не было', () => {
+    const redeal = input({ ski: 'B', penalty: { team: 'A', points: 100, withScore: false } });
+    expect(validateHand(redeal, klabor)).toEqual([]);
+    const r = scoreHand(redeal, klabor);
+    expect(r.outcome).toBe('penalty');
+    expect(r.penalties).toEqual({ A: 100, B: 0 });
+    expect(computeMatch({ rules: klabor, hands: [hand({ ski: 'A', penalty: { team: 'A', points: 100, withScore: false } })] }).totals).toEqual({ A: -100, B: 0 });
+  });
+
+  it('штраф вместе со сдачей: лыжа считается как обычно', () => {
+    const r = scoreHand(input({ ski: 'B', penalty: { team: 'B', points: 50, withScore: true } }), { ...klabor, penaltyWithScore: true });
+    expect(r.outcome).toBe('made');
+    expect(r.penalties).toEqual({ A: 0, B: 150 });
+  });
+
   it('штраф вместе со сдачей', () => {
     const r = scoreHand(input({ cardsA: 100, penalty: { team: 'B', points: 100, withScore: true } }), klabor);
     expect(r.outcome).toBe('made');
