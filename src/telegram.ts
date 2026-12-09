@@ -46,6 +46,8 @@ export interface TelegramWebApp {
   checkHomeScreenStatus?(cb?: (status: HomeScreenStatus) => void): void;
   setHeaderColor?(color: string): void;
   setBackgroundColor?(color: string): void;
+  /** Цвет полосы под приложением (где MainButton), Bot API 7.10+. */
+  setBottomBarColor?(color: string): void;
   isVersionAtLeast?(version: string): boolean;
   disableVerticalSwipes?(): void;
   showAlert?(message: string): void;
@@ -78,6 +80,25 @@ export function initTelegram(): void {
   tg?.expand();
   // Свайп вниз по приложению не должен сворачивать его в чат с ботом (Bot API 7.7+).
   if (tg?.isVersionAtLeast?.('7.7')) tg.disableVerticalSwipes?.();
+}
+
+/** Схема Telegram; вне Telegram — схема системы (prefers-color-scheme). */
+export function systemScheme(): 'light' | 'dark' {
+  if (tg?.colorScheme) return tg.colorScheme;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+/**
+ * Красит шапку, фон и нижнюю полосу Telegram под приложение — чтобы над тёмным приложением не было светлой шапки
+ * (схему можно выбрать в «Оформлении» не такой, как у Telegram). Методы — только там, где клиент их знает:
+ * фон — 6.1+, шапка любым цветом — 6.9+, нижняя полоса — 7.10+.
+ */
+export function paintTelegramChrome(color: string): void {
+  if (!tg) return;
+  const atLeast = (v: string) => Boolean(tg?.isVersionAtLeast?.(v));
+  if (atLeast('6.1')) tg.setBackgroundColor?.(color);
+  if (atLeast('6.9')) tg.setHeaderColor?.(color);
+  if (atLeast('7.10')) tg.setBottomBarColor?.(color);
 }
 
 // Вибрацию можно выключить в настройках; App синхронизирует флаг со стором.

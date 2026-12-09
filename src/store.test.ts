@@ -8,6 +8,7 @@ import { settlement } from './domain/stake';
 import { joinPlayers, useStore } from './store';
 import { input, klabor, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 import { resetStore } from './test/store';
+import { knownSchemeMode } from './themes/themes';
 
 const STORAGE_KEY = 'deberts-notes';
 const teams = () => ({
@@ -30,6 +31,7 @@ describe('значения по умолчанию', () => {
       ledgerAlign: 'center',
       dealerStyle: 'number',
       fullscreen: true,
+      colorScheme: 'auto',
     });
     expect(s.themeId).toBe('telegram');
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
@@ -262,6 +264,25 @@ describe('сохранение (localStorage)', () => {
   it('старые настройки без порядка, расположения и «кто сдавал»: новые снизу, слева, сдававшие не отмечены', async () => {
     await loadSaved({ settings: { haptics: true, confirmUndo: false, markStyle: 'line', ledgerFormat: 'side' } });
     expect(resolveLedgerView(store().settings)).toMatchObject({ newestFirst: false, align: 'left', dealerStyle: 'off', format: 'side', markStyle: 'line' });
+  });
+
+  it('светлая/тёмная схема: старое сохранение без поля и мусор — «Авто»; выбор сохраняется, «Сбросить настройки» — снова «Авто»', async () => {
+    await loadSaved({ settings: { haptics: true, confirmUndo: false } });
+    expect(store().settings.colorScheme).toBeUndefined();
+    expect(knownSchemeMode(store().settings.colorScheme)).toBe('auto');
+    await loadSaved({ settings: { haptics: true, confirmUndo: false, colorScheme: 'sepia' } as never });
+    expect(knownSchemeMode(store().settings.colorScheme)).toBe('auto');
+
+    store().patchSettings({ colorScheme: 'dark' });
+    expect((saved().state.settings as { colorScheme?: string }).colorScheme).toBe('dark');
+    await useStore.persist.rehydrate();
+    expect(store().settings.colorScheme).toBe('dark');
+
+    const before = store().settingsAt ?? 0;
+    store().resetSettings();
+    // Явное 'auto', а не «нет поля»: иначе сброс не дойдёт через облако (там поля сливаются).
+    expect(store().settings.colorScheme).toBe('auto');
+    expect(store().settingsAt).toBeGreaterThanOrEqual(before);
   });
 
   it('старое сохранение с выключенным «сколько надо» (0.23–0.28) открывается: настройки больше нет, остальное цело', async () => {

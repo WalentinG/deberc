@@ -957,6 +957,7 @@ html.keyboard-open .screen__footer {
   border-radius: 10px;
   border: 1px solid var(--dn-border);
   background: var(--dn-bg);
+  color: var(--dn-text);
   font-size: 22px;
   font-weight: 700;
 }

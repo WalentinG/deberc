@@ -45,7 +45,7 @@ test.describe('матрица: записка — формат × значки �
       await app.open({
         matches: [sampleMatch()],
         themeId: theme.themeId,
-        settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks },
+        settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, ...(theme.mode ? { colorScheme: theme.mode } : {}) },
       });
       await app.home.continueMatch();
 

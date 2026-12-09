@@ -199,6 +199,13 @@ describe('merge: настройки', () => {
     expect(merge(local(), cloud({ prefs: theirs, prefsAt: 0 }), NOW).prefs).toBe(prefs);
   });
 
+  it('светлая/тёмная схема: облачное «Авто» (после сброса) перекрывает местное «Тёмная»', () => {
+    const mine = { ...prefs, settings: { ...prefs.settings, colorScheme: 'dark' as const } };
+    const reset = { ...theirs, settings: { ...theirs.settings, colorScheme: 'auto' as const } };
+    expect(merge(local({ prefs: mine, prefsAt: 5 }), cloud({ prefs: reset, prefsAt: 9 }), NOW).prefs.settings.colorScheme).toBe('auto');
+    expect(merge(local({ prefs: mine, prefsAt: 10 }), cloud({ prefs: reset, prefsAt: 9 }), NOW).prefs.settings.colorScheme).toBe('dark');
+  });
+
   it('полей, которых в облаке нет, слияние не стирает', () => {
     const mine = { ...prefs, settings: { ...prefs.settings, voiceInput: true } };
     const merged = merge(local({ prefs: mine }), cloud({ prefs: theirs, prefsAt: 9 }), NOW);

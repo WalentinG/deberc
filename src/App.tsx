@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ImageViewer } from './components/ImageViewer';
-import { setHapticsEnabled, tg } from './telegram';
-import { activeTheme, applyTheme, themeTokens } from './themes/themes';
+import { paintTelegramChrome, setHapticsEnabled, systemScheme, tg } from './telegram';
+import { activeTheme, applyTheme, resolveTheme } from './themes/themes';
 import { ThemeDecor } from './components/Decor';
 import { HomeScreen } from './screens/HomeScreen';
 import { NewMatchScreen } from './screens/NewMatchScreen';
@@ -30,21 +30,29 @@ import { useKeyboardOpen } from './hooks/useKeyboardOpen';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
+  const mode = useStore((s) => s.settings.colorScheme);
   const [tgTick, setTgTick] = useState(0);
 
   useEffect(() => {
-    tg?.onEvent('themeChanged', () => setTgTick((n) => n + 1));
+    // Смена схемы Telegram (или системы в браузере): в «Авто» перекрашиваемся сразу; в «Светлой»/«Тёмной» схема
+    // остаётся выбранной, но цвета шапки Telegram выставляем заново.
+    const bump = () => setTgTick((n) => n + 1);
+    tg?.onEvent('themeChanged', bump);
+    const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined;
+    media?.addEventListener?.('change', bump);
+    return () => {
+      tg?.offEvent?.('themeChanged', bump);
+      media?.removeEventListener?.('change', bump);
+    };
   }, []);
 
   useEffect(() => {
     // Неготовая тема («скоро») или неизвестный id (например, удалённое «Зелёное сукно») — «Как в Telegram».
     const theme = activeTheme(themeId);
-    const tgScheme = tg?.colorScheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    const tokens = themeTokens(theme, tg?.themeParams, tgScheme);
-    applyTheme(theme, tokens, theme.scheme ?? tgScheme);
-    tg?.setHeaderColor?.(tokens.bg);
-    tg?.setBackgroundColor?.(tokens.bg);
-  }, [themeId, tgTick]);
+    const { scheme, tokens } = resolveTheme(theme, mode, { params: tg?.themeParams, scheme: systemScheme() });
+    applyTheme(theme, tokens, scheme);
+    paintTelegramChrome(tokens.bg);
+  }, [themeId, mode, tgTick]);
 }
 
 function useBackButton() {

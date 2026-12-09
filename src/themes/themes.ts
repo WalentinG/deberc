@@ -136,7 +136,7 @@ const newYearTokens = (base: ThemeTokens, scheme: 'light' | 'dark'): ThemeTokens
     ...base,
     accent,
     accentText: dark ? '#1c1012' : '#ffffff',
-    accentSoft: mix(base.surface, accent, dark ? 0.16 : 0.12),
+    accentSoft: mix(base.surface, accent, dark ? 0.14 : 0.12),
     success,
     successSoft: mix(base.surface, success, dark ? 0.2 : 0.12),
     warning: dark ? '#e9c463' : '#8a6200',
@@ -256,6 +256,42 @@ export function themeTokens(
   return theme.overTelegram ? theme.overTelegram(base, scheme) : base;
 }
 
+/** Режим светлой/тёмной схемы (Настройки → Оформление): «Авто» — как в Telegram (в браузере — как в системе). */
+export type SchemeMode = 'auto' | 'light' | 'dark';
+export type Scheme = 'light' | 'dark';
+
+/** Порядок в переключателе: Светлая · Тёмная · Авто (как на телефоне). */
+export const SCHEME_MODES: { id: SchemeMode; title: string }[] = [
+  { id: 'light', title: 'Светлая' },
+  { id: 'dark', title: 'Тёмная' },
+  { id: 'auto', title: 'Авто' },
+];
+
+/** Сохранённое значение режима; неизвестное и незаданное — «Авто». */
+export function knownSchemeMode(mode: unknown): SchemeMode {
+  return mode === 'light' || mode === 'dark' ? mode : 'auto';
+}
+
+/** Схема, в которой рисуем: «Авто» — схема Telegram (системы), иначе выбранная. */
+export function resolveScheme(mode: SchemeMode | undefined, systemScheme: Scheme): Scheme {
+  const m = knownSchemeMode(mode);
+  return m === 'auto' ? systemScheme : m;
+}
+
+/**
+ * Схема и токены темы с учётом режима. themeParams Telegram берём, только если выбранная схема совпадает со схемой
+ * Telegram: иначе (Telegram светлый, а выбрана «Тёмная») — встроенный набор этой схемы, поверх него — акценты темы.
+ */
+export function resolveTheme(
+  theme: Theme,
+  mode: SchemeMode | undefined,
+  telegram: { params: Record<string, string | undefined> | undefined; scheme: Scheme },
+): { scheme: Scheme; tokens: ThemeTokens } {
+  const scheme = resolveScheme(mode, telegram.scheme);
+  const params = scheme === telegram.scheme ? telegram.params : undefined;
+  return { scheme: theme.scheme ?? scheme, tokens: themeTokens(theme, params, scheme) };
+}
+
 /** CSS-переменные декора темы для схемы. */
 export function themeVars(theme: Theme, scheme: 'light' | 'dark'): Record<string, string> {
   if (!theme.vars) return {};
@@ -286,6 +322,8 @@ export function applyTheme(theme: Theme, tokens: ThemeTokens, scheme: 'light' | 
   for (const cls of [...root.classList]) if (THEME_CLASS.test(cls)) root.classList.remove(cls);
   root.classList.add(...themeClasses(theme));
   for (const href of theme.fonts?.links ?? []) loadStylesheet(href);
+  // Системные элементы (полосы прокрутки, поля ввода) — в той же схеме, что и приложение.
+  root.style.colorScheme = scheme;
 }
 
 /** Подключает CSS шрифта один раз (по адресу). */

@@ -2,33 +2,34 @@ import type { CSSProperties } from 'react';
 import { tr } from '../i18n';
 import { SantaHat } from '../components/Decor';
 import { Badge } from '../components/Chip';
-import { Toggle } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
+import { SegmentedControl } from '../components/SegmentedControl';
 import { useStore } from '../store';
-import { haptic } from '../telegram';
-import { THEMES, themeVars, type Theme } from '../themes/themes';
+import { haptic, isInTelegram, systemScheme, tg } from '../telegram';
+import { knownSchemeMode, resolveTheme, SCHEME_MODES, THEMES, themeVars, tokensStyle, type SchemeMode, type Theme } from '../themes/themes';
 
-/** 10 · Оформление: выбор темы. Темы описаны в src/themes/themes.ts. */
+/** 10 · Оформление: светлая / тёмная / авто и выбор темы. Темы описаны в src/themes/themes.ts. */
 export function AppearanceScreen() {
   const themeId = useStore((s) => s.themeId);
   const setTheme = useStore((s) => s.setTheme);
+  const mode = knownSchemeMode(useStore((s) => s.settings.colorScheme));
+  const patchSettings = useStore((s) => s.patchSettings);
 
   return (
-    <Screen
-      footer={
-        <div className="card list">
-          {/* TODO: ручной выбор светлой/тёмной схемы. Сейчас «Как в Telegram» всегда следует за Telegram. */}
-          <div className="list-row">
-            <span className="list-row__text">{tr("Светлый/тёмный как в Telegram")}</span>
-            <Toggle label={tr("Светлый/тёмный как в Telegram")} on disabled />
-          </div>
-        </div>
-      }
-    >
+    <Screen>
       <TopBar title={tr("Оформление")} />
+      <SegmentedControl<SchemeMode>
+        label={tr("Светлая или тёмная")}
+        value={mode}
+        options={SCHEME_MODES.map((m) => ({ value: m.id, label: tr(m.title) }))}
+        onChange={(value) => {
+          haptic.tap();
+          patchSettings({ colorScheme: value });
+        }}
+      />
       <div className="muted" style={{ fontSize: 13, lineHeight: 1.4 }}>
-        {tr("Тема применяется сразу и сохраняется на этом устройстве. Темы с пометкой «скоро» ещё в работе.")}
+        {isInTelegram ? tr("«Авто» — светлая или тёмная, как в Telegram.") : tr("«Авто» — светлая или тёмная, как на устройстве.")}
       </div>
 
       <div className="theme-grid">
@@ -36,6 +37,7 @@ export function AppearanceScreen() {
           <ThemeCard
             key={theme.id}
             theme={theme}
+            mode={mode}
             selected={theme.id === themeId}
             onSelect={() => {
               haptic.tap();
@@ -48,22 +50,24 @@ export function AppearanceScreen() {
   );
 }
 
-function ThemeCard({ theme, selected, onSelect }: { theme: Theme; selected: boolean; onSelect: () => void }) {
-  // Цвета превью приходят из описания темы; чего нет (у «Как в Telegram» — всё) — рисуется текущими токенами (CSS).
+function ThemeCard({ theme, mode, selected, onSelect }: { theme: Theme; mode: SchemeMode; selected: boolean; onSelect: () => void }) {
+  // Превью — цвета темы в выбранной схеме (те же, что получит приложение); у «скоро» — цвета из описания темы.
   // Характер темы (например, шапочка) — классом theme-card__preview--<decor>; шрифт цифр — шрифтом темы.
-  const p = theme.preview;
-  const style: CSSProperties = {};
+  const { scheme, tokens } = resolveTheme(theme, mode, { params: tg?.themeParams, scheme: systemScheme() });
+  const p = theme.comingSoon ? theme.preview : null;
+  const style: CSSProperties = theme.comingSoon ? {} : (tokensStyle(tokens) as CSSProperties);
   if (p?.bg) style.background = p.bg;
   if (p?.text) style.color = p.text;
   if (theme.fonts?.num) style.fontFamily = theme.fonts.num;
-  // Переменные декора (цвета шапочки и т. п.) — чтобы превью было видно в любой текущей теме.
-  Object.assign(style, themeVars(theme, 'light'));
+  // Переменные декора (цвета шапочки и т. п.) — для той же схемы.
+  Object.assign(style, themeVars(theme, scheme));
   return (
     <button className="theme-card" aria-pressed={selected} disabled={theme.comingSoon} onClick={onSelect}>
       <span
         className={theme.decor ? `theme-card__preview theme-card__preview--${theme.decor}` : 'theme-card__preview'}
         style={style}
         data-testid={`theme-preview-${theme.id}`}
+        data-scheme={scheme}
       >
         544
         {theme.decor === 'newyear' && <SantaHat className="decor-hat--preview" />}

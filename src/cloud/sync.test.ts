@@ -301,6 +301,29 @@ describe('стор приложения ↔ облако', () => {
     sync.stop();
   });
 
+  it('светлая/тёмная схема: выбор уходит в облако, с другого устройства приходит, «Сбросить» дописывает «Авто»', async () => {
+    const c = fakeCloud();
+    const sync = createCloudSync(c.cloud, storeHost, { debounceMs: 1000 });
+    await sync.pull();
+    useStore.getState().patchSettings({ colorScheme: 'dark' });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(decode(c.data).snapshot.prefs!.settings.colorScheme).toBe('dark');
+
+    useStore.getState().resetSettings();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(decode(c.data).snapshot.prefs!.settings.colorScheme).toBe('auto');
+    sync.stop();
+
+    // Другое устройство: в облаке «Светлая», сделанная позже местных правок.
+    useStore.setState(useStore.getInitialState(), true);
+    useStore.getState().patchSettings({ colorScheme: 'dark' });
+    const other = fakeCloud(encode(snap({ prefs: { ...prefs, settings: { ...prefs.settings, colorScheme: 'light' } }, prefsAt: Date.now() + 1 })));
+    const sync2 = createCloudSync(other.cloud, storeHost);
+    await sync2.pull();
+    expect(useStore.getState().settings.colorScheme).toBe('light');
+    sync2.stop();
+  });
+
   it('из облака пришла удалённая тема «Зелёное сукно» (felt) — в сторе «Как в Telegram», без ошибок', async () => {
     const c = fakeCloud(encode(snap({ matches: [m('a')], prefs: { ...prefs, themeId: 'felt' }, prefsAt: 5 })));
     const sync = createCloudSync(c.cloud, storeHost);

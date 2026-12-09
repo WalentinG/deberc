@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { activeTheme, applyTheme, contrast, deriveTokens, knownThemeId, mix, PREVIEW_TOKENS, TELEGRAM_THEME_ID, telegramTokens, themeClasses, themeTokens, themeVars, THEMES, tokensStyle, type ThemeTokens } from './themes';
+import { activeTheme, applyTheme, contrast, deriveTokens, knownSchemeMode, knownThemeId, mix, PREVIEW_TOKENS, resolveScheme, resolveTheme, SCHEME_MODES, TELEGRAM_THEME_ID, telegramTokens, themeClasses, themeTokens, themeVars, THEMES, tokensStyle, type ThemeTokens } from './themes';
 
 const TOKEN_KEYS: (keyof ThemeTokens)[] = [
   'bg', 'surface', 'surfaceAlt', 'text', 'hint', 'muted', 'accent', 'accentText', 'accentSoft', 'border',
@@ -113,6 +113,71 @@ describe('готовые темы: порядок, контраст, декор'
   it('contrast: чёрный/белый — 21, одинаковые — 1', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 0);
     expect(contrast('#777777', '#777777')).toBe(1);
+  });
+});
+
+describe('режим «Светлая / Тёмная / Авто»', () => {
+  const ready = THEMES.filter((t) => !t.comingSoon);
+  const modes = SCHEME_MODES.map((m) => m.id);
+  const tgSchemes = ['light', 'dark'] as const;
+  /** Свои цвета Telegram пользователя (светлые и тёмные): по ним видно, взяли ли themeParams. */
+  const TG_PARAMS = {
+    light: { bg_color: '#fdfdfd', secondary_bg_color: '#eaeef2', text_color: '#0a0a0a', hint_color: '#5e6670', button_color: '#3a7bd5', button_text_color: '#ffffff' },
+    dark: { bg_color: '#17212b', secondary_bg_color: '#0e1621', text_color: '#f5f5f5', hint_color: '#a0a8b2', button_color: '#5288c1', button_text_color: '#ffffff' },
+  };
+
+  it('переключатель: Светлая · Тёмная · Авто; неизвестное и незаданное — «Авто»', () => {
+    expect(modes).toEqual(['light', 'dark', 'auto']);
+    for (const v of [undefined, null, '', 'sepia', 1]) expect(knownSchemeMode(v)).toBe('auto');
+    expect(knownSchemeMode('dark')).toBe('dark');
+    expect(resolveScheme(undefined, 'dark')).toBe('dark');
+    expect(resolveScheme('auto', 'light')).toBe('light');
+    expect(resolveScheme('light', 'dark')).toBe('light');
+    expect(resolveScheme('dark', 'light')).toBe('dark');
+  });
+
+  for (const theme of ready) {
+    for (const mode of modes) {
+      for (const tgScheme of tgSchemes) {
+        for (const withParams of [false, true]) {
+          const name = `${theme.id} · ${mode} · Telegram ${tgScheme}${withParams ? ' (свои цвета)' : ' (браузер)'}`;
+          it(name, () => {
+            const params = withParams ? TG_PARAMS[tgScheme] : undefined;
+            const { scheme, tokens } = resolveTheme(theme, mode, { params, scheme: tgScheme });
+            const expectedScheme = mode === 'auto' ? tgScheme : mode;
+            expect(scheme).toBe(expectedScheme);
+            expectFullTokens(tokens, name);
+            // Схема совпала со схемой Telegram — его цвета; не совпала — встроенный набор выбранной схемы.
+            const same = expectedScheme === tgScheme;
+            expect(tokens).toEqual(themeTokens(theme, same ? params : undefined, expectedScheme));
+            if (withParams && same) expect(tokens.text).toBe(TG_PARAMS[tgScheme].text_color);
+            if (!same) {
+              expect(tokens.bg).toBe(PREVIEW_TOKENS[expectedScheme].bg);
+              expect(tokens.text).toBe(PREVIEW_TOKENS[expectedScheme].text);
+            }
+            // Светлая схема — светлый фон, тёмная — тёмный, при любой схеме Telegram.
+            expect(contrast(tokens.bg, '#000000') > contrast(tokens.bg, '#ffffff')).toBe(expectedScheme === 'light');
+            expect(contrast(tokens.text, tokens.bg), 'text/bg').toBeGreaterThanOrEqual(4.5);
+            expect(contrast(tokens.text, tokens.surface), 'text/surface').toBeGreaterThanOrEqual(4.5);
+            expect(contrast(tokens.hint, tokens.surface), 'hint/surface').toBeGreaterThanOrEqual(4.5);
+            if (theme.id !== TELEGRAM_THEME_ID) {
+              expect(contrast(tokens.accentText, tokens.accent), 'accentText/accent').toBeGreaterThanOrEqual(4.5);
+              expect(contrast(tokens.accent, tokens.accentSoft), 'accent/accentSoft').toBeGreaterThanOrEqual(4.5);
+            }
+            // Декор (шапочки, снег) — для той же схемы, что и цвета.
+            expect(themeVars(theme, scheme)).toEqual(themeVars(theme, expectedScheme));
+          });
+        }
+      }
+    }
+  }
+
+  it('applyTheme ставит color-scheme на <html> — полосы прокрутки и поля в той же схеме', () => {
+    const { scheme, tokens } = resolveTheme(THEMES[0]!, 'dark', { params: undefined, scheme: 'light' });
+    applyTheme(THEMES[0]!, tokens, scheme);
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    applyTheme(THEMES[0]!, PREVIEW_TOKENS.light, 'light');
+    expect(document.documentElement.style.colorScheme).toBe('light');
   });
 });
 

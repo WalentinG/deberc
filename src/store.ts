@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
-import { knownThemeId, TELEGRAM_THEME_ID } from './themes/themes';
+import { knownThemeId, TELEGRAM_THEME_ID, type SchemeMode } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
@@ -107,6 +107,11 @@ export interface AppSettings {
   showScoreHeader?: boolean;
   /** История сдач свёрнута. Не задано — развёрнута. */
   ledgerCollapsed?: boolean;
+  /**
+   * Светлая / тёмная схема для любой темы (Оформление). Не задано — «Авто»: как в Telegram (в браузере — как в системе).
+   * Сбрасывается в явное 'auto', чтобы сброс дошёл через облако до других устройств.
+   */
+  colorScheme?: SchemeMode;
   /** Язык интерфейса. Не задано — по языку Telegram. */
   language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */
@@ -245,6 +250,7 @@ const defaultSettings = (): AppSettings => ({
   ledgerAlign: 'center',
   dealerStyle: 'number',
   fullscreen: true,
+  colorScheme: 'auto',
 });
 
 export const useStore = create<State>()(

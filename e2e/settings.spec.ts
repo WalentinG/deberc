@@ -371,6 +371,50 @@ test.describe('оформление', () => {
   });
 });
 
+test.describe('оформление: Светлая / Тёмная / Авто', () => {
+  test('«Тёмная» при светлой системе: сразу тёмная, после перезапуска тоже, системная схема не мешает; «Авто» — снова как в системе', async ({ app }) => {
+    await app.page.emulateMedia({ colorScheme: 'light' });
+    await app.open({ matches: [sample()] });
+    await app.home.openSettings();
+    await app.settings.open('Оформление');
+    await expect(app.settings.schemeMode('Авто')).toHaveAttribute('aria-pressed', 'true');
+    await app.settings.chooseSchemeMode('Тёмная');
+    expect(await app.token('--dn-bg')).toBe('#0f0f10');
+    await expect(app.page.locator('body')).toHaveCSS('background-color', 'rgb(15, 15, 16)');
+
+    await app.restart();
+    expect(await app.token('--dn-bg')).toBe('#0f0f10');
+    await app.home.continueMatch();
+    await app.sheet.expectScore(282, 124);
+    // Система стала тёмной, потом снова светлой — режим «Тёмная» остаётся.
+    await app.page.emulateMedia({ colorScheme: 'dark' });
+    await app.page.emulateMedia({ colorScheme: 'light' });
+    expect(await app.token('--dn-bg')).toBe('#0f0f10');
+
+    await app.back();
+    await app.home.openSettings();
+    await app.settings.open('Оформление');
+    await app.settings.chooseSchemeMode('Авто');
+    expect(await app.token('--dn-bg')).toBe('#f1f2f6');
+    // В «Авто» смена системной схемы применяется сразу, без перезапуска.
+    await app.page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(() => app.token('--dn-bg')).toBe('#0f0f10');
+  });
+
+  test('«Светлая» при тёмной системе + «Новогодняя»: светлые цвета с праздничным акцентом', async ({ app }) => {
+    await app.page.emulateMedia({ colorScheme: 'dark' });
+    await app.open({ matches: [sample()] });
+    await app.home.openSettings();
+    await app.settings.open('Оформление');
+    await app.settings.chooseSchemeMode('Светлая');
+    expect(await app.token('--dn-bg')).toBe('#f1f2f6');
+    await app.settings.chooseTheme('Новогодняя');
+    expect(await app.token('--dn-bg')).toBe('#f1f2f6');
+    expect(await app.token('--dn-accent')).toBe('#b23a30');
+    await expect(app.page.locator('html')).toHaveClass(/theme-newyear/);
+  });
+});
+
 test.describe('настройки приложения', () => {
   test('«Спрашивать перед Отменить»: отмена сдачи только после подтверждения', async ({ app }) => {
     await app.open({ matches: [sample()] });

@@ -570,6 +570,14 @@ class SettingsPage {
     await this.theme(title).click();
     await expect(this.theme(title)).toHaveAttribute('aria-pressed', 'true');
   }
+  /** «Светлая / Тёмная / Авто» на экране «Оформление». */
+  schemeMode(title: 'Светлая' | 'Тёмная' | 'Авто'): Locator {
+    return this.page.getByRole('group', { name: L('Светлая или тёмная') }).getByRole('button', { name: L(title), exact: true });
+  }
+  async chooseSchemeMode(title: 'Светлая' | 'Тёмная' | 'Авто') {
+    await this.schemeMode(title).click();
+    await expect(this.schemeMode(title)).toHaveAttribute('aria-pressed', 'true');
+  }
   async toggle(label: string, on: boolean) {
     const t = this.page.getByRole('button', { name: L(label), exact: true });
     if ((await t.getAttribute('aria-pressed')) !== String(on)) await t.click();

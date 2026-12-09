@@ -8,7 +8,7 @@ import { hands, klabor, rulesWith } from '../test/builders';
 import type { Rules } from '../domain/types';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
-import { PREVIEW_TOKENS, THEMES, themeTokens } from '../themes/themes';
+import { currentTokens, PREVIEW_TOKENS, THEMES, themeTokens, themeVars } from '../themes/themes';
 import { APP_VERSION } from '../version';
 import { AUTHOR_LINK } from '../links';
 import { DISPUTES } from '../help/disputes';
@@ -467,19 +467,18 @@ describe('Оформление: темы', () => {
     spy.mockRestore();
   });
 
-  it('превью тем: «Новогодняя» — с шапочкой и своим акцентом, у «скоро» — свои цвета', () => {
+  it('превью тем: «Новогодняя» — с шапочкой и своим акцентом; порядок «Как в Telegram», «Новогодняя»', () => {
     renderApp({ name: 'appearance' });
-    const preview = document.querySelector('[data-testid="theme-preview-newyear"]')!;
+    const preview = document.querySelector('[data-testid="theme-preview-newyear"]') as HTMLElement;
     expect(preview.classList.contains('theme-card__preview--newyear')).toBe(true);
     expect(preview.querySelector('.decor-hat--preview')).not.toBeNull();
-    expect((preview.querySelector('.theme-card__swatch') as HTMLElement).style.background).not.toBe('');
+    const newYear = THEMES.find((t) => t.id === 'newyear')!;
+    expect(preview.style.getPropertyValue('--dn-accent')).toBe(themeTokens(newYear, undefined, 'light').accent);
     expect(document.querySelector('[data-testid="theme-preview-telegram"] .decor-hat')).toBeNull();
-    // Порядок: Как в Telegram, Новогодняя, затем «скоро»; «Зелёного сукна» нет.
     const names = [...document.querySelectorAll('.theme-card__name')].map((n) => n.textContent);
     expect(names[0]).toMatch(/Как в Telegram/);
     expect(names[1]).toMatch(/Новогодняя/);
     expect(names.some((n) => /Зелёное сукно/.test(n ?? ''))).toBe(false);
-    expect(names.slice(2).every((n) => /скоро/.test(n ?? ''))).toBe(true);
   });
 
   it('сохранённая удалённая тема «Зелёное сукно» — «Как в Telegram», в «Оформлении» выбрана она', async () => {
@@ -500,6 +499,69 @@ describe('Оформление: темы', () => {
     store().setTheme('neon');
     renderApp();
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+  });
+});
+
+describe('Оформление: Светлая / Тёмная / Авто', () => {
+  const darkSystem = () => vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('dark'), media: q }) as MediaQueryList);
+  const previewBg = (id: string) => (document.querySelector(`[data-testid="theme-preview-${id}"]`) as HTMLElement).style.getPropertyValue('--dn-bg');
+  const previewScheme = (id: string) => document.querySelector(`[data-testid="theme-preview-${id}"]`)!.getAttribute('data-scheme');
+
+  it('переключатель над темами: Светлая · Тёмная · Авто, по умолчанию «Авто»; старой строки-заглушки нет', () => {
+    renderApp({ name: 'appearance' });
+    const seg = screen.getByRole('group', { name: 'Светлая или тёмная' });
+    expect([...seg.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Светлая', 'Тёмная', 'Авто']);
+    expect(isOn(button('Авто'))).toBe(true);
+    expect(seg.compareDocumentPosition(document.querySelector('.theme-grid')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText('Светлый/тёмный как в Telegram')).toBeNull();
+    expect(screen.getByText(/«Авто» — светлая или тёмная, как на устройстве/)).toBeTruthy();
+  });
+
+  it('«Тёмная» в светлой системе — тёмные цвета сразу, превью тоже тёмные; «Авто» — снова как в системе', async () => {
+    const user = renderApp({ name: 'appearance' });
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    await user.click(button('Тёмная'));
+    expect(store().settings.colorScheme).toBe('dark');
+    expect(isOn(button('Тёмная'))).toBe(true);
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
+    expect(cssVar('--dn-text')).toBe(PREVIEW_TOKENS.dark.text);
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    for (const theme of THEMES) {
+      expect(previewScheme(theme.id)).toBe('dark');
+      expect(previewBg(theme.id)).toBe(themeTokens(theme, undefined, 'dark').bg);
+    }
+    await user.click(button('Авто'));
+    expect(store().settings.colorScheme).toBe('auto');
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    expect(previewScheme('telegram')).toBe('light');
+  });
+
+  it('«Светлая» в тёмной системе — светлые цвета; «Новогодняя» — со светлыми акцентами и декором', async () => {
+    const spy = darkSystem();
+    const user = renderApp({ name: 'appearance' });
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
+    await user.click(button('Светлая'));
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    await user.click(button(/Новогодняя/));
+    const newYear = THEMES.find((t) => t.id === 'newyear')!;
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    expect(cssVar('--dn-accent')).toBe(themeTokens(newYear, undefined, 'light').accent);
+    expect(cssVar('--dn-decor-snow')).toBe(themeVars(newYear, 'light')['--dn-decor-snow']);
+    spy.mockRestore();
+  });
+
+  it('сохранённый режим применяется при запуске; картинка «Поделиться» берёт цвета выбранной схемы', () => {
+    setSettings({ colorScheme: 'dark' });
+    renderApp();
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
+    expect(currentTokens()).toEqual(PREVIEW_TOKENS.dark);
+  });
+
+  it('неизвестное значение режима — как «Авто»', () => {
+    setSettings({ colorScheme: 'sepia' as never });
+    renderApp({ name: 'appearance' });
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
+    expect(isOn(button('Авто'))).toBe(true);
   });
 });
 
@@ -758,7 +820,7 @@ describe('Значки: какие пометки показывать', () => {
 
 describe('Настройки: сбросить к исходным', () => {
   it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчёт', async () => {
-    setSettings({ ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
+    setSettings({ colorScheme: 'dark', ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
     act(() => {
       useStore.getState().setTheme(THEMES[1]!.id);
       useStore.getState().setDefaultRules(rulesWith({ target: 501 }));
@@ -777,6 +839,8 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.hiddenMarks).toBeUndefined();
     expect(s.settings.haptics).toBe(true);
     expect(s.themeId).toBe(THEMES[0]!.id);
+    expect(s.settings.colorScheme).toBe('auto');
+    expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
     expect(s.settings.language).toBe('ru');
     expect(s.settings.lastStake?.amount).toBe(5);
