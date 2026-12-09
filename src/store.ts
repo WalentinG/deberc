@@ -105,11 +105,23 @@ export interface ConfirmRequest {
   onCancel?: () => void;
 }
 
+/** Картинка на весь экран — показывается окном ImageViewer («Поделиться картинкой» без системного окна). */
+export interface ImageRequest {
+  /** Адрес картинки (data:). */
+  src: string;
+  /** Что на картинке — словами. */
+  alt: string;
+}
+
 interface State {
   /** Открытое окно подтверждения. Не сохраняется. */
   confirm: ConfirmRequest | null;
   ask(request: ConfirmRequest): void;
   closeConfirm(): void;
+  /** Открытая картинка на весь экран. Не сохраняется. */
+  image: ImageRequest | null;
+  showImage(image: ImageRequest): void;
+  closeImage(): void;
 
   matches: Match[];
   /** Удалённые партии: id → когда удалили. Нужны, чтобы удаление дошло до облака и других устройств. */
@@ -183,9 +195,13 @@ export const useStore = create<State>()(
       confirm: null,
       ask: (confirm) => set({ confirm }),
       closeConfirm: () => set({ confirm: null }),
+      image: null,
+      showImage: (image) => set({ image }),
+      closeImage: () => set({ image: null }),
 
       go: (screen) => set((s) => ({ stack: [...s.stack, screen] })),
-      back: () => set((s) => ({ stack: s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack })),
+      // Открыта картинка на весь экран — «Назад» сначала закрывает её.
+      back: () => set((s) => (s.image ? { image: null } : { stack: s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack })),
       reset: (screen) => set({ stack: [{ name: 'home' }, screen] }),
       goHome: () => set({ stack: [{ name: 'home' }] }),
 

@@ -1,0 +1,181 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HandInput } from '../domain/types';
+import { matchImageModel } from '../share/imageModel';
+import { paintShareImage } from '../share/paintImage';
+import { hands, rulesWith } from '../test/builders';
+import { seedMatch, setSettings } from '../test/store';
+import { button, currentScreen, freshApp, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
+
+// «Поделиться картинкой». jsdom не рисует canvas, поэтому рисовальщик подменён: отдаёт готовый «PNG».
+// Что именно нарисовано — share/imageModel.test.ts; настоящий canvas — e2e/share-image.spec.ts.
+
+vi.mock('../share/paintImage', () => ({
+  paintShareImage: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+}));
+
+const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
+const MENU = 'Ещё: отменить сдачу, завершить или удалить партию';
+const HINT = 'Нажмите и удерживайте, чтобы сохранить или переслать';
+
+function stubShare(options: { can: boolean; share?: (data: ShareData) => Promise<void> }) {
+  const share = vi.fn(options.share ?? (async () => {}));
+  const canShare = vi.fn((data?: ShareData) => options.can && Boolean(data?.files?.length));
+  Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+  Object.defineProperty(navigator, 'canShare', { value: canShare, configurable: true });
+  return { share, canShare };
+}
+
+const viewer = () => screen.findByRole('dialog', { name: 'Записка картинкой' });
+const noViewer = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(screen.queryByRole('dialog', { name: 'Записка картинкой' })).toBeNull();
+};
+
+beforeEach(() => {
+  freshApp();
+  vi.mocked(paintShareImage).mockClear();
+  vi.mocked(window.alert).mockClear();
+});
+afterEach(() => {
+  delete (navigator as { share?: unknown }).share;
+  delete (navigator as { canShare?: unknown }).canShare;
+});
+
+const openEnd = () => {
+  const matchId = seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+  return { matchId, user: renderApp({ name: 'end', matchId }) };
+};
+const openSheetMenu = async (options: Parameters<typeof seedMatch>[0] = { hands: [hands.made(), hands.bait()] }) => {
+  const matchId = seedMatch(options);
+  const user = renderApp({ name: 'scoresheet', matchId });
+  await user.click(button(MENU));
+  return { matchId, user, item: within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name: /Поделиться картинкой/ }) };
+};
+
+describe('«Поделиться картинкой» на экране итогов', () => {
+  it('кнопка — рядом с «Поделиться в чат», в том же мягком стиле', () => {
+    openEnd();
+    const text = button('Поделиться в чат');
+    const image = button('Поделиться картинкой');
+    expect(text.nextElementSibling).toBe(image);
+    expect(image.className).toBe(text.className);
+  });
+
+  it('телефон не умеет делиться файлами: картинка на весь экран с подсказкой; «Закрыть» возвращает итоги', async () => {
+    const { user, matchId } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    const dialog = await viewer();
+    const img = within(dialog).getByRole('img') as HTMLImageElement;
+    expect(img.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    expect(img.alt).toBe('Мы 324 : 0 Вы. Победа «Мы»');
+    expect(within(dialog).getByText(HINT)).toBeTruthy();
+    // Рисовальщику ушла модель этой партии и цвета текущей темы.
+    const [model, style] = vi.mocked(paintShareImage).mock.calls[0]!;
+    expect(model).toEqual(matchImageModel(matchById(matchId)));
+    expect(style.tokens.bg).toBe(document.documentElement.style.getPropertyValue('--dn-bg'));
+    expect(style.fonts.body).toBeTruthy();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('телефон умеет делиться файлами: PNG уходит в системное «Поделиться», окна с картинкой нет', async () => {
+    const { share, canShare } = stubShare({ can: true });
+    const { user } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    const { files } = share.mock.calls[0]![0] as { files: File[] };
+    expect(files).toHaveLength(1);
+    expect(files[0]!.name).toBe('deberts-notes.png');
+    expect(files[0]!.type).toBe('image/png');
+    expect(canShare).toHaveBeenCalledWith({ files });
+    await noViewer();
+  });
+
+  it('человек сам закрыл системное окно — это не ошибка: ни картинки, ни сообщений', async () => {
+    const { share } = stubShare({ can: true, share: () => Promise.reject(new DOMException('cancelled', 'AbortError')) });
+    const { user } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    await vi.waitFor(() => expect(share).toHaveBeenCalled());
+    await noViewer();
+    expect(window.alert).not.toHaveBeenCalled();
+  });
+
+  it('системное «Поделиться» отказало — показываем картинку на экране', async () => {
+    stubShare({ can: true, share: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) });
+    const { user } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    expect(within(await viewer()).getByText(HINT)).toBeTruthy();
+  });
+
+  it('есть «Поделиться», но без файлов (canShare — нет): картинка на экране, share не зовём', async () => {
+    const { share } = stubShare({ can: false });
+    const { user } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    await viewer();
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('картинку нарисовать не удалось — честно говорим об этом', async () => {
+    vi.mocked(paintShareImage).mockRejectedValueOnce(new Error('no canvas'));
+    const { user } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    await vi.waitFor(() => expect(window.alert).toHaveBeenCalledWith('Не получилось сделать картинку'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('«Назад» при открытой картинке сначала закрывает её', async () => {
+    const { user, matchId } = openEnd();
+    await user.click(button('Поделиться картинкой'));
+    await viewer();
+    store().back();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+  });
+});
+
+describe('«Поделиться картинкой» в меню «⋯» записки', () => {
+  it('на самой записке кнопки нет — действие редкое, оно в меню', () => {
+    const matchId = seedMatch({ hands: [hands.made()] });
+    renderApp({ name: 'scoresheet', matchId });
+    expect(queryButton(/Поделиться картинкой/)).toBeNull();
+  });
+
+  it('незаконченная партия: текущий счёт; меню закрывается, картинка открывается', async () => {
+    const { user, item, matchId } = await openSheetMenu();
+    expect(item.textContent).toContain('текущий счёт и сдачи');
+    await user.click(item);
+    const dialog = await viewer();
+    expect((within(dialog).getByRole('img') as HTMLImageElement).alt).toBe('Мы 100 : 224 Вы. Партия идёт');
+    expect(screen.queryByRole('dialog', { name: 'Действия' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Закрыть' }));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+  });
+
+  it('законченная партия: «итог партии и сдачи»', async () => {
+    const { item } = await openSheetMenu({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+    expect(item.textContent).toContain('итог партии и сдачи');
+  });
+
+  it('цифры — шрифтом записки из настроек', async () => {
+    setSettings({ ledgerFont: 'oswald' });
+    const { user, item } = await openSheetMenu();
+    await user.click(item);
+    await viewer();
+    expect(vi.mocked(paintShareImage).mock.calls[0]![1].fonts.num).toContain('Oswald');
+  });
+
+  it('по-украински: пункт меню и окно с картинкой переведены', async () => {
+    setSettings({ language: 'uk' });
+    const matchId = seedMatch({ names: { A: 'Одеса', B: 'Київ' }, hands: [hands.made()] });
+    const user = renderApp({ name: 'scoresheet', matchId });
+    await user.click(screen.getByRole('button', { name: /^Ще:/ }));
+    await user.click(screen.getByRole('button', { name: /Поділитися картинкою/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Записка картинкою' });
+    expect(dialog.textContent).toContain('Натисніть і утримуйте, щоб зберегти або переслати');
+    expect(dialog.textContent).not.toMatch(/[ыэъёЫЭЪЁ]/);
+    expect((within(dialog).getByRole('img') as HTMLImageElement).alt).toBe('Одеса 100 : 62 Київ. Партія триває');
+  });
+});

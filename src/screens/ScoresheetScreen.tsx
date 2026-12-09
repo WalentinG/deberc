@@ -12,6 +12,7 @@ import { presetName, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch, shareMatch } from '../actions';
 import { haptic } from '../telegram';
+import { shareMatchImage } from '../share/shareImage';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
@@ -76,6 +77,11 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       onClick: undoLast,
     },
     { label: tr('Поделиться запиской'), hint: tr('текстом в чат'), onClick: () => void shareMatch(match, { hands: true }) },
+    {
+      label: tr('Поделиться картинкой'),
+      hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
+      onClick: () => void shareMatchImage(match),
+    },
     {
       label: tr('Расчёт'),
       hint: finished ? tr('партия окончена') : match.stake ? stakeSummary(match.stake) : tr('играем без расчёта'),

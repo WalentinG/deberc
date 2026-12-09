@@ -11,6 +11,7 @@ import type { TeamId } from '../domain/types';
 import { duration, handsCount, settlementText, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { shareMatch } from '../actions';
+import { shareMatchImage } from '../share/shareImage';
 
 /** Строка статистики: подпись и значение для каждой пары. */
 interface StatRow {
@@ -106,6 +107,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
             </span>
             {tr("Поделиться в чат")}
           </SecondaryButton>
+          <SecondaryButton plain onClick={() => void shareMatchImage(match)}>{tr("Поделиться картинкой")}</SecondaryButton>
           <PrimaryButton onClick={rematch}>{tr("Реванш")}</PrimaryButton>
         </>
       }

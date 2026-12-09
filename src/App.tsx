@@ -2,6 +2,7 @@ import { detectLang, setLang } from './i18n';
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { ConfirmDialog } from './components/ConfirmDialog';
+import { ImageViewer } from './components/ImageViewer';
 import { setHapticsEnabled, tg } from './telegram';
 import { applyTokens, telegramTokens, THEMES } from './themes/themes';
 import { HomeScreen } from './screens/HomeScreen';
@@ -84,6 +85,7 @@ export function App() {
     <>
       <CurrentScreen key={lang} screen={screen} />
       <ConfirmDialog />
+      <ImageViewer />
     </>
   );
 }

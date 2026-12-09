@@ -1,0 +1,60 @@
+// «Поделиться картинкой»: записка одной картинкой PNG. Сервера нет, поэтому:
+//  1) если устройство умеет делиться файлами — системное окно «Поделиться» (navigator.share);
+//  2) иначе — картинка на весь экран: человек сам сохраняет или пересылает её долгим нажатием.
+// Stories и shareMessage в Telegram требуют сервера — их здесь нет.
+
+import { resolveLedgerView } from '../components/ledgerView';
+import type { Match } from '../domain/types';
+import { useStore } from '../store';
+import { notify } from '../telegram';
+import { currentTokens } from '../themes/themes';
+import { matchImageModel } from './imageModel';
+import { paintShareImage, type ImageStyle } from './paintImage';
+
+export const IMAGE_FILE_NAME = 'deberts-notes.png';
+
+/** Цвета и шрифты текущей темы: токены — те же, что на экране; шрифт цифр — из «Вида записки». */
+function currentStyle(): ImageStyle {
+  const body = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const num = resolveLedgerView(useStore.getState().settings).font.family;
+  return { tokens: currentTokens(), fonts: { body, num: `${num}, ${body}` } };
+}
+
+function toDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error('read failed'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Рисует записку партии (законченной или текущий счёт) и отдаёт картинку наружу. */
+export async function shareMatchImage(match: Match): Promise<void> {
+  const model = matchImageModel(match);
+  let blob: Blob;
+  try {
+    blob = await paintShareImage(model, currentStyle());
+  } catch {
+    notify('Не получилось сделать картинку');
+    return;
+  }
+
+  const file = new File([blob], IMAGE_FILE_NAME, { type: 'image/png' });
+  if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (e) {
+      // Человек сам закрыл окно «Поделиться» — это не ошибка.
+      if ((e as { name?: string } | null)?.name === 'AbortError') return;
+      // Любая другая причина (запрет, сбой) — показываем картинку на экране.
+    }
+  }
+
+  try {
+    useStore.getState().showImage({ src: await toDataUrl(blob), alt: model.alt });
+  } catch {
+    notify('Не получилось сделать картинку');
+  }
+}

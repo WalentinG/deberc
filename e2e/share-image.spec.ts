@@ -1,0 +1,91 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import type { HandInput } from '../src/domain/types';
+import { hands, match, stakeWith } from '../src/test/builders';
+import { expect, test } from './support/app';
+
+// «Поделиться картинкой»: записка одной картинкой PNG — с экрана итогов и из меню «⋯» записки.
+// Картинку рисует настоящий canvas, поэтому сценарий живёт здесь, а не в тестах экранов.
+
+/**
+ * Длинная партия с расчётом: 18 сдач, «Мы» победили 1035 : 232.
+ * Терцы, белла, бэйты у обеих пар (у «Вы» — до штрафа), висяк, лыжа, ручной штраф.
+ */
+const long: Partial<HandInput>[] = [
+  hands.made({ combos: { A: ['terz'], B: [] } }),
+  hands.made({ playing: 'B', cardsA: 60 }),
+  hands.bait({ playing: 'B', cardsA: 100 }),
+  hands.hanging(),
+  hands.made({ cardsA: 90, bella: 'A' }),
+  hands.penalty({ penalty: { team: 'B', points: 100, withScore: false } }),
+  hands.made({ playing: 'B', cardsA: 50, combos: { A: [], B: ['fifty'] } }),
+  hands.bait(),
+  hands.made({ cardsA: 110 }),
+  hands.bait({ playing: 'B', cardsA: 120 }),
+  hands.made({ playing: 'B', cardsA: 70 }),
+  hands.made({ cardsA: 95 }),
+  hands.ski(),
+  hands.made({ playing: 'B', cardsA: 40 }),
+  hands.made({ cardsA: 100 }),
+  hands.bait({ playing: 'B', cardsA: 130 }),
+  hands.made({ cardsA: 120 }),
+  hands.made({ cardsA: 140, combos: { A: ['terz'], B: [] } }),
+];
+
+const finishedMatch = () => match(long, { finishedAt: 3_600_000, stake: stakeWith() });
+
+test.describe('поделиться картинкой', () => {
+  test('итоги партии: картинка открывается на весь экран и закрывается', async ({ app }) => {
+    await app.shareImage.withoutSystemShare();
+    await app.open({ matches: [finishedMatch()] });
+    await app.home.unfinished('Мы').first().click();
+    await app.sheet.expectOpen();
+    await app.page.getByRole('button', { name: app.t('Итоги партии') }).click();
+    await app.expectEnd('Победа «Мы»');
+
+    await app.shareImage.endButton.click();
+    const size = await app.shareImage.expectPainted();
+    expect(size.height).toBeGreaterThan(1500);
+    // Фон картинки — фон текущей темы.
+    expect(await app.shareImage.pixel()).toBe((await app.token('--dn-bg')).toLowerCase());
+
+    // Пример картинки — рядом со скриншотами матрицы, чтобы посмотреть глазами.
+    mkdirSync('e2e-artifacts', { recursive: true });
+    writeFileSync('e2e-artifacts/share-image.png', await app.shareImage.png());
+
+    await app.shareImage.close();
+    await app.expectEnd('Победа «Мы»');
+  });
+
+  test('незаконченная партия: «⋯» → «Поделиться картинкой» — текущий счёт, в тёмной теме', async ({ app }) => {
+    await app.page.emulateMedia({ colorScheme: 'dark' });
+    await app.shareImage.withoutSystemShare();
+    await app.open({ matches: [match([hands.made(), hands.bait()])] });
+    await app.home.continueMatch();
+    await app.sheet.openMenu();
+    await expect(app.sheet.menuItem('Поделиться картинкой')).toContainText(app.t('текущий счёт и сдачи'));
+    await app.sheet.menuItem('Поделиться картинкой').click();
+
+    await app.shareImage.expectPainted();
+    await expect(app.shareImage.image).toHaveAttribute('alt', 'Мы 100 : 224 Вы. Партия идёт');
+    expect(await app.shareImage.pixel()).toBe((await app.token('--dn-bg')).toLowerCase());
+    mkdirSync('e2e-artifacts', { recursive: true });
+    writeFileSync('e2e-artifacts/share-image-dark.png', await app.shareImage.png());
+
+    await app.shareImage.close();
+    await app.sheet.expectScore(100, 224);
+  });
+
+  test('устройство умеет делиться файлами: PNG уходит в системное «Поделиться», окна нет', async ({ app }) => {
+    await app.shareImage.withSystemShare();
+    await app.open({ matches: [match([hands.made()])] });
+    await app.home.continueMatch();
+    await app.sheet.openMenu();
+    await app.sheet.menuItem('Поделиться картинкой').click();
+
+    await expect.poll(() => app.shareImage.shared()).toHaveLength(1);
+    const [file] = await app.shareImage.shared();
+    expect(file).toMatchObject({ name: 'deberts-notes.png', type: 'image/png' });
+    expect(file!.size).toBeGreaterThan(5_000);
+    await expect(app.shareImage.viewer).toBeHidden();
+  });
+});

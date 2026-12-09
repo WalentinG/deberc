@@ -199,6 +199,20 @@ export function applyTokens(tokens: ThemeTokens): void {
   }
 }
 
+/**
+ * Токены, которые сейчас на экране (их выставил applyTokens), — для рисования вне CSS, например «записки картинкой».
+ * Чего нет (тема ещё не применена) — из светлой темы.
+ */
+export function currentTokens(): ThemeTokens {
+  const root = document.documentElement.style;
+  const tokens = { ...FALLBACK_LIGHT };
+  for (const key of Object.keys(tokens) as (keyof ThemeTokens)[]) {
+    const value = root.getPropertyValue(`--dn-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`).trim();
+    if (value) tokens[key] = value;
+  }
+  return tokens;
+}
+
 /** Токены светлой и тёмной темы — для превью (например, на экране «Значки в записке»). */
 export const PREVIEW_TOKENS: Record<'light' | 'dark', ThemeTokens> = { light: FALLBACK_LIGHT, dark: FALLBACK_DARK };
 

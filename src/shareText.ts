@@ -5,13 +5,27 @@ import { achievementDef, achievements } from './domain/achievements';
 import { computeMatch } from './domain/scoring';
 import { settlement } from './domain/stake';
 import { matchStats } from './domain/stats';
-import type { Match } from './domain/types';
+import type { ScoresheetRow } from './domain/scoring';
+import type { HandInput, Match, Team, TeamId } from './domain/types';
 import { baitsCount, bellasCount, handsCount, presetName, settlementText, terzesCount } from './format';
 import { t } from './i18n';
 
 export interface ShareOptions {
   /** Добавить строки по сдачам (вариант «Поделиться запиской»). Без них — только итог. */
   hands?: boolean;
+}
+
+/** Пометки сдачи словами: «Б1 Мы», «висяк Мы», «Партия!», «лыжа Вы», «штраф Мы −100», «пересдача». */
+export function handNotes(row: ScoresheetRow, input: HandInput, teams: Record<TeamId, Team>): string[] {
+  const { outcome } = row.result;
+  const notes: string[] = [];
+  if (outcome === 'bait') notes.push(`${t('Б')}${row.baitNo ?? ''} ${teams[row.playing].name}`);
+  if (outcome === 'hanging') notes.push(`${t('висяк')} ${teams[row.playing].name}`);
+  if (outcome === 'closed') notes.push(t('Партия!'));
+  if (outcome !== 'penalty' && input.ski) notes.push(`${t('лыжа')} ${teams[input.ski].name}`);
+  if (input.penalty) notes.push(`${t('штраф')} ${teams[input.penalty.team].name} −${input.penalty.points}`);
+  if (outcome === 'penalty') notes.push(t('пересдача'));
+  return notes;
 }
 
 /**
@@ -73,16 +87,7 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
     lines.push('');
     if (state.start.A !== 0 || state.start.B !== 0) lines.push(`${t('начало')} ${state.start.A} : ${state.start.B}`);
     state.rows.forEach((row, i) => {
-      const input = match.hands[i]!.input;
-      const { outcome } = row.result;
-      const notes: string[] = [];
-      if (outcome === 'bait') notes.push(`${t('Б')}${row.baitNo ?? ''} ${teams[row.playing].name}`);
-      if (outcome === 'hanging') notes.push(`${t('висяк')} ${teams[row.playing].name}`);
-      if (outcome === 'closed') notes.push(t('Партия!'));
-      if (outcome !== 'penalty' && input.ski) notes.push(`${t('лыжа')} ${teams[input.ski].name}`);
-      if (input.penalty) notes.push(`${t('штраф')} ${teams[input.penalty.team].name} −${input.penalty.points}`);
-      if (outcome === 'penalty') notes.push(t('пересдача'));
-      lines.push([`${i + 1}. ${row.totals.A} : ${row.totals.B}`, ...notes].join(' · '));
+      lines.push([`${i + 1}. ${row.totals.A} : ${row.totals.B}`, ...handNotes(row, match.hands[i]!.input, teams)].join(' · '));
     });
   }
   return lines.join('\n');

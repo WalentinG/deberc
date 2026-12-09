@@ -17,6 +17,9 @@ const PATHS = {
   trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3',
 } as const;
 
+/** Контуры иконок (viewBox 24×24) — ими же рисуется кубок на «записке картинкой». */
+export const ICON_PATHS = PATHS;
+
 export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, size = 22, stroke = 2 }: { name: IconName; size?: number; stroke?: number }) {
