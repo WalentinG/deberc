@@ -159,10 +159,13 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       )}
 
-      <div className="legend">
-        <span className="success">{tr("зелёный — сыграли")}</span>
-        <span className="danger">{tr("0 (56) — бэйт")}</span>
-      </div>
+      {/* Подсказка по цветам нужна только рядом с историей сдач — сворачивается вместе с ней. */}
+      {!(collapsed && hands.length > 0) && (
+        <div className="legend">
+          <span className="success">{tr("зелёный — сыграли")}</span>
+          <span className="danger">{tr("0 (56) — бэйт")}</span>
+        </div>
+      )}
     </Screen>
   );
 }

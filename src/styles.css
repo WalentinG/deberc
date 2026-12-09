@@ -1609,9 +1609,11 @@ button:disabled {
 .score-header--big .score-card b {
   font-size: 20px;
 }
+/* Крупно, но спокойно: тоньше начертание и чуть меньше кегль — цифры не «кричат». */
 .score-header--big .score-card__total {
-  font-size: clamp(88px, 30vw, 144px);
-  letter-spacing: -2px;
+  font-size: clamp(72px, 25vw, 120px);
+  font-weight: 600;
+  letter-spacing: -1px;
 }
 .score-header--big .score-card .small {
   font-size: 15px;

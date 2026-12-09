@@ -94,8 +94,11 @@ describe('записка: шапка и счёт', () => {
   it('история свёрнута — счёт крупно на весь экран; развернули — обычная шапка', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
     expect(document.querySelector('.score-header--big')).toBeNull();
+    expect(document.querySelector('.legend')).not.toBeNull();
     await user.click(button('Свернуть'));
     expect(document.querySelector('.score-header--big')).not.toBeNull();
+    // Подсказка по цветам уходит вместе с историей.
+    expect(document.querySelector('.legend')).toBeNull();
     expect(button('Показать все').getAttribute('aria-expanded')).toBe('false');
     await user.click(button('Показать все'));
     expect(document.querySelector('.score-header--big')).toBeNull();
