@@ -12,8 +12,8 @@ describe('расположение цифр', () => {
       expect(resolveLedgerView({ ledgerFormat, ledgerAlign: 'center' }).align).toBe('center');
     }
   });
-  it('новые сдачи сверху — по умолчанию, кто сдавал — по умолчанию не показываем', () => {
-    expect(resolveLedgerView({}).newestFirst).toBe(true);
+  it('по умолчанию новые сдачи снизу, кто сдавал — не показываем', () => {
+    expect(resolveLedgerView({}).newestFirst).toBe(false);
     expect(resolveLedgerView({}).dealerStyle).toBe('off');
   });
   it('старая настройка showDealer=true превращается в «значком»', () => {

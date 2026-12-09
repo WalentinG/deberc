@@ -130,7 +130,7 @@ export interface LedgerView {
   markStyle: MarkStyle;
   font: LedgerFont;
   paper: boolean;
-  /** Новые сдачи сверху (по умолчанию да). */
+  /** Новые сдачи сверху (по умолчанию нет — снизу, как на бумаге). */
   newestFirst: boolean;
   /** Как показывать, кто сдавал (по умолчанию не показывать). */
   dealerStyle: DealerStyle;
@@ -148,7 +148,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     markStyle: paper ? 'words' : (s.markStyle ?? DEFAULT_MARK_STYLE),
     font: LEDGER_FONTS.find((f) => f.id === fontId) ?? LEDGER_FONTS[0]!,
     paper,
-    newestFirst: s.newestFirst ?? true,
+    newestFirst: s.newestFirst ?? false,
     dealerStyle: DEALER_STYLES.some((d) => d.id === s.dealerStyle) ? s.dealerStyle! : s.showDealer ? 'icon' : 'off',
     align: LEDGER_ALIGNS.some((a) => a.id === s.ledgerAlign) ? s.ledgerAlign! : 'left',
   };

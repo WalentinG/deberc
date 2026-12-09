@@ -46,7 +46,7 @@ export interface AppSettings {
   ledgerFormat?: LedgerFormat;
   /** Шрифт цифр записки (в бумажных форматах не используется). */
   ledgerFont?: LedgerFontId;
-  /** Новые сдачи сверху в записке. Не задано — да. */
+  /** Новые сдачи сверху в записке. Не задано — нет (снизу). */
   newestFirst?: boolean;
   /** Помечать в записке, кто сдавал. Не задано — нет. */
   showDealer?: boolean;
