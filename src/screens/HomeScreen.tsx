@@ -11,6 +11,9 @@ import type { Match } from '../domain/types';
 import { presetName, shortDate, storageNote } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askDeleteMatch, shareApp } from '../actions';
+import { refreshData } from '../cloud';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
+import { PullIndicator } from '../components/PullIndicator';
 
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
 export function HomeScreen() {
@@ -18,6 +21,8 @@ export function HomeScreen() {
   const cloud = useStore((s) => s.cloud);
   const go = useStore((s) => s.go);
   const startDraft = useStore((s) => s.startDraft);
+  // Потянули вниз в самом верху — перечитываем сохранённое и облако Telegram.
+  const pull = usePullToRefresh(refreshData);
 
   // Текущая — последняя партия, с которой что-то делали, если она ещё идёт.
   // Если последней закончили другую — незаконченные остаются в списке «Ещё не закончены».
@@ -38,6 +43,7 @@ export function HomeScreen() {
 
   return (
     <Screen footer={<div className="muted small center">{storageNote(cloud)}</div>}>
+      <PullIndicator {...pull} />
       <div className="topbar">
         <span className="home-head">
           <span className="brand">{tr("Д")}</span>

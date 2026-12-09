@@ -45,10 +45,22 @@ export const storeHost: SyncHost = {
   },
 };
 
+let active: ReturnType<typeof createCloudSync> | null = null;
+
+/**
+ * «Потянуть, чтобы обновить»: перечитывает сохранённое на телефоне и подтягивает облако Telegram
+ * (то, что поменяли на другом устройстве). Позже здесь же будет и сервер.
+ */
+export async function refreshData(): Promise<void> {
+  await useStore.persist?.rehydrate();
+  if (active) await active.pull();
+}
+
 /** Запускает синхронизацию, если приложение открыто в Telegram с облачным хранилищем. В браузере ничего не делает. */
 export function startCloudSync(): void {
   if (!cloudStorage) return;
   const sync = createCloudSync(telegramCloud(cloudStorage), storeHost);
+  active = sync;
   void sync.pull();
   // Свернули — дописываем сразу; вернулись — подтягиваем то, что изменили на другом устройстве.
   document.addEventListener('visibilitychange', () => {
