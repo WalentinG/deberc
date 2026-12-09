@@ -37,7 +37,8 @@ describe('Настройки: меню', () => {
     expect(row('Расположение цифр').textContent).toContain('Слева');
     expect(row('Кто сдавал').textContent).toContain('Не показывать');
     expect(row('Оформление').textContent).toContain('Как в Telegram');
-    expect(screen.getByText(`Deberts Notes · версия ${APP_VERSION}`)).toBeTruthy();
+    // В CI к версии дописывается коммит: «версия 0.19.4 (cd1f055)».
+    expect(screen.getByText((text) => text.startsWith(`Deberts Notes · версия ${APP_VERSION}`))).toBeTruthy();
   });
 
   it.each(LEDGER_FORMATS.filter((f) => f.paper).map((f) => f.id))('бумажный формат %s: значки «словами», шрифт «рукописный»', (ledgerFormat) => {
