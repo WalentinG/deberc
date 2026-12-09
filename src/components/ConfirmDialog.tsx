@@ -1,0 +1,42 @@
+import { useStore } from '../store';
+
+/**
+ * Своё окно подтверждения (вместо window.confirm / tg.showConfirm):
+ * системные окна в некоторых браузерах и встроенных webview молча блокируются.
+ * Открывается через useStore.getState().ask({...}).
+ */
+export function ConfirmDialog() {
+  const request = useStore((s) => s.confirm);
+  const close = useStore((s) => s.closeConfirm);
+  if (!request) return null;
+
+  return (
+    <div className="sheet-backdrop" role="presentation" onClick={close}>
+      <div
+        className="sheet"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div id="confirm-title" className="sheet__title">
+          {request.title}
+        </div>
+        {request.text && <div className="muted small center">{request.text}</div>}
+        <button
+          className={request.danger ? 'btn btn--danger' : 'btn'}
+          autoFocus
+          onClick={() => {
+            close();
+            request.onOk();
+          }}
+        >
+          {request.okLabel}
+        </button>
+        <button className="btn btn--secondary btn--plain" onClick={close}>
+          Отмена
+        </button>
+      </div>
+    </div>
+  );
+}

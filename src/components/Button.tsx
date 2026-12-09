@@ -8,6 +8,11 @@ export function PrimaryButton(props: Props) {
   return <button {...props} className="btn" />;
 }
 
+/** Спокойная кнопка: мягкий фон акцента, текст акцентом («Продолжить»). */
+export function SoftButton(props: Props) {
+  return <button {...props} className="btn btn--soft" />;
+}
+
 /** Вторая по важности кнопка. plain — текст обычным цветом, а не акцентным. */
 export function SecondaryButton({ plain, ...props }: Props & { plain?: boolean }) {
   return <button {...props} className={plain ? 'btn btn--secondary btn--plain' : 'btn btn--secondary'} />;
@@ -25,12 +30,15 @@ export function IconButton({
   label,
   accent,
   danger,
+  muted,
   ...props
-}: Props & { icon: IconName; label: string; accent?: boolean; danger?: boolean }) {
-  const cls = ['icon-btn', accent && 'icon-btn--accent', danger && 'icon-btn--danger'].filter(Boolean).join(' ');
+}: Props & { icon: IconName; label: string; accent?: boolean; danger?: boolean; muted?: boolean }) {
+  const cls = ['icon-btn', accent && 'icon-btn--accent', danger && 'icon-btn--danger', muted && 'icon-btn--muted']
+    .filter(Boolean)
+    .join(' ');
   return (
     <button {...props} aria-label={label} title={label} className={cls}>
-      <Icon name={icon} />
+      <Icon name={icon} size={muted ? 18 : 22} />
     </button>
   );
 }

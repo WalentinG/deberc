@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from './store';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { setHapticsEnabled, tg } from './telegram';
 import { applyTokens, telegramTokens, THEMES } from './themes/themes';
 import { HomeScreen } from './screens/HomeScreen';
@@ -59,6 +60,15 @@ export function App() {
     window.scrollTo(0, 0);
   }, [screen]);
 
+  return (
+    <>
+      <CurrentScreen screen={screen} />
+      <ConfirmDialog />
+    </>
+  );
+}
+
+function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState>['stack'][number] }) {
   switch (screen.name) {
     case 'home':
       return <HomeScreen />;

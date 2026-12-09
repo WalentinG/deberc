@@ -104,7 +104,7 @@ function HistoryItem({ match, totals, winner }: ItemProps) {
       </span>
       <WinnerBadge match={match} winner={winner} />
       </button>
-      <IconButton icon="trash" danger label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+      <IconButton icon="close" muted label="Удалить партию" onClick={() => askDeleteMatch(match)} />
     </div>
   );
 }

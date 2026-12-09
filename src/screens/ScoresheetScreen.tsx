@@ -8,7 +8,7 @@ import { DEFAULT_MARK_STYLE } from '../components/marks/icons';
 import { presetName } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch } from '../actions';
-import { confirmAction, haptic, notify } from '../telegram';
+import { haptic, notify } from '../telegram';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
@@ -43,7 +43,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       removeHand(matchId, lastHand.id);
       haptic.warning();
     };
-    if (confirmUndo) confirmAction(`Отменить сдачу ${hands.length}?`, undo);
+    if (confirmUndo) useStore.getState().ask({ title: `Отменить сдачу ${hands.length}?`, okLabel: 'Отменить сдачу', danger: true, onOk: undo });
     else undo();
   };
 
@@ -118,10 +118,6 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
 
       <div className="legend">
-        <span className="row-flex" style={{ gap: 4 }}>
-          <span className="dot" />
-          играли
-        </span>
         <span className="success">зелёный — сыграли</span>
         <span className="danger">0 (56) — бэйт</span>
       </div>

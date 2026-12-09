@@ -47,7 +47,21 @@ export interface AppSettings {
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
+/** Запрос подтверждения — показывается окном ConfirmDialog. */
+export interface ConfirmRequest {
+  title: string;
+  text?: string;
+  okLabel: string;
+  danger?: boolean;
+  onOk: () => void;
+}
+
 interface State {
+  /** Открытое окно подтверждения. Не сохраняется. */
+  confirm: ConfirmRequest | null;
+  ask(request: ConfirmRequest): void;
+  closeConfirm(): void;
+
   matches: Match[];
   themeId: string;
   settings: AppSettings;
@@ -91,6 +105,9 @@ export const useStore = create<State>()(
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
       stack: [{ name: 'home' }],
+      confirm: null,
+      ask: (confirm) => set({ confirm }),
+      closeConfirm: () => set({ confirm: null }),
 
       go: (screen) => set((s) => ({ stack: [...s.stack, screen] })),
       back: () => set((s) => ({ stack: s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack })),

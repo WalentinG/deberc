@@ -139,7 +139,8 @@ function Cell(props: {
   const isPlaying = row.playing === team;
   const penalty = row.result.penalties[team];
   const p = handPoints(row, prev, team, input);
-  const dot = isPlaying && <span className="dot" role="img" aria-label="играли" />;
+  // «Кто играл» видно по цвету: зелёный — сыграли, красный — бэйт, жёлтый — висяк.
+  const dot = null;
   const marks = (
     <>
       {cellMarks(row, team, input).map((m, i) => (

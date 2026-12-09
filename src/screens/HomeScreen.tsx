@@ -1,4 +1,4 @@
-import { IconButton, LinkButton, PrimaryButton, SecondaryButton } from '../components/Button';
+import { IconButton, LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { dealerOf } from '../domain/match';
@@ -95,7 +95,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
           <span className="muted small">
             {presetName(rules)} · до {rules.target}
           </span>
-          <IconButton icon="trash" danger label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+          <IconButton icon="close" muted label="Удалить партию" onClick={() => askDeleteMatch(match)} />
         </span>
       </div>
       <div className="row-flex between">
@@ -120,7 +120,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
           ? `Победа «${teams[state.winner].name}» — осталось завершить партию`
           : `Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`}
       </div>
-      <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>Продолжить</PrimaryButton>
+      <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>Продолжить</SoftButton>
     </div>
   );
 }
@@ -144,7 +144,7 @@ function MatchRow({ match }: { match: Match }) {
           </span>
         </span>
       </button>
-      <IconButton icon="trash" danger label="Удалить партию" onClick={() => askDeleteMatch(match)} />
+      <IconButton icon="close" muted label="Удалить партию" onClick={() => askDeleteMatch(match)} />
     </div>
   );
 }
