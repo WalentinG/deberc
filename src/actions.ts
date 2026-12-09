@@ -4,8 +4,7 @@ import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
 import { useStore } from './store';
 import { APP_LINK } from './links';
-import type { SeriesSummary } from './domain/series';
-import { matchShareText, seriesShareText, type ShareOptions } from './shareText';
+import { matchShareText, type ShareOptions } from './shareText';
 import { haptic, notify, shareViaTelegram } from './telegram';
 
 /** Спрашивает подтверждение и удаляет партию. onDeleted — например, вернуться на главную. */
@@ -51,11 +50,6 @@ export async function shareText(text: string): Promise<void> {
 /** «Поделиться запиской» (со сдачами) и «Поделиться в чат» (только итог). */
 export function shareMatch(match: Match, options: ShareOptions = {}): Promise<void> {
   return shareText(matchShareText(match, options));
-}
-
-/** «Поделиться в чат» на экране серии: счёт по партиям и общий расчёт текстом. */
-export function shareSeries(series: SeriesSummary): Promise<void> {
-  return shareText(seriesShareText(series));
 }
 
 /** «Закончить серию»: спрашивает подтверждение. Партии и расчёт остаются, новые партии в серию больше не попадут. */

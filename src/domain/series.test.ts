@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allSeries, matchSeries, samePairs, SERIES_IDLE_MS, seriesMatches, seriesSummary, seriesToContinue } from './series';
+import { allSeries, matchSeries, samePairs, SERIES_IDLE_MS, seriesMatches, seriesRows, seriesSummary, seriesToContinue } from './series';
 import type { Match, Stake, TeamId } from './types';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 
@@ -180,6 +180,18 @@ describe('пары на разных сторонах', () => {
     expect(samePairs(['Мы', 'Вы'], [' мы ', 'ВЫ'])).toBe(true);
     expect(samePairs(['Мы', 'Вы'], ['Мы', 'Они'])).toBe(false);
     expect(samePairs(['Мы', 'Мы'], ['Мы', 'Вы'])).toBe(false);
+  });
+});
+
+describe('партии серии строками (для картинки)', () => {
+  it('счёт, победитель и платёж — в парах серии, даже если пары сели на другие стороны', () => {
+    const swapped = played({ winner: 'A', price: 60, names: ['Вы', 'Мы'], at: NOW - HOUR + 1 });
+    const going = played({ winner: null, finished: false, price: 100, at: NOW - HOUR + 2 });
+    const rows = seriesRows(summary([played({ price: 100 }), swapped, going]));
+    expect(rows.map((r) => r.no)).toEqual([1, 2, 3]);
+    expect(rows.map((r) => r.totals)).toEqual([[324, 0], [0, 324], [162, 0]]);
+    expect(rows.map((r) => r.winner)).toEqual([0, 1, null]);
+    expect(rows.map((r) => r.transfer)).toEqual([{ to: 0, amount: 100, currency: 'грн' }, { to: 1, amount: 60, currency: 'грн' }, null]);
   });
 });
 

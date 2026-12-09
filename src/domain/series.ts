@@ -132,6 +132,37 @@ export function seriesSummary(matches: readonly Match[], seriesId: string, now: 
   return { id: seriesId, matches: list, names, wins, totals, createdAt: list[0]!.createdAt, lastActivity: activity, closedAt };
 }
 
+/** Партия серии строкой: счёт и победитель — в парах серии (0 — её первая пара), а не в сторонах A/B партии. */
+export interface SeriesMatchRow {
+  match: Match;
+  /** Номер партии в серии с единицы. */
+  no: number;
+  totals: [number, number];
+  /** Победитель законченной партии; null — партия идёт или закончена без победителя. */
+  winner: PairIndex | null;
+  /** Платёж партии (если играли на интерес и есть победитель): кому и сколько. */
+  transfer: { to: PairIndex; amount: number; currency: string } | null;
+}
+
+/** Партии серии строками — для картинки «Поделиться». Ничего не считает заново, кроме computeMatch партий. */
+export function seriesRows(series: Pick<SeriesSummary, 'matches' | 'names'>): SeriesMatchRow[] {
+  return series.matches.map((m, i) => {
+    const state = computeMatch(m);
+    const side = sides(series.names, m);
+    const totals: [number, number] = [0, 0];
+    totals[side.A] = state.totals.A;
+    totals[side.B] = state.totals.B;
+    const transfer = matchTransfer(m, state);
+    return {
+      match: m,
+      no: i + 1,
+      totals,
+      winner: m.finishedAt !== null && state.winner ? side[state.winner] : null,
+      transfer: transfer ? { to: side[transfer.to], amount: transfer.amount, currency: transfer.currency } : null,
+    };
+  });
+}
+
 /** Серия партии: итоги со сторон этой партии и номер партии в серии (с единицы). null — партия не в серии. */
 export function matchSeries(matches: readonly Match[], match: Match, now: number): { series: SeriesSummary; no: number } | null {
   if (!match.seriesId) return null;

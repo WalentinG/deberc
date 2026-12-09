@@ -8,7 +8,8 @@ import { SeriesTotals } from '../components/SeriesBits';
 import { seriesSummary } from '../domain/series';
 import { matchesCount } from '../format';
 import { useStore } from '../store';
-import { askCloseSeries, shareSeries } from '../actions';
+import { askCloseSeries } from '../actions';
+import { shareSeriesImage } from '../share/shareImage';
 import { MatchRow } from './HomeScreen';
 
 /** 09 · Серия: счёт по партиям, общий расчёт и партии серии. Всё считает домен (seriesSummary) из партий. */
@@ -40,11 +41,11 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   return (
     <Screen
       footer={
-        <SecondaryButton plain onClick={() => void shareSeries(series)}>
+        <SecondaryButton plain onClick={() => void shareSeriesImage(series)}>
           <span style={{ color: 'var(--dn-accent)', display: 'flex' }}>
             <Icon name="share" size={20} />
           </span>
-          {tr('Поделиться в чат')}
+          {tr('Поделиться')}
         </SecondaryButton>
       }
     >

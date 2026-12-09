@@ -11,6 +11,7 @@ test.describe('серия партий', () => {
       await app.expectEnd(`Победа «${team}»`);
     };
 
+    await app.shareImage.withSystemShare();
     await app.open();
     await app.home.newMatch();
     // Серий ещё нет — продолжать нечего.
@@ -68,7 +69,9 @@ test.describe('серия партий', () => {
       await app.series.expectOpen('3 партии · идёт');
       // Экран не шире телефона.
       expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      // «Поделиться» отдаёт итог серии картинкой PNG.
       await app.series.share();
+      await expect.poll(() => app.shareImage.shared()).toEqual([expect.objectContaining({ type: 'image/png' })]);
       await app.series.expectOpen('3 партии · идёт');
     });
 

@@ -166,8 +166,9 @@ class SeriesPage {
   async openMatch(n: number) {
     await this.rows.nth(n - 1).click();
   }
+  /** «Поделиться»: итог серии одной картинкой (см. ShareImagePage — куда она уходит). */
   async share() {
-    await this.page.getByRole('button', { name: L('Поделиться в чат') }).click();
+    await this.page.getByRole('button', { name: L('Поделиться'), exact: true }).click();
   }
   /** ⋯ → «Закончить серию» → подтвердить. */
   async close() {

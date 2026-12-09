@@ -4,12 +4,14 @@
 // Stories и shareMessage в Telegram требуют сервера — их здесь нет.
 
 import { resolveLedgerView } from '../components/ledgerView';
+import type { SeriesSummary } from '../domain/series';
 import type { Match } from '../domain/types';
 import { useStore } from '../store';
 import { notify } from '../telegram';
 import { currentTokens } from '../themes/themes';
-import { matchImageModel } from './imageModel';
+import { matchImageModel, type ShareImageModel } from './imageModel';
 import { paintShareImage, type ImageStyle } from './paintImage';
+import { seriesImageModel } from './seriesImage';
 
 export const IMAGE_FILE_NAME = 'deberts-notes.png';
 
@@ -30,8 +32,16 @@ function toDataUrl(blob: Blob): Promise<string> {
 }
 
 /** Рисует записку партии (законченной или текущий счёт) и отдаёт картинку наружу. */
-export async function shareMatchImage(match: Match): Promise<void> {
-  const model = matchImageModel(match);
+export function shareMatchImage(match: Match): Promise<void> {
+  return shareImageModel(matchImageModel(match));
+}
+
+/** Итог серии (счёт по партиям, общий расчёт, партии) — одной картинкой. */
+export function shareSeriesImage(series: SeriesSummary): Promise<void> {
+  return shareImageModel(seriesImageModel(series));
+}
+
+async function shareImageModel(model: ShareImageModel): Promise<void> {
   let blob: Blob;
   try {
     blob = await paintShareImage(model, currentStyle());

@@ -1,13 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seriesSummary, SERIES_IDLE_MS } from '../domain/series';
 import type { HandInput } from '../domain/types';
-import { seriesShareText } from '../shareText';
+import { paintShareImage } from '../share/paintImage';
+import { seriesImageModel } from '../share/seriesImage';
 import { hands, rulesWith, stakeByMatch } from '../test/builders';
 import { seedMatch, seedSeries } from '../test/store';
 import { button, currentScreen, freshApp, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 // Серия партий на экранах: как появляется (реванш, «Продолжить серию»), где видна (записка, итоги, главная, история),
-// экран серии (счёт, расчёт, партии, «Поделиться в чат», «Закончить серию»). Подсчёт — в domain/series.test.ts.
+// экран серии (счёт, расчёт, партии, «Поделиться» картинкой, «Закончить серию»). Подсчёт — в domain/series.test.ts.
+
+// jsdom не рисует canvas: рисовальщик подменён (что нарисовано — share/seriesImage.test.ts).
+vi.mock('../share/paintImage', () => ({
+  paintShareImage: vi.fn(async () => new Blob(['png'], { type: 'image/png' })),
+}));
 
 beforeEach(() => {
   freshApp();
@@ -27,7 +33,6 @@ const game = (hs: Partial<HandInput>[], stake?: ReturnType<typeof price>) => ({ 
 const seriesLine = () => screen.getByTestId('series-line');
 const seriesToggle = () => queryButton('Продолжить серию');
 const seriesIdOf = (matchId: string) => matchById(matchId).seriesId;
-const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('как появляется серия', () => {
   it('«Реванш» после партии: тумблер «Продолжить серию» включён — первая партия и реванш становятся серией из двух', async () => {
@@ -278,15 +283,14 @@ describe('экран серии', () => {
     expect(screen.getByText('2 партии · закончена')).toBeTruthy();
   });
 
-  it('«Поделиться в чат»: итог серии текстом — счёт по партиям и общий расчёт', async () => {
+  it('«Поделиться»: итог серии одной картинкой — без системного «Поделиться» она открывается на весь экран', async () => {
     const { seriesId, user } = open([game(won, price(100)), game(lost, price(60)), game(won, price(100))]);
-    const copy = vi.spyOn(navigator.clipboard, 'writeText');
-    await user.click(button('Поделиться в чат'));
-    await settled();
-    const text = seriesShareText(seriesSummary(store().matches, seriesId, Date.now())!);
-    expect(text.split('\n')).toEqual(['Серия: Мы 2 : 1 Вы', '3 партии', 'общий расчёт: Вы → Мы: 140 грн (по 70 грн с игрока)']);
-    expect(copy).toHaveBeenCalledWith(text);
-    expect(window.alert).toHaveBeenCalledWith('Скопировано');
+    expect(queryButton('Поделиться в чат')).toBeNull();
+    await user.click(button('Поделиться'));
+    const viewer = await screen.findByRole('dialog', { name: 'Записка картинкой' });
+    const model = vi.mocked(paintShareImage).mock.calls.at(-1)![0];
+    expect(model).toEqual(seriesImageModel(seriesSummary(store().matches, seriesId, Date.now())!));
+    expect(within(viewer).getByRole('img').getAttribute('alt')).toBe('Серия: Мы 2 : 1 Вы. общий расчёт: Вы → Мы: 140 грн (по 70 грн с игрока)');
   });
 
   it('серии нет (все партии удалили) — спокойное «Серия не найдена»', () => {
