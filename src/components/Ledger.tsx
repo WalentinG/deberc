@@ -67,7 +67,7 @@ export function Ledger(props: LedgerProps) {
         const dealer = props.dealers?.[row.index];
         const style = props.dealerStyle ?? 'icon';
         // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
-        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined };
+        const cellProps = { row, prev: state.rows[row.index - 1], input, markStyle, format, isLast, dealer: style === 'icon' ? dealer : undefined, winner: isLast ? state.winner : null };
         const tint = (team: TeamId) =>
           dealer !== team ? '' : style === 'tint' ? ' lcol--dealer' : style === 'outline' ? ' lcol--outline' : '';
         const cells = (
@@ -113,7 +113,7 @@ interface MarkItem {
 }
 
 /** Какие пометки показать у команды в сдаче. Порядок: бэйт, комбинации, белла, лыжа, партия, штраф. */
-export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, dealer?: TeamId): MarkItem[] {
+export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, dealer?: TeamId, win?: boolean): MarkItem[] {
   const { result } = row;
   const marks: MarkItem[] = [];
   const isPlaying = row.playing === team;
@@ -132,6 +132,7 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, de
     marks.push({ kind: 'penalty', word: 'пересдача' });
   }
   if (dealer === team) marks.push({ kind: 'dealer' });
+  if (win) marks.push({ kind: 'win' });
   return marks;
 }
 
@@ -169,11 +170,13 @@ function Cell(props: {
   format: LedgerFormat;
   isLast: boolean;
   dealer?: TeamId;
+  /** Победитель партии — значок на последней строке. */
+  winner?: TeamId | null;
 }) {
   const { row, prev, team, input, markStyle, format, isLast, dealer } = props;
   const penalty = row.result.penalties[team];
   const p = handPoints(row, prev, team, input);
-  const markItems = cellMarks(row, team, input, dealer);
+  const markItems = cellMarks(row, team, input, dealer, props.winner === team);
   const marks = (
     <>
       {markItems.map((m, i) => (
@@ -248,6 +251,7 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       // На бумаге: фон и обводка — у строки, остальные способы — буквой «с».
       const lineMark = isDealer && dealerStyle === 'tint' ? ' paper__line--tint' : isDealer && dealerStyle === 'outline' ? ' paper__line--outline' : '';
       const dealt = isDealer && !lineMark ? ` ${tr('с')}` : '';
+      const won = last && state.winner === team ? ' ★' : '';
       const content = (
         <>
           <span className={last ? 'paper__total paper__total--last' : 'paper__total'}>{row.totals[team]}</span>
@@ -255,6 +259,7 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
             {p.delta}
             {bait}
             {dealt}
+            {won}
           </span>
         </>
       );

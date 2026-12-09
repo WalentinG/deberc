@@ -15,10 +15,12 @@ export function HomeScreen() {
   const go = useStore((s) => s.go);
   const startDraft = useStore((s) => s.startDraft);
 
-  // Все незаконченные партии: самая свежая — большой карточкой, остальные — списком.
+  // Текущая — последняя партия, с которой что-то делали, если она ещё идёт.
+  // Если последней закончили другую — незаконченные остаются в списке «Ещё не закончены».
   const unfinished = matches.filter((m) => m.finishedAt === null);
-  const current = unfinished[0];
-  const otherUnfinished = unfinished.slice(1);
+  const latest = [...matches].sort((a, b) => lastActivity(b) - lastActivity(a))[0];
+  const current = latest && latest.finishedAt === null ? latest : undefined;
+  const otherUnfinished = unfinished.filter((m) => m !== current);
   const recent = matches.filter((m) => m.finishedAt !== null).slice(0, 3);
 
   const newMatch = () => {
@@ -171,4 +173,9 @@ export function WinnerBadge({ match, winner }: { match: Match; winner: 'A' | 'B'
   if (match.finishedAt === null) return <Badge tone="warning">{tr("идёт")}</Badge>;
   if (winner === null) return <Badge>{tr("без победителя")}</Badge>;
   return <Badge tone={winner === 'A' ? 'accent' : undefined}>{tr("победа ")}{match.teams[winner].name}</Badge>;
+}
+
+/** Когда с партией последний раз что-то делали: создали, записали сдачу, завершили. */
+function lastActivity(m: Match): number {
+  return Math.max(m.createdAt, m.finishedAt ?? 0, ...m.hands.map((h) => h.createdAt));
 }

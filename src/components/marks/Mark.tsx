@@ -24,6 +24,7 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
   if (style === 'none') {
     if (kind === 'bait') return <span className="tag tag--danger">{t(word ?? name)}</span>;
     // «Кто сдавал» включают отдельно в настройках — показываем и без пометок.
+    if (kind === 'win') return <span className="tag">{t(word ?? name)}</span>;
     return kind === 'dealer' ? <span className="tag">{t(word ?? name)}</span> : null;
   }
 
