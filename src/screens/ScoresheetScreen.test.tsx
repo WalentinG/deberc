@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
+import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
 import type { HandInput } from '../domain/types';
 import { DEFAULT_STAKE } from '../domain/stake';
@@ -99,6 +99,30 @@ describe('записка: шапка и счёт', () => {
     expect(button('Показать все').getAttribute('aria-expanded')).toBe('false');
     await user.click(button('Показать все'));
     expect(document.querySelector('.score-header--big')).toBeNull();
+  });
+
+  it.each([
+    { scoreHeader: 'off', cards: 0, bigOpen: false, bigCollapsed: false },
+    { scoreHeader: 'compact', cards: 2, bigOpen: false, bigCollapsed: false },
+    { scoreHeader: 'auto', cards: 2, bigOpen: false, bigCollapsed: true },
+    { scoreHeader: 'big', cards: 2, bigOpen: true, bigCollapsed: true },
+  ] as const)('«Счёт вверху» = $scoreHeader: карточек $cards, крупно при развёрнутой $bigOpen / свёрнутой $bigCollapsed', async (c) => {
+    setSettings({ scoreHeader: c.scoreHeader });
+    const { user } = openSheet({ hands: [hands.made(), hands.made()] });
+    const big = () => document.querySelector('.score-header--big') !== null;
+    expect(scoreCards()).toHaveLength(c.cards);
+    expect(big()).toBe(c.bigOpen);
+    await user.click(button('Свернуть'));
+    expect(scoreCards()).toHaveLength(c.cards);
+    expect(big()).toBe(c.bigCollapsed);
+  });
+
+  it('старый тумблер «Счёт вверху»: выключен — счёта нет; новый выбор важнее старого', () => {
+    expect(resolveScoreHeader({})).toBe('auto');
+    expect(resolveScoreHeader({ showScoreHeader: true })).toBe('auto');
+    expect(resolveScoreHeader({ showScoreHeader: false })).toBe('off');
+    expect(resolveScoreHeader({ showScoreHeader: false, scoreHeader: 'big' })).toBe('big');
+    expect(resolveScoreHeader({ scoreHeader: 'huge' as never })).toBe('auto');
   });
 
   it('счёт вверху скрыт и история свёрнута — последняя сдача показана крупно', async () => {

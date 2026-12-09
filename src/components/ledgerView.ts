@@ -49,6 +49,24 @@ export const LEDGER_ALIGNS: { id: LedgerAlign; title: string }[] = [
   { id: 'center', title: 'По центру' },
 ];
 
+/**
+ * Счёт вверху записки (карточки пар): не показывать, обычный (в ряд, размер не меняется),
+ * авто (обычный, а при свёрнутой истории — крупный на весь экран) или всегда крупный (пары друг под другом).
+ */
+export type ScoreHeaderMode = 'off' | 'compact' | 'auto' | 'big';
+export const SCORE_HEADERS: { id: ScoreHeaderMode; title: string; description: string }[] = [
+  { id: 'off', title: 'Не показывать', description: 'Только записка. Свернули историю — остаётся последняя сдача, крупно.' },
+  { id: 'compact', title: 'Обычный', description: 'Две карточки в ряд. Размер не меняется, даже когда история свёрнута.' },
+  { id: 'auto', title: 'Авто', description: 'Обычный, а когда история свёрнута — крупный, на весь экран.' },
+  { id: 'big', title: 'Крупный', description: 'Всегда крупно: пары друг под другом, записка ниже.' },
+];
+export const DEFAULT_SCORE_HEADER: ScoreHeaderMode = 'auto';
+/** Режим счёта вверху из настроек; старый тумблер «Счёт вверху» (0.21–0.29): выключен — «не показывать». */
+export function resolveScoreHeader(s: { scoreHeader?: ScoreHeaderMode; showScoreHeader?: boolean }): ScoreHeaderMode {
+  if (SCORE_HEADERS.some((h) => h.id === s.scoreHeader)) return s.scoreHeader!;
+  return s.showScoreHeader === false ? 'off' : DEFAULT_SCORE_HEADER;
+}
+
 /** Как показывать, кто сдавал: не показывать, значком, фоном ячейки, стрелкой у номера сдачи. */
 export type DealerStyle = 'off' | 'icon' | 'tint' | 'outline' | 'arrow' | 'number';
 export const DEALER_STYLES: { id: DealerStyle; title: string; description: string }[] = [

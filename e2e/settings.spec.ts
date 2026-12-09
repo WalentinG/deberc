@@ -116,13 +116,30 @@ test.describe('вид записки', () => {
     await app.back();
 
     await app.home.openSettings();
-    await app.settings.toggle('Счёт вверху', false);
+    await app.settings.pick('Счёт вверху', 'Не показывать');
     await app.back();
     await app.home.continueMatch();
     await expect(app.page.locator('.score-card')).toHaveCount(0);
     expect(await app.sheet.handOrder()).toEqual([3]);
     await app.page.getByRole('button', { name: 'Показать все' }).click();
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    await app.back();
+
+    // «Крупный»: счёт на весь экран и при развёрнутой истории; «Обычный» не растёт, даже когда она свёрнута.
+    await app.home.openSettings();
+    await app.settings.pick('Счёт вверху', 'Крупный');
+    await app.back();
+    await app.home.continueMatch();
+    await expect(app.page.locator('.score-header--big')).toHaveCount(1);
+    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    await app.back();
+    await app.home.openSettings();
+    await app.settings.pick('Счёт вверху', 'Обычный');
+    await app.back();
+    await app.home.continueMatch();
+    await app.page.getByRole('button', { name: 'Свернуть' }).click();
+    await expect(app.page.locator('.score-card')).toHaveCount(2);
+    await expect(app.page.locator('.score-header--big')).toHaveCount(0);
   });
 
   test('«Кто сдавал»: значком, фоном, обводкой, стрелкой, номером сбоку — и снова «Не показывать»', async ({ app }) => {

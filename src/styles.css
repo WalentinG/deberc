@@ -1626,3 +1626,9 @@ button:disabled {
 .ledger--only-last .ledger__row--head {
   font-size: 15px;
 }
+
+.sheet__check {
+  flex: none;
+  display: flex;
+  color: var(--dn-accent);
+}

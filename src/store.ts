@@ -6,7 +6,7 @@ import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/type
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
-import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
+import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
   | { name: 'home' }
@@ -69,7 +69,9 @@ export interface AppSettings {
   ledgerAlign?: LedgerAlign;
   /** Последний расчёт, с которым играли, — его предлагаем, когда расчёт включают в новой партии. */
   lastStake?: Stake;
-  /** Карточки со счётом над запиской. Не задано — показывать. */
+  /** Счёт вверху записки: не показывать / обычный / авто / крупный. Не задано — авто. */
+  scoreHeader?: ScoreHeaderMode;
+  /** Старый тумблер «Счёт вверху» (до 0.30): false читается как «не показывать». */
   showScoreHeader?: boolean;
   /** История сдач свёрнута. Не задано — развёрнута. */
   ledgerCollapsed?: boolean;

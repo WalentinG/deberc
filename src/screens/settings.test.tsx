@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react';
+import { act, within } from '@testing-library/react';
 import { useStore } from '../store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS } from '../components/ledgerView';
@@ -94,6 +94,26 @@ describe('Настройки: меню', () => {
     const user = renderApp({ name: 'settings' });
     await user.click(row(label));
     expect(currentScreen()).toEqual({ name });
+  });
+
+  it('«Счёт вверху» — выбор из четырёх вариантов: по умолчанию «Авто», выбранный отмечен и сохраняется', async () => {
+    const user = renderApp({ name: 'settings' });
+    expect(row('Счёт вверху').textContent).toContain('Авто');
+    await user.click(row('Счёт вверху'));
+    const sheet = within(screen.getByRole('dialog', { name: 'Счёт вверху' }));
+    const options = sheet.getAllByRole('button').filter((b) => b.className.includes('sheet__action'));
+    expect(options.map((b) => b.querySelector('.list-row__text')!.firstChild!.textContent)).toEqual(['Не показывать', 'Обычный', 'Авто', 'Крупный']);
+    expect(options.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
+    await user.click(options[3]!);
+    expect(store().settings.scoreHeader).toBe('big');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(row('Счёт вверху').textContent).toContain('Крупный');
+  });
+
+  it('старый выключенный тумблер «Счёт вверху» показан как «Не показывать»', () => {
+    setSettings({ showScoreHeader: false });
+    renderApp({ name: 'settings' });
+    expect(row('Счёт вверху').textContent).toContain('Не показывать');
   });
 
   it('«Правила по умолчанию» открывают правила для новых партий', async () => {

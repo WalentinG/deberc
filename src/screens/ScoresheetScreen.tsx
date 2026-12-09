@@ -7,7 +7,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import { Ledger } from '../components/Ledger';
-import { resolveLedgerView, useFont } from '../components/ledgerView';
+import { resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { presetName, stakeSummary } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch, shareMatch } from '../actions';
@@ -21,7 +21,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const [menu, setMenu] = useState(false);
   const view = resolveLedgerView(settings);
   const patchSettings = useStore((s) => s.patchSettings);
-  const showHeader = settings.showScoreHeader ?? true;
+  const headerMode = resolveScoreHeader(settings);
+  const showHeader = headerMode !== 'off';
   const collapsed = settings.ledgerCollapsed ?? false;
   useFont(view.font);
   const go = useStore((s) => s.go);
@@ -114,7 +115,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
-      {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={collapsed && hands.length > 0} />}
+      {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={headerMode === 'big' || (headerMode === 'auto' && collapsed && hands.length > 0)} />}
 
       {state.hanging && (
         <div className="muted small center">

@@ -1,9 +1,12 @@
 import { t } from '../i18n';
+import { Icon } from './Icon';
 export interface SheetAction {
   label: string;
   hint?: string;
   danger?: boolean;
   disabled?: boolean;
+  /** Пункт — текущий выбор (меню-выбор из нескольких вариантов): справа галочка. */
+  checked?: boolean;
   onClick: () => void;
 }
 
@@ -19,6 +22,7 @@ export function ActionSheet({ title, actions, onClose }: { title?: string; actio
               key={a.label}
               className={a.danger ? 'list-row sheet__action danger' : 'list-row sheet__action'}
               disabled={a.disabled}
+              aria-pressed={a.checked}
               onClick={() => {
                 onClose();
                 a.onClick();
@@ -28,6 +32,11 @@ export function ActionSheet({ title, actions, onClose }: { title?: string; actio
                 {t(a.label)}
                 {a.hint && <span className="list-row__hint">{t(a.hint)}</span>}
               </span>
+              {a.checked && (
+                <span className="sheet__check">
+                  <Icon name="check" size={20} />
+                </span>
+              )}
             </button>
           ))}
         </div>
