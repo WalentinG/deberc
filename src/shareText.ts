@@ -33,7 +33,7 @@ export function handNotes(row: ScoresheetRow, input: HandInput, teams: Record<Te
  *   Победа «Мы» · 2 сдачи · Клабор до 301
  *   расчёт: Вы → Мы: 64 грн (по 32 грн с игрока)        — если играли на интерес
  *   Мы: 1 терц, за слово 20
- *   ачивки Мы: Всухую, Лыжники
+ *   ачивки Мы: Всухую, Инструктор по лыжам
  *
  *   1. 162 : 0
  *   2. 324 : 0 · лыжа Вы
@@ -75,7 +75,7 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
       if (facts.length > 0) lines.push(`${teams[team].name}: ${facts.join(', ')}`);
     }
   }
-  // Ачивки — по строке на пару, у которой они есть: «ачивки Мы: Марс, Лыжники».
+  // Ачивки — по строке на пару, у которой они есть: «ачивки Мы: Марс, Инструктор по лыжам».
   const earned = achievements(match);
   for (const team of ['A', 'B'] as const) {
     if (earned[team].length === 0) continue;

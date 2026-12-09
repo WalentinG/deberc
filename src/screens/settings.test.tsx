@@ -161,13 +161,14 @@ describe('Настройки: меню', () => {
     expect(screen.getByText('Правила по умолчанию')).toBeTruthy();
   });
 
-  it('секция «Справка»: три справочных экрана и «Написать автору»', () => {
+  it('секция «Справка»: четыре справочных экрана и «Написать автору»', () => {
     renderApp({ name: 'settings' });
     const card = screen.getByText('Справка').nextElementSibling!;
     expect([...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent)).toEqual([
       'Как вести записку',
       'Правила деберца и клабора',
       'Помощник для спорных сдач',
+      'Ачивки',
       'Написать автору',
     ]);
     expect(document.body.textContent).not.toMatch(/скоро/i);

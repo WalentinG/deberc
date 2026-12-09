@@ -181,6 +181,7 @@ export function SettingsScreen() {
           hint={tr("как обычно считают и что нажать в приложении")}
           onClick={() => go({ name: 'helpDisputes' })}
         />
+        <Row label={tr("Ачивки")} hint={tr("за что дают значки в итогах партии")} onClick={() => go({ name: 'helpAchievements' })} />
         <Row label={tr("Написать автору")} onClick={() => openExternal(AUTHOR_LINK)} />
       </ListSection>
 

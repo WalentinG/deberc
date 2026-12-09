@@ -579,27 +579,30 @@ describe('Конец партии', () => {
   });
 
   it('ачивки: значки у заслужившей пары, у пары без ачивок блока нет', () => {
-    // 324 : −100 — «Всухую» и «Лыжники» у «Мы», у «Вы» ничего.
-    openEnd({ hands: [hands.ski(), hands.made({ cardsA: 162 })] });
+    // 324 : −200 за две сдачи — «Всухую», «Быстрая партия» и «Инструктор по лыжам» у «Мы», у «Вы» ничего.
+    openEnd({ hands: [hands.ski(), hands.ski()] });
     const ours = within(screen.getByRole('group', { name: 'Ачивки — Мы' }));
-    expect(ours.getAllByRole('button').map((b) => b.textContent)).toEqual(['Всухую', 'Лыжники']);
+    expect(ours.getAllByRole('button').map((b) => b.textContent)).toEqual(['Всухую', 'Быстрая партия', 'Инструктор по лыжам']);
     expect(screen.queryByRole('group', { name: 'Ачивки — Вы' })).toBeNull();
     // Значки — свои SVG, без эмодзи.
-    expect(ours.getByRole('button', { name: 'Лыжники' }).querySelector('svg')).toBeTruthy();
+    expect(ours.getByRole('button', { name: 'Инструктор по лыжам' }).querySelector('svg')).toBeTruthy();
   });
 
-  it('ачивки: нажали на значок — видно, за что он; ещё раз — скрыли', async () => {
-    const { user } = openEnd({ hands: [hands.ski(), hands.made({ cardsA: 162 })] });
-    const description = 'Отправили соперников на лыжу.';
+  it('ачивки: нажали на значок — видно, за что он; ещё раз — скрыли; «Все ачивки» — справка у этой ачивки', async () => {
+    const { user } = openEnd({ hands: [hands.ski(), hands.ski()] });
+    const description = 'Не раз отправили соперников на лыжу.';
     expect(screen.queryByText(description)).toBeNull();
-    await user.click(button('Лыжники'));
+    await user.click(button('Инструктор по лыжам'));
     expect(screen.getByText(description)).toBeTruthy();
-    expect(isOn(button('Лыжники'))).toBe(true);
+    expect(isOn(button('Инструктор по лыжам'))).toBe(true);
     await user.click(button('Всухую'));
     expect(screen.queryByText(description)).toBeNull();
     expect(screen.getByText('Соперники закончили партию на нуле или в минусе.')).toBeTruthy();
     await user.click(button('Всухую'));
     expect(screen.queryByText('Соперники закончили партию на нуле или в минусе.')).toBeNull();
+    await user.click(button('Инструктор по лыжам'));
+    await user.click(button('Все ачивки ›'));
+    expect(currentScreen()).toEqual({ name: 'helpAchievements', focus: 'skiInstructor' });
   });
 
   it('ачивки у обеих пар: победителям «Марс», проигравшим — мягкие «Три болта»', () => {

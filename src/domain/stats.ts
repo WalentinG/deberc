@@ -1,6 +1,7 @@
 import { wordPoints } from './combos';
+import { applyHanging } from './hanging';
 import { computeMatch, type MatchState } from './scoring';
-import type { CombinationKind, Match, TeamId } from './types';
+import type { CombinationKind, Hanging, Match, TeamId } from './types';
 
 /**
  * Статистика партии: факты по каждой паре, собранные из записки.
@@ -58,6 +59,24 @@ export interface TeamStats {
   worstHand: { index: number; points: number } | null;
   /** Самое большое отставание от соперников по ходу партии (после любой сдачи или на старте). 0 — не отставали. */
   maxDeficit: number;
+  /**
+   * Серии подряд — самая длинная за партию, в состоявшихся сдачах. Пересдачи из-за штрафа серию
+   * не прерывают и не продолжают (сдача не состоялась).
+   */
+  streaks: {
+    /** Сдачи подряд, где у пары было что-то «за слово» (засчитанная комбинация или белла). */
+    word: number;
+    /** Сдачи подряд, где пара играла и не получила бэйт (сыграли или висяк). */
+    playedClean: number;
+    /** Сдачи подряд, где пара записала за сдачу больше соперников (очки минус штрафы этой сдачи). */
+    lead: number;
+    /** Сдачи подряд, где пара получила бэйт. */
+    baits: number;
+  };
+  /** Больше всего терцев у пары в одной сдаче. */
+  maxTerzesInHand: number;
+  /** Сколько раз пара забрала висяк — висячие очки (свои или чужие) ушли ей. */
+  hangingsTaken: number;
 }
 
 export interface MatchStats {
@@ -88,7 +107,12 @@ const emptyTeam = (): TeamStats => ({
   bestHand: null,
   worstHand: null,
   maxDeficit: 0,
+  streaks: { word: 0, playedClean: 0, lead: 0, baits: 0 },
+  maxTerzesInHand: 0,
+  hangingsTaken: 0,
 });
+
+type StreakKind = keyof TeamStats['streaks'];
 
 const COMBO_FIELD: Record<CombinationKind, 'terzes' | 'fifties' | 'hundreds'> = {
   terz: 'terzes',
@@ -116,6 +140,18 @@ export function matchStats(
   };
   trackDeficit(state.start);
 
+  // Текущие серии подряд; самые длинные — в teams[t].streaks.
+  const run: Record<TeamId, Record<StreakKind, number>> = {
+    A: { word: 0, playedClean: 0, lead: 0, baits: 0 },
+    B: { word: 0, playedClean: 0, lead: 0, baits: 0 },
+  };
+  const step = (t: TeamId, kind: StreakKind, on: boolean) => {
+    run[t][kind] = on ? run[t][kind] + 1 : 0;
+    if (run[t][kind] > teams[t].streaks[kind]) teams[t].streaks[kind] = run[t][kind];
+  };
+  // Висяк, пришедший в сдачу: висяк прошлой строки (пересдача передаёт его дальше как есть).
+  let hangingIn: Hanging | null = null;
+
   state.rows.forEach((row, index) => {
     const input = match.hands[index]!.input;
     const { outcome, scored, penalties } = row.result;
@@ -132,11 +168,30 @@ export function matchStats(
     if (input.penalty) teams[input.penalty.team].manualPenalties += 1;
     trackDeficit(row.totals);
 
+    const cameIn = hangingIn;
+    hangingIn = row.result.hangingOut;
     if (outcome === 'penalty') {
       redeals += 1;
       return;
     }
     hands += 1;
+
+    // Кому ушёл висяк: то же правило, что в подсчёте (hanging.ts), — смотрим, кому оно добавило очки.
+    if (cameIn) {
+      const { bonus } = applyHanging(match.rules.hanging, { outcome, playing: input.closing?.team ?? p, raw: row.result.raw, hangingIn: cameIn });
+      for (const t of TEAMS) if (bonus[t] > 0) teams[t].hangingsTaken += 1;
+    }
+
+    for (const t of TEAMS) {
+      const o = t === 'A' ? 'B' : 'A';
+      const said = input.closing && input.closing.team !== t ? 0 : wordPoints(input, t);
+      step(t, 'word', said > 0);
+      step(t, 'playedClean', p === t && outcome !== 'bait');
+      step(t, 'lead', gains[t] > gains[o]);
+      step(t, 'baits', p === t && outcome === 'bait');
+      const terzes = input.ski === t ? 0 : input.combos[t].filter((k) => k === 'terz').length;
+      if (terzes > teams[t].maxTerzesInHand) teams[t].maxTerzesInHand = terzes;
+    }
 
     if (outcome === 'bait') {
       teams[p].handsPlayed += 1;

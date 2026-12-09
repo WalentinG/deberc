@@ -1,14 +1,16 @@
 import { useState } from 'react';
+import { useStore } from '../store';
+import { LinkButton } from './Button';
 import type { AchievementIcon, AchievementId } from '../domain/achievements';
 import { ACHIEVEMENT_ICONS } from './achievementIcons';
 import type { EndAchievement } from './endSummary';
 import { t } from '../i18n';
 
-function AchievementIconSvg({ icon }: { icon: AchievementIcon }) {
+export function AchievementIconSvg({ icon, size = 18 }: { icon: AchievementIcon; size?: number }) {
   return (
     <svg
-      width={18}
-      height={18}
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       aria-hidden="true"
       style={{ flex: 'none' }}
@@ -20,11 +22,13 @@ function AchievementIconSvg({ icon }: { icon: AchievementIcon }) {
 
 /**
  * Ачивки одной пары на экране итогов (и в статистике серии): ряд спокойных значков внутри её секции статистики.
- * Нажали на значок — под рядом появляется, за что он. В серии у ачивки из нескольких партий — «×N».
+ * Нажали на значок — под рядом появляется, за что он, и ссылка «Все ачивки» (справка, прокрученная к этой ачивке).
+ * В серии у ачивки из нескольких партий — «×N».
  * У пары без ачивок ничего не рисуется.
  */
 export function AchievementBadges({ items, name }: { items: EndAchievement[]; name: string }) {
   const [shown, setShown] = useState<AchievementId | null>(null);
+  const go = useStore((s) => s.go);
   if (items.length === 0) return null;
   const open = items.find((a) => a.id === shown);
 
@@ -45,7 +49,14 @@ export function AchievementBadges({ items, name }: { items: EndAchievement[]; na
           </button>
         ))}
       </div>
-      {open && <div className="muted small">{open.description}</div>}
+      {open && (
+        <div className="ach-note">
+          <span className="muted small">{open.description}</span>
+          <LinkButton small onClick={() => go({ name: 'helpAchievements', focus: open.id })}>
+            {`${t('Все ачивки')} ›`}
+          </LinkButton>
+        </div>
+      )}
     </div>
   );
 }

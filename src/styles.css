@@ -1329,16 +1329,19 @@ html.keyboard-open .screen__footer {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 34px;
-  padding: 0 12px 0 10px;
-  border-radius: 999px;
+  min-height: 34px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 17px;
   border: 1px solid transparent;
   background: var(--dn-accent-soft);
   color: var(--dn-text);
   font-size: 13px;
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: left;
+  /* Длинное название («Полтинник-коллекционер») в узкой карточке переносится внутри значка, а не вылезает. */
   max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .ach::after {
   content: '';
@@ -1363,6 +1366,68 @@ html.keyboard-open .screen__footer {
 }
 .ach--soft[aria-pressed='true'] {
   border-color: var(--dn-hint);
+}
+
+/* Под рядом: за что значок и ссылка на справку «Ачивки». */
+.ach-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  margin-bottom: -10px;
+}
+.ach-note .link {
+  padding: 0;
+  margin-top: -6px;
+}
+
+/* ---------- Справка «Ачивки» ---------- */
+.ach-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ach-help__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ach-help__item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-bottom: 1px solid var(--dn-separator);
+  scroll-margin: 80px;
+}
+.ach-help__item:last-child {
+  border-bottom: 0;
+}
+.ach-help__item--focus {
+  background: var(--dn-accent-soft);
+}
+.ach-help__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+}
+.ach-help__item--soft .ach-help__icon {
+  background: var(--dn-track);
+  color: var(--dn-hint);
+}
+.ach-help__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
 }
 
 /* ---------- Экран «Значки в записке» ---------- */

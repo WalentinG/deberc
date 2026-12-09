@@ -279,7 +279,9 @@ describe('украинский интерфейс: ключевые экраны
     expect(ours.textContent).toContain('1 з 1');
     expect(button('Переглянути записку')).toBeTruthy();
     expect(button('Поділитися')).toBeTruthy();
-    await user.click(button('Лижники'));
+    await user.click(button('Сотник'));
+    expect(screen.getByText('Оголосили сотню.')).toBeTruthy();
+    expect(button('Усі ачивки ›')).toBeTruthy();
     expect(untranslated()).toEqual([]);
   });
 

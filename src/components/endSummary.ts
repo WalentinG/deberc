@@ -30,7 +30,7 @@ export interface EndAchievement {
   icon: AchievementIcon;
   title: string;
   description: string;
-  /** Мягкая анти-ачивка («Три болта») — серым. */
+  /** Мягкая анти-ачивка («Три болта», «Два болта подряд») — серым. */
   soft: boolean;
   /** В скольких партиях получена (статистика серии); в партии — 1. */
   count: number;
@@ -129,7 +129,9 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
   const { teams } = match;
   const winner = state.winner;
   const stats = matchStats(match, state);
-  const earned = achievements(match);
+  const inSeries = matchSeries(matches, match, now);
+  // Серия нужна ачивкам серии («Неудержимые» — если этой партией пара выиграла три подряд).
+  const earned = achievements(match, inSeries?.series.matches ?? null);
   const order: TeamId[] = winner === 'B' ? ['B', 'A'] : ['A', 'B'];
 
   const players = winner ? teams[winner].players.filter(Boolean).join(' и ') : '';
@@ -162,8 +164,6 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
       settled = { settled: false, main: t('Победителя нет — рассчитываться не за что'), lines: [stakeSummary(match.stake)] };
     }
   }
-
-  const inSeries = matchSeries(matches, match, now);
 
   return {
     names: { A: teams.A.name, B: teams.B.name },
@@ -207,7 +207,7 @@ export function seriesStats(series: Pick<SeriesSummary, 'matches' | 'names' | 'w
   series.matches.forEach((match, i) => {
     const state = computeMatch(match);
     const stats = matchStats(match, state);
-    const earned = achievements(match);
+    const earned = achievements(match, series.matches);
     const side = pairSides(series.names, match);
     for (const team of ['A', 'B'] as const) {
       const a = acc[side[team]]!;

@@ -104,12 +104,11 @@ describe('что написано на картинке', () => {
   });
 
   it('ачивки: по строке на пару, победители первыми', () => {
-    // «Вы» победили всухую и с лыжей у «Мы».
-    const c = shareImageContent(
-      finished([hands.ski({ playing: 'B', ski: 'A' }), hands.made({ playing: 'B', cardsA: 0 })], { rules: rulesWith({ target: 301 }) }),
-    );
+    // «Вы» победили всухую за две сдачи, обе — лыжа у «Мы».
+    const skiA = () => hands.ski({ playing: 'B', ski: 'A' });
+    const c = shareImageContent(finished([skiA(), skiA()], { rules: rulesWith({ target: 301 }) }));
     expect(c.winner).toBe('B');
-    expect(c.achievements).toEqual([{ team: 'Вы', titles: ['Всухую', 'Лыжники'] }]);
+    expect(c.achievements).toEqual([{ team: 'Вы', titles: ['Всухую', 'Быстрая партия', 'Инструктор по лыжам'] }]);
   });
 
   it('начальный счёт: строка «начало», пока все сдачи помещаются', () => {

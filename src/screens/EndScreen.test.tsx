@@ -115,13 +115,15 @@ describe('Конец партии: статистика пар', () => {
   it('ачивки пары — значками внутри её секции, один раз', async () => {
     const user = openEnd({ hands: realistic });
     const ours = within(section('Мы')).getByRole('group', { name: 'Ачивки — Мы' });
-    expect(within(ours).getByRole('button', { name: 'Лыжники' })).toBeTruthy();
+    // «Мы» забрали свой висяк из 3-й сдачи; у «Вы» — мягкие «Два болта подряд» (7-я и 8-я сдачи).
+    expect(within(ours).getByRole('button', { name: 'Висельник' })).toBeTruthy();
     expect(within(section('Вы')).getByRole('group', { name: 'Ачивки — Вы' })).toBeTruthy();
-    expect(within(section('Вы')).queryByRole('button', { name: 'Лыжники' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Лыжники' })).toHaveLength(1);
+    expect(within(section('Вы')).getByRole('button', { name: 'Два болта подряд' }).className).toContain('ach--soft');
+    expect(within(section('Вы')).queryByRole('button', { name: 'Висельник' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Висельник' })).toHaveLength(1);
     // Пояснение открывается под значками той же пары.
-    await user.click(button('Лыжники'));
-    expect(within(section('Мы')).getByText('Отправили соперников на лыжу.')).toBeTruthy();
+    await user.click(button('Висельник'));
+    expect(within(section('Мы')).getByText('Забрали висячие очки.')).toBeTruthy();
   });
 });
 

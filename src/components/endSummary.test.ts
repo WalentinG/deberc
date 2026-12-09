@@ -88,8 +88,23 @@ describe('статистика серии: пары суммой по всем �
 
   it('ачивки — сколько партий каждая получена', () => {
     const [ours, theirsTeam] = stats();
-    expect(ours!.achievements.map((a) => [a.id, a.count])).toEqual([['dry', 2]]);
-    expect(theirsTeam!.achievements.map((a) => [a.id, a.count])).toEqual([['dry', 1]]);
+    // Каждая партия — 324 : 0 за две сдачи: «Всухую» и «Быстрая партия» (до 301 — меньше 3 сдач).
+    expect(ours!.achievements.map((a) => [a.id, a.count])).toEqual([['dry', 2], ['fast', 2]]);
+    expect(theirsTeam!.achievements.map((a) => [a.id, a.count])).toEqual([['dry', 1], ['fast', 1]]);
+  });
+
+  it('«Неудержимые» — пара выиграла 3 партии серии подряд: в статистике серии и в итогах той партии', () => {
+    // «Мы» выигрывают 1-ю, 2-ю (пересели) и 3-ю партии; 4-я ещё идёт.
+    const g2Ours = game('g2', 2, [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], ['Вы', 'Мы']);
+    const list = [g1, g2Ours, g3, g4];
+    const [ours, theirsTeam] = stats(list);
+    expect(ours!.achievements.map((a) => [a.id, a.count])).toContainEqual(['unstoppable', 1]);
+    expect(theirsTeam!.achievements.map((a) => a.id)).not.toContain('unstoppable');
+    // В итогах 3-й партии — у «Мы»; во 2-й ещё нет.
+    expect(endSummary(g3, list, NOW).teams.find((t) => t.name === 'Мы')!.achievements.map((a) => a.id)).toContain('unstoppable');
+    expect(endSummary(g2Ours, list, NOW).teams.find((t) => t.name === 'Мы')!.achievements.map((a) => a.id)).not.toContain('unstoppable');
+    // Прервали: 2-ю выиграли «Вы» — значка нет.
+    expect(stats([g1, g2, g3]).flatMap((t) => t.achievements.map((a) => a.id))).not.toContain('unstoppable');
   });
 
   it('партия без сдач ничего не добавляет; удалённой партии нет — статистика без неё', () => {

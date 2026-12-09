@@ -70,6 +70,12 @@ describe('matchStats', () => {
           // 6-я сдача: Вы +172, Мы +40.
           worstHand: { index: 5, points: 132 },
           maxDeficit: 0,
+          // Слово: 1-я (терц) и 4-я (белла) — не подряд. Играли без бэйта: 3-я (висяк) и 4-я.
+          // Больше соперников: 7-я, 8-я, 9-я сдачи (пересдача не считается).
+          streaks: { word: 1, playedClean: 2, lead: 3, baits: 0 },
+          maxTerzesInHand: 2,
+          // Свой висяк из 3-й сдачи забрали в 4-й.
+          hangingsTaken: 1,
         },
         B: {
           finalScore: 127,
@@ -90,6 +96,10 @@ describe('matchStats', () => {
           // 4-я сдача: Мы +263, у Вы лыжа −100.
           worstHand: { index: 3, points: 363 },
           maxDeficit: 892,
+          // Слово: полтина и белла подряд (6-я, 7-я); бэйты подряд — 7-я и 8-я.
+          streaks: { word: 2, playedClean: 1, lead: 1, baits: 2 },
+          maxTerzesInHand: 0,
+          hangingsTaken: 0,
         },
       },
     });
@@ -164,6 +174,39 @@ describe('matchStats', () => {
     const rules = rulesWith({ penaltyWithScore: true });
     const { teams } = matchStats(match([hands.made({ penalty: { team: 'A', points: 30, withScore: true } })], { rules }));
     expect(teams.A).toMatchObject({ bestHand: { index: 0, points: 70 }, manualPenalties: 1, penaltyPoints: 30, handsMade: 1 });
+  });
+});
+
+describe('matchStats — серии подряд, терцы в сдаче, висяки', () => {
+  it('пересдача серию не прерывает и не продолжает', () => {
+    const word = () => hands.made({ combos: { A: ['terz'], B: [] } });
+    const m = match([word(), hands.penalty(), word(), hands.made()]);
+    expect(matchStats(m).teams.A.streaks).toEqual({ word: 2, playedClean: 3, lead: 3, baits: 0 });
+  });
+
+  it('другая пара сыграла — серия «играли без бэйта» обрывается; висяк её не обрывает', () => {
+    const m = match([hands.made(), hands.hanging(), hands.made({ playing: 'B', cardsA: 40 }), hands.made()]);
+    expect(matchStats(m).teams.A.streaks.playedClean).toBe(2);
+  });
+
+  it('бэйты подряд — сдачи подряд, где пара получила бэйт', () => {
+    const m = match([hands.bait(), hands.made({ playing: 'B', cardsA: 40 }), hands.bait(), hands.forcedBait()]);
+    expect(matchStats(m).teams.A.streaks.baits).toBe(2);
+  });
+
+  it('терцы в одной сдаче; при своей лыже не считаются', () => {
+    expect(matchStats(match([hands.made({ combos: { A: ['terz', 'terz'], B: [] } })])).teams.A.maxTerzesInHand).toBe(2);
+    expect(matchStats(match([hands.made({ combos: { A: ['terz', 'terz', 'terz'], B: [] } })])).teams.A.maxTerzesInHand).toBe(3);
+    expect(matchStats(match([hands.ski({ playing: 'B', ski: 'A', combos: { A: ['terz', 'terz', 'terz'], B: [] } })])).teams.A.maxTerzesInHand).toBe(0);
+  });
+
+  it('висяк забирает тот, кому ушли очки: свои — выиграв, чужие — после бэйта игравших', () => {
+    const own = matchStats(match([hands.hanging(), hands.made()]));
+    expect([own.teams.A.hangingsTaken, own.teams.B.hangingsTaken]).toEqual([1, 0]);
+    const lost = matchStats(match([hands.hanging(), hands.bait()]));
+    expect([lost.teams.A.hangingsTaken, lost.teams.B.hangingsTaken]).toEqual([0, 1]);
+    // Висяк ещё висит — никто не забрал.
+    expect(matchStats(match([hands.hanging()])).teams.A.hangingsTaken).toBe(0);
   });
 });
 

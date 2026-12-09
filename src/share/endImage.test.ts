@@ -155,12 +155,13 @@ describe('что написано на картинке итогов', () => {
   });
 
   it('ачивки — значками-«таблетками» в секции своей пары', () => {
-    // 324 : −100 — «Всухую» и «Лыжники» у «Мы».
-    const m = finished([hands.ski(), big]);
+    // 324 : −200 за две сдачи — «Всухую», «Быстрая партия» и «Инструктор по лыжам» у «Мы».
+    const m = finished([hands.ski(), hands.ski()]);
     const c = content(m);
     expect(c.teams[0]!.achievements.map((a) => [a.title, a.icon, a.soft])).toEqual([
       ['Всухую', 'dry', false],
-      ['Лыжники', 'ski', false],
+      ['Быстрая партия', 'fast', false],
+      ['Инструктор по лыжам', 'skiInstructor', false],
     ]);
     expect(c.teams[1]!.achievements).toEqual([]);
     const img = model(m);
@@ -171,10 +172,13 @@ describe('что написано на картинке итогов', () => {
     expect(icon.x).toBeLessThan(chip.x);
   });
 
-  it('мягкая анти-ачивка «Три болта» — серым', () => {
+  it('мягкие анти-ачивки «Два болта подряд» и «Три болта» — серым', () => {
     const theirBait = hands.bait({ playing: 'B', cardsA: 100 });
     const c = content(finished([theirBait, theirBait, theirBait], { rules: rulesWith({ target: 1001 }), start: { A: 600, B: 600 } }));
-    expect(c.teams[1]!.achievements).toEqual([expect.objectContaining({ title: 'Три болта', soft: true })]);
+    expect(c.teams[1]!.achievements).toEqual([
+      expect.objectContaining({ title: 'Два болта подряд', icon: 'twoBolts', soft: true }),
+      expect.objectContaining({ title: 'Три болта', icon: 'bolt', soft: true }),
+    ]);
   });
 
   it('по-украински', () => {
