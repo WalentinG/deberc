@@ -45,19 +45,22 @@ export function SettingsScreen() {
 
       <ListSection title={tr("Вид записки")}>
         <Row label={tr("Формат счёта")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
-        <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
-        <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
         <Row
           label="Расположение цифр"
           value={LEDGER_ALIGNS.find((a) => a.id === view.align)?.title}
           onClick={() => go({ name: 'ledgerFormat' })}
         />
+        <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
         <Row
           label="Новые сдачи сверху"
           right={
             <Toggle label="Новые сдачи сверху" on={view.newestFirst} onChange={(newestFirst) => patchSettings({ newestFirst })} />
           }
         />
+      </ListSection>
+
+      <ListSection title="Пометки в записке">
+        <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
         <Row
           label="Кто сдавал"
           value={DEALER_STYLES.find((d) => d.id === view.dealerStyle)?.title}
