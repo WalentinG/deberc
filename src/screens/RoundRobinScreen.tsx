@@ -41,7 +41,7 @@ export function RoundRobinScreen({ id }: { id: string }) {
     { icon: 'share', label: tr('Поделиться'), hint: tr('таблица и расчёт картинкой'), onClick: () => void shareRoundRobinImage(summary) },
     closed
       ? {
-          icon: 'play',
+          icon: 'reopen',
           label: tr('Возобновить круговую'),
           hint: tr('можно играть дальше'),
           onClick: () => {

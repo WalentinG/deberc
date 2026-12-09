@@ -238,7 +238,7 @@ export interface PlayerRow {
   /** Индекс игрока (0…3). */
   player: number;
   name: string;
-  /** Место с единицы; при равенстве побед и разницы — одно место на двоих. */
+  /** Место с единицы: по победам, разнице очков, деньгам (первая валюта); всё поровну — одно место на двоих. */
   place: number;
   /** Законченных партий с победителем. */
   played: number;
@@ -357,18 +357,19 @@ export function roundRobinSummary(matches: readonly Match[], id: string): RoundR
   });
 
   const money = balances(transfers, n);
+  // Места: по победам, затем по разнице очков, затем по деньгам (первая валюта круговой); всё равно — одно место на двоих.
+  const cash = (player: number) => money[0]?.amounts[player] ?? 0;
   const ranked = stats
-    .map((s, player) => ({ player, ...s }))
-    .sort((a, b) => b.wins - a.wins || b.diff - a.diff || a.player - b.player);
+    .map((s, player) => ({ player, ...s, cash: cash(player) }))
+    .sort((a, b) => b.wins - a.wins || b.diff - a.diff || b.cash - a.cash || a.player - b.player);
   const standings: PlayerRow[] = [];
-  ranked.forEach((s, i) => {
+  ranked.forEach(({ cash: own, ...s }, i) => {
     const prev = standings[i - 1];
-    // Место — как у предыдущего, если победы и разница те же.
-    const place = prev && prev.wins === s.wins && prev.diff === s.diff ? prev.place : i + 1;
+    const same = prev !== undefined && prev.wins === s.wins && prev.diff === s.diff && cents(cash(prev.player)) === cents(own);
     standings.push({
       ...s,
       name: cleanName(players[s.player] ?? defaultPlayerName(s.player)),
-      place,
+      place: same ? prev.place : i + 1,
       money: money.map((b) => ({ currency: b.currency, amount: b.amounts[s.player] ?? 0 })),
     });
   });
@@ -480,4 +481,13 @@ export function layoutNames(players: readonly string[], layout: LayoutIndex): Re
 export function playersValid(players: readonly string[]): boolean {
   const names = players.map((p, i) => (cleanName(p) || defaultPlayerName(i)).toLowerCase());
   return new Set(names).size === names.length;
+}
+
+/** «Сыграть ещё такую же»: что подставить в «Новую круговую» — те же игроки, правила (с целью) и расчёт (копии). */
+export function roundRobinTemplate(summary: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake'>): {
+  players: string[];
+  rules: Rules;
+  stake: Stake | null;
+} {
+  return { players: [...summary.players], rules: { ...summary.rules }, stake: summary.stake ? { ...summary.stake } : null };
 }

@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
 import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesOptions, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
-import type { LayoutIndex, RoundRobinMatchSetup, RoundRobinSummary } from './domain/roundRobin';
+import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
@@ -289,16 +289,19 @@ export const useStore = create<State>()(
             : { names: { A: t('Мы'), B: t('Вы') }, players: { A: '', B: '' }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
         })),
       startRoundRobinDraft: (from) =>
-        set((s) => ({
-          draft: {
-            names: { A: '', B: '' },
-            players: { A: '', B: '' },
-            rules: { ...(from?.rules ?? s.defaultRules) },
-            firstDealer: 'A',
-            stake: from?.stake ? { ...from.stake } : null,
-            roundRobin: { players: from ? [...from.players] : ['', '', '', ''], layout: 0 },
-          },
-        })),
+        set((s) => {
+          const tpl = from ? roundRobinTemplate(from) : { players: ['', '', '', ''], rules: { ...s.defaultRules }, stake: null };
+          return {
+            draft: {
+              names: { A: '', B: '' },
+              players: { A: '', B: '' },
+              rules: tpl.rules,
+              firstDealer: 'A',
+              stake: tpl.stake,
+              roundRobin: { players: tpl.players, layout: 0 },
+            },
+          };
+        }),
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
       setDefaultRules: (defaultRules) => set({ defaultRules, settingsAt: Date.now() }),
       patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, settingsAt: Date.now() })),
