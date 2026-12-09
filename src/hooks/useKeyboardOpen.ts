@@ -23,6 +23,9 @@ const isNumeric = (el: HTMLElement) => {
 const isInteractive = (el: EventTarget | null) =>
   el instanceof Element && el.closest('input, textarea, select, button, a, label, [role="button"], [role="switch"]') !== null;
 
+/** Через сколько после ухода из поля нижние кнопки снова прилипают к низу. */
+export const CLOSE_DELAY = 350;
+
 export function useKeyboardOpen(): void {
   useEffect(() => {
     const root = document.documentElement;
@@ -52,10 +55,16 @@ export function useKeyboardOpen(): void {
         if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
       }, 300);
     };
+    // Возвращаем нижние кнопки не сразу: поле теряет фокус уже при нажатии на кнопку, и если экран
+    // перестроится между «нажал» и «отпустил», нажатие уйдёт мимо (так терялся выбор марса после ввода цены).
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
     const onFocusOut = (e: FocusEvent) => {
       clearTimeout(timer);
       if (opensKeyboard(e.relatedTarget)) return;
-      root.classList.remove('keyboard-open');
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
+        if (!opensKeyboard(document.activeElement)) root.classList.remove('keyboard-open');
+      }, CLOSE_DELAY);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Enter' || !opensKeyboard(e.target) || (e.target as HTMLElement).tagName === 'TEXTAREA') return;

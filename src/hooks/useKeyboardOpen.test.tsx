@@ -30,6 +30,9 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
     vi.advanceTimersByTime(400);
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
     getByText('кнопка').focus();
+    // Не сразу: иначе экран перестроится посреди нажатия на кнопку.
+    expect(open()).toBe(true);
+    vi.advanceTimersByTime(400);
     expect(open()).toBe(false);
   });
 
@@ -49,15 +52,18 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
   });
 
   it('«Готово» (Enter) на клавиатуре убирает её', () => {
+    vi.useFakeTimers();
     const { getByLabelText } = render(<Form />);
     const input = getByLabelText('очки');
     input.focus();
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(document.activeElement).not.toBe(input);
+    vi.advanceTimersByTime(400);
     expect(open()).toBe(false);
   });
 
   it('нажатие на пустое место убирает клавиатуру, нажатие на кнопку — нет', () => {
+    vi.useFakeTimers();
     const { getByLabelText, getByText } = render(<Form />);
     const input = getByLabelText('очки');
     input.focus();
@@ -65,6 +71,7 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
     expect(document.activeElement).toBe(input);
     fireEvent.pointerDown(getByText('пустое место'));
     expect(document.activeElement).not.toBe(input);
+    vi.advanceTimersByTime(400);
     expect(open()).toBe(false);
   });
 });
