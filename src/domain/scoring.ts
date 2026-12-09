@@ -57,6 +57,19 @@ export function validateHand(input: HandInput, rules: Rules): string[] {
   return [...new Set(errors)];
 }
 
+/**
+ * Похоже на лыжу: все очки в картах у одной команды, а лыжа не отмечена.
+ * Возвращает команду, которой стоит поставить лыжу (у неё 0 в картах), иначе null.
+ * Только для обычной сдачи (не бэйт, не «Партия!», не штраф без сдачи).
+ */
+export function suspectedSki(input: HandInput): TeamId | null {
+  if (input.ski !== null || input.forcedBait || input.closing) return null;
+  if (input.penalty && !input.penalty.withScore) return null;
+  if (input.cardsA === 0) return 'A';
+  if (input.cardsA === BASE_GAME_POINTS) return 'B';
+  return null;
+}
+
 /** «Партия!» не засчитывается, если закрывшие так и не дошли до цели. */
 export function closingShortfall(totalAfter: number, target: number): number {
   return Math.max(0, target - totalAfter);

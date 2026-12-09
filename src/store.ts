@@ -69,6 +69,9 @@ export interface ConfirmRequest {
   okLabel: string;
   danger?: boolean;
   onOk: () => void;
+  /** Своя вторая кнопка вместо «Отмена». */
+  cancelLabel?: string;
+  onCancel?: () => void;
 }
 
 interface State {
@@ -166,7 +169,12 @@ export const useStore = create<State>()(
         })),
       removeHand: (matchId, handId) =>
         set((s) => ({
-          matches: patchMatch(s.matches, matchId, (m) => ({ ...m, hands: m.hands.filter((h) => h.id !== handId) })),
+          // Отмена сдачи снова открывает завершённую партию — можно исправить победную сдачу.
+          matches: patchMatch(s.matches, matchId, (m) => ({
+            ...m,
+            hands: m.hands.filter((h) => h.id !== handId),
+            finishedAt: null,
+          })),
         })),
       finishMatch: (matchId) =>
         set((s) => ({ matches: patchMatch(s.matches, matchId, (m) => ({ ...m, finishedAt: Date.now() })) })),

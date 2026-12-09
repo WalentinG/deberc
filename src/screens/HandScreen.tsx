@@ -21,7 +21,7 @@ import {
   totalFromCardsA,
   wordPoints,
 } from '../domain/combos';
-import { closingShortfall, computeMatch, validateHand, type ScoresheetRow } from '../domain/scoring';
+import { closingShortfall, computeMatch, suspectedSki, validateHand, type ScoresheetRow } from '../domain/scoring';
 import {
   COMBINATION_POINTS,
   other,
@@ -52,6 +52,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const updateHand = useStore((s) => s.updateHand);
   const removeHand = useStore((s) => s.removeHand);
   const back = useStore((s) => s.back);
+  const reset = useStore((s) => s.reset);
+  const finishMatch = useStore((s) => s.finishMatch);
 
   const existing = match?.hands.find((h) => h.id === handId);
   const init = existing?.input;
@@ -205,13 +207,44 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     changeWord({ combos, bella, ski: next });
   };
 
-  const save = () => {
-    if (!canSave || !row) return;
-    if (existing) updateHand(matchId, existing.id, draft);
-    else addHand(matchId, draft);
-    if (row.result.outcome === 'bait' || row.result.outcome === 'penalty') haptic.warning();
+  const commit = (input: HandInput, r: ScoresheetRow) => {
+    if (existing) updateHand(matchId, existing.id, input);
+    else addHand(matchId, input);
+    // Сдача принесла победу — партия заканчивается сама, открываем итоги.
+    const hands = existing
+      ? match.hands.map((h) => (h.id === existing.id ? { ...h, input } : h))
+      : [...match.hands, { id: 'new', input, createdAt: 0 }];
+    if (computeMatch({ rules: match.rules, hands }).winner) {
+      finishMatch(matchId);
+      haptic.success();
+      reset({ name: 'end', matchId });
+      return;
+    }
+    if (r.result.outcome === 'bait' || r.result.outcome === 'penalty') haptic.warning();
     else haptic.success();
     back();
+  };
+
+  const save = () => {
+    if (!canSave || !row) return;
+    // Все очки в картах у одной команды, а лыжа не отмечена — уточняем (только для новой сдачи).
+    const skiTeam = existing ? null : suspectedSki(draft);
+    if (skiTeam) {
+      const withSki: HandInput = { ...draft, ski: skiTeam, cardsA: 0 };
+      const skiRow = previewRow(match, handIndex, withSki);
+      if (skiRow) {
+        useStore.getState().ask({
+          title: tr(`Лыжа у «${teams[skiTeam].name}»?`),
+          text: tr('У них 0 в картах — все взятки у соперников.'),
+          okLabel: tr('Да, лыжа'),
+          onOk: () => commit(withSki, skiRow),
+          cancelLabel: tr('Нет, записать так'),
+          onCancel: () => commit(draft, row),
+        });
+        return;
+      }
+    }
+    commit(draft, row);
   };
 
   return (

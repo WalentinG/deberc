@@ -68,7 +68,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     {
       label: tr('Отменить последнюю сдачу'),
       hint: lastHand ? tr(`сдача ${hands.length}`) : tr('сдач пока нет'),
-      disabled: !lastHand || finished,
+      disabled: !lastHand,
       onClick: undoLast,
     },
     // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
@@ -90,6 +90,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
 
   const footer = finished ? (
     <PrimaryButton onClick={() => reset({ name: 'end', matchId })}>{tr("Итоги партии")}</PrimaryButton>
+  ) : state.winner ? (
+    <PrimaryButton onClick={finish}>{tr("Завершить партию")}</PrimaryButton>
   ) : (
     <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>{tr("+ Сдача")}</PrimaryButton>
   );

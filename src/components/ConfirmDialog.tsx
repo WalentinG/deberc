@@ -34,8 +34,14 @@ export function ConfirmDialog() {
         >
           {t(request.okLabel)}
         </button>
-        <button className="btn btn--secondary btn--plain" onClick={close}>
-          {t('Отмена')}
+        <button
+          className="btn btn--secondary btn--plain"
+          onClick={() => {
+            close();
+            request.onCancel?.();
+          }}
+        >
+          {t(request.cancelLabel ?? 'Отмена')}
         </button>
       </div>
     </div>
