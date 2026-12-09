@@ -35,9 +35,10 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
   }
 
   const tone: MarkTone = MARK_TONES[style][kind];
-  const label = `${count > 1 ? `${count} × ` : ''}${name}${suffix ? ` ${suffix}` : ''}`;
+  // Переводим само название: целой строки «бэйт 1» в словаре нет.
+  const label = `${count > 1 ? `${count} × ` : ''}${t(name)}${suffix ? ` ${suffix}` : ''}`;
   return (
-    <span className={`mark mark--${tone}`} role="img" aria-label={t(label)} title={t(label)}>
+    <span className={`mark mark--${tone}`} role="img" aria-label={label} title={label}>
       {times && <span className="mark__count">{times}</span>}
       <MarkIcon kind={kind} style={style} size={16} />
       {suffix && <span className="mark__suffix">{suffix}</span>}

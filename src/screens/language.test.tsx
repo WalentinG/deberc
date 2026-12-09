@@ -1,0 +1,223 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { duration, handsCount, presetName, ruleChips, shortDate } from '../format';
+import { detectLang, getLang, LANGS, setLang, t } from '../i18n';
+import { UK } from '../i18n/uk';
+import type { Screen } from '../store';
+import { hands, klabor, rulesWith } from '../test/builders';
+import { seedMatch, setSettings } from '../test/store';
+import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
+
+// Язык интерфейса: переключатель в настройках и украинский перевод ключевых экранов.
+
+beforeEach(freshApp);
+
+/** Буквы, которых нет в украинском алфавите: если они на экране — строка осталась без перевода. */
+const RUSSIAN_ONLY = /[ыэъёЫЭЪЁ]/;
+
+/** Всё, что видит и слышит (скринридер) пользователь на экране. */
+function visibleStrings(): string[] {
+  const attrs = [...document.querySelectorAll('[aria-label], [placeholder], [title]')].flatMap((el) =>
+    ['aria-label', 'placeholder', 'title'].map((a) => el.getAttribute(a) ?? ''),
+  );
+  const texts = [...document.body.querySelectorAll('*')]
+    .filter((el) => el.children.length === 0)
+    .map((el) => el.textContent ?? '');
+  return [...texts, ...attrs].map((s) => s.trim()).filter(Boolean);
+}
+const untranslated = () => [...new Set(visibleStrings().filter((s) => RUSSIAN_ONLY.test(s)))];
+
+/** Партия с украинскими названиями команд (в названиях по умолчанию «Мы/Вы» есть «ы»). */
+const seedUk = (options: Parameters<typeof seedMatch>[0] = {}) => seedMatch({ names: { A: 'Одеса', B: 'Київ' }, ...options });
+const openUk = (at?: Screen, ...then: Screen[]) => {
+  setSettings({ language: 'uk' });
+  return renderApp(at, ...then);
+};
+
+describe('переключатель языка в настройках', () => {
+  it('по умолчанию русский; «Українська» переключает интерфейс сразу и сохраняется', async () => {
+    const user = renderApp({ name: 'settings' });
+    const langs = group('Язык интерфейса');
+    expect(LANGS.map((l) => l.title)).toEqual(['Русский', 'Українська']);
+    expect(isOn(langs.getByRole('button', { name: 'Русский' }))).toBe(true);
+    expect(screen.getByText('Настройки')).toBeTruthy();
+
+    await user.click(langs.getByRole('button', { name: 'Українська' }));
+    expect(store().settings.language).toBe('uk');
+    expect(getLang()).toBe('uk');
+    expect(document.documentElement.lang).toBe('uk');
+    expect(screen.getByText('Налаштування')).toBeTruthy();
+    expect(screen.queryByText('Настройки')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('deberts-notes')!).state.settings.language).toBe('uk');
+    // Экран при смене языка не закрывается.
+    expect(currentScreen()).toEqual({ name: 'settings' });
+  });
+
+  it('обратно на русский', async () => {
+    const user = openUk({ name: 'settings' });
+    const russian = screen.getByRole('button', { name: 'Русский' });
+    expect(isOn(screen.getByRole('button', { name: 'Українська' }))).toBe(true);
+    await user.click(russian);
+    expect(store().settings.language).toBe('ru');
+    expect(screen.getByText('Настройки')).toBeTruthy();
+    expect(document.documentElement.lang).toBe('ru');
+  });
+
+  it('язык не задан: берётся из Telegram/браузера — украинский только для uk', () => {
+    expect(detectLang('uk')).toBe('uk');
+    expect(detectLang('uk-UA')).toBe('uk');
+    expect(detectLang('ru')).toBe('ru');
+    expect(detectLang('en-US')).toBe('ru');
+    expect(detectLang(undefined)).toBe('ru');
+    // В тестах язык браузера не украинский.
+    renderApp();
+    expect(getLang()).toBe('ru');
+    expect(button('+ Новая партия')).toBeTruthy();
+  });
+});
+
+describe('украинский интерфейс: ключевые экраны', () => {
+  it('главная', () => {
+    seedUk({ hands: [hands.made(), hands.bait()] });
+    seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    openUk();
+    expect(button('+ Нова партія')).toBeTruthy();
+    expect(screen.getByText('Поточна партія')).toBeTruthy();
+    expect(button('Продовжити')).toBeTruthy();
+    expect(screen.getByText('Роздача 3 · роздають Одеса · у Одеса Б1')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('новая партия: команды по умолчанию «Ми» и «Ви»', async () => {
+    const user = openUk();
+    await user.click(button('+ Нова партія'));
+    expect(screen.getByText('Нова партія')).toBeTruthy();
+    expect(store().draft!.names).toEqual({ A: 'Ми', B: 'Ви' });
+    expect(untranslated()).toEqual([]);
+    await user.click(button('Почати партію'));
+    expect(store().matches[0]!.teams.A.name).toBe('Ми');
+    expect(currentScreen().name).toBe('scoresheet');
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('записка: шапка, сдачи, меню «⋯»', async () => {
+    const matchId = seedUk({ hands: [hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' }), hands.bait(), hands.ski(), hands.hanging({ playing: 'B' }), hands.penalty()] });
+    const user = openUk({ name: 'scoresheet', matchId });
+    expect(button('+ Роздача')).toBeTruthy();
+    expect(screen.getByText('роздача 6 · роздають Одеса')).toBeTruthy();
+    expect(button('Роздача 2, виправити')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+
+    await user.click(button(/^Ще/));
+    expect(button(/^Скасувати останню роздачу/)).toBeTruthy();
+    expect(button(/^Завершити партію/)).toBeTruthy();
+    expect(button(/^Видалити партію/)).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+
+    await user.click(button(/^Видалити партію/));
+    expect(screen.getByRole('alertdialog', { name: 'Видалити партію?' })).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+
+  it.each(['words', 'none'] as const)('записка со значками «%s» — пометки тоже переведены', (markStyle) => {
+    const matchId = seedUk({ hands: [hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' }), hands.bait(), hands.ski(), hands.penalty()] });
+    setSettings({ markStyle, ledgerFormat: 'classic' });
+    openUk({ name: 'scoresheet', matchId });
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('ввод сдачи: все режимы', async () => {
+    const matchId = seedUk({ rules: rulesWith({ hundred: true, penaltyWithScore: true }), hands: [hands.made()] });
+    const user = openUk({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
+    expect(screen.getByText('Роздача 2')).toBeTruthy();
+    expect(screen.getByText('Гра 162')).toBeTruthy();
+    expect(button('Записати')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+
+    const chipOf = (name: RegExp) => [...document.querySelectorAll<HTMLElement>('.chip--dashed')].find((c) => name.test(c.textContent!))!;
+    await user.type(document.querySelector('.entry-input')!, '100');
+    expect(untranslated()).toEqual([]); // сыграли
+    await user.clear(document.querySelector('.entry-input')!);
+    await user.type(document.querySelector('.entry-input')!, '50');
+    expect(untranslated()).toEqual([]); // бэйт по очкам
+    await user.clear(document.querySelector('.entry-input')!);
+    await user.type(document.querySelector('.entry-input')!, '81');
+    expect(untranslated()).toEqual([]); // висяк
+    await user.type(document.querySelector('.entry-input')!, '9');
+    expect(untranslated()).toEqual([]); // подсказка о лимите
+
+    await user.click(chipOf(/^Бейт/));
+    expect(untranslated()).toEqual([]);
+    await user.click(chipOf(/^Лижа/));
+    expect(untranslated()).toEqual([]);
+    await user.click(chipOf(/^Штраф/));
+    expect(untranslated()).toEqual([]);
+    await user.click(chipOf(/^Партія!/));
+    await user.type(document.querySelector('.entry-input')!, '10');
+    expect(untranslated()).toEqual([]); // не хватает до цели
+  });
+
+  it('ввод сдачи: подсказки о комбинациях', async () => {
+    const matchId = seedUk({ rules: rulesWith({ hundred: true }) });
+    const user = openUk({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
+    const teamChips = (i: number) => [...document.querySelectorAll('.combo-team')][i]!.querySelectorAll<HTMLElement>('.chip');
+    await user.click(teamChips(0)[0]!);
+    await user.click(teamChips(1)[0]!); // комбинации уже у соперников
+    expect(untranslated()).toEqual([]);
+    for (let i = 0; i < 4; i++) await user.click(teamChips(0)[0]!); // больше четырёх
+    expect(untranslated()).toEqual([]);
+    expect(document.querySelector('.form-hint')!.textContent).not.toBe('');
+  });
+
+  it.each([
+    ['настройки', { name: 'settings' }],
+    ['правила', { name: 'rules', scope: 'defaults' }],
+    ['формат счёта', { name: 'ledgerFormat' }],
+    ['значки', { name: 'markStyle' }],
+    ['шрифт', { name: 'ledgerFont' }],
+    ['оформление', { name: 'appearance' }],
+    ['история (пустая)', { name: 'history' }],
+  ] as [string, Screen][])('%s', (_name, at) => {
+    openUk(at);
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('конец партии и история', () => {
+    const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    openUk({ name: 'end', matchId });
+    expect(screen.getByText('Перемога «Одеса»')).toBeTruthy();
+    expect(untranslated()).toEqual([]);
+  });
+
+  it('история с партиями', () => {
+    seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    seedUk({ hands: [hands.made()] });
+    openUk({ name: 'history' });
+    expect(untranslated()).toEqual([]);
+  });
+});
+
+describe('форматирование и словарь', () => {
+  it('числа и даты по-украински', () => {
+    setLang('uk');
+    expect([1, 2, 5, 21].map(handsCount)).toEqual(['1 роздача', '2 роздачі', '5 роздач', '21 роздача']);
+    const now = new Date(2026, 11, 9, 12).getTime();
+    expect(shortDate(now, now)).toBe('Сьогодні');
+    expect(shortDate(new Date(2026, 11, 5, 12).getTime(), now)).toBe('5 гру');
+    expect(duration(72 * 60_000)).toBe('1 год 12 хв');
+    expect(presetName(rulesWith({ baitPenalty: 50 }))).toBe('Свої');
+    expect(ruleChips(klabor).some((c) => RUSSIAN_ONLY.test(c))).toBe(false);
+  });
+
+  it('в переводах те же переменные {0}, {1}…, что и в ключах, и нет русских букв', () => {
+    const vars = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
+    for (const [key, value] of Object.entries(UK)) {
+      expect(vars(value), key).toBe(vars(key));
+      expect(RUSSIAN_ONLY.test(value), `${key} → ${value}`).toBe(false);
+    }
+  });
+
+  it('без перевода строка остаётся русской, а не пропадает', () => {
+    setLang('uk');
+    expect(t('строка, которой нет в словаре')).toBe('строка, которой нет в словаре');
+  });
+});

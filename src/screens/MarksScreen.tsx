@@ -206,7 +206,7 @@ export function LedgerFontScreen() {
         ),
         <OptionRow
           key={f.id}
-          title={<span style={{ fontFamily: f.family, fontSize: 18 }}>{f.title} · 1 001</span>}
+          title={<span style={{ fontFamily: f.family, fontSize: 18 }}>{tr(f.title)} · 1 001</span>}
           description={f.description}
           selected={!view.paper && f.id === view.font.id}
           disabled={view.paper}

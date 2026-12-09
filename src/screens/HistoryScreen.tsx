@@ -85,7 +85,7 @@ function HistoryItem({ match, totals, winner }: ItemProps) {
   const time = new Date(match.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const details =
     match.finishedAt === null
-      ? `${shortDate(match.createdAt)}, ${time} · идёт · сдача ${match.hands.length + 1}`
+      ? `${shortDate(match.createdAt)}, ${time} · ${tr('идёт')} · ${tr(`сдача ${match.hands.length + 1}`)}`
       : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)} · ${presetName(match.rules)} до ${match.rules.target}`;
 
   return (

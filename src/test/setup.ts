@@ -1,6 +1,10 @@
 // Общая настройка тестов vitest. В node-окружении (чистая логика) ничего не делает.
 
 import { afterEach, vi } from 'vitest';
+import { setLang } from '../i18n';
+
+// Язык — глобальное состояние модуля i18n: каждый тест начинается с русского.
+afterEach(() => setLang('ru'));
 
 if (typeof window !== 'undefined') {
   // jsdom не умеет matchMedia / scrollTo / alert — приложению они нужны.
