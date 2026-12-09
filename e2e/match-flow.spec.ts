@@ -324,7 +324,7 @@ test.describe('главная: какая партия текущая', () => {
     await app.back();
     // Две незаконченные: текущая — только что созданная, первая — в списке.
     await app.home.expectCurrentScore(0, 0);
-    await expect(app.page.locator('.match-row')).toContainText('Долгая — Вы');
+    await expect(app.home.unfinished('Долгая — Вы')).toBeVisible();
 
     await app.home.continueMatch();
     await app.playHand('Быстрая', 161);
@@ -335,14 +335,14 @@ test.describe('главная: какая партия текущая', () => {
     await test.step('последней завершили «Быструю» — текущей нет, «Долгая» ждёт в списке', async () => {
       await app.home.expectNoCurrentMatch();
       await expect(app.page.getByText('Ещё не закончены')).toBeVisible();
-      await expect(app.page.locator('.match-row').filter({ hasText: 'Долгая — Вы' })).toBeVisible();
+      await expect(app.home.unfinished('Долгая — Вы')).toBeVisible();
       await expect(app.home.recent).toContainText('победа Быстрая');
       await app.restart();
       await app.home.expectNoCurrentMatch();
     });
 
     await test.step('записали сдачу в «Долгой» — она снова текущая', async () => {
-      await app.page.locator('.match-row').filter({ hasText: 'Долгая — Вы' }).locator('.match-row__main').click();
+      await app.home.unfinished('Долгая — Вы').click();
       await app.playHand('Долгая', 100);
       await app.back();
       await app.home.expectCurrentScore(200, 124);

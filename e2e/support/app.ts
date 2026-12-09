@@ -70,7 +70,7 @@ class HomePage {
     await this.page.getByRole('dialog').getByRole('button', { name: L('Удалить партию') }).click();
     await this.dialogs.accept('Удалить');
   }
-  /** Строка незаконченной партии в «Ещё не закончены» (по названиям команд). */
+  /** Строка партии в списках главной — «Ещё не закончены» и «Недавние» (по названиям команд). */
   unfinished(teams: string): Locator {
     return this.page.locator('.home-row').filter({ hasText: teams });
   }
