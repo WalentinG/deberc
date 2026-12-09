@@ -40,6 +40,10 @@ test.describe('поделиться картинкой', () => {
     // Законченная партия открывается сразу на итогах.
     await app.home.unfinished('Мы').first().click();
     await app.expectEnd('Победа «Мы»');
+    // Пометки — как в записке (ненулевые), события сдач — на графике.
+    await app.expectEndMarks('Мы', ['Терцы: ×2', 'Беллы: ×1', 'Бэйты: ×1']);
+    await app.expectEndMarks('Вы', ['Полтины: ×1', 'Бэйты: ×3', 'Лыжи: ×1', 'Штрафы: −300']);
+    await expect(app.endChart.locator('[data-event]')).toHaveCount(7);
 
     await app.shareImage.endButton.click();
     const size = await app.shareImage.expectPainted();

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
-import { seedMatch } from '../test/store';
+import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, renderApp, screen, within } from '../test/ui';
 
-// Конец партии: статистика — по секции на пару (плитки со значками), ачивки пары — в её же секции; вид экрана.
+// Конец партии: статистика — по секции на пару (пометки — как в записке), ачивки пары — в её же секции; кубок,
+// график партии; вид экрана.
 // Победитель, счёт, кнопки и сами ачивки — в matches.test.tsx.
 
 beforeEach(freshApp);
@@ -39,83 +40,51 @@ const openEnd = (options: Parameters<typeof seedMatch>[0]) => {
 };
 
 const section = (team: string) => screen.getByRole('group', { name: `Статистика — ${team}` });
-/** Плитки пары: [подпись, число (и пометка)]. */
-const tiles = (team: string) =>
-  [...section(team).querySelectorAll('.stat-tile')].map((tile) => {
-    const note = tile.querySelector('.stat-tile__note')?.textContent;
-    return [tile.querySelector('.stat-label')!.textContent, tile.querySelector('.stat-value')!.textContent + (note ? ` · ${note}` : '')];
-  });
-/** Приглушённые плитки (ноль у этой пары). */
-const zeros = (team: string) => [...section(team).querySelectorAll('.stat-tile--zero .stat-label')].map((n) => n.textContent);
+/** Пометки пары: подписи «Терцы: ×3» в порядке показа. */
+const marks = (team: string) => [...section(team).querySelectorAll('.end-mark')].map((n) => n.getAttribute('aria-label'));
 const played = (team: string) => section(team).querySelector('[data-stat="played"] .stat-value')!.textContent;
 /** «За слово 80», «Лучшая сдача 263 №4». */
 const extra = (team: string) => [...section(team).querySelectorAll('.team-stats__extra > span')].map((n) => n.textContent);
 /** Названия секций в порядке показа. */
 const sections = () => [...document.querySelectorAll('.team-stats__name')].map((n) => n.textContent);
 
-describe('Конец партии: статистика плитками', () => {
-  it('реальная партия: у каждой пары «сыграли игр», плитки со значками, «за слово» и лучшая сдача', () => {
+describe('Конец партии: статистика пар', () => {
+  it('реальная партия: у каждой пары «сыграли игр», пометки «значок ×N» (нули не показываем), «за слово» и лучшая сдача', () => {
     openEnd({ hands: realistic });
     expect(played('Мы')).toBe('3 из 4');
     expect(played('Вы')).toBe('1 из 4');
-    // Плитки одни и те же у обеих пар (сравнивать по месту); сотен не было ни у кого — плитки нет.
-    expect(tiles('Мы')).toEqual([
-      ['Терцы', '3'],
-      ['Полтины', '0'],
-      ['Беллы', '1'],
-      ['Бэйты', '0'],
-      ['Лыжи', '0'],
-      ['Штрафы', '−100'],
-    ]);
-    expect(tiles('Вы')).toEqual([
-      ['Терцы', '0'],
-      ['Полтины', '1'],
-      ['Беллы', '1'],
-      ['Бэйты', '3 · штраф ×1'],
-      ['Лыжи', '1'],
-      ['Штрафы', '−200'],
-    ]);
-    // Нули приглушены.
-    expect(zeros('Мы')).toEqual(['Полтины', 'Бэйты', 'Лыжи']);
-    expect(zeros('Вы')).toEqual(['Терцы']);
+    expect(marks('Мы')).toEqual(['Терцы: ×3', 'Беллы: ×1', 'Штрафы: −100']);
+    expect(marks('Вы')).toEqual(['Полтины: ×1', 'Беллы: ×1', 'Бэйты: ×3', 'Лыжи: ×1', 'Штрафы: −200']);
     expect(extra('Мы')).toEqual(['За слово 80', 'Лучшая сдача 263 №4']);
     expect(extra('Вы')).toEqual(['За слово 70', 'Лучшая сдача 172 №6']);
-    // У каждой плитки — значок (SVG) и подпись для скринридера.
-    const terz = section('Мы').querySelector('[data-stat="terz"]')!;
-    expect(terz.querySelector('svg')).toBeTruthy();
-    expect(terz.getAttribute('aria-label')).toBe('Терцы: 3');
-    expect(section('Вы').querySelector('[data-stat="bait"]')!.getAttribute('aria-label')).toBe('Бэйты: 3 · штраф ×1');
-    // Таблицы строк больше нет.
-    expect(document.querySelector('.team-stats dl')).toBeNull();
+    // Плиток больше нет — пометки те же, что в записке (компонент Mark).
+    expect(document.querySelector('.stat-tile')).toBeNull();
+    expect(section('Мы').querySelector('[data-stat="terz"] .mark')).toBeTruthy();
+    expect(section('Мы').querySelector('[data-stat="terz"] .stat-value')!.textContent).toBe('×3');
     expect(document.body.textContent).not.toContain('скоро');
   });
 
-  it('спокойная партия: только бэйты, нулевых плиток (терцы, беллы, лыжи…) нет', () => {
+  it('спокойная партия: пометок нет совсем — ни нулевых бэйтов, ни пустой строки', () => {
     openEnd({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })] });
-    expect(tiles('Мы')).toEqual([['Бэйты', '0']]);
+    expect(marks('Мы')).toEqual([]);
+    expect(marks('Вы')).toEqual([]);
+    expect(document.querySelector('.end-marks')).toBeNull();
     expect(played('Мы')).toBe('2 из 2');
     expect(extra('Мы')).toEqual(['За слово 0', 'Лучшая сдача 162 №1']);
     // Пара без единой сдачи в плюс: вместо лучшей сдачи — прочерк.
-    expect(tiles('Вы')).toEqual([['Бэйты', '0']]);
     expect(played('Вы')).toBe('0 из 0');
     expect(extra('Вы')).toEqual(['За слово 0', 'Лучшая сдача —']);
   });
 
-  it('бэйты без штрафа — просто число', () => {
+  it('бэйты — «×2»', () => {
     openEnd({ hands: [hands.bait(), hands.bait()] });
-    expect(tiles('Мы')).toEqual([['Бэйты', '2']]);
+    expect(marks('Мы')).toEqual(['Бэйты: ×2']);
   });
 
-  it('«Сотни»: плитка есть, только когда сотня записана хотя бы у одной пары', () => {
-    openEnd({ rules: rulesWith({ hundred: true }), hands: [hands.made()] });
-    expect(tiles('Мы').map(([label]) => label)).not.toContain('Сотни');
-  });
-
-  it('«Сотни» записана — плитка у обеих пар, у соперников приглушена', () => {
+  it('сотня — только у пары, у которой записана', () => {
     openEnd({ rules: rulesWith({ hundred: true }), hands: [hands.made({ combos: { A: ['hundred'], B: [] } })] });
-    expect(tiles('Мы')).toContainEqual(['Сотни', '1']);
-    expect(tiles('Вы')).toContainEqual(['Сотни', '0']);
-    expect(zeros('Вы')).toContain('Сотни');
+    expect(marks('Мы')).toContain('Сотни: ×1');
+    expect(marks('Вы')).toEqual([]);
   });
 
   it('победители — первой секцией и выделены; проигравшие — второй', () => {
@@ -134,17 +103,9 @@ describe('Конец партии: статистика плитками', () =>
     expect(document.querySelector('.team-stats .success')).toBeNull();
     expect(document.querySelector('.end-score__team--win')).toBeNull();
     expect(played('Мы')).toBe('0 из 1');
-    expect(tiles('Мы')).toEqual([
-      ['Терцы', '0'],
-      ['Беллы', '0'],
-      ['Бэйты', '1'],
-    ]);
+    expect(marks('Мы')).toEqual(['Бэйты: ×1']);
     expect(played('Вы')).toBe('1 из 1');
-    expect(tiles('Вы')).toEqual([
-      ['Терцы', '1'],
-      ['Беллы', '1'],
-      ['Бэйты', '0'],
-    ]);
+    expect(marks('Вы')).toEqual(['Терцы: ×1', 'Беллы: ×1']);
     expect(extra('Вы')[0]).toBe('За слово 40');
     expect(screen.queryByRole('group', { name: /^Ачивки/ })).toBeNull();
   });
@@ -162,8 +123,95 @@ describe('Конец партии: статистика плитками', () =>
   });
 });
 
+describe('Конец партии: пометки — как в записке', () => {
+  /** Что видно у пометки терцев «Мы»: значок (svg) или слово. */
+  const terz = () => section('Мы').querySelector('[data-stat="terz"]')!;
+
+  it.each(['playful', 'line', 'fill'] as const)('значки «%s» — тот же значок, что в записке', (markStyle) => {
+    setSettings({ markStyle });
+    openEnd({ hands: realistic });
+    expect(terz().querySelector('.mark svg')).toBeTruthy();
+    expect(terz().querySelector('.mark')!.getAttribute('aria-label')).toBe('терц');
+    expect(terz().querySelector('.tag')).toBeNull();
+  });
+
+  it('«Словами» — словами, бэйты и лыжи красной рамкой', () => {
+    setSettings({ markStyle: 'words' });
+    openEnd({ hands: realistic });
+    expect(terz().querySelector('.tag')!.textContent).toBe('терц');
+    expect(terz().querySelector('svg')).toBeNull();
+    expect(section('Вы').querySelector('[data-stat="bait"] .tag--danger')!.textContent).toBe('бэйт');
+  });
+
+  it('«Без пометок» — в статистике всё равно словами (иначе непонятно, что считали)', () => {
+    setSettings({ markStyle: 'none' });
+    openEnd({ hands: realistic });
+    expect(terz().querySelector('.tag')!.textContent).toBe('терц');
+    expect(marks('Вы')).toEqual(['Полтины: ×1', 'Беллы: ×1', 'Бэйты: ×3', 'Лыжи: ×1', 'Штрафы: −200']);
+  });
+
+  it('бумажный формат записки — пометки словами, как в записке', () => {
+    setSettings({ ledgerFormat: 'paper', markStyle: 'playful' });
+    openEnd({ hands: realistic });
+    expect(terz().querySelector('.tag')!.textContent).toBe('терц');
+  });
+
+  it('пометки, скрытые в записке, на итогах всё равно видны', () => {
+    setSettings({ markStyle: 'line', hiddenMarks: ['terz', 'fifty', 'bella', 'ski', 'penalty'] });
+    openEnd({ hands: realistic });
+    expect(marks('Мы')).toEqual(['Терцы: ×3', 'Беллы: ×1', 'Штрафы: −100']);
+    expect(marks('Вы')).toEqual(['Полтины: ×1', 'Беллы: ×1', 'Бэйты: ×3', 'Лыжи: ×1', 'Штрафы: −200']);
+  });
+});
+
+describe('Конец партии: кубок и график', () => {
+  const chart = () => screen.queryByRole('group', { name: 'График партии' });
+
+  it('есть победитель — небольшой кубок над «Победа «Мы»»', () => {
+    openEnd({ hands: realistic });
+    const cup = screen.getByRole('img', { name: 'Кубок' });
+    expect(cup.className).toBe('end-trophy');
+    expect(cup.querySelector('svg')).toBeTruthy();
+    expect(cup.compareDocumentPosition(screen.getByText('Победа «Мы»')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('без победителя — без кубка', () => {
+    openEnd({ hands: [hands.made()] });
+    expect(screen.getByText('Партия завершена')).toBeTruthy();
+    expect(screen.queryByRole('img', { name: 'Кубок' })).toBeNull();
+  });
+
+  it('график внизу, под статистикой: линии обеих пар, цель пунктиром, события сдач значками, легенда', () => {
+    openEnd({ hands: realistic });
+    const g = chart()!;
+    expect(section('Вы').compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(g.querySelectorAll('polyline')).toHaveLength(2);
+    // Линия победителей — зелёная, вторая — приглушённая.
+    expect(g.querySelector('[data-team="A"]')!.getAttribute('class')).toContain('end-chart__team--success');
+    expect(g.querySelector('[data-team="B"]')!.getAttribute('class')).toContain('end-chart__team--hint');
+    expect(g.querySelector('[data-chart="target"]')!.textContent).toBe('1001');
+    // Бэйты, висяк, лыжа, штраф — значками; комбинаций нет.
+    expect([...g.querySelectorAll('[data-event]')].map((e) => e.getAttribute('data-event'))).toEqual(['bait', 'hanging', 'ski', 'penalty', 'bait', 'bait']);
+    expect(g.querySelectorAll('[data-event] svg')).toHaveLength(6);
+    expect(g.querySelector('.end-chart__legend')!.textContent).toBe('МыВыбэйтлыжаштрафвисяк');
+    // Итоги у концов линий.
+    expect([...g.querySelectorAll('.end-chart__end')].map((n) => n.textContent).sort()).toEqual(['1019', '127']);
+  });
+
+  it('спокойная партия — график без событий и без легенды событий', () => {
+    openEnd({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })] });
+    expect(chart()!.querySelectorAll('[data-event]')).toHaveLength(0);
+    expect(chart()!.querySelector('.end-chart__legend')!.textContent).toBe('МыВы');
+  });
+
+  it('без сдач — графика нет', () => {
+    openEnd({ hands: [] });
+    expect(chart()).toBeNull();
+  });
+});
+
 describe('Конец партии: вид экрана', () => {
-  it('внизу — одна кнопка «Реванш»; вверху — «Закрыть» и капсула «Поделиться» + «Записка» без «⋯»; кубка нет', () => {
+  it('внизу — одна кнопка «Реванш»; вверху — «Закрыть» и капсула «Поделиться» + «Записка» без «⋯»', () => {
     openEnd({ hands: realistic });
     const footer = document.querySelector('.screen__footer')!;
     expect([...footer.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Реванш']);
@@ -175,9 +223,6 @@ describe('Конец партии: вид экрана', () => {
     expect(within(pill).getAllByRole('button').every((b) => b.querySelector('svg') && b.textContent === '')).toBe(true);
     expect(screen.queryByRole('button', { name: /^Ещё/ })).toBeNull();
     expect(footer.contains(button('Посмотреть записку'))).toBe(false);
-    // Без большой иконки: победителя видно по заголовку и зелёному счёту.
-    expect(document.querySelector('.trophy')).toBeNull();
-    expect(document.querySelector('.hero svg')).toBeNull();
     expect(screen.getByText('Победа «Мы»').className).toBe('hero__title');
     expect(document.querySelector('.end-score__team--win .end-score__total')!.textContent).toBe('1019');
     expect(screen.queryByRole('button', { name: /Поделиться в чат|Поделиться картинкой/ })).toBeNull();

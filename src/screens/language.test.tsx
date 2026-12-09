@@ -257,13 +257,16 @@ describe('украинский интерфейс: ключевые экраны
     const user = openUk({ name: 'end', matchId });
     expect(screen.getByText('Перемога «Одеса»')).toBeTruthy();
     const ours = screen.getByRole('group', { name: 'Статистика — Одеса' });
-    expect([...ours.querySelectorAll('.stat-label')].map((n) => n.textContent)).toEqual([
-      'Зіграли ігор', 'Терци', 'Сотні', 'Бели', 'Бейти', 'Лижі', 'Штрафи',
-    ]);
+    expect([...ours.querySelectorAll('.stat-label')].map((n) => n.textContent)).toEqual(['Зіграли ігор']);
+    expect([...ours.querySelectorAll('.end-mark')].map((n) => n.getAttribute('aria-label'))).toEqual(['Терци: ×1', 'Сотні: ×1', 'Бели: ×1']);
+    const theirs = screen.getByRole('group', { name: 'Статистика — Київ' });
+    expect([...theirs.querySelectorAll('.end-mark')].map((n) => n.getAttribute('aria-label')!.split(':')[0])).toEqual(['Бейти', 'Лижі', 'Штрафи']);
+    // График партії: підписи й легенда — українською.
+    expect(screen.getByRole('group', { name: 'Графік партії' }).querySelector('.end-chart__legend')!.textContent).toContain('бейт');
+    expect(screen.getByRole('img', { name: 'Кубок' })).toBeTruthy();
     expect(ours.querySelector('.team-stats__extra')!.textContent).toContain('За слово');
     expect(ours.querySelector('.team-stats__extra')!.textContent).toContain('Найкраща роздача');
     expect(ours.textContent).toContain('1 з 1');
-    expect(screen.getByRole('group', { name: 'Статистика — Київ' }).textContent).toContain('штраф ×1');
     expect(button('Переглянути записку')).toBeTruthy();
     expect(button('Поділитися')).toBeTruthy();
     await user.click(button('Лижники'));

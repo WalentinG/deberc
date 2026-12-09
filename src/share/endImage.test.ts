@@ -3,7 +3,9 @@ import type { HandInput, Match } from '../domain/types';
 import { setLang } from '../i18n';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { endImageContent, endImageModel, layoutEndImage } from './endImage';
-import { IMAGE_WIDTH, type RectItem, type ShareImageModel, type SvgItem, type TextItem } from './imageModel';
+import { ICONS } from '../components/marks/icons';
+import { TROPHY_SVG } from '../components/trophy';
+import { IMAGE_WIDTH, type CircleItem, type LineItem, type PolylineItem, type RectItem, type ShareImageModel, type SvgItem, type TextItem } from './imageModel';
 
 // «Поделиться» на экране итогов: партия → что написано (как на экране) → где стоит. Canvas не нужен.
 
@@ -12,6 +14,8 @@ const texts = (m: ShareImageModel) => m.items.filter((i): i is TextItem => i.kin
 const strings = (m: ShareImageModel) => texts(m).map((i) => i.text);
 const find = (m: ShareImageModel, text: string) => texts(m).find((i) => i.text === text)!;
 const svgs = (m: ShareImageModel) => m.items.filter((i): i is SvgItem => i.kind === 'svg');
+const polylines = (m: ShareImageModel) => m.items.filter((i): i is PolylineItem => i.kind === 'polyline');
+const lines = (m: ShareImageModel) => m.items.filter((i): i is LineItem => i.kind === 'line');
 
 const big = hands.made({ cardsA: 162 });
 const won: Partial<HandInput>[] = [big, big];
@@ -19,7 +23,7 @@ const to301 = rulesWith({ target: 301 });
 const finished = (list: Partial<HandInput>[], over: Parameters<typeof match>[1] = {}) =>
   match(list, { rules: to301, createdAt: NOW - 3_660_000, finishedAt: NOW, ...over });
 const content = (m: Match, all: Match[] = [m]) => endImageContent(m, all, NOW);
-const model = (m: Match, all: Match[] = [m]) => endImageModel(m, all, NOW);
+const model = (m: Match, all: Match[] = [m], markStyle?: Parameters<typeof endImageModel>[3]) => endImageModel(m, all, NOW, markStyle);
 
 /** Та же партия, что в EndScreen.test.tsx: до 1001, «Мы» победили 1019 : 127 — бэйты, лыжа, беллы, терцы, штрафы. */
 const realistic = finished(
@@ -40,7 +44,7 @@ const realistic = finished(
 afterEach(() => setLang('ru'));
 
 describe('что написано на картинке итогов', () => {
-  it('победа: заголовок экрана, победитель, факты, счёт; без сдач и без кубка', () => {
+  it('победа: заголовок экрана, кубок, победитель, факты, счёт; без списка сдач', () => {
     const c = content(finished(won));
     expect(c.title).toBe('Партия окончена');
     expect(c.status).toBe('Победа «Мы»');
@@ -51,40 +55,62 @@ describe('что написано на картинке итогов', () => {
     expect(c.series).toBeNull();
     expect(c.signature).toBe('Deberts Notes');
     const m = model(finished(won));
-    expect(m.items.some((i) => i.kind === 'icon')).toBe(false);
-    expect(m.items.some((i) => i.kind === 'line')).toBe(false);
+    // Кубок — тот же, что на экране, золотым над «Победа «Мы»».
+    const cup = svgs(m).find((s) => s.svg === TROPHY_SVG)!;
+    expect(cup.color).toBe('warning');
+    expect(cup.y).toBeLessThan(find(m, 'Победа «Мы»').y);
+    expect(cup.y).toBeGreaterThan(find(m, 'Партия окончена').y);
+    expect(cup.x + cup.size / 2).toBe(IMAGE_WIDTH / 2);
     expect(m.alt).toBe('Мы 324 : 0 Вы. Победа «Мы»');
   });
 
-  it('статистика пар — плитками: значок, число, подпись; победители первыми; нули у одной пары приглушены', () => {
+  it('статистика пар: пометки как в записке (только ненулевые); победители первыми', () => {
     const c = content(realistic);
     expect(c.teams.map((t) => t.name)).toEqual(['Мы', 'Вы']);
     const [ours, theirs] = c.teams;
     expect(ours!.played.text).toBe('3 из 4');
-    expect(ours!.tiles.map((t) => [t.kind, t.value, t.zero])).toEqual([
-      ['terz', '3', false],
-      ['fifty', '0', true],
-      ['bella', '1', false],
-      ['bait', '0', true],
-      ['ski', '0', true],
-      ['penalty', '−100', false],
+    expect(ours!.marks.map((m) => [m.kind, m.value])).toEqual([
+      ['terz', '×3'],
+      ['bella', '×1'],
+      ['penalty', '−100'],
     ]);
-    expect(theirs!.tiles.find((t) => t.kind === 'bait')).toMatchObject({ value: '3', note: 'штраф ×1', tone: 'danger' });
-    expect(ours!.tiles.find((t) => t.kind === 'bella')!.tone).toBe('warning');
-    expect(ours!.tiles.find((t) => t.kind === 'terz')!.tone).toBe('accent');
+    expect(theirs!.marks.map((m) => m.kind)).toEqual(['fifty', 'bella', 'bait', 'ski', 'penalty']);
     expect(ours!.wordPoints).toBe(80);
     expect(ours!.best).toEqual({ points: 263, no: 4 });
+    // По умолчанию — игривые значки, как в записке.
+    expect(c.markStyle).toBe('playful');
+    expect(svgs(model(realistic)).some((s) => s.svg === ICONS.playful.terz)).toBe(true);
+    expect(strings(model(realistic))).toEqual(expect.arrayContaining(['×3', '−100', '−200']));
   });
 
-  it('нули: в спокойной партии — только бэйты, плиток с нулями у обеих пар нет', () => {
+  it.each(['line', 'fill', 'playful'] as const)('значки «%s» — тем же набором, что в записке (и на графике)', (style) => {
+    const m = model(realistic, [realistic], style);
+    expect(svgs(m).some((s) => s.svg === ICONS[style].terz)).toBe(true);
+    expect(svgs(m).some((s) => s.svg === ICONS[style].bait)).toBe(true);
+    // Наборы не смешиваются.
+    const other = style === 'line' ? 'fill' : 'line';
+    expect(svgs(m).some((s) => s.svg === ICONS[other].terz)).toBe(false);
+  });
+
+  it('«Словами» и «Без пометок» — пометки словами; на графике — линейные значки', () => {
+    for (const style of ['words', 'none'] as const) {
+      const m = model(realistic, [realistic], style);
+      expect(strings(m)).toEqual(expect.arrayContaining(['терц', 'белла', 'бэйт', 'лыжа', 'штраф', '×3']));
+      expect(svgs(m).some((s) => s.svg === ICONS.line.terz)).toBe(false);
+      expect(svgs(m).some((s) => s.svg === ICONS.line.bait)).toBe(true);
+      // Бэйт словами — красной рамкой, как в записке.
+      expect(find(m, 'бэйт').color).toBe('danger');
+    }
+  });
+
+  it('нули не показываем: в спокойной партии пометок нет', () => {
     const c = content(finished(won));
-    expect(c.teams.map((t) => t.tiles.map((x) => `${x.label} ${x.value}`))).toEqual([['Бэйты 0'], ['Бэйты 0']]);
+    expect(c.teams.map((t) => t.marks)).toEqual([[], []]);
     expect(c.teams[1]!.best).toBeNull();
     const m = model(finished(won));
-    // Одна плитка на пару — один значок на пару; ачивок «Всухую» — значок-«таблетка».
-    expect(svgs(m).filter((s) => s.size === 40)).toHaveLength(2);
     expect(strings(m)).toContain('Лучшая сдача');
     expect(strings(m)).toContain('—');
+    expect(strings(m).some((s) => s.startsWith('×'))).toBe(false);
   });
 
   it('без победителя: «Партия завершена», зелёного нет, пары в порядке команд, ачивок нет', () => {
@@ -95,6 +121,9 @@ describe('что написано на картинке итогов', () => {
     expect(c.teams.map((t) => t.name)).toEqual(['Мы', 'Вы']);
     expect(c.teams.every((t) => !t.winner && t.achievements.length === 0)).toBe(true);
     expect(texts(m).some((t) => t.color === 'success')).toBe(false);
+    // Без победителя — без кубка; линии графика — акцент и приглушённая.
+    expect(svgs(m).some((s) => s.svg === TROPHY_SVG)).toBe(false);
+    expect(polylines(m).map((p) => p.color).sort()).toEqual(['accent', 'hint']);
     expect(m.alt).toBe('Мы 100 : 62 Вы. Партия завершена');
   });
 
@@ -154,7 +183,8 @@ describe('что написано на картинке итогов', () => {
     expect(c.title).toBe('Партію завершено');
     // Названия пар — как записаны в партии.
     expect(c.status).toBe('Перемога «Мы»');
-    expect(c.teams[0]!.tiles[0]!.label).toBe('Бейти');
+    expect(content(realistic).teams[1]!.marks.find((m) => m.kind === 'bait')!.label).toBe('Бейти');
+    expect(strings(model(finished(won)))).toContain('Графік партії');
   });
 });
 
@@ -172,7 +202,15 @@ describe('где что стоит', () => {
           expect(item.x + item.w).toBeLessThanOrEqual(m.width);
           expect(item.y + item.h).toBeLessThan(m.height);
         } else if (item.kind === 'svg') {
+          expect(item.x).toBeGreaterThanOrEqual(0);
           expect(item.x + item.size).toBeLessThanOrEqual(m.width);
+          expect(item.y + item.size).toBeLessThan(m.height);
+        } else if (item.kind === 'polyline') {
+          for (const [x, y] of item.points) {
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(x).toBeLessThanOrEqual(m.width);
+            expect(y).toBeLessThan(m.height);
+          }
         }
       }
       const columns = m.items.filter((i): i is RectItem => i.kind === 'rect' && i.radius === 36 && i.w < m.width / 2);
@@ -190,14 +228,38 @@ describe('где что стоит', () => {
     expect(texts(m).filter((t) => t.text === 'Мы').some((t) => t.color === 'success')).toBe(true);
   });
 
-  it('цвета плиток — из токенов темы: подложка мягкая, значок цветной; ноль — приглушён', () => {
-    const m = model(realistic);
+  it('пометки — цветами записки из токенов темы: мягкая подложка, цветной значок', () => {
+    const m = model(realistic, [realistic], 'line');
     const fills = new Set(m.items.flatMap((i) => (i.kind === 'rect' && i.fill ? [i.fill] : [])));
-    expect([...fills]).toEqual(expect.arrayContaining(['accentSoft', 'warningSoft', 'dangerSoft', 'track', 'success', 'surface']));
-    // Значки плиток — цветом тона; «Три болта» у «Вы» — серым (hint).
-    expect(new Set(svgs(m).map((s) => s.color))).toEqual(new Set(['accent', 'warning', 'danger', 'muted', 'hint']));
-    // Пометка «штраф ×1» — мягким красным.
-    expect(find(m, 'штраф ×1').color).toBe('danger');
+    expect([...fills]).toEqual(expect.arrayContaining(['track', 'dangerSoft', 'warningSoft', 'success', 'surface']));
+    const terz = svgs(m).find((s) => s.svg === ICONS.line.terz)!;
+    expect(terz.color).toBe('text');
+    const bait = svgs(m).find((s) => s.svg === ICONS.line.bait)!;
+    expect(bait.color).toBe('danger');
+  });
+
+  it('график партии внизу, под статистикой: линии пар (победители зелёным), цель пунктиром, события значками', () => {
+    const m = model(realistic, [realistic], 'line');
+    const title = find(m, 'График партии');
+    expect(title.y).toBeGreaterThan(find(m, 'Статистика').y);
+    expect(title.y).toBeLessThan(find(m, 'Deberts Notes').y);
+    const [first, second] = polylines(m);
+    // Главная линия рисуется последней — поверх.
+    expect([first!.color, second!.color]).toEqual(['hint', 'success']);
+    expect(second!.width).toBeGreaterThan(first!.width);
+    expect(second!.points).toHaveLength(10);
+    // Цель партии — пунктиром, подписана.
+    expect(lines(m).filter((l) => l.dash)).toHaveLength(1);
+    expect(strings(m)).toContain('1001');
+    // События: 3 бэйта, висяк, лыжа, штраф — на графике; в легенде — по одному каждого вида.
+    const below = (s: SvgItem) => s.y > title.y;
+    const count = (kind: 'bait' | 'ski' | 'penalty' | 'hanging') => svgs(m).filter((s) => below(s) && s.svg === ICONS.line[kind]).length;
+    expect([count('bait'), count('hanging'), count('ski'), count('penalty')]).toEqual([4, 2, 2, 2]);
+    // Комбинаций на графике нет.
+    expect(svgs(m).filter((s) => below(s) && s.svg === ICONS.line.terz)).toEqual([]);
+    expect(strings(m)).toEqual(expect.arrayContaining(['бэйт', 'лыжа', 'штраф', 'висяк', '1019', '127']));
+    // Подложки под значками событий — цветом карточки.
+    expect(m.items.filter((i): i is CircleItem => i.kind === 'circle' && i.fill === 'surface')).toHaveLength(6);
   });
 
   it('расчёт и серия добавляют высоту, сдачи — нет', () => {

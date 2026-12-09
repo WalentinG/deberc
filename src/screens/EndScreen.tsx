@@ -2,8 +2,12 @@ import { tr } from '../i18n';
 import { AchievementBadges } from '../components/AchievementBadges';
 import { ActionBar } from '../components/ActionBar';
 import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
-import { endSummary, type EndTeam, type EndTile } from '../components/endSummary';
-import { ICONS } from '../components/marks/icons';
+import { endSummary, statMarkStyle, type EndMark, type EndTeam } from '../components/endSummary';
+import { resolveLedgerView } from '../components/ledgerView';
+import { MatchChart } from '../components/MatchChart';
+import { Mark } from '../components/marks/Mark';
+import type { MarkStyle } from '../components/marks/icons';
+import { TROPHY_SVG } from '../components/trophy';
 import { SeriesTotals } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
 import type { Match } from '../domain/types';
@@ -11,8 +15,8 @@ import { useStore } from '../store';
 import { shareEndImage } from '../share/shareImage';
 
 /**
- * 07 · Конец партии: победитель, счёт, расчёт, серия, статистика пар плитками, ачивки.
- * Внизу — только «Реванш»; вверху — «Закрыть» и капсула «Поделиться» (картинка итогов) + «Записка».
+ * 07 · Конец партии: кубок и победитель, счёт, расчёт, серия, статистика пар (пометки — как в записке), ачивки,
+ * график партии. Внизу — только «Реванш»; вверху — «Закрыть» и капсула «Поделиться» (картинка итогов) + «Записка».
  * Что показывать, решает endSummary — то же рисует картинка итогов (share/endImage.ts).
  */
 export function EndScreen({ matchId }: { matchId: string }) {
@@ -21,6 +25,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
   const go = useStore((s) => s.go);
   const back = useStore((s) => s.back);
   const startDraft = useStore((s) => s.startDraft);
+  // Значки — по настройке записки; скрытые в записке пометки здесь всё равно показываем (это итоги).
+  const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
 
   if (!match) {
     return (
@@ -64,6 +70,18 @@ export function EndScreen({ matchId }: { matchId: string }) {
       />
 
       <div className="hero">
+        {winner && (
+          <span className="end-trophy" role="img" aria-label={tr('Кубок')}>
+            <svg
+              width={34}
+              height={34}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              // Кубок — статичная строка из components/trophy.ts.
+              dangerouslySetInnerHTML={{ __html: TROPHY_SVG }}
+            />
+          </span>
+        )}
         <div className="hero__title">{sum.status}</div>
         {sum.facts && <div className="muted">{sum.facts}</div>}
       </div>
@@ -106,15 +124,18 @@ export function EndScreen({ matchId }: { matchId: string }) {
       <div className="label">{tr('Статистика')}</div>
       <div className="team-stats">
         {sum.teams.map((team) => (
-          <TeamCard key={team.team} team={team} match={match} />
+          <TeamCard key={team.team} team={team} match={match} markStyle={markStyle} />
         ))}
       </div>
+
+      {sum.chart && <div className="label">{tr('График партии')}</div>}
+      {sum.chart && <MatchChart chart={sum.chart} names={sum.names} markStyle={markStyle} />}
     </Screen>
   );
 }
 
-/** Секция пары: «Сыграли игр» с полоской, плитки со значками, «за слово» и лучшая сдача, ачивки. */
-function TeamCard({ team, match }: { team: EndTeam; match: Match }) {
+/** Секция пары: «Сыграли игр» с полоской, пометки как в записке («значок ×N»), «за слово» и лучшая сдача, ачивки. */
+function TeamCard({ team, match, markStyle }: { team: EndTeam; match: Match; markStyle: MarkStyle }) {
   const share = team.played.of > 0 ? team.played.made / team.played.of : 0;
   return (
     <section className="card team-stats__team" role="group" aria-label={`${tr('Статистика')} — ${team.name}`}>
@@ -128,11 +149,13 @@ function TeamCard({ team, match }: { team: EndTeam; match: Match }) {
           <span className="meter__fill" style={{ width: `${Math.round(share * 100)}%` }} />
         </div>
       </div>
-      <ul className="stat-tiles">
-        {team.tiles.map((tile) => (
-          <Tile key={tile.kind} tile={tile} />
-        ))}
-      </ul>
+      {team.marks.length > 0 && (
+        <ul className="end-marks">
+          {team.marks.map((m) => (
+            <EndMarkItem key={m.kind} mark={m} style={statMarkStyle(markStyle)} />
+          ))}
+        </ul>
+      )}
       <div className="team-stats__extra">
         <span>
           {tr('За слово')} <b>{team.wordPoints}</b>
@@ -147,27 +170,13 @@ function TeamCard({ team, match }: { team: EndTeam; match: Match }) {
   );
 }
 
-function Tile({ tile }: { tile: EndTile }) {
-  const cls = ['stat-tile', `stat-tile--${tile.tone}`, tile.zero && 'stat-tile--zero', tile.value.length > 3 && 'stat-tile--long']
-    .filter(Boolean)
-    .join(' ');
-  const label = `${tile.label}: ${tile.value}${tile.note ? ` · ${tile.note}` : ''}`;
+/** Пометка записки (тем же компонентом Mark) и сколько раз: «[терц] ×3», у штрафов — «−200». */
+function EndMarkItem({ mark, style }: { mark: EndMark; style: MarkStyle }) {
+  const label = `${mark.label}: ${mark.value}`;
   return (
-    <li className={cls} data-stat={tile.kind} aria-label={label} title={label}>
-      <span className="stat-tile__top">
-        <svg
-          className="stat-tile__icon"
-          width={16}
-          height={16}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          // Значки — статичные строки из marks/icons.ts, пользовательских данных в них нет.
-          dangerouslySetInnerHTML={{ __html: ICONS.line[tile.kind] }}
-        />
-        <b className="stat-value">{tile.value}</b>
-      </span>
-      <span className="stat-label">{tile.label}</span>
-      {tile.note && <span className="stat-tile__note">{tile.note}</span>}
+    <li className="end-mark" data-stat={mark.kind} aria-label={label} title={label}>
+      <Mark kind={mark.kind} style={style} />
+      <b className="stat-value">{mark.value}</b>
     </li>
   );
 }

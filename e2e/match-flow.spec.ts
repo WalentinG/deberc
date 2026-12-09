@@ -116,10 +116,14 @@ test.describe('партия от начала до конца', () => {
     await app.playHand('Одесса', 162, 'Нет, записать так');
     await app.expectEnd('Победа «Одесса»');
     await expect(app.page.getByText(/2 сдачи/)).toBeVisible();
-    // Статистика — по секции на пару: бэйтов не было, обе сдачи сыграли «Одесса».
-    await app.expectEndStat('Одесса', 'Бэйты', '0');
-    await app.expectEndStat('Киев', 'Бэйты', '0');
+    // Кубок над победителем; статистика — по секции на пару: пометок не было (нули не показываем), обе сдачи сыграли «Одесса».
+    await expect(app.page.getByRole('img', { name: 'Кубок' })).toBeVisible();
+    await app.expectEndMarks('Одесса', []);
+    await app.expectEndMarks('Киев', []);
     await app.expectEndStat('Одесса', 'Сыграли игр', '2 из 2');
+    // Внизу — график партии: линии обеих пар, цель пунктиром.
+    await expect(app.endChart.locator('polyline')).toHaveCount(2);
+    await expect(app.endChart.locator('[data-chart="target"]')).toContainText('301');
 
     await test.step('законченная партия: сдачи не открываются, завершать нечего', async () => {
       await app.endOpenSheet();

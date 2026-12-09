@@ -95,12 +95,40 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageSt
       }
       break;
     case 'line':
+      ctx.save();
       ctx.strokeStyle = tokens[item.color];
-      ctx.lineWidth = 2;
+      ctx.lineWidth = item.width ?? 2;
+      ctx.globalAlpha = item.alpha ?? 1;
+      if (item.dash) ctx.setLineDash(item.dash);
       ctx.beginPath();
       ctx.moveTo(item.x1, item.y1);
       ctx.lineTo(item.x2, item.y2);
       ctx.stroke();
+      ctx.restore();
+      break;
+    case 'polyline': {
+      ctx.save();
+      ctx.strokeStyle = tokens[item.color];
+      ctx.lineWidth = item.width;
+      ctx.globalAlpha = item.alpha ?? 1;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      item.points.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+      ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'circle':
+      ctx.beginPath();
+      ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+      ctx.fillStyle = tokens[item.fill];
+      ctx.fill();
+      if (item.stroke) {
+        ctx.strokeStyle = tokens[item.stroke];
+        ctx.lineWidth = item.strokeWidth ?? 2;
+        ctx.stroke();
+      }
       break;
     case 'icon': {
       // Те же контуры, что у иконок интерфейса (viewBox 24×24).

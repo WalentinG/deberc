@@ -1,12 +1,25 @@
-// «Поделиться» на экране итогов: картинка, которая выглядит как сам экран — итог, победитель, счёт, расчёт,
-// серия, статистика пар плитками со значками и ачивки. Без списка сдач (он — у «Поделиться» из записки, imageModel.ts).
+// «Поделиться» на экране итогов: картинка, которая выглядит как сам экран — кубок, итог, победитель, счёт, расчёт,
+// серия, статистика пар (пометки — как в записке, по настройке «Значки»), ачивки и график партии.
+// Без списка сдач (он — у «Поделиться» из записки, imageModel.ts).
 // Чистые функции: партия → что написано (endImageContent, то же, что на экране, — endSummary) → где стоит (layoutEndImage).
 // Рисует тот же рисовальщик (paintImage.ts) цветами текущей темы.
 
 import { ACHIEVEMENT_ICONS } from '../components/achievementIcons';
-import { endSummary, type EndSummary, type EndTeam, type EndTileTone } from '../components/endSummary';
-import { ICONS } from '../components/marks/icons';
-import type { Match } from '../domain/types';
+import {
+  chartGeometry,
+  chartIconStyle,
+  chartLineColor,
+  endSummary,
+  statMarkStyle,
+  type ChartEventKind,
+  type EndChart,
+  type EndMark,
+  type EndSummary,
+  type EndTeam,
+} from '../components/endSummary';
+import { DEFAULT_MARK_STYLE, ICONS, MARK_NAMES, MARK_TONES, type MarkStyle, type MarkTone } from '../components/marks/icons';
+import { TROPHY_SVG } from '../components/trophy';
+import type { Match, TeamId } from '../domain/types';
 import { t } from '../i18n';
 import { IMAGE_SIGNATURE, IMAGE_WIDTH, type ColorToken, type ImageItem, type ShareImageModel, type TextItem } from './imageModel';
 
@@ -14,10 +27,12 @@ export interface EndImageContent extends EndSummary {
   /** «Партия окончена» — как заголовок экрана. */
   title: string;
   signature: string;
+  /** Набор значков из настройки «Значки» — как в записке. */
+  markStyle: MarkStyle;
 }
 
-export function endImageContent(match: Match, matches: readonly Match[], now: number): EndImageContent {
-  return { ...endSummary(match, matches, now), title: t('Партия окончена'), signature: IMAGE_SIGNATURE };
+export function endImageContent(match: Match, matches: readonly Match[], now: number, markStyle: MarkStyle = DEFAULT_MARK_STYLE): EndImageContent {
+  return { ...endSummary(match, matches, now), title: t('Партия окончена'), signature: IMAGE_SIGNATURE, markStyle };
 }
 
 // Раскладка — крупнее экрана примерно в 2,5 раза, те же карточки и цвета.
@@ -25,14 +40,27 @@ const PAD = 56;
 const CARD_PAD = 44;
 const GAP = 28;
 const COL_PAD = 32;
-const TILE_GAP = 16;
-const TILE_H = 128;
-/** Плитка с пометкой («штраф ×1») — выше, пометка строкой ниже подписи. */
-const TILE_NOTE_H = 160;
 const CHIP_H = 56;
+/** Пометка записки на картинке: высота «таблетки» и значок в ней. */
+const MARK_H = 48;
+const MARK_ICON = 34;
+/** График: высота области и значки событий. */
+const CHART_H = 440;
+const EVENT_ICON = 36;
 
-const TILE_FILL: Record<EndTileTone, ColorToken> = { accent: 'accentSoft', warning: 'warningSoft', danger: 'dangerSoft' };
-const TILE_ICON: Record<EndTileTone, ColorToken> = { accent: 'accent', warning: 'warning', danger: 'danger' };
+/** Тон пометки (как в записке) → подложка и цвет значка. */
+const TONE_FILL: Record<MarkTone, ColorToken> = {
+  neutral: 'track',
+  danger: 'dangerSoft',
+  warning: 'warningSoft',
+  success: 'successSoft',
+  accent: 'accentSoft',
+};
+const TONE_COLOR: Record<MarkTone, ColorToken> = { neutral: 'text', danger: 'danger', warning: 'warning', success: 'success', accent: 'accent' };
+/** Пометки, которые «словами» рисуются красной рамкой (как .tag--danger в записке). */
+const WORD_DANGER = new Set(['bait', 'ski', 'penalty']);
+/** Ширину текста без canvas не измерить — оцениваем (рисовальщик ужмёт, если не влезет). */
+const textW = (text: string, size: number) => Math.ceil(text.length * size * 0.56);
 
 type TextArgs = Partial<TextItem> & Pick<TextItem, 'x' | 'y' | 'text' | 'size'>;
 const textItem = (over: TextArgs, maxWidth: number): TextItem => ({
@@ -45,8 +73,133 @@ const textItem = (over: TextArgs, maxWidth: number): TextItem => ({
   ...over,
 });
 
+/** Пометка записки «значок ×N» (или «слово ×N»): ширина — для переноса строк. */
+function markChipWidth(mark: EndMark, style: MarkStyle): number {
+  const pill = style === 'words' ? textW(t(MARK_NAMES[mark.kind]), 26) + 24 : MARK_ICON + 20;
+  return pill + 8 + textW(mark.value, 30);
+}
+
+function markChip(mark: EndMark, style: MarkStyle, x: number, y: number): ImageItem[] {
+  const items: ImageItem[] = [];
+  let pill: number;
+  if (style === 'words' || style === 'none') {
+    const word = t(MARK_NAMES[mark.kind]);
+    pill = textW(word, 26) + 24;
+    const danger = WORD_DANGER.has(mark.kind);
+    items.push({ kind: 'rect', x, y: y + 4, w: pill, h: MARK_H - 8, radius: 12, ...(danger ? { stroke: 'danger' as const } : { fill: 'accentSoft' as const }) });
+    items.push(textItem({ x: x + pill / 2, y: y + 33, text: word, size: 26, weight: 700, align: 'center', color: danger ? 'danger' : 'text' }, pill - 12));
+  } else {
+    const tone = MARK_TONES[style][mark.kind];
+    pill = MARK_ICON + 20;
+    items.push({ kind: 'rect', x, y, w: pill, h: MARK_H, radius: MARK_H / 2, fill: TONE_FILL[tone] });
+    items.push({ kind: 'svg', svg: ICONS[style][mark.kind], x: x + 10, y: y + (MARK_H - MARK_ICON) / 2, size: MARK_ICON, color: TONE_COLOR[tone] });
+  }
+  items.push(textItem({ x: x + pill + 8, y: y + 35, text: mark.value, size: 30, weight: 700, font: 'num' }, textW(mark.value, 30) + 20));
+  return items;
+}
+
+/** График партии в карточке: линии пар, цель пунктиром, события значками записки, легенда. Возвращает низ. */
+function chartItems(chart: EndChart, names: Record<TeamId, string>, markStyle: MarkStyle, x: number, y: number, w: number): { items: ImageItem[]; bottom: number } {
+  const items: ImageItem[] = [];
+  const style = chartIconStyle(markStyle);
+  const labels = [...chart.y.ticks.map(String), String(chart.target ?? '')];
+  const left = Math.max(...labels.map((l) => textW(l, 26))) + 22;
+  const frame = { width: w, height: CHART_H, left, right: 110, top: 30, bottom: 56 };
+  const g = chartGeometry(chart, frame, EVENT_ICON + 6);
+  const X = (v: number) => x + v;
+  const Y = (v: number) => y + v;
+  const { x0, x1, y1 } = g.plot;
+
+  for (const tick of g.yTicks) {
+    items.push({ kind: 'line', x1: X(x0), y1: Y(tick.y), x2: X(x1), y2: Y(tick.y), color: tick.value === 0 ? 'border' : 'separator', width: 2 });
+    items.push(textItem({ x: X(x0 - 14), y: Y(tick.y + 9), text: String(tick.value), size: 26, color: 'hint', align: 'right', font: 'num' }, left - 14));
+  }
+  if (g.target) {
+    items.push({ kind: 'line', x1: X(x0), y1: Y(g.target.y), x2: X(x1), y2: Y(g.target.y), color: 'hint', width: 2, dash: [12, 12], alpha: 0.7 });
+    items.push(textItem({ x: X(x0 - 14), y: Y(g.target.y + 9), text: String(g.target.value), size: 26, weight: 700, color: 'hint', align: 'right', font: 'num' }, left - 14));
+  }
+  for (const tick of g.xTicks) {
+    items.push(textItem({ x: X(tick.x), y: Y(y1 + 40), text: String(tick.value), size: 26, color: 'hint', align: 'center', font: 'num' }, 80));
+  }
+
+  const order: TeamId[] = chart.winner === 'B' ? ['A', 'B'] : ['B', 'A'];
+  const last = chart.series.A.length - 1;
+  const endY = { A: g.lines.A[last]![1], B: g.lines.B[last]![1] };
+  if (Math.abs(endY.A - endY.B) < 34) {
+    const up: TeamId = chart.series.A[last]! >= chart.series.B[last]! ? 'A' : 'B';
+    const mid = (endY.A + endY.B) / 2;
+    endY[up] = mid - 17;
+    endY[up === 'A' ? 'B' : 'A'] = mid + 17;
+  }
+  for (const team of order) {
+    const color = chartLineColor(chart, team);
+    const main = color !== 'hint';
+    items.push({ kind: 'polyline', points: g.lines[team].map(([px, py]) => [X(px), Y(py)]), color, width: main ? 6 : 4.5, alpha: main ? 1 : 0.75 });
+    const [ex, ey] = g.lines[team][last]!;
+    items.push({ kind: 'circle', x: X(ex), y: Y(ey), r: 9, fill: color, stroke: 'surface', strokeWidth: 4 });
+    const value = String(chart.series[team][last]);
+    items.push(textItem({ x: X(ex + 18), y: Y(endY[team] + 10), text: value, size: 30, weight: 700, font: 'num' }, frame.right - 20));
+  }
+  for (const e of g.events) {
+    const tone = MARK_TONES[style][e.kind];
+    items.push({ kind: 'circle', x: X(e.x), y: Y(e.y), r: EVENT_ICON / 2, fill: 'surface' });
+    items.push({ kind: 'svg', svg: ICONS[style][e.kind], x: X(e.x - EVENT_ICON / 2), y: Y(e.y - EVENT_ICON / 2), size: EVENT_ICON, color: TONE_COLOR[tone] });
+  }
+
+  // Легенда: пары (цвет линии) и какие события были — по центру строкой.
+  const kinds = (['bait', 'ski', 'penalty', 'hanging'] as ChartEventKind[]).filter((k) => chart.events.some((e) => e.kind === k));
+  type Key = { width: number; draw: (kx: number, ky: number) => void };
+  const keys: Key[] = [];
+  for (const team of [...order].reverse()) {
+    const name = names[team];
+    const color = chartLineColor(chart, team);
+    keys.push({
+      width: 40 + 10 + textW(name, 26),
+      draw: (kx, ky) => {
+        items.push({ kind: 'line', x1: kx, y1: ky - 9, x2: kx + 40, y2: ky - 9, color, width: 6 });
+        items.push(textItem({ x: kx + 50, y: ky, text: name, size: 26, color: 'hint' }, textW(name, 26) + 30));
+      },
+    });
+  }
+  for (const k of kinds) {
+    const word = t(MARK_NAMES[k]);
+    keys.push({
+      width: 32 + 8 + textW(word, 26),
+      draw: (kx, ky) => {
+        items.push({ kind: 'svg', svg: ICONS[style][k], x: kx, y: ky - 26, size: 32, color: TONE_COLOR[MARK_TONES[style][k]] });
+        items.push(textItem({ x: kx + 40, y: ky, text: word, size: 26, color: 'hint' }, textW(word, 26) + 30));
+      },
+    });
+  }
+  const GAPX = 34;
+  let ky = y + CHART_H + 44;
+  // Переносим по строкам, каждую строку — по центру.
+  let row: Key[] = [];
+  const flush = () => {
+    const total = row.reduce((sum, k) => sum + k.width, 0) + GAPX * (row.length - 1);
+    let kx = x + (w - total) / 2;
+    for (const k of row) {
+      k.draw(kx, ky);
+      kx += k.width + GAPX;
+    }
+    row = [];
+  };
+  let rowW = 0;
+  for (const key of keys) {
+    if (row.length > 0 && rowW + GAPX + key.width > w) {
+      flush();
+      ky += 44;
+      rowW = 0;
+    }
+    rowW += (row.length > 0 ? GAPX : 0) + key.width;
+    row.push(key);
+  }
+  flush();
+  return { items, bottom: ky + 8 };
+}
+
 /** Секция пары: возвращает её содержимое (без подложки) и высоту. x, y — левый верхний угол секции. */
-function teamColumn(team: EndTeam, x: number, y: number, w: number): { items: ImageItem[]; height: number } {
+function teamColumn(team: EndTeam, x: number, y: number, w: number, style: MarkStyle): { items: ImageItem[]; height: number } {
   const items: ImageItem[] = [];
   const x0 = x + COL_PAD;
   const x1 = x + w - COL_PAD;
@@ -68,25 +221,19 @@ function teamColumn(team: EndTeam, x: number, y: number, w: number): { items: Im
   if (share > 0) items.push({ kind: 'rect', x: x0, y: cy, w: Math.max(12, inner * share), h: 12, radius: 6, fill: 'success' });
   cy += 12 + 28;
 
-  // Плитки по две в ряд.
-  const tileW = (inner - TILE_GAP) / 2;
-  for (let i = 0; i < team.tiles.length; i += 2) {
-    const row = team.tiles.slice(i, i + 2);
-    const h = row.some((tile) => tile.note) ? TILE_NOTE_H : TILE_H;
-    row.forEach((tile, j) => {
-      const tx = x0 + j * (tileW + TILE_GAP);
-      items.push({ kind: 'rect', x: tx, y: cy, w: tileW, h, radius: 24, fill: tile.zero ? 'track' : TILE_FILL[tile.tone] });
-      items.push({ kind: 'svg', svg: ICONS.line[tile.kind], x: tx + 20, y: cy + 20, size: 40, color: tile.zero ? 'muted' : TILE_ICON[tile.tone] });
-      items.push(
-        textItem(
-          { x: tx + 72, y: cy + 56, text: tile.value, size: 46, weight: 700, font: 'num', color: tile.zero ? 'muted' : 'text' },
-          tileW - 72 - 16,
-        ),
-      );
-      items.push(textItem({ x: tx + 20, y: cy + 102, text: tile.label, size: 26, color: 'hint' }, tileW - 36));
-      if (tile.note) items.push(textItem({ x: tx + 20, y: cy + 136, text: tile.note, size: 24, color: 'danger' }, tileW - 36));
-    });
-    cy += h + TILE_GAP;
+  // Пометки — как в записке: «значок ×N» в строку, с переносом.
+  if (team.marks.length > 0) {
+    let cx = x0;
+    for (const mark of team.marks) {
+      const w = markChipWidth(mark, style);
+      if (cx > x0 && cx + w > x1) {
+        cx = x0;
+        cy += MARK_H + 12;
+      }
+      items.push(...markChip(mark, style, cx, cy));
+      cx += w + 22;
+    }
+    cy += MARK_H + 8;
   }
 
   // «За слово» и лучшая сдача — тихими строками.
@@ -141,10 +288,18 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     return bottom;
   };
 
-  // --- Заголовок и победитель: типографикой, без кубка ---
+  // --- Заголовок, кубок (если есть победитель) и победитель ---
   y += 34;
   text({ x: mid, y, text: c.title, size: 34, weight: 700, color: 'hint', align: 'center' });
-  y += 100;
+  if (c.winner) {
+    const D = 136;
+    y += 36;
+    items.push({ kind: 'rect', x: mid - D / 2, y, w: D, h: D, radius: D / 2, fill: 'warningSoft' });
+    items.push({ kind: 'svg', svg: TROPHY_SVG, x: mid - 42, y: y + D / 2 - 42, size: 84, color: 'warning' });
+    y += D + 80;
+  } else {
+    y += 100;
+  }
   text({ x: mid, y, text: c.status, size: 76, weight: 800, align: 'center' });
   if (c.facts) {
     y += 56;
@@ -212,13 +367,27 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
   text({ x: left + 8, y, text: t('Статистика'), size: 30, weight: 600, color: 'hint' });
   y += 24;
   const colW = (inner - GAP) / 2;
-  const columns = c.teams.map((team, i) => teamColumn(team, left + i * (colW + GAP), y, colW));
+  const markStyle = statMarkStyle(c.markStyle);
+  const columns = c.teams.map((team, i) => teamColumn(team, left + i * (colW + GAP), y, colW, markStyle));
   const colH = Math.max(...columns.map((col) => col.height));
   columns.forEach((column, i) => {
     items.push({ kind: 'rect', x: left + i * (colW + GAP), y, w: colW, h: colH, radius: 36, fill: 'surface', stroke: 'border' });
     items.push(...column.items);
   });
   y += colH;
+
+  // --- График партии ---
+  if (c.chart) {
+    const chart = c.chart;
+    y += GAP + 44;
+    text({ x: left + 8, y, text: t('График партии'), size: 30, weight: 600, color: 'hint' });
+    y += 24;
+    y = card(y, (y0) => {
+      const drawn = chartItems(chart, c.names, c.markStyle, left + CARD_PAD - 12, y0 - 8, inner - 2 * CARD_PAD + 24);
+      items.push(...drawn.items);
+      return drawn.bottom - 8;
+    });
+  }
 
   // --- Подпись ---
   y += 60;
@@ -230,5 +399,5 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
 }
 
 /** Партия → готовая к рисованию картинка итогов. matches и now нужны для блока «Серия». */
-export const endImageModel = (match: Match, matches: readonly Match[], now: number): ShareImageModel =>
-  layoutEndImage(endImageContent(match, matches, now));
+export const endImageModel = (match: Match, matches: readonly Match[], now: number, markStyle?: MarkStyle): ShareImageModel =>
+  layoutEndImage(endImageContent(match, matches, now, markStyle));

@@ -813,7 +813,18 @@ html.keyboard-open .screen__footer {
   padding: 12px 0 4px;
   text-align: center;
 }
-/* Победителя видно по типографике: крупный заголовок, без большой иконки. */
+/* Кубок победителей: небольшой, золотой (как корона беллы), на мягкой подложке. */
+.end-trophy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  color: var(--dn-warning);
+  background: var(--dn-warning-soft);
+}
 .hero__title {
   font-size: 30px;
   font-weight: 800;
@@ -1137,71 +1148,143 @@ html.keyboard-open .screen__footer {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Плитки: значок + число + подпись, мягкая подложка цвета значка. Ноль — приглушён. */
-.stat-tiles {
+/* Пометки пары за партию — теми же значками, что в записке: «значок ×N» в строку, с переносом. */
+.end-marks {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-}
-.stat-tile {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 7px 6px 6px 7px;
-  border-radius: 10px;
-  background: var(--dn-accent-soft);
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
-.stat-tile__top {
-  display: flex;
+.end-mark {
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
-.stat-tile__icon {
-  flex: none;
-  color: var(--dn-accent);
-}
-.stat-tile .stat-value {
-  font-size: 18px;
-  min-width: 0;
+.end-mark .stat-value {
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* Длинное число («−100») — чуть мельче, чтобы влезало в плитку на узком экране. */
-.stat-tile--long .stat-value {
-  font-size: 15px;
+
+/* ---------- График партии на экране итогов ---------- */
+.end-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 10px 10px;
 }
-.stat-tile__note {
+.end-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.end-chart__grid {
+  stroke: var(--dn-separator);
+  stroke-width: 1;
+}
+.end-chart__zero {
+  stroke: var(--dn-border);
+  stroke-width: 1;
+}
+.end-chart__target {
+  stroke: var(--dn-hint);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+}
+.end-chart__tick {
+  font-size: 10px;
+  fill: var(--dn-hint);
+  font-variant-numeric: tabular-nums;
+}
+.end-chart__tick--target {
+  font-weight: 700;
+}
+.end-chart__team--success {
+  color: var(--dn-success);
+}
+.end-chart__team--accent {
+  color: var(--dn-accent);
+}
+.end-chart__team--hint {
+  color: var(--dn-hint);
+}
+.end-chart__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.end-chart__team--hint .end-chart__line {
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+.end-chart__dot {
+  fill: currentColor;
+  stroke: var(--dn-surface);
+  stroke-width: 1.5;
+}
+.end-chart__end {
   font-size: 11px;
+  font-weight: 700;
+  fill: var(--dn-text);
+  font-variant-numeric: tabular-nums;
+}
+.end-chart__halo {
+  fill: var(--dn-surface);
+}
+.end-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.end-chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.end-chart__swatch {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.end-chart__team--hint.end-chart__key,
+.end-chart__team--success.end-chart__key,
+.end-chart__team--accent.end-chart__key,
+.end-chart__word {
+  color: var(--dn-hint);
+}
+.end-chart__team--success .end-chart__swatch {
+  background: var(--dn-success);
+}
+.end-chart__team--accent .end-chart__swatch {
+  background: var(--dn-accent);
+}
+/* Тон значка события — как у пометки в записке. */
+.tone--danger {
   color: var(--dn-danger);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.stat-tile--warning {
-  background: var(--dn-warning-soft);
-}
-.stat-tile--warning .stat-tile__icon {
+.tone--warning {
   color: var(--dn-warning);
 }
-.stat-tile--danger {
-  background: var(--dn-danger-soft);
+.tone--success {
+  color: var(--dn-success);
 }
-.stat-tile--danger .stat-tile__icon {
-  color: var(--dn-danger);
+.tone--accent {
+  color: var(--dn-accent);
 }
-.stat-tile--zero {
-  background: var(--dn-track);
-}
-.stat-tile--zero .stat-tile__icon,
-.stat-tile--zero .stat-value {
-  color: var(--dn-muted);
+.tone--neutral {
+  color: var(--dn-text);
 }
 /* «За слово» и лучшая сдача — тихо, строчками под плитками. */
 .team-stats__extra {

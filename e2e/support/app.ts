@@ -705,7 +705,22 @@ export class App {
     await expect(this.page.locator('.hero__title')).toHaveText(L(title));
   }
 
-  /** Плитка статистики пары на экране итогов (или «Сыграли игр»): «Бэйты» → «0». */
+  /** Пометки пары на экране итогов (как в записке, только ненулевые): ['Бэйты: ×2', 'Штрафы: −100']. */
+  async expectEndMarks(team: string, marks: string[]) {
+    const items = this.page.getByRole('group', { name: `${L('Статистика')} — ${team}` }).locator('.end-mark');
+    await expect(items).toHaveCount(marks.length);
+    for (const [i, mark] of marks.entries()) {
+      const [label, value] = mark.split(': ');
+      await expect(items.nth(i)).toHaveAttribute('aria-label', `${L(label!)}: ${value}`);
+    }
+  }
+
+  /** График партии на экране итогов. */
+  get endChart(): Locator {
+    return this.page.getByRole('group', { name: L('График партии'), exact: true });
+  }
+
+  /** Строка статистики пары на экране итогов: «Сыграли игр» → «2 из 2». */
   async expectEndStat(team: string, label: string, value: string) {
     const stat = this.page
       .getByRole('group', { name: `${L('Статистика')} — ${team}` })

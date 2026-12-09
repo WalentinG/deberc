@@ -39,7 +39,8 @@ export function shareMatchImage(match: Match): Promise<void> {
 
 /** «Поделиться» на экране итогов: картинка как сам экран — итог, статистика пар, ачивки, расчёт, серия (без сдач). */
 export function shareEndImage(match: Match, matches: readonly Match[]): Promise<void> {
-  return shareImageModel(endImageModel(match, matches, Date.now()));
+  const { markStyle } = resolveLedgerView(useStore.getState().settings);
+  return shareImageModel(endImageModel(match, matches, Date.now(), markStyle));
 }
 
 /** Итог серии (счёт по партиям, общий расчёт, партии) — одной картинкой. */

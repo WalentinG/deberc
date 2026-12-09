@@ -159,6 +159,30 @@ export interface LineItem {
   x2: number;
   y2: number;
   color: ColorToken;
+  /** Толщина (по умолчанию 2). */
+  width?: number;
+  /** Пунктир: [штрих, пробел]. */
+  dash?: [number, number];
+  /** Прозрачность 0–1 (по умолчанию 1). */
+  alpha?: number;
+}
+/** Ломаная (линия графика): скруглённые углы и концы. */
+export interface PolylineItem {
+  kind: 'polyline';
+  points: [number, number][];
+  color: ColorToken;
+  width: number;
+  alpha?: number;
+}
+/** Круг: точка на графике, подложка под значком. */
+export interface CircleItem {
+  kind: 'circle';
+  x: number;
+  y: number;
+  r: number;
+  fill: ColorToken;
+  stroke?: ColorToken;
+  strokeWidth?: number;
 }
 export interface IconItem {
   kind: 'icon';
@@ -179,7 +203,7 @@ export interface SvgItem {
   size: number;
   color: ColorToken;
 }
-export type ImageItem = TextItem | RectItem | LineItem | IconItem | SvgItem;
+export type ImageItem = TextItem | RectItem | LineItem | IconItem | SvgItem | PolylineItem | CircleItem;
 
 export interface ShareImageModel {
   width: number;
