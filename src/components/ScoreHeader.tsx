@@ -29,16 +29,17 @@ export function ProgressBar({ value, target, team }: { value: number; target: nu
 /**
  * Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом.
  * showNeeded — писать ли под счётом «до победы N» (в оконченной партии не показываем).
- * big — история сдач свёрнута: карточки встают друг под другом и занимают весь экран, счёт — огромный.
+ * big — крупный счёт: карточки встают друг под другом. fill — ещё и растянуть их на всю свободную высоту
+ * (режим «Авто» при свёрнутой истории); без fill высота постоянная.
  */
-export function ScoreHeader({ match, state, showNeeded = true, big = false }: { match: Match; state: MatchState; showNeeded?: boolean; big?: boolean }) {
+export function ScoreHeader({ match, state, showNeeded = true, big = false, fill = false }: { match: Match; state: MatchState; showNeeded?: boolean; big?: boolean; fill?: boolean }) {
   const { totals, winner } = state;
   // Синяя обводка — кто впереди по очкам; когда партия выиграна — у победителей.
   const needed = showNeeded ? pointsNeeded(state, match.rules.target) : null;
   const leader: TeamId | null = winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
 
   return (
-    <div className={big ? 'score-header score-header--big' : 'score-header'}>
+    <div className={big ? (fill ? 'score-header score-header--big score-header--fill' : 'score-header score-header--big') : 'score-header'}>
       {(['A', 'B'] as const).map((t) => {
         const players = joinPlayers(match.teams[t]);
         return (

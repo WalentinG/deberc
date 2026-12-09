@@ -132,6 +132,11 @@ test.describe('вид записки', () => {
     await app.home.continueMatch();
     await expect(app.page.locator('.score-header--big')).toHaveCount(1);
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    // «Крупный» не дёргается: шапка та же, свёрнута история или нет.
+    const headerBox = await app.page.locator('.score-header').boundingBox();
+    await app.page.getByRole('button', { name: 'Свернуть' }).click();
+    expect(await app.page.locator('.score-header').boundingBox()).toEqual(headerBox);
+    await app.page.getByRole('button', { name: 'Показать все' }).click();
     await app.back();
     await app.home.openSettings();
     await app.settings.pick('Счёт вверху', 'Обычный');

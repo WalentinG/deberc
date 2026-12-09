@@ -115,9 +115,13 @@ describe('записка: шапка и счёт', () => {
     const big = () => document.querySelector('.score-header--big') !== null;
     expect(scoreCards()).toHaveLength(c.cards);
     expect(big()).toBe(c.bigOpen);
+    const cls = document.querySelector('.score-header')?.className;
     await user.click(button('Свернуть'));
     expect(scoreCards()).toHaveLength(c.cards);
     expect(big()).toBe(c.bigCollapsed);
+    // «Крупный» и «Обычный» выглядят одинаково при свёрнутой и развёрнутой истории — шапка не дёргается.
+    if (c.scoreHeader === 'big' || c.scoreHeader === 'compact') expect(document.querySelector('.score-header')!.className).toBe(cls);
+    if (c.scoreHeader === 'big') expect(cls).not.toContain('score-header--fill');
   });
 
   it('старый тумблер «Счёт вверху»: выключен — счёта нет; новый выбор важнее старого', () => {

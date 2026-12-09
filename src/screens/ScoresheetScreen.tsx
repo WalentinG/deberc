@@ -115,7 +115,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
-      {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={headerMode === 'big' || (headerMode === 'auto' && collapsed && hands.length > 0)} />}
+      {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={headerMode === 'big' || (headerMode === 'auto' && collapsed && hands.length > 0)} fill={headerMode === 'auto'} />}
 
       {state.hanging && (
         <div className="muted small center">
