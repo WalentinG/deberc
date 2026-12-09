@@ -117,6 +117,10 @@ test.describe('партия от начала до конца', () => {
     await app.playHand('Одесса', 162, 'Нет, записать так');
     await app.expectEnd('Победа «Одесса»');
     await expect(app.page.getByText(/2 сдачи/)).toBeVisible();
+    // Статистика — по секции на пару: бэйтов не было, обе сдачи сыграли «Одесса».
+    await app.expectEndStat('Одесса', 'Бэйты', '0');
+    await app.expectEndStat('Киев', 'Бэйты', '0');
+    await app.expectEndStat('Одесса', 'Сыграли игр', '2 из 2');
 
     await test.step('законченная партия: сдачи не открываются, завершать нечего', async () => {
       await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();

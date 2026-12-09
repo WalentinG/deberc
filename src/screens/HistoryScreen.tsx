@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Chip } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
+import { historyTotals } from '../domain/stats';
 import type { Match, TeamId } from '../domain/types';
 import { dayMonth, handsCount, presetName, shortDate } from '../format';
 import { useStore } from '../store';
@@ -19,6 +20,11 @@ export function HistoryScreen() {
 
   // Записку каждой партии считает домен; экран только фильтрует по победителю.
   const items = matches.map((match) => ({ match, state: computeMatch(match) }));
+  // Итоги (счёт по партиям, бэйты) — тоже из домена и по всем партиям, без учёта фильтра.
+  const totals = historyTotals(
+    matches,
+    items.map((item) => item.state),
+  );
   const shown = items.filter(
     ({ match, state }) => filter === 'all' || (match.finishedAt !== null && state.winner === filter),
   );
@@ -41,13 +47,11 @@ export function HistoryScreen() {
         </Chip>
       </div>
 
-      {/*
-        TODO: итоги истории. Счёт по партиям и общее число бэйтов — заглушки:
-        нужна чистая функция в src/domain (с тестом), экран сам не считает.
-      */}
       <div className="card card--pad row-flex">
         <span className="stat">
-          <b className="stat__value">— : —</b>
+          <b className="stat__value">
+            {totals.wins.A} : {totals.wins.B}
+          </b>
           <span className="muted small">
             {names.A.name} : {names.B.name} {tr("по партиям")}
           </span>
@@ -57,7 +61,7 @@ export function HistoryScreen() {
           <span className="muted small">{tr("партий")}</span>
         </span>
         <span className="stat">
-          <b className="stat__value danger">—</b>
+          <b className="stat__value">{totals.baits}</b>
           <span className="muted small">{tr("бэйтов всего")}</span>
         </span>
       </div>

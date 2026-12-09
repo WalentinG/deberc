@@ -316,32 +316,30 @@ describe('Конец партии', () => {
     return { matchId, user: renderApp({ name: 'end', matchId }) };
   };
 
-  it('победитель, счёт, число сдач и бэйтов', () => {
+  it('победитель, счёт и число сдач', () => {
     openEnd({ hands: [hands.bait(), ...won, hands.made()] });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
     expect(screen.getByText(/4 сдачи · \d+ мин/)).toBeTruthy();
     expect(document.querySelector('.success')!.textContent).toBe('424');
-    expect(screen.getByText('Сыграли / бэйтов — Мы').closest('.list-row')!.textContent).toContain('— / 1');
+    // Заглушки «скоро» больше нет; сама статистика — в EndScreen.test.tsx.
+    expect(document.body.textContent).not.toContain('скоро');
   });
 
   it('без победителя — «Партия завершена»', () => {
     openEnd({ hands: [hands.made()] });
     expect(screen.getByText('Партия завершена')).toBeTruthy();
     // Ачивки — только когда есть победитель.
-    expect(screen.queryByText('Ачивки')).toBeNull();
+    expect(screen.queryByRole('group', { name: /^Ачивки/ })).toBeNull();
   });
 
   it('ачивки: значки у заслужившей пары, у пары без ачивок блока нет', () => {
     // 324 : −100 — «Всухую» и «Лыжники» у «Мы», у «Вы» ничего.
     openEnd({ hands: [hands.ski(), hands.made({ cardsA: 162 })] });
-    expect(screen.getByText('Ачивки')).toBeTruthy();
     const ours = within(screen.getByRole('group', { name: 'Ачивки — Мы' }));
     expect(ours.getAllByRole('button').map((b) => b.textContent)).toEqual(['Всухую', 'Лыжники']);
     expect(screen.queryByRole('group', { name: 'Ачивки — Вы' })).toBeNull();
     // Значки — свои SVG, без эмодзи.
     expect(ours.getByRole('button', { name: 'Лыжники' }).querySelector('svg')).toBeTruthy();
-    // Заглушка статистики осталась на месте.
-    expect(screen.getByText('скоро')).toBeTruthy();
   });
 
   it('ачивки: нажали на значок — видно, за что он; ещё раз — скрыли', async () => {
@@ -366,10 +364,10 @@ describe('Конец партии', () => {
     expect(bolts.className).toContain('ach--soft');
   });
 
-  it('победа без ачивок — блока «Ачивки» нет', () => {
+  it('победа без ачивок — значков нет', () => {
     openEnd({ rules: klabor, start: { A: 900, B: 700 }, hands: [hands.made({ cardsA: 162 })] });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
-    expect(screen.queryByText('Ачивки')).toBeNull();
+    expect(screen.queryByRole('group', { name: /^Ачивки/ })).toBeNull();
   });
 
   it('«Реванш» — новая партия с теми же командами, правилами и сдающим', async () => {
@@ -393,6 +391,22 @@ describe('Конец партии', () => {
 });
 
 describe('История', () => {
+  it('итоги: счёт по законченным партиям, число партий и бэйты из всех партий; фильтр их не меняет', async () => {
+    const to301 = rulesWith({ target: 301 });
+    const lost = [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })];
+    seedMatch({ rules: to301, hands: [hands.bait(), ...won], finished: true }); // победа «Мы», бэйт
+    seedMatch({ rules: to301, hands: won, finished: true }); // победа «Мы»
+    seedMatch({ rules: to301, hands: lost, finished: true }); // победа «Вы»
+    seedMatch({ hands: [hands.bait({ playing: 'B', cardsA: 100 })], finished: true }); // досрочно, бэйт
+    seedMatch({ hands: [hands.forcedBait()] }); // идёт, бэйт
+    const user = renderApp({ name: 'history' });
+    const expected = { 'Мы : Вы по партиям': '2 : 1', 'партий': '5', 'бэйтов всего': '3' };
+    expect(totals()).toEqual(expected);
+    expect(document.body.textContent).not.toContain('—');
+    await user.click(button('Победы Вы'));
+    expect(totals()).toEqual(expected);
+  });
+
   const seedHistory = () => ({
     lostByUs: seedMatch({ rules: rulesWith({ target: 301 }), hands: [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], finished: true }),
     wonByUs: seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true }),
@@ -401,9 +415,14 @@ describe('История', () => {
   /** Счёт партий в том порядке, как они показаны. */
   const shown = () => [...document.querySelectorAll('.match-row b')].map((n) => n.textContent!).filter((t) => t.includes(' : '));
 
-  it('пусто — «Партий пока нет»', () => {
+  /** Карточка итогов: подпись → значение. */
+  const totals = () =>
+    Object.fromEntries([...document.querySelectorAll('.stat')].map((n) => [n.lastElementChild!.textContent, n.firstElementChild!.textContent]));
+
+  it('пусто — «Партий пока нет», в итогах нули', () => {
     renderApp({ name: 'history' });
     expect(screen.getByText('Партий пока нет')).toBeTruthy();
+    expect(totals()).toEqual({ 'Мы : Вы по партиям': '0 : 0', 'партий': '0', 'бэйтов всего': '0' });
     expect(document.body.textContent).not.toContain('скоро');
   });
 

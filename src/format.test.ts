@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { RULE_PRESETS } from './domain/rules';
-import { duration, handsCount, plural, presetName, ruleChips, shortDate, dayMonth } from './format';
+import { baitsCount, bellasCount, duration, handsCount, plural, terzesCount, presetName, ruleChips, shortDate, dayMonth } from './format';
 import { klabor, rulesWith } from './test/builders';
+
+describe('счётчики статистики', () => {
+  it('бэйты, терцы и беллы склоняются', () => {
+    expect([1, 2, 5, 11, 21].map(baitsCount)).toEqual(['1 бэйт', '2 бэйта', '5 бэйтов', '11 бэйтов', '21 бэйт']);
+    expect([1, 3, 5, 12].map(terzesCount)).toEqual(['1 терц', '3 терца', '5 терцев', '12 терцев']);
+    expect([1, 2, 5, 14].map(bellasCount)).toEqual(['1 белла', '2 беллы', '5 белл', '14 белл']);
+  });
+});
 
 describe('склонения', () => {
   it.each([

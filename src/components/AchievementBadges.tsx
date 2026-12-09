@@ -40,47 +40,34 @@ function AchievementIconSvg({ icon }: { icon: AchievementIcon }) {
 }
 
 /**
- * Блок «Ачивки» на экране итогов: у каждой пары — ряд спокойных значков.
- * Нажали на значок — под рядом появляется, за что он. Пары без ачивок не показываются;
- * ачивок нет ни у кого — блока нет совсем.
+ * Ачивки одной пары на экране итогов: ряд спокойных значков внутри её секции статистики.
+ * Нажали на значок — под рядом появляется, за что он. У пары без ачивок ничего не рисуется.
  */
-export function AchievementBadges({ match }: { match: Match }) {
-  const [open, setOpen] = useState<{ team: TeamId; id: AchievementId } | null>(null);
-  const earned = achievements(match);
-  const teams = (['A', 'B'] as const).filter((team) => earned[team].length > 0);
-  if (teams.length === 0) return null;
+export function AchievementBadges({ match, team }: { match: Match; team: TeamId }) {
+  const [shown, setShown] = useState<AchievementId | null>(null);
+  const earned = achievements(match)[team];
+  if (earned.length === 0) return null;
 
   return (
-    <>
-      <div className="label">{t('Ачивки')}</div>
-      <div className="card ach-card">
-        {teams.map((team) => {
-          const shown = open?.team === team ? open.id : null;
+    <div className="ach-team" role="group" aria-label={`${t('Ачивки')} — ${match.teams[team].name}`}>
+      <div className="ach-list">
+        {earned.map((id) => {
+          const def = achievementDef(id);
           return (
-            <div key={team} className="ach-team" role="group" aria-label={`${t('Ачивки')} — ${match.teams[team].name}`}>
-              <span className="label">{match.teams[team].name}</span>
-              <div className="ach-list">
-                {earned[team].map((id) => {
-                  const def = achievementDef(id);
-                  return (
-                    <button
-                      key={id}
-                      className={def.tone === 'soft' ? 'ach ach--soft' : 'ach'}
-                      aria-pressed={shown === id}
-                      title={t(def.description)}
-                      onClick={() => setOpen(shown === id ? null : { team, id })}
-                    >
-                      <AchievementIconSvg icon={def.icon ?? 'medal'} />
-                      {t(def.title)}
-                    </button>
-                  );
-                })}
-              </div>
-              {shown && <div className="muted small">{t(achievementDef(shown).description)}</div>}
-            </div>
+            <button
+              key={id}
+              className={def.tone === 'soft' ? 'ach ach--soft' : 'ach'}
+              aria-pressed={shown === id}
+              title={t(def.description)}
+              onClick={() => setShown(shown === id ? null : id)}
+            >
+              <AchievementIconSvg icon={def.icon ?? 'medal'} />
+              {t(def.title)}
+            </button>
           );
         })}
       </div>
-    </>
+      {shown && <div className="muted small">{t(achievementDef(shown).description)}</div>}
+    </div>
   );
 }

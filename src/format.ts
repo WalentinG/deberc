@@ -31,6 +31,14 @@ export function plural(n: number, one: string, few: string, many: string): strin
 export const handsCount = (n: number) =>
   getLang() === 'uk' ? plural(n, 'роздача', 'роздачі', 'роздач') : plural(n, 'сдача', 'сдачи', 'сдач');
 
+// Счётчики для строки статистики в «Поделиться»: «2 бэйта, 5 терцев, 1 белла».
+export const baitsCount = (n: number) =>
+  getLang() === 'uk' ? plural(n, 'бейт', 'бейти', 'бейтів') : plural(n, 'бэйт', 'бэйта', 'бэйтов');
+export const terzesCount = (n: number) =>
+  getLang() === 'uk' ? plural(n, 'терц', 'терци', 'терців') : plural(n, 'терц', 'терца', 'терцев');
+export const bellasCount = (n: number) =>
+  getLang() === 'uk' ? plural(n, 'бела', 'бели', 'бел') : plural(n, 'белла', 'беллы', 'белл');
+
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 const MONTHS_UK = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
 

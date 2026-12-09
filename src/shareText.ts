@@ -3,8 +3,9 @@
 
 import { achievementDef, achievements } from './domain/achievements';
 import { computeMatch } from './domain/scoring';
+import { matchStats } from './domain/stats';
 import type { Match } from './domain/types';
-import { handsCount, presetName } from './format';
+import { baitsCount, bellasCount, handsCount, presetName, terzesCount } from './format';
 import { t } from './i18n';
 
 export interface ShareOptions {
@@ -16,6 +17,7 @@ export interface ShareOptions {
  * Пример:
  *   Мы 324 : 0 Вы
  *   Победа «Мы» · 2 сдачи · Клабор до 301
+ *   Мы: 1 терц, за слово 20
  *   ачивки Мы: Всухую, Лыжники
  *
  *   1. 162 : 0
@@ -35,6 +37,23 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
     [status, handsCount(match.hands.length), `${presetName(rules)} ${t('до')} ${rules.target}`].join(' · '),
   ];
   if (state.hanging) lines.push(`${t('висяк')} ${teams[state.hanging.team].name} ${state.hanging.points}`);
+  // Статистика — по короткой строке на пару, только для законченной партии (победители первыми):
+  // «Мы: 2 бэйта, 5 терцев, 1 белла, за слово 140».
+  if (match.finishedAt !== null && match.hands.length > 0) {
+    const stats = matchStats(match, state);
+    const order = state.winner === 'B' ? (['B', 'A'] as const) : (['A', 'B'] as const);
+    for (const team of order) {
+      const s = stats.teams[team];
+      // Нули не пишем — текст остаётся коротким; у пары без событий строки нет.
+      const facts = [
+        s.baits > 0 ? baitsCount(s.baits) : '',
+        s.terzes > 0 ? terzesCount(s.terzes) : '',
+        s.bellas > 0 ? bellasCount(s.bellas) : '',
+        s.wordPoints > 0 ? `${t('за слово')} ${s.wordPoints}` : '',
+      ].filter(Boolean);
+      if (facts.length > 0) lines.push(`${teams[team].name}: ${facts.join(', ')}`);
+    }
+  }
   // Ачивки — по строке на пару, у которой они есть: «ачивки Мы: Марс, Лыжники».
   const earned = achievements(match);
   for (const team of ['A', 'B'] as const) {

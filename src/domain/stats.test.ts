@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeMatch } from './scoring';
-import { matchStats } from './stats';
+import { historyTotals, matchStats } from './stats';
 import { hands, match, rulesWith } from '../test/builders';
 
 // Статистика партии: факты по каждой паре, собранные из записки (computeMatch).
@@ -152,5 +152,32 @@ describe('matchStats', () => {
     const rules = rulesWith({ penaltyWithScore: true });
     const { teams } = matchStats(match([hands.made({ penalty: { team: 'A', points: 30, withScore: true } })], { rules }));
     expect(teams.A).toMatchObject({ bestHand: { index: 0, points: 70 }, manualPenalties: 1, penaltyPoints: 30, handsMade: 1 });
+  });
+});
+
+describe('historyTotals', () => {
+  const won = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
+  const lost = [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })];
+  const to301 = { rules: rulesWith({ target: 301 }), finishedAt: 1 };
+
+  it('пусто — нули', () => {
+    expect(historyTotals([])).toEqual({ wins: { A: 0, B: 0 }, baits: 0 });
+  });
+
+  it('счёт по партиям — только законченные с победителем; бэйты — из всех партий', () => {
+    const list = [
+      match([hands.bait(), ...won], to301), // победа «Мы», 1 бэйт
+      match(won, to301), // победа «Мы»
+      match(lost, to301), // победа «Вы»
+      match([hands.bait({ playing: 'B', cardsA: 100 })], { finishedAt: 1 }), // завершили досрочно, 1 бэйт
+      match([hands.forcedBait(), hands.made()]), // идёт, 1 бэйт
+    ];
+    expect(historyTotals(list)).toEqual({ wins: { A: 2, B: 1 }, baits: 3 });
+    // Готовые записки дают тот же ответ.
+    expect(historyTotals(list, list.map((m) => computeMatch(m)))).toEqual({ wins: { A: 2, B: 1 }, baits: 3 });
+  });
+
+  it('набрали цель, но партию не завершили — победой не считается', () => {
+    expect(historyTotals([match(won, { rules: rulesWith({ target: 301 }) })]).wins).toEqual({ A: 0, B: 0 });
   });
 });

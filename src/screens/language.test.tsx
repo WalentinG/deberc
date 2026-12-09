@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { duration, handsCount, presetName, ruleChips, shortDate } from '../format';
+import { baitsCount, bellasCount, duration, handsCount, terzesCount, presetName, ruleChips, shortDate } from '../format';
 import { detectLang, getLang, LANGS, setLang, t } from '../i18n';
 import { UK } from '../i18n/uk';
 import { DISPUTES } from '../help/disputes';
@@ -245,10 +245,24 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it('конец партии и история', () => {
-    const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
-    openUk({ name: 'end', matchId });
+  it('конец партии: статистика по парам и ачивки', async () => {
+    // Все строки статистики, включая необязательные: сотни, лыжи, штрафы, штраф за бэйт, номер лучшей сдачи.
+    const theirBait = hands.bait({ playing: 'B', cardsA: 100 });
+    const matchId = seedUk({
+      rules: rulesWith({ hundred: true }),
+      start: { A: 438, B: 700 },
+      hands: [hands.ski({ combos: { A: ['terz', 'hundred'], B: [] }, bella: 'A' }), theirBait, theirBait, theirBait],
+      finished: true,
+    });
+    const user = openUk({ name: 'end', matchId });
     expect(screen.getByText('Перемога «Одеса»')).toBeTruthy();
+    const ours = screen.getByRole('group', { name: 'Статистика — Одеса' });
+    expect([...ours.querySelectorAll('dt')].map((n) => n.textContent)).toEqual([
+      'Бейти', 'Зіграли ігор', 'Терци', 'Полтини', 'Сотні', 'Бели', 'За слово', 'Лижі', 'Штрафи', 'Найкраща роздача',
+    ]);
+    expect(ours.textContent).toContain('1 з 1');
+    expect(screen.getByRole('group', { name: 'Статистика — Київ' }).textContent).toContain('3 · штраф ×1');
+    await user.click(button('Лижники'));
     expect(untranslated()).toEqual([]);
   });
 
@@ -264,6 +278,9 @@ describe('форматирование и словарь', () => {
   it('числа и даты по-украински', () => {
     setLang('uk');
     expect([1, 2, 5, 21].map(handsCount)).toEqual(['1 роздача', '2 роздачі', '5 роздач', '21 роздача']);
+    expect([1, 2, 5].map(baitsCount)).toEqual(['1 бейт', '2 бейти', '5 бейтів']);
+    expect([1, 2, 5].map(terzesCount)).toEqual(['1 терц', '2 терци', '5 терців']);
+    expect([1, 2, 5].map(bellasCount)).toEqual(['1 бела', '2 бели', '5 бел']);
     const now = new Date(2026, 11, 9, 12).getTime();
     expect(shortDate(now, now)).toBe('Сьогодні');
     expect(shortDate(new Date(2026, 11, 5, 12).getTime(), now)).toBe('5 гру');

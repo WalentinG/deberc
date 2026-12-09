@@ -152,3 +152,28 @@ export function matchStats(
   for (const t of TEAMS) teams[t].finalScore = state.totals[t];
   return { hands, redeals, teams };
 }
+
+/** Итоги истории: счёт по законченным партиям и все бэйты. */
+export interface HistoryTotals {
+  /** Победы пары: только законченные партии с победителем (досрочно завершённые без победителя не считаются). */
+  wins: Record<TeamId, number>;
+  /** Бэйты обеих пар во всех партиях, включая идущие. */
+  baits: number;
+}
+
+/**
+ * Итоги по списку партий. Чистая функция; пары сопоставляются по стороне (A/B), а не по названию.
+ * `states` можно передать, если записки уже посчитаны (в том же порядке, что и `matches`).
+ */
+export function historyTotals(
+  matches: Pick<Match, 'hands' | 'rules' | 'start' | 'finishedAt'>[],
+  states: MatchState[] = matches.map((m) => computeMatch(m)),
+): HistoryTotals {
+  const totals: HistoryTotals = { wins: { A: 0, B: 0 }, baits: 0 };
+  matches.forEach((match, i) => {
+    const state = states[i]!;
+    if (match.finishedAt !== null && state.winner) totals.wins[state.winner] += 1;
+    totals.baits += state.baits.A + state.baits.B;
+  });
+  return totals;
+}

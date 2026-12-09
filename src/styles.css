@@ -866,13 +866,62 @@ button:disabled {
   font-size: 11px;
 }
 
-/* ---------- Ачивки на экране итогов ---------- */
-.ach-card {
+/* ---------- Статистика на экране итогов: по секции на пару, рядом ---------- */
+.team-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+/* Совсем узкий экран: секции одна под другой, чтобы строки не теснились. */
+@media (max-width: 359px) {
+  .team-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.team-stats__team {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 12px;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 10px;
 }
+.team-stats__name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-stats__rows {
+  margin: 0;
+}
+.team-stats__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  min-height: 26px;
+  font-size: 13px;
+}
+.team-stats__row dt {
+  color: var(--dn-hint);
+  white-space: nowrap;
+}
+.team-stats__row dd {
+  margin: 0 0 0 auto;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+.team-stats__note {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--dn-hint);
+}
+
+/* ---------- Ачивки на экране итогов ---------- */
 .ach-team {
   display: flex;
   flex-direction: column;
@@ -898,6 +947,7 @@ button:disabled {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
+  max-width: 100%;
 }
 .ach::after {
   content: '';

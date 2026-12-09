@@ -1,14 +1,21 @@
+import type { ReactNode } from 'react';
 import { tr } from '../i18n';
 import { AchievementBadges } from '../components/AchievementBadges';
 import { IconButton, PrimaryButton, SecondaryButton } from '../components/Button';
-import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
-import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
+import { matchStats, type TeamStats } from '../domain/stats';
+import type { TeamId } from '../domain/types';
 import { duration, handsCount } from '../format';
 import { useStore } from '../store';
 import { shareMatch } from '../actions';
+
+/** Строка статистики: подпись и значение для каждой пары. */
+interface StatRow {
+  label: string;
+  value: (stats: TeamStats) => ReactNode;
+}
 
 /** 07 · Конец партии: победитель, счёт, статистика, реванш. */
 export function EndScreen({ matchId }: { matchId: string }) {
@@ -35,6 +42,47 @@ export function EndScreen({ matchId }: { matchId: string }) {
     handsCount(match.hands.length),
     match.finishedAt !== null ? duration(match.finishedAt - match.createdAt) : '',
   ].filter(Boolean);
+
+  // Статистику считает домен (matchStats); экран только раскладывает её по строкам.
+  // Победители — слева. Строки у обеих пар одни и те же, чтобы сравнивать по линии;
+  // необязательные (сотни, лыжи, штрафы) видны, только если есть хотя бы у одной пары.
+  const stats = matchStats(match, state);
+  const order: TeamId[] = winner === 'B' ? ['B', 'A'] : ['A', 'B'];
+  const any = (pick: (s: TeamStats) => number) => pick(stats.teams.A) > 0 || pick(stats.teams.B) > 0;
+  const note = (text: string) => <span className="team-stats__note"> {text}</span>;
+  const rows: StatRow[] = [
+    {
+      label: tr('Бэйты'),
+      value: (s) => (
+        <>
+          {s.baits}
+          {s.baitPenalties > 0 && note(`· ${tr(`штраф ×${s.baitPenalties}`)}`)}
+        </>
+      ),
+    },
+    { label: tr('Сыграли игр'), value: (s) => `${s.handsMade} ${tr('из')} ${s.handsPlayed}` },
+    { label: tr('Терцы'), value: (s) => s.terzes },
+    { label: tr('Полтины'), value: (s) => s.fifties },
+    ...(match.rules.hundred || any((s) => s.hundreds) ? [{ label: tr('Сотни'), value: (s: TeamStats) => s.hundreds }] : []),
+    { label: tr('Беллы'), value: (s) => s.bellas },
+    { label: tr('За слово'), value: (s) => s.wordPoints },
+    ...(any((s) => s.skis) ? [{ label: tr('Лыжи'), value: (s: TeamStats) => s.skis }] : []),
+    ...(any((s) => s.penaltyPoints)
+      ? [{ label: tr('Штрафы'), value: (s: TeamStats) => (s.penaltyPoints > 0 ? `−${s.penaltyPoints}` : 0) }]
+      : []),
+    {
+      label: tr('Лучшая сдача'),
+      value: (s) =>
+        s.bestHand ? (
+          <>
+            {s.bestHand.points}
+            {note(`№${s.bestHand.index + 1}`)}
+          </>
+        ) : (
+          '—'
+        ),
+    },
+  ];
 
   const rematch = () => {
     startDraft(match);
@@ -84,28 +132,23 @@ export function EndScreen({ matchId }: { matchId: string }) {
         </span>
       </div>
 
-      <AchievementBadges match={match} />
-
-      {/*
-        TODO: статистика партии. Сейчас из домена есть только число бэйтов (MatchState.baits).
-        «Сыграли», «Лыжа» и «Лучшая сдача» — заглушки: нужна чистая функция в src/domain (с тестом),
-        которая соберёт их из computeMatch(match).rows.
-      */}
-      <ListSection title={<span className="row-flex">{tr("Статистика ")}<Badge>{tr("скоро")}</Badge></span>}>
-        {(['A', 'B'] as const).map((t) => (
-          <Row
-            key={t}
-            label={<span className="muted">{tr("Сыграли / бэйтов — ")}{teams[t].name}</span>}
-            right={
-              <b>
-                — / <span className={state.baits[t] > 0 ? 'danger' : undefined}>{state.baits[t]}</span>
-              </b>
-            }
-          />
+      <div className="label">{tr('Статистика')}</div>
+      <div className="team-stats">
+        {order.map((t) => (
+          <section key={t} className="card team-stats__team" role="group" aria-label={`${tr('Статистика')} — ${teams[t].name}`}>
+            <div className={winner === t ? 'team-stats__name success' : 'team-stats__name'}>{teams[t].name}</div>
+            <dl className="team-stats__rows">
+              {rows.map((row) => (
+                <div key={row.label} className="team-stats__row">
+                  <dt>{row.label}</dt>
+                  <dd>{row.value(stats.teams[t])}</dd>
+                </div>
+              ))}
+            </dl>
+            <AchievementBadges match={match} team={t} />
+          </section>
         ))}
-        <Row label={<span className="muted">{tr("Лыжа")}</span>} right={<b>—</b>} />
-        <Row label={<span className="muted">{tr("Лучшая сдача")}</span>} right={<b>—</b>} />
-      </ListSection>
+      </div>
     </Screen>
   );
 }

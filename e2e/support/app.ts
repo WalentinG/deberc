@@ -533,6 +533,12 @@ export class App {
     await expect(this.page.locator('.hero__title')).toHaveText(L(title));
   }
 
+  /** Строка статистики пары на экране итогов: «Бэйты» → «0». */
+  async expectEndStat(team: string, label: string, value: string) {
+    const row = this.page.getByRole('group', { name: `${L('Статистика')} — ${team}` }).locator('.team-stats__row').filter({ hasText: L(label) });
+    await expect(row.locator('dd')).toHaveText(value);
+  }
+
   /** Значение CSS-токена темы (--dn-bg и т.п.). */
   token(name: string): Promise<string> {
     return this.page.evaluate((n) => document.documentElement.style.getPropertyValue(n), name);

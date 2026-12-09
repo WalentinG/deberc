@@ -50,9 +50,10 @@ describe('ачивки в тексте', () => {
     match([hands.ski(), theirBait, theirBait, theirBait], { start: { A: 438, B: 700 }, finishedAt: 5 });
 
   it('по строке на пару: названия через запятую, после итога и до сдач', () => {
-    expect(matchShareText(withBoth(), { hands: true }).split('\n').slice(0, 5)).toEqual([
+    expect(matchShareText(withBoth(), { hands: true }).split('\n').slice(0, 6)).toEqual([
       'Мы 1086 : 500 Вы',
       'Победа «Мы» · 4 сдачи · Клабор до 1001',
+      'Вы: 3 бэйта',
       'ачивки Мы: Марс, Лыжники',
       'ачивки Вы: Три болта',
       '',
@@ -71,7 +72,7 @@ describe('ачивки в тексте', () => {
 
   it('по-украински', () => {
     setLang('uk');
-    expect(matchShareText(withBoth()).split('\n').slice(2)).toEqual(['ачивки Мы: Марс, Лижники', 'ачивки Вы: Три болти']);
+    expect(matchShareText(withBoth()).split('\n').slice(2)).toEqual(['Вы: 3 бейти', 'ачивки Мы: Марс, Лижники', 'ачивки Вы: Три болти']);
   });
 });
 
@@ -108,5 +109,52 @@ describe('записка со сдачами («Поделиться запис�
     const text = matchShareText(finished(), { hands: true });
     expect(text.split('\n')).toEqual(['Мы 322 : 20 Вы', 'Перемога «Мы» · 2 роздачі · Клабор до 301', 'ачивки Мы: Марс', '', 'початок 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партія!']);
     expect(matchShareText(running(), { hands: true })).toContain('5. 263 : 205 · штраф Мы −100 · перероздача');
+  });
+});
+
+describe('статистика в тексте', () => {
+  /** «Вы» победили 1012 : 908. У «Мы»: 2 бэйта, терц, белла; у «Вы»: 5 терцев и полтина. */
+  const stats = () =>
+    match(
+      [
+        hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' }),
+        hands.bait(),
+        hands.bait(),
+        hands.made({ playing: 'B', cardsA: 40, combos: { A: [], B: ['terz', 'terz', 'fifty'] } }),
+        hands.made({ playing: 'B', cardsA: 40, combos: { A: [], B: ['terz', 'terz', 'terz'] } }),
+      ],
+      { start: { A: 688, B: 232 }, finishedAt: 5 },
+    );
+
+  it('законченная партия: по короткой строке на пару, победители первыми, перед ачивками', () => {
+    const lines = matchShareText(stats()).split('\n');
+    expect(lines[0]).toBe('Мы 908 : 1012 Вы');
+    expect(lines.slice(2, 4)).toEqual(['Вы: 5 терцев, за слово 150', 'Мы: 2 бэйта, 1 терц, 1 белла, за слово 40']);
+    expect(lines.slice(4).every((l) => l.startsWith('ачивки'))).toBe(true);
+  });
+
+  it('нули не пишем; у пары без событий строки нет', () => {
+    expect(matchShareText(finished()).split('\n')).toHaveLength(3);
+    const oneBait = match([hands.bait()], { finishedAt: 1 });
+    expect(matchShareText(oneBait).split('\n').slice(2)).toEqual(['Мы: 1 бэйт']);
+  });
+
+  it('пока партия идёт — без статистики', () => {
+    expect(matchShareText(running()).split('\n')).toHaveLength(3);
+  });
+
+  it('без победителя — в порядке команд; со сдачами статистика идёт до строк сдач', () => {
+    const early = match([hands.bait({ playing: 'B', cardsA: 100, bella: 'B' }), hands.bait()], { finishedAt: 1 });
+    expect(matchShareText(early, { hands: true }).split('\n').slice(1, 5)).toEqual([
+      'Партия завершена · 2 сдачи · Клабор до 1001',
+      'Мы: 1 бэйт',
+      'Вы: 1 бэйт, 1 белла, за слово 20',
+      '',
+    ]);
+  });
+
+  it('по-украински — со склонениями', () => {
+    setLang('uk');
+    expect(matchShareText(stats()).split('\n').slice(2, 4)).toEqual(['Вы: 5 терців, за слово 150', 'Мы: 2 бейти, 1 терц, 1 бела, за слово 40']);
   });
 });
