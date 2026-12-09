@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { useStore } from '../store';
 import { hands, input, klabor, rulesWith } from '../test/builders';
-import { seedMatch } from '../test/store';
+import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 // Главная, новая партия, конец партии, история.
@@ -10,47 +10,83 @@ import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, r
 beforeEach(freshApp);
 
 const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
+/** Строки партий на главной: «команды|дата · состояние|счёт». */
+const rows = () =>
+  [...document.querySelectorAll('.home-row')].map((r) =>
+    [r.querySelector('.home-row__teams'), r.querySelector('.list-row__hint'), r.querySelector('.home-row__score')].map((n) => n?.textContent).join('|'),
+  );
 const confirmDelete = async (user: ReturnType<typeof renderApp>) =>
   user.click(within(screen.getByRole('alertdialog', { name: 'Удалить партию?' })).getByRole('button', { name: 'Удалить' }));
 
 describe('Главная', () => {
-  it('первый запуск: только «+ Новая партия» и пустые недавние', async () => {
+  it('первый запуск: подсказка, главная «+ Новая партия» и ссылка на справку; пустых списков нет', async () => {
     const user = renderApp();
-    expect(screen.getByText('Сыгранных партий пока нет')).toBeTruthy();
+    expect(screen.getByText(/^Начните партию и записывайте сдачи/)).toBeTruthy();
     expect(screen.queryByText('Текущая партия')).toBeNull();
+    expect(screen.queryByText('Недавние партии')).toBeNull();
+    expect(queryButton('Все')).toBeNull();
     expect(button('+ Новая партия').className).toBe('btn');
     await user.click(button('+ Новая партия'));
     expect(currentScreen()).toEqual({ name: 'newMatch' });
     expect(store().draft).not.toBeNull();
   });
 
-  it('текущая партия: счёт, правила, очередь сдачи и бэйты; «Продолжить» открывает записку', async () => {
+  it('первый запуск: «Как вести записку» открывает справку; когда партии есть — подсказки и ссылки нет', async () => {
+    const user = renderApp();
+    await user.click(button('Как вести записку'));
+    expect(currentScreen()).toEqual({ name: 'helpHowTo' });
+    store().reset({ name: 'home' });
+
+    seedMatch();
+    renderApp();
+    expect(screen.queryByText(/^Начните партию и записывайте сдачи/)).toBeNull();
+    expect(queryButton('Как вести записку')).toBeNull();
+  });
+
+  it('текущая партия: команды, счёт, правила, «до победы», очередь сдачи и бэйты; «Продолжить» открывает записку', async () => {
     const matchId = seedMatch({ rules: rulesWith({ target: 501 }), hands: [hands.made(), hands.bait()] });
     const user = renderApp();
     expect(screen.getByText('Клабор · до 501')).toBeTruthy();
+    expect([...document.querySelectorAll('.home-current__name')].map((n) => n.textContent)).toEqual(['Мы', 'Вы']);
     expect([...document.querySelectorAll('.big-score')].map((n) => n.textContent)).toEqual(['100', '224']);
+    expect(screen.getByText('до победы 401')).toBeTruthy();
+    expect(screen.getByText('до победы 277')).toBeTruthy();
     expect(screen.getByText('Сдача 3 · сдают Мы · у Мы Б1')).toBeTruthy();
     // Когда партия уже идёт, «Новая партия» — второстепенная кнопка.
     expect(button('+ Новая партия').className).toContain('btn--secondary');
+    // Недавних ещё нет — пустого блока тоже.
+    expect(screen.queryByText('Недавние партии')).toBeNull();
     await user.click(button('Продолжить'));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
   });
 
-  it('партия с победителем просит её завершить', () => {
+  it('настройка «Сколько надо» выключена — «до победы» на карточке нет', () => {
+    seedMatch({ hands: [hands.made()] });
+    setSettings({ showNeeded: false });
+    renderApp();
+    expect(screen.queryByText(/до победы/)).toBeNull();
+  });
+
+  it('партия с победителем просит её завершить, «до победы» уже не пишем', () => {
     seedMatch({ rules: rulesWith({ target: 301 }), hands: won });
     renderApp();
     expect(screen.getByText('Победа «Мы» — осталось завершить партию')).toBeTruthy();
+    expect(screen.queryByText(/до победы/)).toBeNull();
   });
 
-  it('удаление текущей партии — через своё окно подтверждения', async () => {
+  it('удаление текущей партии — в меню «⋯» карточки, через окно подтверждения', async () => {
     const matchId = seedMatch({ hands: [hands.made()] });
     const user = renderApp();
-    await user.click(button('Удалить партию'));
+    // На самой главной кнопки удаления нет — только в меню.
+    expect(queryButton('Удалить партию')).toBeNull();
+    await user.click(button('Действия с партией'));
+    await user.click(within(screen.getByRole('dialog', { name: 'Мы — Вы' })).getByRole('button', { name: 'Удалить партию' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Удалить партию?' });
     expect(dialog.textContent).toContain('Мы 100 : 62 Вы. Это нельзя отменить.');
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
     expect(matchById(matchId)).toBeTruthy();
 
+    await user.click(button('Действия с партией'));
     await user.click(button('Удалить партию'));
     await confirmDelete(user);
     expect(store().matches).toEqual([]);
@@ -58,19 +94,37 @@ describe('Главная', () => {
     expect(screen.queryByText('Текущая партия')).toBeNull();
   });
 
-  it('несколько незаконченных: свежая — карточкой, остальные — списком, удаляется именно выбранная', async () => {
+  it('меню «⋯» можно просто закрыть', async () => {
+    const matchId = seedMatch();
+    const user = renderApp();
+    await user.click(button('Действия с партией'));
+    await user.click(button('Закрыть'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(matchById(matchId)).toBeTruthy();
+  });
+
+  it('несколько незаконченных: свежая — карточкой, остальные — строками без кнопок удаления; строка открывает записку', async () => {
+    const older = seedMatch({ names: { A: 'Одесса', B: 'Киев' }, hands: [hands.made()] });
+    seedMatch({ hands: [hands.bait()] });
+    const user = renderApp();
+    expect(screen.getByText('Ещё не закончены')).toBeTruthy();
+    expect(rows()).toEqual(['Одесса — Киев|Сегодня · сдача 2|100 : 62']);
+    expect(screen.getAllByRole('button', { name: 'Действия с партией' })).toHaveLength(1);
+    await user.click(screen.getByText('Одесса — Киев'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: older });
+  });
+
+  it('удалили текущую через «⋯» — следующая незаконченная становится текущей', async () => {
     const older = seedMatch({ names: { A: 'Одесса', B: 'Киев' }, hands: [hands.made()] });
     const newer = seedMatch({ hands: [hands.bait()] });
     const user = renderApp();
-    expect(screen.getByText('Ещё не закончены')).toBeTruthy();
-    expect(screen.getByText('Одесса — Киев · сдача 2')).toBeTruthy();
-    const deleteButtons = screen.getAllByRole('button', { name: 'Удалить партию' });
-    expect(deleteButtons).toHaveLength(2);
-    await user.click(deleteButtons[1]!);
+    await user.click(button('Действия с партией'));
+    await user.click(button('Удалить партию'));
     await confirmDelete(user);
-    expect(store().matches.map((m) => m.id)).toEqual([newer]);
-    expect(matchById(older)).toBeUndefined();
+    expect(matchById(newer)).toBeUndefined();
+    expect(store().matches.map((m) => m.id)).toEqual([older]);
     expect(screen.queryByText('Ещё не закончены')).toBeNull();
+    expect([...document.querySelectorAll('.home-current__name')].map((n) => n.textContent)).toEqual(['Одесса', 'Киев']);
   });
 
   describe('какая партия «текущая»', () => {
@@ -83,7 +137,7 @@ describe('Главная', () => {
       return id;
     };
     const current = () => document.querySelector('.big-score')?.closest('.card')?.textContent ?? null;
-    const others = () => [...document.querySelectorAll('.match-row')].map((r) => r.textContent!);
+    const others = () => [...document.querySelectorAll('.home-row')].map((r) => r.textContent!);
 
     it('та, с которой работали последней: по времени последней сдачи, а не создания', () => {
       timed('Старая', 100, [150, 900]);
@@ -123,13 +177,22 @@ describe('Главная', () => {
     });
   });
 
-  it('недавние: до трёх законченных партий с победителем; «Все» открывает историю', async () => {
+  it('недавние: до трёх законченных партий — команды, дата с итогом и счёт; «Все» открывает историю', async () => {
     for (let i = 0; i < 4; i++) seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     const user = renderApp();
-    expect(screen.getAllByText('победа Мы')).toHaveLength(3);
-    expect(screen.getAllByText('324 : 0')).toHaveLength(3);
+    expect(rows()).toEqual(Array(3).fill('Мы — Вы|Сегодня · победа Мы|324 : 0'));
     await user.click(button('Все'));
     expect(currentScreen()).toEqual({ name: 'history' });
+  });
+
+  it('недавние: партия без победителя и победа второй пары; строка открывает записку партии', async () => {
+    seedMatch({ names: { A: 'Одесса', B: 'Киев' }, rules: rulesWith({ target: 301 }), hands: [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], finished: true });
+    const early = seedMatch({ hands: [hands.made()], finished: true });
+    const user = renderApp();
+    expect(rows()[0]).toBe('Мы — Вы|Сегодня · без победителя|100 : 62');
+    expect(rows()[1]).toMatch(/^Одесса — Киев\|Сегодня · победа Киев\|/);
+    await user.click(screen.getByText('Сегодня · без победителя'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: early });
   });
 
   it('вход в настройки', async () => {

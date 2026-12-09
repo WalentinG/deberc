@@ -1,15 +1,17 @@
+import { useState } from 'react';
 import { tr } from '../i18n';
+import { ActionSheet, type SheetAction } from '../components/ActionSheet';
 import { IconButton, LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { dealers } from '../domain/match';
-import { computeMatch } from '../domain/scoring';
+import { computeMatch, pointsNeeded } from '../domain/scoring';
 import type { Match } from '../domain/types';
 import { presetName, shortDate, storageNote } from '../format';
 import { useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 
-/** 01 · Главная: текущая партия, новая партия, недавние. */
+/** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
 export function HomeScreen() {
   const matches = useStore((s) => s.matches);
   const cloud = useStore((s) => s.cloud);
@@ -23,6 +25,7 @@ export function HomeScreen() {
   const current = latest && latest.finishedAt === null ? latest : undefined;
   const otherUnfinished = unfinished.filter((m) => m !== current);
   const recent = matches.filter((m) => m.finishedAt !== null).slice(0, 3);
+  const firstLaunch = matches.length === 0;
 
   const newMatch = () => {
     startDraft();
@@ -32,24 +35,28 @@ export function HomeScreen() {
   return (
     <Screen footer={<div className="muted small center">{storageNote(cloud)}</div>}>
       <div className="topbar">
-        <span className="row-flex" style={{ gap: 10 }}>
+        <span className="home-head">
           <span className="brand">{tr("Д")}</span>
-          <span>
-            <b style={{ fontSize: 18 }}>{tr("Деберц")}</b>
-            <span className="muted small" style={{ display: 'block' }}>
-              {tr("записка для пары на пару")}
-            </span>
+          <span className="home-head__text">
+            <b className="home-head__title">{tr("Деберц")}</b>
+            <span className="home-head__sub">{tr("записка для пары на пару")}</span>
           </span>
         </span>
         <IconButton icon="menu" label={tr("Настройки")} onClick={() => go({ name: 'settings' })} />
       </div>
+
+      {firstLaunch && (
+        <p className="home-intro">
+          {tr("Начните партию и записывайте сдачи — очки, бэйты и очередь сдавать приложение посчитает само.")}
+        </p>
+      )}
 
       {current && <CurrentMatchCard match={current} />}
 
       {otherUnfinished.length > 0 && (
         <>
           <span className="label">{tr("Ещё не закончены")}</span>
-          <div className="card">
+          <div className="card list">
             {otherUnfinished.map((m) => (
               <MatchRow key={m.id} match={m} />
             ))}
@@ -63,63 +70,73 @@ export function HomeScreen() {
         <PrimaryButton onClick={newMatch}>{tr("+ Новая партия")}</PrimaryButton>
       )}
 
-      <div className="row-flex between" style={{ marginTop: 8 }}>
-        <span className="label">{tr("Недавние партии")}</span>
-        <LinkButton small onClick={() => go({ name: 'history' })}>
-          {tr("Все")}
-        </LinkButton>
-      </div>
-      <div className="card list">
-        {recent.length === 0 && (
-          <div className="list-row muted">{tr("Сыгранных партий пока нет")}</div>
-        )}
-        {recent.map((m) => (
-          <RecentRow key={m.id} match={m} />
-        ))}
-      </div>
+      {firstLaunch && (
+        <div className="center">
+          <LinkButton small tone="muted" onClick={() => go({ name: 'helpHowTo' })}>
+            {tr("Как вести записку")}
+          </LinkButton>
+        </div>
+      )}
+
+      {recent.length > 0 && (
+        <>
+          <div className="row-flex between home-section-head">
+            <span className="label">{tr("Недавние партии")}</span>
+            <LinkButton small onClick={() => go({ name: 'history' })}>
+              {tr("Все")}
+            </LinkButton>
+          </div>
+          <div className="card list home-recent">
+            {recent.map((m) => (
+              <MatchRow key={m.id} match={m} />
+            ))}
+          </div>
+        </>
+      )}
     </Screen>
   );
 }
 
 function CurrentMatchCard({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
+  const showNeeded = useStore((s) => s.settings.showNeeded ?? true);
+  const [menu, setMenu] = useState(false);
   const state = computeMatch(match);
   const { teams, rules } = match;
+  const needed = showNeeded ? pointsNeeded(state, rules.target) : null;
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
   const baits = (['A', 'B'] as const)
     .filter((t) => state.baits[t] > 0)
     .map((t) => ` · у ${teams[t].name} Б${state.baits[t]}`)
     .join('');
+  // Удаление — редкое действие: прячем в меню «⋯», как в записке.
+  const actions: SheetAction[] = [{ label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
 
   return (
-    <div className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div className="row-flex between">
+    <div className="card home-current">
+      {menu && <ActionSheet title={`${teams.A.name} — ${teams.B.name}`} actions={actions} onClose={() => setMenu(false)} />}
+      <div className="home-current__head">
         <span className="label">{tr("Текущая партия")}</span>
-        <span className="row-flex" style={{ gap: 0 }}>
-          <span className="muted small">
-            {presetName(rules)} {tr("· до ")}{rules.target}
-          </span>
-          <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
+        <span className="muted small home-current__rules">
+          {presetName(rules)} {tr("· до ")}{rules.target}
         </span>
+        <IconButton icon="more" label={tr("Действия с партией")} onClick={() => setMenu(true)} />
       </div>
-      <div className="row-flex between">
-        <span>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {teams.A.name}
-          </span>
-          <div className="big-score">{state.totals.A}</div>
-        </span>
-        <span className="muted" style={{ fontSize: 20 }}>
-          :
-        </span>
-        <span style={{ textAlign: 'right' }}>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {teams.B.name}
-          </span>
-          <div className="big-score">{state.totals.B}</div>
-        </span>
+      <div className="home-current__teams">
+        {(['A', 'B'] as const).map((t) => (
+          <div key={t} className="home-current__team">
+            <div className="home-current__name">{teams[t].name}</div>
+            <div className="big-score">{state.totals[t]}</div>
+            {needed && (
+              <div className="muted small">
+                {tr("до победы ")}
+                {needed[t]}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
-      <div className="muted" style={{ fontSize: 13 }}>
+      <div className="home-current__status">
         {state.winner
           ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
           : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`)}
@@ -129,42 +146,33 @@ function CurrentMatchCard({ match }: { match: Match }) {
   );
 }
 
-/** Незаконченная партия в списке: открыть или удалить. */
+/**
+ * Партия строкой — одна раскладка и для незаконченных, и для недавних:
+ * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку.
+ */
 function MatchRow({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
+  const { teams } = match;
+  const status =
+    match.finishedAt === null
+      ? tr(`сдача ${match.hands.length + 1}`)
+      : state.winner === null
+        ? tr("без победителя")
+        : `${tr("победа ")}${teams[state.winner].name}`;
   return (
-    <div className="match-row">
-      <button className="match-row__main" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
-        <span className="muted" style={{ width: 60, fontSize: 13 }}>
-          {shortDate(match.createdAt)}
+    <button className="list-row home-row" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+      <span className="list-row__text">
+        <span className="home-row__teams">
+          {teams.A.name} — {teams.B.name}
         </span>
-        <span style={{ flex: 1, minWidth: 0 }}>
-          <b style={{ fontSize: 16 }}>
-            {state.totals.A} : {state.totals.B}
-          </b>
-          <span className="muted small" style={{ display: 'block' }}>
-            {match.teams.A.name} — {match.teams.B.name} {tr("· сдача ")}{match.hands.length + 1}
-          </span>
+        <span className="list-row__hint">
+          {shortDate(match.createdAt)} · {status}
         </span>
-      </button>
-      <IconButton icon="close" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
-    </div>
-  );
-}
-
-function RecentRow({ match }: { match: Match }) {
-  const go = useStore((s) => s.go);
-  const state = computeMatch(match);
-  return (
-    <button className="list-row" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
-      <span className="muted" style={{ width: 60, fontSize: 13 }}>
-        {shortDate(match.createdAt)}
       </span>
-      <b style={{ flex: 1, fontSize: 16 }}>
+      <b className="home-row__score">
         {state.totals.A} : {state.totals.B}
       </b>
-      <WinnerBadge match={match} winner={state.winner} />
     </button>
   );
 }

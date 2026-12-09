@@ -455,7 +455,7 @@ test.describe('удаление партии', () => {
     expect((await app.saved()).matches).toEqual([]);
   });
 
-  test('с главной: удаляется именно выбранная из нескольких незаконченных', async ({ app }) => {
+  test('с главной: текущая удаляется через «⋯», следующая незаконченная становится текущей', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.teamName(1, 'Первые'));
     await app.playHand('Первые', 100);
@@ -466,13 +466,13 @@ test.describe('удаление партии', () => {
 
     await app.home.expectCurrentScore(90, 72);
     await expect(app.page.getByText('Ещё не закончены')).toBeVisible();
-    await expect(app.page.getByText('Первые — Вы · сдача 2')).toBeVisible();
+    await expect(app.home.unfinished('Первые — Вы')).toContainText('сдача 2');
 
-    await app.home.deleteMatch(0);
+    await app.home.deleteCurrentMatch();
     await app.home.expectCurrentScore(100, 62);
     await expect(app.page.getByText('Ещё не закончены')).toBeHidden();
 
-    await app.home.deleteMatch(0);
+    await app.home.deleteCurrentMatch();
     await app.home.expectNoCurrentMatch();
   });
 

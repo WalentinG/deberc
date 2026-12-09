@@ -64,13 +64,22 @@ class HomePage {
   async openHistory() {
     await this.page.getByRole('button', { name: L('Все'), exact: true }).click();
   }
-  /** Удаляет партию крестиком (n-я по порядку на экране, с нуля) и подтверждает. */
-  async deleteMatch(n = 0) {
-    await this.page.getByRole('button', { name: L('Удалить партию') }).nth(n).click();
+  /** Удаляет текущую партию: «⋯» на её карточке → «Удалить партию» → подтвердить. */
+  async deleteCurrentMatch() {
+    await this.page.getByRole('button', { name: L('Действия с партией') }).click();
+    await this.page.getByRole('dialog').getByRole('button', { name: L('Удалить партию') }).click();
     await this.dialogs.accept('Удалить');
   }
+  /** Строка незаконченной партии в «Ещё не закончены» (по названиям команд). */
+  unfinished(teams: string): Locator {
+    return this.page.locator('.home-row').filter({ hasText: teams });
+  }
+  /** Блок «Недавние партии». */
   get recent(): Locator {
-    return this.page.locator('.card.list').last();
+    return this.page.locator('.home-recent');
+  }
+  async openHelp() {
+    await this.page.getByRole('button', { name: L('Как вести записку') }).click();
   }
 }
 

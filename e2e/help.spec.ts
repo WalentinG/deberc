@@ -36,4 +36,17 @@ test.describe('справка', () => {
     await app.back();
     await app.home.expectOpen();
   });
+
+  test('первый запуск: «Как вести записку» прямо с главной, после первой партии ссылки нет', async ({ app }) => {
+    await app.open();
+    await app.home.openHelp();
+    await app.help.expectOpen('Как вести записку');
+    await app.back();
+    await app.home.expectOpen();
+
+    await app.startMatch();
+    await app.back();
+    await app.home.expectCurrentScore(0, 0);
+    await expect(app.page.getByRole('button', { name: 'Как вести записку' })).toBeHidden();
+  });
 });

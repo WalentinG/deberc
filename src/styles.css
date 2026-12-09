@@ -629,6 +629,113 @@ button:disabled {
   font-weight: 800;
   font-size: 18px;
 }
+/* Главная: шапка с названием. */
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.home-head__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.home-head__title {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.home-head__sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dn-hint);
+}
+/* Первый запуск: одна спокойная строка над главной кнопкой. */
+.home-intro {
+  margin: 8px 4px 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--dn-hint);
+}
+/* Карточка текущей партии: подпись, имена и счёт, одна строка состояния, «Продолжить». */
+.home-current {
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-current__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* «⋯» — 44px для пальца, но визуально стоит на краю карточки. */
+  margin: 0 -12px -8px 0;
+}
+.home-current__head .icon-btn {
+  color: var(--dn-hint);
+}
+.home-current__rules {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-current__teams {
+  display: flex;
+  gap: 16px;
+}
+.home-current__team {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-current__team + .home-current__team {
+  text-align: right;
+}
+.home-current__name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-current__status {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--dn-hint);
+}
+.home-section-head {
+  margin-top: 8px;
+  min-height: 0;
+}
+.home-section-head .link {
+  min-height: 32px;
+}
+/* Партия строкой: команды и состояние слева, счёт справа. */
+.home-row {
+  min-height: 56px;
+  padding: 8px 16px;
+  gap: 12px;
+  color: inherit;
+  font: inherit;
+}
+.home-row__teams {
+  display: block;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-row__score {
+  flex: none;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .trophy {
   width: 96px;
   height: 96px;
