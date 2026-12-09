@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { IconButton, PrimaryButton } from '../components/Button';
+import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
 import { ScoreHeader } from '../components/ScoreHeader';
 import { useState } from 'react';
 import { ActionSheet, type SheetAction } from '../components/ActionSheet';
@@ -20,6 +20,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const settings = useStore((s) => s.settings);
   const [menu, setMenu] = useState(false);
   const view = resolveLedgerView(settings);
+  const patchSettings = useStore((s) => s.patchSettings);
+  const showHeader = settings.showScoreHeader ?? true;
+  const collapsed = settings.ledgerCollapsed ?? false;
   useFont(view.font);
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
@@ -106,7 +109,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
-      <ScoreHeader match={match} state={state} />
+      {showHeader && <ScoreHeader match={match} state={state} />}
 
       {state.hanging && (
         <div className="muted small center">
@@ -114,7 +117,19 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
+      {hands.length > 0 && (
+        <div className="row-flex between ledger-bar">
+          <span className="label">{tr(`Сдачи · ${hands.length}`)}</span>
+          <LinkButton small onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}>
+            {collapsed ? tr('Показать все') : tr('Свернуть')}
+          </LinkButton>
+        </div>
+      )}
+
+      {/* Свернули историю: со счётом вверху записку прячем целиком, без счёта — оставляем последнюю сдачу. */}
+      {!(collapsed && showHeader && hands.length > 0) && (
       <Ledger
+        onlyLast={collapsed && !showHeader}
         match={match}
         state={state}
         markStyle={view.markStyle}
@@ -126,6 +141,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         dealerStyle={view.dealerStyle}
         onRowClick={finished ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
       />
+      )}
 
       <div className="legend">
         <span className="success">{tr("зелёный — сыграли")}</span>

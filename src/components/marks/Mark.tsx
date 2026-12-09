@@ -43,7 +43,7 @@ export function Mark({ kind, style, count = 1, suffix, word }: MarkProps) {
   return (
     <span className={`mark mark--${tone}`} role="img" aria-label={label} title={label}>
       {times && <span className="mark__count">{times}</span>}
-      <MarkIcon kind={kind} style={style} size={16} />
+      <MarkIcon kind={kind} style={style} size={kind === 'win' ? 22 : 16} />
       {suffix && <span className="mark__suffix">{suffix}</span>}
     </span>
   );

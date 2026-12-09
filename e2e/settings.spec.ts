@@ -105,6 +105,26 @@ test.describe('вид записки', () => {
     });
   });
 
+  test('«Свернуть» историю и «Счёт вверху»: без счёта и со свёрнутой историей видна только последняя сдача', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await app.home.continueMatch();
+    await expect(app.page.locator('.score-card')).toHaveCount(2);
+    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    await app.page.getByRole('button', { name: 'Свернуть' }).click();
+    await expect(app.page.locator('.ledger')).toHaveCount(0);
+    await app.sheet.expectScore(282, 124);
+    await app.back();
+
+    await app.home.openSettings();
+    await app.settings.toggle('Счёт вверху', false);
+    await app.back();
+    await app.home.continueMatch();
+    await expect(app.page.locator('.score-card')).toHaveCount(0);
+    expect(await app.sheet.handOrder()).toEqual([3]);
+    await app.page.getByRole('button', { name: 'Показать все' }).click();
+    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+  });
+
   test('«Кто сдавал»: значком, фоном, обводкой, стрелкой, номером сбоку — и снова «Не показывать»', async ({ app }) => {
     await app.open({ matches: [sample()] });
     const choose = async (title: string) => {

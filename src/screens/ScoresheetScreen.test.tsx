@@ -356,3 +356,37 @@ describe('вид записки из настроек: формат × знач�
     expect(document.getElementById(`font-${id}`) !== null).toBe(google !== null);
   });
 });
+
+describe('записка: свернуть историю и скрыть счёт вверху', () => {
+  const rows = () => document.querySelectorAll('.ledger__row:not(.ledger__row--head)').length;
+  const three = () => [hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 }), hands.made({ cardsA: 90 })];
+
+  it('по умолчанию: счёт вверху и все сдачи; «Свернуть» прячет записку и запоминается', async () => {
+    const { user } = openSheet({ hands: three() });
+    expect(scoreCards()).toHaveLength(2);
+    expect(screen.getByText('Сдачи · 3')).toBeTruthy();
+    expect(rows()).toBe(3);
+    await user.click(button('Свернуть'));
+    expect(document.querySelector('.ledger')).toBeNull();
+    expect(store().settings.ledgerCollapsed).toBe(true);
+    await user.click(button('Показать все'));
+    expect(rows()).toBe(3);
+  });
+
+  it('счёт вверху скрыт: развёрнуто — все сдачи, свёрнуто — только последняя', async () => {
+    setSettings({ showScoreHeader: false });
+    const { user } = openSheet({ hands: three() });
+    expect(scoreCards()).toHaveLength(0);
+    expect(rows()).toBe(3);
+    await user.click(button('Свернуть'));
+    expect(rows()).toBe(1);
+    expect(document.querySelector('.ledger__row--last')!.textContent).toContain('3');
+  });
+
+  it('у победителей в шапке — большой кубок', () => {
+    openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 120 })], finished: true });
+    const cards = [...document.querySelectorAll('.score-card')];
+    expect(cards[0]!.querySelector('.score-card__trophy svg')!.getAttribute('width')).toBe('52');
+    expect(cards[1]!.querySelector('.score-card__trophy')).toBeNull();
+  });
+});
