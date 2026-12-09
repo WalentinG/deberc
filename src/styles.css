@@ -1288,3 +1288,8 @@ button:disabled {
 }
 .score-card__won svg { color: var(--dn-warning); }
 .ledger__row--start { background: transparent; }
+.score-card__lost {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
