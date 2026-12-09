@@ -361,6 +361,7 @@ describe('История', () => {
   it('пусто — «Партий пока нет»', () => {
     renderApp({ name: 'history' });
     expect(screen.getByText('Партий пока нет')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('скоро');
   });
 
   it('все партии с итогом; фильтр по победителю показывает только законченные', async () => {

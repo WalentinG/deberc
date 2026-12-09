@@ -23,7 +23,11 @@ export type Screen =
   | { name: 'markStyle' }
   | { name: 'ledgerFont' }
   | { name: 'dealerStyle' }
-  | { name: 'changelog' };
+  | { name: 'changelog' }
+  /** Справка: как вести записку, правила игры, помощник для спорных сдач. */
+  | { name: 'helpHowTo' }
+  | { name: 'helpRules' }
+  | { name: 'helpDisputes' };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
 export interface MatchDraft {

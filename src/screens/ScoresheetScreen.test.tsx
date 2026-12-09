@@ -131,7 +131,7 @@ describe('меню «⋯»', () => {
     expect(queryButton(/Удалить партию/)).toBeNull();
     await user.click(button(MENU));
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
-    expect(menuItem(/Поделиться запиской/).textContent).toContain('скоро');
+    expect(menuItem(/Поделиться запиской/).textContent).toContain('текстом в чат');
     expect(menuItem(/Удалить партию/).className).toContain('danger');
     await user.click(button('Закрыть'));
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -3,7 +3,9 @@
 import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
 import { useStore } from './store';
-import { haptic } from './telegram';
+import { APP_LINK } from './links';
+import { matchShareText, type ShareOptions } from './shareText';
+import { haptic, notify, shareViaTelegram } from './telegram';
 
 /** Спрашивает подтверждение и удаляет партию. onDeleted — например, вернуться на главную. */
 export function askDeleteMatch(match: Match, onDeleted?: () => void): void {
@@ -20,4 +22,32 @@ export function askDeleteMatch(match: Match, onDeleted?: () => void): void {
       onDeleted?.();
     },
   });
+}
+
+/**
+ * Отправляет текст наружу: в Telegram — выбор чата; в браузере — системное «Поделиться»;
+ * если нет ни того, ни другого — копирует в буфер и говорит «Скопировано».
+ */
+export async function shareText(text: string): Promise<void> {
+  if (shareViaTelegram(text, APP_LINK)) return;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ text });
+      return;
+    } catch (e) {
+      // Человек сам закрыл окно «Поделиться» — это не ошибка.
+      if ((e as { name?: string } | null)?.name === 'AbortError') return;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    notify('Скопировано');
+  } catch {
+    notify('Не получилось скопировать');
+  }
+}
+
+/** «Поделиться запиской» (со сдачами) и «Поделиться в чат» (только итог). */
+export function shareMatch(match: Match, options: ShareOptions = {}): Promise<void> {
+  return shareText(matchShareText(match, options));
 }

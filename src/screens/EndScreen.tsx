@@ -7,7 +7,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
 import { duration, handsCount } from '../format';
 import { useStore } from '../store';
-import { notify } from '../telegram';
+import { shareMatch } from '../actions';
 
 /** 07 · Конец партии: победитель, счёт, статистика, реванш. */
 export function EndScreen({ matchId }: { matchId: string }) {
@@ -45,8 +45,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
       footer={
         <>
           <SecondaryButton onClick={() => go({ name: 'scoresheet', matchId })}>{tr("Посмотреть записку")}</SecondaryButton>
-          {/* TODO: «Поделиться в чат» — результат партии картинкой/текстом (см. идеи продвижения в SPEC). */}
-          <SecondaryButton plain onClick={() => notify('Скоро: поделиться результатом в чат')}>
+          <SecondaryButton plain onClick={() => void shareMatch(match)}>
             <span style={{ color: 'var(--dn-accent)', display: 'flex' }}>
               <Icon name="share" size={20} />
             </span>

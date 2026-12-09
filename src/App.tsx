@@ -15,6 +15,7 @@ import { HistoryScreen } from './screens/HistoryScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
 import { DealerStyleScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
 import { ChangelogScreen } from './screens/ChangelogScreen';
+import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
 
 function useTheme() {
   const themeId = useStore((s) => s.themeId);
@@ -103,5 +104,11 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <DealerStyleScreen />;
     case 'changelog':
       return <ChangelogScreen />;
+    case 'helpHowTo':
+      return <HowToScreen />;
+    case 'helpRules':
+      return <RulesHelpScreen />;
+    case 'helpDisputes':
+      return <DisputesScreen />;
   }
 }

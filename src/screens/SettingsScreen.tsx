@@ -7,7 +7,8 @@ import { ListSection, Row } from '../components/List';
 import { Screen, TopBar } from '../components/Screen';
 import { presetName, storageNote } from '../format';
 import { useStore } from '../store';
-import { notify } from '../telegram';
+import { openExternal } from '../telegram';
+import { AUTHOR_LINK } from '../links';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
@@ -137,11 +138,15 @@ export function SettingsScreen() {
         />
       </ListSection>
 
-      {/* TODO: справочные экраны и ссылка на автора. */}
       <ListSection title={tr("Справка")}>
-        <Row label={tr("Как вести записку")} onClick={() => notify('Скоро: как вести записку')} />
-        <Row label={tr("Правила деберца и клабора")} onClick={() => notify('Скоро: правила деберца и клабора')} />
-        <Row label={tr("Написать автору")} onClick={() => notify('Скоро: написать автору')} />
+        <Row label={tr("Как вести записку")} onClick={() => go({ name: 'helpHowTo' })} />
+        <Row label={tr("Правила деберца и клабора")} onClick={() => go({ name: 'helpRules' })} />
+        <Row
+          label={tr("Помощник для спорных сдач")}
+          hint={tr("как обычно считают и что нажать в приложении")}
+          onClick={() => go({ name: 'helpDisputes' })}
+        />
+        <Row label={tr("Написать автору")} onClick={() => openExternal(AUTHOR_LINK)} />
       </ListSection>
     </Screen>
   );

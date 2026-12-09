@@ -39,6 +39,10 @@ export interface TelegramWebApp {
   disableVerticalSwipes?(): void;
   showAlert?(message: string): void;
   showConfirm?(message: string, cb: (ok: boolean) => void): void;
+  /** Открывает ссылку t.me внутри Telegram (например, «Поделиться» — t.me/share/url). */
+  openTelegramLink?(url: string): void;
+  /** Открывает внешнюю ссылку в браузере, не закрывая приложение. */
+  openLink?(url: string): void;
 }
 
 declare global {
@@ -80,7 +84,7 @@ export const haptic = {
 // Всплывающие окна Telegram появились в версии 6.2; в браузере — обычные alert/confirm.
 const hasPopups = isInTelegram && Boolean(tg?.isVersionAtLeast?.('6.2'));
 
-/** Короткое сообщение пользователю (например, «скоро» для ещё не готовых функций). */
+/** Короткое сообщение пользователю (например, «Скопировано»). */
 export function notify(message: string): void {
   message = t(message);
   if (hasPopups && tg?.showAlert) tg.showAlert(message);
@@ -91,4 +95,21 @@ export function notify(message: string): void {
 export function confirmAction(message: string, onOk: () => void): void {
   if (hasPopups && tg?.showConfirm) tg.showConfirm(message, (ok) => ok && onOk());
   else if (window.confirm(message)) onOk();
+}
+
+/**
+ * «Поделиться» средствами Telegram: открывает выбор чата с готовым текстом (и ссылкой на приложение).
+ * false — мы не в Telegram или клиент этого не умеет: вызывающий выбирает другой способ.
+ */
+export function shareViaTelegram(text: string, url: string): boolean {
+  if (!isInTelegram || !tg?.openTelegramLink) return false;
+  tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`);
+  return true;
+}
+
+/** Открывает ссылку: в Telegram — его средствами (t.me — внутри Telegram), в браузере — в новой вкладке. */
+export function openExternal(url: string): void {
+  if (isInTelegram && url.startsWith('https://t.me/') && tg?.openTelegramLink) tg.openTelegramLink(url);
+  else if (isInTelegram && tg?.openLink) tg.openLink(url);
+  else window.open(url, '_blank', 'noopener');
 }

@@ -1312,3 +1312,51 @@ button:disabled {
 .input--error {
   box-shadow: inset 0 0 0 1.5px var(--dn-danger);
 }
+
+/* ---------- Справка ---------- */
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.help__list {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.help__list li + li {
+  margin-top: 6px;
+}
+.help__list li::marker {
+  color: var(--dn-muted);
+}
+/* Помощник для спорных сдач: вопрос раскрывается в ответ. */
+.faq {
+  border-bottom: 1px solid var(--dn-separator);
+}
+.faq:last-child,
+.faq .list-row {
+  border-bottom: 0;
+}
+.faq__chevron {
+  transition: transform 0.15s ease;
+}
+.faq__chevron--open {
+  transform: rotate(90deg);
+}
+.faq__answer {
+  padding: 0 12px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.faq__answer p {
+  margin: 0;
+}
+.faq__answer p + p {
+  margin-top: 10px;
+}
+.faq__answer .label {
+  display: block;
+  margin-bottom: 2px;
+}

@@ -9,6 +9,9 @@ import { setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 import { PREVIEW_TOKENS, THEMES } from '../themes/themes';
 import { APP_VERSION } from '../version';
+import { AUTHOR_LINK } from '../links';
+import { DISPUTES } from '../help/disputes';
+import { HOUSE_RULES_NOTE, HOW_TO, RULES_REFERENCE } from '../help/content';
 
 beforeEach(freshApp);
 
@@ -101,10 +104,40 @@ describe('Настройки: меню', () => {
     expect(screen.getByText('Правила по умолчанию')).toBeTruthy();
   });
 
-  it('заглушки честно говорят «скоро»', async () => {
+  it('секция «Справка»: три справочных экрана и «Написать автору»', () => {
+    renderApp({ name: 'settings' });
+    const card = screen.getByText('Справка').nextElementSibling!;
+    expect([...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent)).toEqual([
+      'Как вести записку',
+      'Правила деберца и клабора',
+      'Помощник для спорных сдач',
+      'Написать автору',
+    ]);
+    expect(document.body.textContent).not.toMatch(/скоро/i);
+  });
+
+  it.each([
+    ['Как вести записку', 'helpHowTo', 'Записать сдачу'],
+    ['Правила деберца и клабора', 'helpRules', 'Очки карт'],
+    ['Помощник для спорных сдач', 'helpDisputes', 'Очков поровну. Что писать и кто сдаёт?'],
+  ])('«%s» открывает экран %s, «Назад» возвращает в настройки', async (label, name, text) => {
     const user = renderApp({ name: 'settings' });
-    await user.click(row('Как вести записку'));
-    expect(window.alert).toHaveBeenCalledWith('Скоро: как вести записку');
+    await user.click(row(label));
+    expect(currentScreen()).toEqual({ name });
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(window.alert).not.toHaveBeenCalled();
+    await user.click(button('Назад'));
+    expect(currentScreen()).toEqual({ name: 'settings' });
+  });
+
+  it('«Написать автору» открывает ссылку для связи (в браузере — в новой вкладке)', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const user = renderApp({ name: 'settings' });
+    await user.click(row('Написать автору'));
+    expect(open).toHaveBeenCalledWith(AUTHOR_LINK, '_blank', 'noopener');
+    expect(AUTHOR_LINK).toMatch(/^https:\/\//);
+    expect(currentScreen()).toEqual({ name: 'settings' });
+    open.mockRestore();
   });
 
   it('«Что нового»: пометка «новое» пропадает после открытия', async () => {
@@ -455,5 +488,70 @@ describe('Где хранятся данные', () => {
     useStore.setState({ cloud: 'ok' });
     renderApp({ name: 'settings' });
     expect(screen.getByText('Партії та налаштування зберігаються в хмарі Telegram')).toBeTruthy();
+  });
+});
+
+describe('Справка', () => {
+  it('«Как вести записку»: все разделы; внизу — вход в помощник', async () => {
+    const user = renderApp({ name: 'settings' }, { name: 'helpHowTo' });
+    for (const section of HOW_TO) {
+      expect(screen.getByText(section.title.ru)).toBeTruthy();
+      for (const item of section.items) expect(screen.getByText(item.ru)).toBeTruthy();
+    }
+    await user.click(row('Помощник для спорных сдач'));
+    expect(currentScreen()).toEqual({ name: 'helpDisputes' });
+  });
+
+  it('«Правила»: все разделы, оговорка про домашние правила и переход к настройке правил', async () => {
+    const user = renderApp({ name: 'settings' }, { name: 'helpRules' });
+    for (const section of RULES_REFERENCE) {
+      expect(screen.getByText(section.title.ru)).toBeTruthy();
+      for (const item of section.items) expect(screen.getByText(item.ru)).toBeTruthy();
+    }
+    expect(screen.getAllByText(HOUSE_RULES_NOTE.ru)).toHaveLength(1);
+    await user.click(row('Правила по умолчанию'));
+    expect(currentScreen()).toEqual({ name: 'rules', scope: 'defaults' });
+  });
+
+  describe('помощник для спорных сдач', () => {
+    const question = (id: string) => button(DISPUTES.find((d) => d.id === id)!.question.ru);
+    const isOpen = (id: string) => question(id).getAttribute('aria-expanded') === 'true';
+
+    it('список вопросов; ответы скрыты, пока не нажали', () => {
+      renderApp({ name: 'settings' }, { name: 'helpDisputes' });
+      expect(screen.getByText('Спорные сдачи')).toBeTruthy();
+      for (const d of DISPUTES) {
+        expect(isOpen(d.id)).toBe(false);
+        expect(screen.queryByText(d.answer.ru)).toBeNull();
+      }
+      expect(screen.getAllByText(HOUSE_RULES_NOTE.ru)).toHaveLength(1);
+    });
+
+    it('нажатие показывает ответ и «В приложении»; повторное — прячет; открыт только один', async () => {
+      const user = renderApp({ name: 'settings' }, { name: 'helpDisputes' });
+      const renounce = DISPUTES.find((d) => d.id === 'renounce')!;
+      await user.click(question('renounce'));
+      expect(isOpen('renounce')).toBe(true);
+      expect(screen.getByText(renounce.answer.ru)).toBeTruthy();
+      expect(screen.getByText('В приложении')).toBeTruthy();
+      expect(screen.getByText(renounce.inApp!.ru).textContent).toContain('Кнопка «Штраф»');
+
+      await user.click(question('ski'));
+      expect(isOpen('ski')).toBe(true);
+      expect(isOpen('renounce')).toBe(false);
+      expect(screen.queryByText(renounce.answer.ru)).toBeNull();
+
+      await user.click(question('ski'));
+      expect(isOpen('ski')).toBe(false);
+      expect(screen.queryByText('В приложении')).toBeNull();
+    });
+
+    it('каждый вопрос открывается', async () => {
+      const user = renderApp({ name: 'settings' }, { name: 'helpDisputes' });
+      for (const d of DISPUTES) {
+        await user.click(question(d.id));
+        expect(screen.getByText(d.answer.ru)).toBeTruthy();
+      }
+    });
   });
 });

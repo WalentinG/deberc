@@ -10,8 +10,8 @@ import { Ledger } from '../components/Ledger';
 import { resolveLedgerView, useFont } from '../components/ledgerView';
 import { presetName } from '../format';
 import { useStore } from '../store';
-import { askDeleteMatch } from '../actions';
-import { haptic, notify } from '../telegram';
+import { askDeleteMatch, shareMatch } from '../actions';
+import { haptic } from '../telegram';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
@@ -71,8 +71,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       disabled: !lastHand,
       onClick: undoLast,
     },
-    // TODO: «Поделиться» — отправка записки в чат (картинкой или текстом).
-    { label: tr('Поделиться запиской'), hint: tr('скоро'), onClick: () => notify('Скоро: поделиться запиской в чат') },
+    { label: tr('Поделиться запиской'), hint: tr('текстом в чат'), onClick: () => void shareMatch(match, { hands: true }) },
     {
       label: tr('Завершить партию'),
       hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя ещё нет'),

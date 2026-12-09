@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { useState } from 'react';
-import { Badge, Chip } from '../components/Chip';
+import { Chip } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
@@ -60,9 +60,6 @@ export function HistoryScreen() {
           <b className="stat__value danger">—</b>
           <span className="muted small">{tr("бэйтов всего")}</span>
         </span>
-      </div>
-      <div className="row-flex" style={{ justifyContent: 'center' }}>
-        <Badge>{tr("итоги — скоро")}</Badge>
       </div>
 
       {shown.length === 0 && <div className="muted center">{tr("Партий пока нет")}</div>}

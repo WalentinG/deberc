@@ -3,7 +3,8 @@
 
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { Match, Rules } from '../../src/domain/types';
-import { setLang, t as L, type Lang } from '../../src/i18n';
+import { DISPUTES } from '../../src/help/disputes';
+import { loc, setLang, t as L, type Lang } from '../../src/i18n';
 import type { AppSettings } from '../../src/store';
 
 // Подписи в page objects написаны по-русски и переводятся тем же словарём, что и приложение (L = t из src/i18n).
@@ -405,6 +406,41 @@ class SettingsPage {
   }
 }
 
+/** Справка: «Как вести записку», «Правила», «Помощник для спорных сдач» (Настройки → Справка). */
+class HelpPage {
+  constructor(private page: Page) {}
+  async expectOpen(title: string) {
+    await expect(this.page.locator('.topbar__title')).toHaveText(L(title));
+  }
+  /** Вопрос помощника по id случая из src/help/disputes.ts: 'equal', 'renounce', 'ski'… */
+  question(id: string): Locator {
+    return this.page.getByRole('button', { name: loc(this.dispute(id).question), exact: true });
+  }
+  /** Раскрытый ответ на вопрос. */
+  answer(id: string): Locator {
+    return this.page.locator(`#faq-${id}`);
+  }
+  /** Нажимает на вопрос: закрытый — раскрывает, открытый — прячет. */
+  async toggle(id: string) {
+    await this.question(id).click();
+  }
+  async expectAnswered(id: string) {
+    const d = this.dispute(id);
+    await expect(this.question(id)).toHaveAttribute('aria-expanded', 'true');
+    await expect(this.answer(id)).toContainText(loc(d.answer));
+    if (d.inApp) await expect(this.answer(id)).toContainText(loc(d.inApp));
+  }
+  async expectCollapsed(id: string) {
+    await expect(this.question(id)).toHaveAttribute('aria-expanded', 'false');
+    await expect(this.answer(id)).toHaveCount(0);
+  }
+  private dispute(id: string) {
+    const d = DISPUTES.find((x) => x.id === id);
+    if (!d) throw new Error(`Нет спорного случая «${id}» в src/help/disputes.ts`);
+    return d;
+  }
+}
+
 /** Всё приложение глазами игрока. */
 export class App {
   readonly dialogs: Dialogs;
@@ -414,6 +450,7 @@ export class App {
   readonly sheet: SheetPage;
   readonly hand: HandPage;
   readonly settings: SettingsPage;
+  readonly help: HelpPage;
 
   constructor(readonly page: Page) {
     this.dialogs = new Dialogs(page);
@@ -423,6 +460,7 @@ export class App {
     this.sheet = new SheetPage(page, this.dialogs);
     this.hand = new HandPage(page);
     this.settings = new SettingsPage(page);
+    this.help = new HelpPage(page);
   }
 
   /** Открывает приложение. saved — что «уже лежит» в памяти телефона (партии, настройки, тема). */
@@ -510,7 +548,7 @@ export const test = base.extend<{ app: App }>({
   app: async ({ page, baseURL }, use) => {
     // Наружу не ходим: скрипт Telegram и шрифты Google в тестах не нужны и не должны на них влиять.
     await page.route('**/*', (route) => (route.request().url().startsWith(baseURL!) ? route.continue() : route.abort()));
-    // Системные alert («Скоро: …») не должны подвешивать тест.
+    // Системные alert («Скопировано» и т.п.) не должны подвешивать тест.
     page.on('dialog', (d) => void d.dismiss());
     // Каждый тест начинается по-русски (язык page objects — общий на процесс).
     setLang('ru');

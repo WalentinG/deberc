@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { setLang } from './i18n';
+import { matchShareText } from './shareText';
+import { hands, match, rulesWith } from './test/builders';
+
+// Текст для «Поделиться»: итог партии и короткие строки по сдачам.
+
+/** Терц, бэйт, висяк, лыжа, штраф с пересдачей, висяк у соперников. Счёт 344 : 205. */
+const running = () =>
+  match([
+    hands.made({ combos: { A: ['terz'], B: [] } }),
+    hands.bait(),
+    hands.hanging(),
+    hands.ski(),
+    hands.penalty(),
+    hands.hanging({ playing: 'B' }),
+  ]);
+
+/** Законченная партия до 301 с начальным счётом; вторую сдачу закрыли «Партия!». */
+const finished = () =>
+  match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 162, closing: { team: 'A', cards: 150 } })], {
+    rules: rulesWith({ target: 301 }),
+    finishedAt: 5,
+    start: { A: 10, B: 20 },
+  });
+
+describe('итог партии («Поделиться в чат»)', () => {
+  it('законченная партия: команды, счёт, победитель, число сдач, правила', () => {
+    expect(matchShareText(finished())).toBe(['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301'].join('\n'));
+  });
+
+  it('партия идёт: победителя нет, незакрытый висяк — отдельной строкой', () => {
+    expect(matchShareText(running())).toBe(['Мы 344 : 205 Вы', 'Партия идёт · 6 сдач · Клабор до 1001', 'висяк Вы 81'].join('\n'));
+  });
+
+  it('завершили досрочно, без победителя', () => {
+    expect(matchShareText(match([hands.made()], { finishedAt: 1 })).split('\n')[1]).toBe('Партия завершена · 1 сдача · Клабор до 1001');
+  });
+
+  it('пустая партия и свои названия команд', () => {
+    const m = match([], { teams: { A: { name: 'Одесса', players: ['', ''] }, B: { name: 'Киев', players: ['', ''] } }, rules: rulesWith({ baitPenalty: 50 }) });
+    expect(matchShareText(m, { hands: true })).toBe(['Одесса 0 : 0 Киев', 'Партия идёт · 0 сдач · Свои до 1001'].join('\n'));
+  });
+});
+
+describe('записка со сдачами («Поделиться запиской»)', () => {
+  it('строка на сдачу: нарастающий счёт и пометки — бэйт, висяк, лыжа, штраф', () => {
+    expect(matchShareText(running(), { hands: true }).split('\n').slice(3)).toEqual([
+      '',
+      '1. 120 : 62',
+      '2. 120 : 224 · Б1 Мы',
+      '3. 120 : 305 · висяк Мы',
+      '4. 363 : 205 · лыжа Вы',
+      '5. 263 : 205 · штраф Мы −100 · пересдача',
+      '6. 344 : 205 · висяк Вы',
+    ]);
+  });
+
+  it('начальный счёт и «Партия!»', () => {
+    expect(matchShareText(finished(), { hands: true }).split('\n').slice(2)).toEqual(['', 'начало 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партия!']);
+  });
+
+  it('штраф вместе со сдачей: размер штрафа — как ввели, без пометки «пересдача»', () => {
+    const m = match([hands.made({ ski: 'B', penalty: { team: 'B', points: 50, withScore: true } })]);
+    expect(matchShareText(m, { hands: true }).split('\n').pop()).toBe('1. 162 : -150 · лыжа Вы · штраф Вы −50');
+  });
+
+  it('последняя строка сдач совпадает со счётом в шапке', () => {
+    const [head, , , , ...rows] = matchShareText(running(), { hands: true }).split('\n');
+    expect(head).toBe('Мы 344 : 205 Вы');
+    expect(rows[rows.length - 1]).toContain('344 : 205');
+  });
+
+  it('по-украински', () => {
+    setLang('uk');
+    const text = matchShareText(finished(), { hands: true });
+    expect(text.split('\n')).toEqual(['Мы 322 : 20 Вы', 'Перемога «Мы» · 2 роздачі · Клабор до 301', '', 'початок 10 : 20', '1. 172 : 20', '2. 322 : 20 · Партія!']);
+    expect(matchShareText(running(), { hands: true })).toContain('5. 263 : 205 · штраф Мы −100 · перероздача');
+  });
+});

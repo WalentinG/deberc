@@ -65,6 +65,13 @@ export function t(text: string): string {
   return text;
 }
 
+/**
+ * Длинный справочный текст на обоих языках сразу (см. src/help/): его удобнее держать парой рядом,
+ * чем ключом-абзацем в словаре.
+ */
+export type Localized = Record<Lang, string>;
+export const loc = (text: Localized): string => text[current];
+
 /** Для пропсов-узлов: строку переводим, остальное оставляем как есть. */
 export function tn(node: ReactNode): ReactNode {
   return typeof node === 'string' ? t(node) : node;

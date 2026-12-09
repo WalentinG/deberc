@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { duration, handsCount, presetName, ruleChips, shortDate } from '../format';
 import { detectLang, getLang, LANGS, setLang, t } from '../i18n';
 import { UK } from '../i18n/uk';
+import { DISPUTES } from '../help/disputes';
 import type { Screen } from '../store';
 import { hands, klabor, rulesWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
@@ -196,9 +197,24 @@ describe('украинский интерфейс: ключевые экраны
     ['кто сдавал', { name: 'dealerStyle' }],
     ['оформление', { name: 'appearance' }],
     ['история (пустая)', { name: 'history' }],
+    ['справка: как вести записку', { name: 'helpHowTo' }],
+    ['справка: правила', { name: 'helpRules' }],
+    ['справка: спорные сдачи', { name: 'helpDisputes' }],
   ] as [string, Screen][])('%s', (_name, at) => {
     openUk(at);
     expect(untranslated()).toEqual([]);
+  });
+
+  it('помощник для спорных сдач: вопросы и раскрытые ответы — по-украински', async () => {
+    const user = openUk({ name: 'settings' });
+    await user.click(button(/^Помічник для спірних роздач/));
+    expect(screen.getByText('Спірні роздачі')).toBeTruthy();
+    for (const d of DISPUTES) {
+      await user.click(button(d.question.uk));
+      expect(screen.getByText(d.answer.uk)).toBeTruthy();
+      if (d.inApp) expect(screen.getByText('У застосунку')).toBeTruthy();
+      expect(untranslated()).toEqual([]);
+    }
   });
 
   it.each(['playful', 'words', 'none'] as const)('записка законченной партии: пометка победы (%s) переведена', (markStyle) => {
