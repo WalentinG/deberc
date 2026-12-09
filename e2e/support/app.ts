@@ -175,7 +175,7 @@ class SeriesPage {
   }
   /** Значок «Закончить серию» вверху → подтвердить. */
   async close() {
-    await this.page.getByRole('toolbar', { name: L('Действия') }).getByRole('button', { name: L('Закончить серию'), exact: true }).click();
+    await this.page.getByRole('group', { name: L('Действия') }).getByRole('button', { name: L('Закончить серию'), exact: true }).click();
     await this.dialogs.accept('Закончить');
   }
 }
@@ -300,7 +300,7 @@ class SheetPage {
   }
   /** Капсула значков вверху записки (ActionBar): «Поделиться», «Отменить последнюю сдачу», «⋯». */
   get actionBar(): Locator {
-    return this.page.getByRole('toolbar', { name: L('Действия') });
+    return this.page.getByRole('group', { name: L('Действия') });
   }
   /** Открывает «⋯» — лист с редкими действиями (расчёт, завершить, удалить). */
   async openMenu() {

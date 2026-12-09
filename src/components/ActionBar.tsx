@@ -34,7 +34,7 @@ export function ActionBar({ actions, title }: { actions: BarAction[]; /** Заг
   const { icons, more } = splitActions(actions);
   if (actions.length === 0) return null;
   return (
-    <div className="action-bar" role="toolbar" aria-label={tr('Действия')}>
+    <div className="action-bar" role="group" aria-label={tr('Действия')}>
       {icons.map((a) => (
         <BarButton key={a.label} action={a} />
       ))}
@@ -53,7 +53,7 @@ function BarButton({ action: a }: { action: BarAction }) {
   return (
     <button
       type="button"
-      className={a.danger ? 'action-bar__btn action-bar__btn--danger' : 'action-bar__btn'}
+      className={a.danger ? 'icon-btn action-bar__btn action-bar__btn--danger' : 'icon-btn action-bar__btn'}
       aria-label={label}
       aria-describedby={hint ? hintId : undefined}
       title={hint ? `${label} — ${hint}` : label}

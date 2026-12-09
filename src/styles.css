@@ -88,20 +88,10 @@ html.keyboard-open .screen__footer {
   justify-content: flex-end;
 }
 /* Капсула значков вверху справа (как в Telegram): мягкая «таблетка» с 2–3 кнопками-иконками. */
-.action-pill {
-  display: flex;
-  align-items: center;
-  border-radius: 999px;
-  background: var(--dn-surface);
-  border: 1px solid var(--dn-border);
-}
-.action-pill .icon-btn {
-  height: 40px;
-}
-/* Слева — столько же места, сколько занимает капсула справа: заголовок остаётся по центру. */
+/* Слева — столько же места, сколько занимает капсула ActionBar из двух значков справа: заголовок остаётся по центру. */
 .topbar__balance {
   display: flex;
-  width: 90px;
+  width: 94px;
 }
 
 .topbar__center {

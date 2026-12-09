@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
 import { AchievementBadges } from '../components/AchievementBadges';
+import { ActionBar } from '../components/ActionBar';
 import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
 import { endSummary, type EndTeam, type EndTile } from '../components/endSummary';
 import { ICONS } from '../components/marks/icons';
@@ -42,7 +43,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
     <Screen footer={<PrimaryButton onClick={rematch}>{tr("Реванш")}</PrimaryButton>}>
       {/*
         Вверху: слева «Закрыть» (туда, откуда пришли), справа — капсула со значками «Поделиться» и «Записка».
-        Действий меньше трёх — без «⋯». Разметка простая (кнопки-иконки с aria-label) — под общий ActionBar.
+        Капсула — общий ActionBar: действий меньше трёх — без «⋯».
       */}
       <TopBar
         small
@@ -53,10 +54,12 @@ export function EndScreen({ matchId }: { matchId: string }) {
           </span>
         }
         right={
-          <span className="action-pill" role="group" aria-label={tr("Действия")}>
-            <IconButton icon="share" label={tr("Поделиться")} accent onClick={() => void shareEndImage(match, matches)} />
-            <IconButton icon="sheet" label={tr("Посмотреть записку")} accent onClick={() => go({ name: 'scoresheet', matchId })} />
-          </span>
+          <ActionBar
+            actions={[
+              { icon: 'share', label: tr('Поделиться'), onClick: () => void shareEndImage(match, matches) },
+              { icon: 'sheet', label: tr('Посмотреть записку'), onClick: () => go({ name: 'scoresheet', matchId }) },
+            ]}
+          />
         }
       />
 

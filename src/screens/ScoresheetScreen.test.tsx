@@ -20,7 +20,7 @@ const MENU = 'Ещё';
 const menuItem = (name: RegExp) => {
   const sheet = screen.queryByRole('dialog', { name: 'Действия' });
   const inSheet = sheet && within(sheet).queryByRole('button', { name });
-  return (inSheet ?? within(screen.getByRole('toolbar', { name: 'Действия' })).getByRole('button', { name })) as HTMLButtonElement;
+  return (inSheet ?? within(screen.getByRole('group', { name: 'Действия' })).getByRole('button', { name })) as HTMLButtonElement;
 };
 const scoreCards = () => [...document.querySelectorAll('.score-card__total')].map((n) => n.textContent);
 
@@ -181,7 +181,7 @@ describe('записка: шапка и счёт', () => {
 describe('действия вверху: капсула и «⋯»', () => {
   it('«Поделиться» и «Отменить» — значками, редкие действия спрятаны в «⋯»', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
-    const bar = within(screen.getByRole('toolbar', { name: 'Действия' }));
+    const bar = within(screen.getByRole('group', { name: 'Действия' }));
     expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться', 'Отменить последнюю сдачу', 'Ещё']);
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
     expect(menuItem(/^Поделиться/).textContent).toContain('текущий счёт и сдачи');

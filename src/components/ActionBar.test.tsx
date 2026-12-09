@@ -8,7 +8,7 @@ const ICONS: IconName[] = ['share', 'undo', 'coins', 'flag', 'trash'];
 const make = (n: number, extra: Partial<BarAction> = {}): BarAction[] =>
   ICONS.slice(0, n).map((icon, i) => ({ icon, label: `Действие ${i + 1}`, onClick: vi.fn(), ...extra }));
 
-const bar = () => within(screen.getByRole('toolbar', { name: 'Действия' }));
+const bar = () => within(screen.getByRole('group', { name: 'Действия' }));
 const shown = () => bar().getAllByRole('button').map((b) => b.getAttribute('aria-label'));
 
 describe('ActionBar — капсула действий вверху', () => {
@@ -70,7 +70,7 @@ describe('ActionBar — капсула действий вверху', () => {
     const many = make(4);
     many[3] = { ...many[3]!, danger: true };
     render(<ActionBar actions={many} />);
-    const bars = screen.getAllByRole('toolbar');
+    const bars = screen.getAllByRole('group', { name: 'Действия' });
     await userEvent.click(within(bars[1]!).getByRole('button', { name: 'Ещё' }));
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Действие 4' }).className).toContain('danger');
   });

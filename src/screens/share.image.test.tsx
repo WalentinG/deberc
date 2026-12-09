@@ -49,7 +49,7 @@ const openSheetMenu = async (options: Parameters<typeof seedMatch>[0] = { hands:
   const matchId = seedMatch(options);
   const user = renderApp({ name: 'scoresheet', matchId });
   // «Поделиться» в записке — значок в капсуле вверху (не в «⋯»).
-  return { matchId, user, item: within(screen.getByRole('toolbar', { name: 'Действия' })).getByRole('button', { name: /^Поделиться/ }) };
+  return { matchId, user, item: within(screen.getByRole('group', { name: 'Действия' })).getByRole('button', { name: /^Поделиться/ }) };
 };
 
 describe('«Поделиться картинкой» на экране итогов', () => {
@@ -141,7 +141,7 @@ describe('«Поделиться картинкой» значком вверх�
   it('значок «Поделиться» — первый в капсуле действий, не в «⋯»', () => {
     const matchId = seedMatch({ hands: [hands.made()] });
     renderApp({ name: 'scoresheet', matchId });
-    const bar = within(screen.getByRole('toolbar', { name: 'Действия' }));
+    const bar = within(screen.getByRole('group', { name: 'Действия' }));
     expect(bar.getAllByRole('button')[0]!.getAttribute('aria-label')).toBe('Поделиться');
   });
 
@@ -176,7 +176,7 @@ describe('«Поделиться картинкой» значком вверх�
     setSettings({ language: 'uk' });
     const matchId = seedMatch({ names: { A: 'Одеса', B: 'Київ' }, hands: [hands.made()] });
     const user = renderApp({ name: 'scoresheet', matchId });
-    const bar = within(screen.getByRole('toolbar', { name: 'Дії' }));
+    const bar = within(screen.getByRole('group', { name: 'Дії' }));
     expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поділитися', 'Скасувати останню роздачу', 'Ще']);
     await user.click(bar.getByRole('button', { name: 'Поділитися' }));
     const dialog = await screen.findByRole('dialog', { name: 'Записка картинкою' });
