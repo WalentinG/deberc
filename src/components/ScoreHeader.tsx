@@ -29,8 +29,8 @@ export function ProgressBar({ value, target, team }: { value: number; target: nu
 /** Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом. */
 export function ScoreHeader({ match, state }: { match: Match; state: MatchState }) {
   const { totals, winner } = state;
-  // Синяя обводка — лидер по ходу партии; когда победитель есть, обводку убираем.
-  const leader: TeamId | null = winner ? null : totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B';
+  // Синяя обводка — кто впереди по очкам; когда партия выиграна — у победителей.
+  const leader: TeamId | null = winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
 
   return (
     <div className="score-header">

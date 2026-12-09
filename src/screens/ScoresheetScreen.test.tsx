@@ -79,8 +79,9 @@ describe('записка: шапка и счёт', () => {
     expect(cards[1]!.querySelector('.score-card__lost')!.textContent).toContain('проиграли');
     expect(cards[1]!.querySelector('.score-card__lost svg')).not.toBeNull();
     expect(document.body.textContent).not.toContain('до победы');
-    // Синяя обводка — только для лидера по ходу партии; когда победитель есть, её нет ни у кого.
-    expect(document.querySelectorAll('.score-card.card--active')).toHaveLength(0);
+    // Синяя обводка — у того, кто впереди; после победы — у победителей.
+    expect(document.querySelectorAll('.score-card.card--active')).toHaveLength(1);
+    expect(cards[0]!.classList.contains('card--active')).toBe(true);
   });
 
   it('висяк виден под счётом, пока не решился', () => {
