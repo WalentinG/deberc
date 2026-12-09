@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LEDGER_FONTS, LEDGER_FORMATS } from '../components/ledgerView';
+import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
 import { DEFAULT_PRESET } from '../domain/rules';
 import { klabor, rulesWith } from '../test/builders';
@@ -23,6 +23,8 @@ describe('Настройки: меню', () => {
     expect(row('Формат счёта').textContent).toContain('Прибавка над итогом');
     expect(row('Значки').textContent).toContain('Игривые');
     expect(row('Шрифт').textContent).toContain('Системный');
+    expect(row('Расположение цифр').textContent).toContain('Слева');
+    expect(row('Кто сдавал').textContent).toContain('Не показывать');
     expect(row('Оформление').textContent).toContain('Как в Telegram');
     expect(screen.getByText(`Deberts Notes · версия ${APP_VERSION}`)).toBeTruthy();
   });
@@ -34,10 +36,7 @@ describe('Настройки: меню', () => {
     expect(row('Шрифт').textContent).toContain('рукописный');
   });
 
-  it.each([
-    ['Новые сдачи сверху', 'newestFirst', true],
-    ['Показывать, кто сдавал', 'showDealer', false],
-  ] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
+  it.each([['Новые сдачи сверху', 'newestFirst', true]] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });
     // В сохранённых настройках поля может не быть — тумблер показывает значение по умолчанию.
     expect(store().settings[key]).toBeUndefined();
@@ -67,6 +66,8 @@ describe('Настройки: меню', () => {
     ['Формат счёта', 'ledgerFormat'],
     ['Значки', 'markStyle'],
     ['Шрифт', 'ledgerFont'],
+    ['Расположение цифр', 'ledgerFormat'],
+    ['Кто сдавал', 'dealerStyle'],
     ['Оформление', 'appearance'],
     ['Что нового', 'changelog'],
   ])('строка «%s» открывает экран %s', async (label, name) => {
@@ -118,6 +119,55 @@ describe('Вид записки: формат', () => {
     await user.click(group('Тема превью').getByRole('button', { name: 'Тёмная' }));
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
     expect(store().themeId).toBe('telegram');
+  });
+});
+
+describe('Вид записки: расположение цифр', () => {
+  it.each(LEDGER_ALIGNS.map((a) => ({ id: a.id, title: a.title })))('«$title» сохраняется, сразу видно в превью и в строке настроек', async ({ id, title }) => {
+    setSettings({ ledgerAlign: id === 'left' ? 'center' : 'left' });
+    const user = renderApp({ name: 'settings' }, { name: 'ledgerFormat' });
+    const control = group('Расположение цифр');
+    await user.click(control.getByRole('button', { name: title }));
+    expect(store().settings.ledgerAlign).toBe(id);
+    expect(isOn(control.getByRole('button', { name: title }))).toBe(true);
+    expect(document.querySelector('.preview-area .ledger')!.className).toContain(`ledger--align-${id}`);
+    await user.click(button('Назад'));
+    expect(row('Расположение цифр').textContent).toContain(title);
+  });
+
+  it.each(LEDGER_FORMATS.map((f) => f.id))('расположение действует в формате %s', (ledgerFormat) => {
+    setSettings({ ledgerFormat, ledgerAlign: 'mirror' });
+    renderApp({ name: 'ledgerFormat' });
+    expect(document.querySelector('.preview-area')!.querySelector('.ledger, .paper')!.className).toContain('ledger--align-mirror');
+  });
+});
+
+describe('Вид записки: кто сдавал', () => {
+  const preview = () => document.querySelector('.preview-area')!;
+  const shown = () => ({
+    icon: preview().querySelectorAll('.mark[aria-label="сдавали"]').length,
+    tint: preview().querySelectorAll('.lcol--dealer').length,
+    arrow: preview().querySelectorAll('.dealer-arrow').length,
+  });
+
+  it.each(DEALER_STYLES.map((d) => ({ id: d.id, title: d.title })))('выбор «$title» сохраняется, виден в превью и в строке настроек', async ({ id, title }) => {
+    setSettings({ dealerStyle: id === 'off' ? 'icon' : 'off' });
+    const user = renderApp({ name: 'settings' }, { name: 'dealerStyle' });
+    expect(screen.getByText('Как отмечать в записке пару, которая сдавала.')).toBeTruthy();
+    await user.click(button(new RegExp(`^${title}`)));
+    expect(store().settings.dealerStyle).toBe(id);
+    expect(isOn(button(new RegExp(`^${title}`)))).toBe(true);
+    // В превью три сдачи — три пометки выбранным способом и никаких других.
+    expect(shown()).toEqual({ icon: 0, tint: 0, arrow: 0, ...(id === 'off' ? {} : { [id]: 3 }) });
+    await user.click(button('Назад'));
+    expect(row('Кто сдавал').textContent).toContain(title);
+  });
+
+  it('старая настройка «показывать, кто сдавал» (тумблер до 0.14) открывается как «Значком»', () => {
+    setSettings({ showDealer: true });
+    renderApp({ name: 'dealerStyle' });
+    expect(isOn(button(/^Значком/))).toBe(true);
+    expect(shown().icon).toBe(3);
   });
 });
 

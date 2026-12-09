@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
+import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
 import type { HandInput } from '../domain/types';
 import { hands, rulesWith } from '../test/builders';
@@ -225,24 +225,40 @@ describe('порядок сдач и «кто сдавал» из настрое
 
   it.each(
     LEDGER_FORMATS.flatMap((f) =>
-      [undefined, true, false].flatMap((newestFirst) => [undefined, true, false].map((showDealer) => ({ format: f.id, newestFirst, showDealer }))),
+      [undefined, true, false].flatMap((newestFirst) => [undefined, ...DEALER_STYLES.map((d) => d.id)].map((dealerStyle) => ({ format: f.id, newestFirst, dealerStyle }))),
     ),
-  )('формат $format, новые сверху: $newestFirst, кто сдавал: $showDealer', ({ format, newestFirst, showDealer }) => {
-    setSettings({ ledgerFormat: format, markStyle: 'words', newestFirst, showDealer });
+  )('формат $format, новые сверху: $newestFirst, кто сдавал: $dealerStyle', ({ format, newestFirst, dealerStyle }) => {
+    setSettings({ ledgerFormat: format, markStyle: 'words', newestFirst, dealerStyle });
     openSheet({ hands: sample });
-    // По умолчанию (старые сохранения без этих полей): новые сверху, пометки «сдавали» нет.
+    // По умолчанию (старые сохранения без этих полей): новые сверху, сдававшие не отмечены.
     expect(order()).toEqual((newestFirst ?? true) ? ['3', '2', '1'] : ['1', '2', '3']);
     const ledger = document.querySelector('.ledger, .paper')!;
-    const dealerShown =
-      format === 'paper'
-        ? [...ledger.querySelectorAll('.paper__delta')].filter((d) => / с$/.test(d.textContent!)).length
-        : format === 'symbols'
-          ? [...ledger.querySelectorAll('.lcell__word.muted')].filter((n) => n.textContent === 'С').length
-          : [...ledger.querySelectorAll('.tag')].filter((n) => n.textContent === 'сдавали').length;
-    expect(dealerShown).toBe(showDealer ? 3 : 0);
+    const style = dealerStyle ?? 'off';
+    const letters = [...ledger.querySelectorAll('.paper__delta')].filter((d) => / с$/.test(d.textContent!)).length;
+    const shown = {
+      icon: [...ledger.querySelectorAll('.tag, .lcell__word.muted')].filter((n) => ['сдавали', 'С'].includes(n.textContent!)).length,
+      tint: ledger.querySelectorAll('.lcol--dealer').length,
+      arrow: ledger.querySelectorAll('.dealer-arrow').length,
+    };
+    if (format === 'paper') {
+      // На бумаге нет ни ячеек, ни колонки номеров: любой способ — буква «с» у прибавки.
+      expect(letters).toBe(style === 'off' ? 0 : 3);
+    } else {
+      expect(shown).toEqual({ icon: 0, tint: 0, arrow: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
+    }
     expect(scoreCards()).toEqual(['262', '124']);
     expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
   });
+
+  it.each(LEDGER_FORMATS.flatMap((f) => [undefined, ...LEDGER_ALIGNS.map((a) => a.id)].map((ledgerAlign) => ({ format: f.id, ledgerAlign }))))(
+    'формат $format, расположение цифр: $ledgerAlign',
+    ({ format, ledgerAlign }) => {
+      setSettings({ ledgerFormat: format, ledgerAlign });
+      openSheet({ hands: sample });
+      expect(document.querySelector('.ledger, .paper')!.className).toContain(`ledger--align-${ledgerAlign ?? 'left'}`);
+      expect(scoreCards()).toEqual(['262', '124']);
+    },
+  );
 
   it('новая сдача появляется сверху и подсвечена', () => {
     openSheet({ hands: sample });

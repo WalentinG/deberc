@@ -172,6 +172,16 @@ describe('сохранение (localStorage)', () => {
     expect([view.format, view.markStyle, view.font.id, view.paper]).toEqual(['stacked', 'playful', 'system', false]);
   });
 
+  it('старые настройки без порядка, расположения и «кто сдавал»: новые сверху, слева, сдававшие не отмечены', async () => {
+    await loadSaved({ settings: { haptics: true, confirmUndo: false, markStyle: 'line', ledgerFormat: 'side' } });
+    expect(resolveLedgerView(store().settings)).toMatchObject({ newestFirst: true, align: 'left', dealerStyle: 'off', format: 'side', markStyle: 'line' });
+  });
+
+  it('тумблер «показывать, кто сдавал» из 0.12–0.13 читается как «значком»', async () => {
+    await loadSaved({ settings: { haptics: true, confirmUndo: false, showDealer: true } });
+    expect(resolveLedgerView(store().settings).dealerStyle).toBe('icon');
+  });
+
   it('старое значение формата «inline» читается как формат по умолчанию', async () => {
     await loadSaved({ settings: { haptics: true, confirmUndo: false, ledgerFormat: 'inline', markStyle: 'fill' } });
     const view = resolveLedgerView(store().settings);

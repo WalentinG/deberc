@@ -118,9 +118,19 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
+  it.each(['paper', 'symbols', 'stacked'] as const)('записка «%s» со стрелкой «кто сдавал» / буквой на бумаге', (ledgerFormat) => {
+    const matchId = seedUk({ hands: [hands.made(), hands.bait()] });
+    setSettings({ ledgerFormat, dealerStyle: ledgerFormat === 'stacked' ? 'arrow' : 'icon' });
+    openUk({ name: 'scoresheet', matchId });
+    expect(untranslated()).toEqual([]);
+    // Подпись стрелки для скринридера и буква на бумаге — тоже по-украински.
+    if (ledgerFormat === 'stacked') expect(document.querySelector('.dealer-arrow')!.getAttribute('aria-label')).toBe(UK['сдавали']);
+    if (ledgerFormat === 'paper') expect(document.querySelector('.paper')!.textContent).toContain(` ${UK['с']}`);
+  });
+
   it.each(['words', 'none', 'playful'] as const)('записка со значками «%s» и пометкой «кто сдавал» — пометки тоже переведены', (markStyle) => {
     const matchId = seedUk({ hands: [hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' }), hands.bait(), hands.ski(), hands.penalty()] });
-    setSettings({ markStyle, ledgerFormat: 'classic', showDealer: true });
+    setSettings({ markStyle, ledgerFormat: 'classic', dealerStyle: 'icon', ledgerAlign: 'mirror' });
     openUk({ name: 'scoresheet', matchId });
     expect(untranslated()).toEqual([]);
   });
@@ -174,6 +184,7 @@ describe('украинский интерфейс: ключевые экраны
     ['формат счёта', { name: 'ledgerFormat' }],
     ['значки', { name: 'markStyle' }],
     ['шрифт', { name: 'ledgerFont' }],
+    ['кто сдавал', { name: 'dealerStyle' }],
     ['оформление', { name: 'appearance' }],
     ['история (пустая)', { name: 'history' }],
   ] as [string, Screen][])('%s', (_name, at) => {

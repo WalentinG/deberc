@@ -6,7 +6,7 @@ import { computeMatch } from '../domain/scoring';
 import type { HandInput } from '../domain/types';
 import { hands, match } from '../test/builders';
 import { Ledger } from './Ledger';
-import { LEDGER_FORMATS, resolveLedgerView, type LedgerFormat } from './ledgerView';
+import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, type DealerStyle, type LedgerAlign, type LedgerFormat } from './ledgerView';
 import { ICONS, MARK_STYLES, MARK_TONES, type IconStyle, type MarkStyle } from './marks/icons';
 
 // Записка во ВСЕХ форматах × ВСЕХ наборах значков. Списки берутся из настроек приложения,
@@ -17,6 +17,8 @@ const MATRIX = FORMATS.flatMap((format) => MARKS.map((markStyle) => ({ format, m
 const isPaper = (format: LedgerFormat) => LEDGER_FORMATS.find((f) => f.id === format)!.paper === true;
 /** Набор значков-картинок (не «Словами» и не «Без пометок»). */
 const isIconStyle = (m: MarkStyle): m is IconStyle => m !== 'words' && m !== 'none';
+/** Номер сдачи в строке (в колонке номера может стоять ещё и стрелка «кто сдавал»). */
+const handNo = (row: Element) => row.firstElementChild!.textContent!.replace(/\D/g, '');
 
 /**
  * Пример партии: 2 терца + белла (160 : 62), бэйт у «Вы» с полтиной (372 : 62, Б1), лыжа у «Вы» (534 : −38).
@@ -30,8 +32,9 @@ const TOTALS = { A: [160, 372, 534], B: [62, 62, -38] };
 
 interface Extra {
   newestFirst?: boolean;
-  /** Показывать, кто сдавал (первыми сдают «Мы»). */
-  showDealer?: boolean;
+  /** Как показывать, кто сдавал (первыми сдают «Мы»). Не задано или 'off' — не показывать. */
+  dealerStyle?: DealerStyle;
+  align?: LedgerAlign;
 }
 
 function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE, onRowClick?: () => void, extra: Extra = {}) {
@@ -39,7 +42,7 @@ function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE,
   // Как на экране записки: вид проходит через resolveLedgerView (бумажные форматы — всегда словами).
   const view = resolveLedgerView({ ledgerFormat: format, markStyle });
   const utils = render(
-    <Ledger match={m} state={computeMatch(m)} markStyle={view.markStyle} format={view.format} fontFamily={view.font.family} onRowClick={onRowClick} newestFirst={extra.newestFirst} dealers={extra.showDealer ? dealers(m.firstDealer, m.hands, m.rules).perHand : undefined} />,
+    <Ledger match={m} state={computeMatch(m)} markStyle={view.markStyle} format={view.format} fontFamily={view.font.family} onRowClick={onRowClick} newestFirst={extra.newestFirst} dealers={extra.dealerStyle && extra.dealerStyle !== 'off' ? dealers(m.firstDealer, m.hands, m.rules).perHand : undefined} dealerStyle={extra.dealerStyle} align={extra.align} />,
   );
   return { ...utils, root: utils.container.firstElementChild as HTMLElement };
 }
@@ -87,7 +90,7 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
       expect(holder.closest('.paper__col')!.querySelector('.paper__name')!.textContent).toBe('Вы');
     } else {
       const row = holder.closest('.ledger__row')!;
-      expect(row.firstElementChild!.textContent).toBe('2');
+      expect(handNo(row)).toBe('2');
       expect(row.children[2]!.contains(holder)).toBe(true);
     }
   });
@@ -167,8 +170,8 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     if (format === 'paper') {
       expect([...root.querySelectorAll('.paper__total--last')].map((n) => n.textContent)).toEqual(['534', '-38']);
     } else {
-      expect(root.querySelector('.ledger__row--last')!.firstElementChild!.textContent).toBe('3');
-      const numbers = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')].map((r) => r.firstElementChild!.textContent);
+      expect(handNo(root.querySelector('.ledger__row--last')!)).toBe('3');
+      const numbers = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')].map(handNo);
       expect(numbers).toEqual(newestFirst ? ['3', '2', '1'] : ['1', '2', '3']);
     }
   });
@@ -180,37 +183,59 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     expect(onRowClick.mock.calls[0]![0]).toMatchObject({ index: 0, totals: { A: 160, B: 62 } });
   });
 
-  /** Пометки «сдавали»: в какой сдаче (номер) и у какой команды. Сдают по очереди, начиная с «Мы». */
-  function dealerMarks(root: HTMLElement): string[] {
+  /**
+   * Пометки «сдавали»: в какой сдаче (номер) и у какой команды — как бы они ни выглядели.
+   * Значком: значок/тег/буква у пары. Фоном: подложка ячейки. Стрелкой: ‹ или › у номера сдачи.
+   * «Как на бумаге» — всегда буква «с» у прибавки (ячеек и колонки номера там нет).
+   */
+  function dealerMarks(root: HTMLElement, style: DealerStyle): string[] {
+    const at = (n: Element) => {
+      const row = n.closest('.ledger__row')!;
+      return `${handNo(row)}${row.children[1]!.contains(n) ? 'A' : 'B'}`;
+    };
     if (format === 'paper') {
-      return [...root.querySelectorAll('.paper__col')].flatMap((col, c) =>
-        [...col.querySelectorAll('.paper__delta')].flatMap((d, i) => (/ с$/.test(d.textContent!) ? [`${i + 1}${'AB'[c]}`] : [])),
-      ).sort();
+      return [...root.querySelectorAll('.paper__col')]
+        .flatMap((col, c) => [...col.querySelectorAll('.paper__delta')].flatMap((d, i) => (/ с$/.test(d.textContent!) ? [`${i + 1}${'AB'[c]}`] : [])))
+        .sort();
     }
-    const selector =
-      format === 'symbols' ? '.lcell__word.muted' : isIconStyle(markStyle) ? '[aria-label="сдавали"]' : '.tag';
-    return [...root.querySelectorAll(selector)]
-      .filter((n) => (format === 'symbols' ? n.textContent === 'С' : isIconStyle(markStyle) || n.textContent === 'сдавали'))
-      .map((n) => {
-        const row = n.closest('.ledger__row')!;
-        return `${row.firstElementChild!.textContent}${row.children[1]!.contains(n) ? 'A' : 'B'}`;
-      })
-      .sort();
+    if (style === 'tint') return [...root.querySelectorAll('.lcol--dealer')].map(at).sort();
+    if (style === 'arrow') {
+      return [...root.querySelectorAll('.ledger__num .dealer-arrow')]
+        .map((a) => {
+          expect(a.getAttribute('aria-label')).toBe('сдавали');
+          // Стрелка смотрит в сторону сдававших: ‹ — первая колонка, › — вторая.
+          return `${handNo(a.closest('.ledger__row')!)}${a.textContent === '‹' ? 'A' : a.textContent === '›' ? 'B' : '?'}`;
+        })
+        .sort();
+    }
+    if (format === 'symbols') return [...root.querySelectorAll('.lcell__word.muted')].filter((n) => n.textContent === 'С').map(at).sort();
+    if (isIconStyle(markStyle)) return [...root.querySelectorAll('[aria-label="сдавали"]')].map(at).sort();
+    return [...root.querySelectorAll('.tag')].filter((n) => n.textContent === 'сдавали').map(at).sort();
   }
-
-  it('«кто сдавал» выключено — пометок нет', () => {
-    const { root } = renderLedger(format, markStyle);
-    expect(dealerMarks(root)).toEqual([]);
-    expect(root.textContent).not.toContain('сдавали');
+  /** Сколько на экране следов каждого способа — чтобы способы не смешивались. */
+  const traces = (root: HTMLElement) => ({
+    tint: root.querySelectorAll('.lcol--dealer').length,
+    arrow: root.querySelectorAll('.dealer-arrow').length,
+    icon: root.querySelectorAll('.mark[aria-label="сдавали"]').length + [...root.querySelectorAll('.tag, .lcell__word.muted')].filter((n) => ['сдавали', 'С'].includes(n.textContent!)).length,
   });
 
-  it('«кто сдавал» включено — пометка у сдававшей пары в каждой сдаче, в том числе «Без пометок» и на бумаге', () => {
+  it.each([undefined, 'off'] as const)('«кто сдавал» = %s — пометок нет', (dealerStyle) => {
+    const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { dealerStyle });
+    expect(traces(root)).toEqual({ tint: 0, arrow: 0, icon: 0 });
+    expect(root.textContent).not.toContain('сдавали');
+    if (format === 'paper') expect(dealerMarks(root, 'icon')).toEqual([]);
+  });
+
+  it.each(DEALER_STYLES.filter((d) => d.id !== 'off').map((d) => d.id))('«кто сдавал» = %s: сдававшая пара отмечена в каждой сдаче — и только этим способом', (dealerStyle) => {
     for (const newestFirst of [false, true]) {
-      const { root, unmount } = renderLedger(format, markStyle, SAMPLE, undefined, { showDealer: true, newestFirst });
-      expect(dealerMarks(root)).toEqual(['1A', '2B', '3A']);
+      const { root, unmount } = renderLedger(format, markStyle, SAMPLE, undefined, { dealerStyle, newestFirst });
+      expect(dealerMarks(root, dealerStyle)).toEqual(['1A', '2B', '3A']);
+      if (format !== 'paper') {
+        expect(traces(root)).toEqual({ tint: 0, arrow: 0, icon: 0, [dealerStyle]: 3 });
+      }
       // Итоги от пометок не меняются.
       expect(shownTotals(root, format)).toEqual(newestFirst ? reversed : straight);
-      if (!paper && markStyle === 'none') {
+      if (!paper && markStyle === 'none' && dealerStyle === 'icon') {
         expect([...root.querySelectorAll('.tag')].map((t) => t.textContent).filter((t) => !t!.startsWith('−')).sort()).toEqual(['Б1', 'сдавали', 'сдавали', 'сдавали']);
       }
       unmount();
@@ -218,8 +243,19 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
   });
 
   it('после штрафа-пересдачи пометка «сдавали» остаётся у той же пары (правило по умолчанию)', () => {
-    const { root } = renderLedger(format, markStyle, [hands.made(), hands.penalty(), hands.made()], undefined, { showDealer: true });
-    expect(dealerMarks(root)).toEqual(['1A', '2B', '3B']);
+    const { root } = renderLedger(format, markStyle, [hands.made(), hands.penalty(), hands.made()], undefined, { dealerStyle: 'icon' });
+    expect(dealerMarks(root, 'icon')).toEqual(['1A', '2B', '3B']);
+  });
+
+  it.each([undefined, ...LEDGER_ALIGNS.map((a) => a.id)])('расположение цифр = %s: класс на записке, колонки пар размечены, содержимое то же', (align) => {
+    const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { align });
+    expect(root.className).toContain(`ledger--align-${align ?? 'left'}`);
+    expect(LEDGER_ALIGNS.filter((a) => root.classList.contains(`ledger--align-${a.id}`))).toHaveLength(1);
+    // По колонке на пару в шапке и в каждой сдаче («Как на бумаге» — два столбика).
+    const perTeam = format === 'paper' ? 1 : SAMPLE.length + 1;
+    expect(root.querySelectorAll('.lcol--A')).toHaveLength(perTeam);
+    expect(root.querySelectorAll('.lcol--B')).toHaveLength(perTeam);
+    expect(shownTotals(root, format)).toEqual(straight);
   });
 });
 
