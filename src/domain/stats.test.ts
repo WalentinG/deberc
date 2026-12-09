@@ -67,6 +67,8 @@ describe('matchStats', () => {
           manualPenalties: 1,
           penaltyPoints: 100,
           bestHand: { index: 3, points: 263 },
+          // 6-я сдача: Вы +172, Мы +40.
+          worstHand: { index: 5, points: 132 },
           maxDeficit: 0,
         },
         B: {
@@ -85,10 +87,20 @@ describe('matchStats', () => {
           manualPenalties: 0,
           penaltyPoints: 200,
           bestHand: { index: 5, points: 172 },
+          // 4-я сдача: Мы +263, у Вы лыжа −100.
+          worstHand: { index: 3, points: 363 },
           maxDeficit: 892,
         },
       },
     });
+  });
+
+  it('худшая сдача: бэйт — все очки ушли соперникам; при равенстве — более ранняя; не обходили — null', () => {
+    const m = match([hands.bait({ playing: 'B', cardsA: 100 }), hands.made({ playing: 'B', cardsA: 40 }), hands.bait({ playing: 'B', cardsA: 100 })]);
+    const { teams } = matchStats(m);
+    expect(teams.B.worstHand).toEqual({ index: 0, points: 162 });
+    expect(teams.A.worstHand).toEqual({ index: 1, points: 82 });
+    expect(matchStats(match([])).teams.A.worstHand).toBeNull();
   });
 
   it('сходится с запиской: счёт, бэйты и «сыграли + бэйты + висяки = игр»', () => {

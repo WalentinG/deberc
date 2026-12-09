@@ -202,6 +202,11 @@ class SeriesPage {
     await this.page.getByRole('group', { name: L('Действия') }).getByRole('button', { name: L('Закончить серию'), exact: true }).click();
     await this.dialogs.accept('Закончить');
   }
+  /** Значок «Возобновить серию» вверху (у закончившейся серии) → подтвердить. */
+  async reopen() {
+    await this.page.getByRole('group', { name: L('Действия') }).getByRole('button', { name: L('Возобновить серию'), exact: true }).click();
+    await this.dialogs.accept('Возобновить');
+  }
 }
 
 class RulesPage {

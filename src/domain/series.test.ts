@@ -16,6 +16,8 @@ import {
   seriesPrefill,
   ownSeriesOptions,
   resolveSeriesOptions,
+  reopenConflicts,
+  reopenSeries,
 } from './series';
 import type { Match, Stake, TeamId } from './types';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
@@ -443,5 +445,93 @@ describe('карточка «Серия» в новой партии: что п�
     const g = resolveSeriesPrefs({ seriesEnabled: true, seriesAutoClose: 'never', seriesTotals: false });
     expect(resolveSeriesOptions(undefined, g)).toEqual({ autoClose: 'never', totals: false });
     expect(resolveSeriesOptions({ autoClose: 6 }, g)).toEqual({ autoClose: 6, totals: false });
+  });
+});
+
+describe('возобновить серию', () => {
+  const names: [string, string] = ['Мы', 'Вы'];
+  const byId = (list: Match[], id: string) => list.find((m) => m.id === id)!;
+
+  it('после ручного закрытия: отметка закрытия снята, серия снова идёт, новая партия тех же пар её продолжает', () => {
+    const list = [played({ over: { seriesClosedAt: NOW - 10 } }), played()];
+    expect(summary(list).closedAt).toBe(NOW - 10);
+    const reopened = reopenSeries(list, 's', NOW);
+    expect(reopened.every((m) => m.seriesClosedAt === undefined && m.seriesReopenedAt === NOW && m.updatedAt === NOW)).toBe(true);
+    expect(summary(reopened)).toMatchObject({ closedAt: null, reopenedAt: NOW });
+    expect(seriesToContinue(reopened, names, NOW)).toEqual({ kind: 'join', seriesId: 's' });
+  });
+
+  it('после автозакрытия по времени: сразу снова не закрывается — отсчёт от возобновления', () => {
+    const list = [played({ at: NOW - 3 * 24 * HOUR })];
+    expect(summary(list).closedAt).not.toBeNull();
+    const reopened = reopenSeries(list, 's', NOW);
+    expect(summary(reopened).closedAt).toBeNull();
+    // Сыгранное время серии не меняется: последнее событие — партии, а не возобновление.
+    expect(summary(reopened).lastActivity).toBe(summary(list).lastActivity);
+  });
+
+  it('после возобновления автозакрытие снова работает через заданное время (своя настройка серии — 3 ч)', () => {
+    const list = [played({ at: NOW - 3 * 24 * HOUR, over: { seriesOptions: { autoClose: 3 } } })];
+    const reopened = reopenSeries(list, 's', NOW);
+    expect(summary(reopened, NOW + 3 * HOUR - 1).closedAt).toBeNull();
+    expect(summary(reopened, NOW + 3 * HOUR).closedAt).toBe(NOW + 3 * HOUR);
+    // По глобальной (12 ч), если своей нет.
+    const plain = reopenSeries([played({ at: NOW - 3 * 24 * HOUR })], 's', NOW);
+    expect(summary(plain, NOW + 12 * HOUR).closedAt).toBe(NOW + 12 * HOUR);
+  });
+
+  it('«никогда»: возобновлённая серия сама не закрывается; закрыли снова вручную — закрыта', () => {
+    const list = [played({ over: { seriesClosedAt: NOW - 10, seriesOptions: { autoClose: 'never' } } })];
+    const reopened = reopenSeries(list, 's', NOW);
+    expect(summary(reopened, NOW + 30 * 24 * HOUR).closedAt).toBeNull();
+    const closedAgain = reopened.map((m) => ({ ...m, seriesClosedAt: NOW + 5 }));
+    expect(summary(closedAgain, NOW + 10).closedAt).toBe(NOW + 5);
+  });
+
+  it('идущую серию возобновлять незачем — список без изменений; неизвестная серия — тоже', () => {
+    const list = [played()];
+    expect(reopenSeries(list, 's', NOW)).toEqual(list);
+    expect(reopenSeries(list, 'nope', NOW)).toEqual(list);
+  });
+
+  it('у тех же пар идёт другая серия — возобновление закрывает её; чужие пары не трогает', () => {
+    const old = played({ at: NOW - 5 * HOUR, over: { seriesClosedAt: NOW - 4 * HOUR } });
+    const current = played({ series: 't', at: NOW - HOUR, names: ['вы', 'МЫ'] });
+    const others = played({ series: 'u', at: NOW - HOUR, names: ['Они', 'Те'] });
+    const list = [current, others, old];
+    expect(reopenConflicts(list, 's', NOW).map((s) => s.id)).toEqual(['t']);
+    const reopened = reopenSeries(list, 's', NOW);
+    expect(seriesSummary(reopened, 't', NOW)!.closedAt).toBe(NOW);
+    expect(byId(reopened, current.id).updatedAt).toBe(NOW);
+    expect(byId(reopened, others.id)).toBe(others);
+    expect(seriesSummary(reopened, 'u', NOW)!.closedAt).toBeNull();
+    expect(summary(reopened).closedAt).toBeNull();
+    expect(seriesToContinue(reopened, names, NOW)).toEqual({ kind: 'join', seriesId: 's' });
+  });
+
+  it('недавняя партия тех же пар без серии не перебивает только что возобновлённую серию', () => {
+    const alone = played({ series: undefined as unknown as string, at: NOW - HOUR, over: { seriesId: undefined } });
+    const list = [alone, played({ at: NOW - 2 * 24 * HOUR })];
+    const reopened = reopenSeries(list, 's', NOW);
+    expect(seriesToContinue(reopened, names, NOW)).toEqual({ kind: 'join', seriesId: 's' });
+  });
+
+  it('реванш после партии из возобновлённой серии продолжает её', () => {
+    const last = played({ over: { seriesClosedAt: NOW - 10 } });
+    const reopened = reopenSeries([last], 's', NOW);
+    expect(seriesToContinue(reopened, names, NOW, last.id)).toEqual({ kind: 'join', seriesId: 's' });
+  });
+
+  it('слияние отметок (после облака у партий разные): побеждает более поздняя — закрытие или возобновление', () => {
+    const a = played();
+    const b = played();
+    // Закрыли на одном устройстве, позже возобновили на другом — идёт.
+    expect(summary([{ ...a, seriesClosedAt: NOW - 200 }, { ...b, seriesReopenedAt: NOW - 100 }]).closedAt).toBeNull();
+    // Возобновили, потом закрыли снова на другом устройстве — закрыта.
+    expect(summary([{ ...a, seriesReopenedAt: NOW - 200 }, { ...b, seriesClosedAt: NOW - 100 }]).closedAt).toBe(NOW - 100);
+  });
+
+  it('старые сохранения без отметки возобновления — как раньше', () => {
+    expect(summary([played({ over: { seriesClosedAt: NOW - 10 } })])).toMatchObject({ closedAt: NOW - 10, reopenedAt: null });
   });
 });

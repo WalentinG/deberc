@@ -1351,6 +1351,10 @@ html.keyboard-open .screen__footer {
 .ach[aria-pressed='true'] {
   border-color: var(--dn-accent);
 }
+.ach__count {
+  color: var(--dn-hint);
+  font-variant-numeric: tabular-nums;
+}
 .ach--soft {
   background: var(--dn-track);
 }

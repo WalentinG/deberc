@@ -180,6 +180,19 @@ describe('как появляется серия: карточка «Серия�
     expect(isOn(seriesToggle()!)).toBe(false);
   });
 
+  it('серию закончили, потом возобновили — новая партия тех же пар продолжает именно её', async () => {
+    const { seriesId } = seedSeries([game(won), game(lost)]);
+    store().closeSeries(seriesId);
+    store().reopenSeries(seriesId);
+    store().startDraft();
+    const user = renderApp({ name: 'newMatch' });
+    expect(isOn(seriesToggle()!)).toBe(true);
+    expect(seriesHint()).toBe('Продолжаем серию «Мы — Вы»: партия 3, счёт 1 : 1');
+    await user.click(button('Начать партию'));
+    expect(store().matches[0]!.seriesId).toBe(seriesId);
+    expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
+  });
+
   it('12 часов без партий — серия закрылась сама: продолжать нечего, на экране серии «закончена»', () => {
     const { seriesId } = seedSeries([game(won), game(won)]);
     vi.spyOn(Date, 'now').mockReturnValue(Date.now() + SERIES_IDLE_MS + 60_000);
@@ -344,11 +357,72 @@ describe('экран серии', () => {
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Закончить' }));
     expect(ids.every((id) => matchById(id).seriesClosedAt! > 0)).toBe(true);
     expect(screen.getByText('2 партии · закончена')).toBeTruthy();
-    // Счёт на месте, а значок больше недоступен.
+    // Счёт на месте, а вместо «Закончить» — «Возобновить серию».
     expect(score().getByText('Мы').nextElementSibling!.textContent).toBe('2');
-    expect(button('Закончить серию')).toHaveProperty('disabled', true);
-    expect(button('Закончить серию').textContent).toBe('серия уже закончена');
+    expect(queryButton('Закончить серию')).toBeNull();
+    expect(button('Возобновить серию').textContent).toBe('следующая партия продолжит её');
     expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).not.toBeNull();
+  });
+
+  it('«Возобновить серию» у закончившейся вручную: подтверждение, после — снова «идёт», значок «Закончить» вернулся', async () => {
+    const { ids, seriesId } = seedSeries([game(won), game(lost)]);
+    store().closeSeries(seriesId);
+    const user = renderApp({ name: 'series', seriesId });
+    expect(screen.getByText('2 партии · закончена')).toBeTruthy();
+    expect(queryButton('Ещё')).toBeNull();
+    await user.click(button('Возобновить серию'));
+    const confirm = within(screen.getByRole('alertdialog'));
+    expect(confirm.getByText('Возобновить серию?')).toBeTruthy();
+    expect(confirm.getByText('Следующая партия этих пар продолжит её.')).toBeTruthy();
+    await user.click(confirm.getByRole('button', { name: 'Отмена' }));
+    expect(screen.getByText('2 партии · закончена')).toBeTruthy();
+
+    await user.click(button('Возобновить серию'));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Возобновить' }));
+    expect(screen.getByText('2 партии · идёт')).toBeTruthy();
+    expect(ids.every((id) => matchById(id).seriesClosedAt === undefined && matchById(id).seriesReopenedAt! > 0)).toBe(true);
+    expect(queryButton('Возобновить серию')).toBeNull();
+    expect(button('Закончить серию')).toBeTruthy();
+  });
+
+  it('закончилась сама по времени — «Возобновить» тоже есть; после — идёт и сразу снова не закрывается', async () => {
+    const { seriesId } = seedSeries([game(won), game(won)]);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + SERIES_IDLE_MS + 60_000);
+    const user = renderApp({ name: 'series', seriesId });
+    expect(screen.getByText('2 партии · закончена')).toBeTruthy();
+    await user.click(button('Возобновить серию'));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Возобновить' }));
+    expect(screen.getByText('2 партии · идёт')).toBeTruthy();
+    expect(screen.getByText('Закончится сама через 12 ч без новых партий')).toBeTruthy();
+  });
+
+  it('у этих пар идёт другая серия: подтверждение говорит, что она будет закончена; после — она закончена', async () => {
+    const old = seedSeries([game(won), game(lost)]);
+    store().closeSeries(old.seriesId);
+    const current = seedSeries([game(won), game(won), game(won)]);
+    const user = renderApp({ name: 'series', seriesId: old.seriesId });
+    await user.click(button('Возобновить серию'));
+    const confirm = within(screen.getByRole('alertdialog'));
+    expect(confirm.getByText('Следующая партия этих пар продолжит её. Идущая серия «Мы — Вы» (партия 3) будет закончена.')).toBeTruthy();
+    await user.click(confirm.getByRole('button', { name: 'Возобновить' }));
+    expect(screen.getByText('2 партии · идёт')).toBeTruthy();
+    expect(seriesSummary(store().matches, current.seriesId, Date.now())!.closedAt).not.toBeNull();
+    expect(seriesSummary(store().matches, old.seriesId, Date.now())!.closedAt).toBeNull();
+  });
+
+  it('статистика серии — как в итогах партии, суммой за все партии: игры, пометки, лучшая и худшая сдача, ачивки', () => {
+    open([game(won), game(lost), game(won), game([hands.bait(), big, big])]);
+    const stat = (name: string) => screen.getByRole('group', { name: `Статистика — ${name}` });
+    expect(screen.getByText('Статистика серии')).toBeTruthy();
+    expect(stat('Мы').querySelector('[data-stat="played"] .stat-value')!.textContent).toBe('6 из 7');
+    expect(stat('Мы').querySelector('[data-stat="bait"]')!.getAttribute('aria-label')).toBe('Бэйты: ×1');
+    expect(stat('Мы').querySelector('[data-stat="best"]')!.textContent).toBe('Лучшая сдача 162 партия 1, №1');
+    expect(stat('Мы').querySelector('[data-stat="worst"]')!.textContent).toBe('Худшая сдача −162 партия 2, №1');
+    // Лидер серии — зелёным, как победители в итогах.
+    expect(stat('Мы').querySelector('.team-stats__name')!.className).toContain('success');
+    expect(stat('Вы').querySelector('[data-stat="played"] .stat-value')!.textContent).toBe('2 из 2');
+    // «Всухую» в двух партиях (1-й и 3-й) — одна ачивка «×2».
+    expect(within(screen.getByRole('group', { name: 'Ачивки — Мы' })).getByRole('button', { name: /Всухую/ }).textContent).toBe('Всухую ×2');
   });
 
   it('12 часов без партий — «закончена» без всяких нажатий', () => {

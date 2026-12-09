@@ -2,7 +2,7 @@ import { t, type Lang } from './i18n';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_PRESET } from './domain/rules';
-import type { SeriesAutoClose, SeriesDraft, SeriesOptions, SeriesStart } from './domain/series';
+import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesOptions, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
@@ -192,6 +192,8 @@ interface State {
   ): string;
   /** «Закончить серию»: отметка во всех партиях серии — новые партии в неё больше не попадут. */
   closeSeries(seriesId: string): void;
+  /** «Возобновить серию»: снимает закрытие, ставит отметку возобновления; другая идущая серия тех же пар закрывается. */
+  reopenSeries(seriesId: string): void;
   /** Меняет или убирает (null) расчёт партии. Заданный расчёт запоминается как последний. */
   setStake(matchId: string, stake: Stake | null): void;
   addHand(matchId: string, input: HandInput): void;
@@ -303,6 +305,8 @@ export const useStore = create<State>()(
           const now = Date.now();
           return { matches: s.matches.map((m) => (m.seriesId === seriesId ? { ...m, seriesClosedAt: now, updatedAt: now } : m)) };
         }),
+      reopenSeries: (seriesId) =>
+        set((s) => ({ matches: reopenSeries(s.matches, seriesId, Date.now(), resolveSeriesPrefs(s.settings).idleMs) })),
       setStake: (matchId, stake) =>
         set((s) => ({
           matches: patchMatch(s.matches, matchId, (m) => ({ ...m, stake: stake ? { ...stake } : null })),

@@ -49,14 +49,15 @@ const extra = (team: string) => [...section(team).querySelectorAll('.team-stats_
 const sections = () => [...document.querySelectorAll('.team-stats__name')].map((n) => n.textContent);
 
 describe('Конец партии: статистика пар', () => {
-  it('реальная партия: у каждой пары «сыграли игр», пометки «значок ×N» (нули не показываем), «за слово» и лучшая сдача', () => {
+  it('реальная партия: у каждой пары «сыграли игр», пометки «значок ×N» (нули не показываем), «за слово» лучшая и худшая сдача', () => {
     openEnd({ hands: realistic });
     expect(played('Мы')).toBe('3 из 4');
     expect(played('Вы')).toBe('1 из 4');
     expect(marks('Мы')).toEqual(['Терцы: ×3', 'Беллы: ×1', 'Штрафы: −100']);
     expect(marks('Вы')).toEqual(['Полтины: ×1', 'Беллы: ×1', 'Бэйты: ×3', 'Лыжи: ×1', 'Штрафы: −200']);
-    expect(extra('Мы')).toEqual(['За слово 80', 'Лучшая сдача 263 №4']);
-    expect(extra('Вы')).toEqual(['За слово 70', 'Лучшая сдача 172 №6']);
+    // Худшая сдача — где соперники обошли пару сильнее всего: у «Мы» 6-я (Вы +172, Мы +40), у «Вы» 4-я (Мы +263, у Вы лыжа −100).
+    expect(extra('Мы')).toEqual(['За слово 80', 'Лучшая сдача 263 №4', 'Худшая сдача −132 №6']);
+    expect(extra('Вы')).toEqual(['За слово 70', 'Лучшая сдача 172 №6', 'Худшая сдача −363 №4']);
     // Плиток больше нет — пометки те же, что в записке (компонент Mark).
     expect(document.querySelector('.stat-tile')).toBeNull();
     expect(section('Мы').querySelector('[data-stat="terz"] .mark')).toBeTruthy();
@@ -70,10 +71,11 @@ describe('Конец партии: статистика пар', () => {
     expect(marks('Вы')).toEqual([]);
     expect(document.querySelector('.end-marks')).toBeNull();
     expect(played('Мы')).toBe('2 из 2');
-    expect(extra('Мы')).toEqual(['За слово 0', 'Лучшая сдача 162 №1']);
+    // Соперники ни разу не обошли — вместо худшей сдачи прочерк.
+    expect(extra('Мы')).toEqual(['За слово 0', 'Лучшая сдача 162 №1', 'Худшая сдача —']);
     // Пара без единой сдачи в плюс: вместо лучшей сдачи — прочерк.
     expect(played('Вы')).toBe('0 из 0');
-    expect(extra('Вы')).toEqual(['За слово 0', 'Лучшая сдача —']);
+    expect(extra('Вы')).toEqual(['За слово 0', 'Лучшая сдача —', 'Худшая сдача −162 №1']);
   });
 
   it('бэйты — «×2»', () => {

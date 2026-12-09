@@ -4,7 +4,7 @@
 
 import { achievementDef, achievements, type AchievementIcon, type AchievementId } from '../domain/achievements';
 import { computeMatch, type MatchState } from '../domain/scoring';
-import { matchSeries, type SeriesSummary } from '../domain/series';
+import { matchSeries, pairSides, type PairIndex, type SeriesSummary } from '../domain/series';
 import { settlement } from '../domain/stake';
 import { matchStats, type TeamStats } from '../domain/stats';
 import type { Match, TeamId } from '../domain/types';
@@ -32,21 +32,43 @@ export interface EndAchievement {
   description: string;
   /** Мягкая анти-ачивка («Три болта») — серым. */
   soft: boolean;
+  /** В скольких партиях получена (статистика серии); в партии — 1. */
+  count: number;
 }
 
-export interface EndTeam {
-  team: TeamId;
+/** Сдача в статистике: очки и номер сдачи с единицы; в серии — ещё номер партии. */
+export interface StatHand {
+  points: number;
+  no: number;
+  /** Номер партии в серии (только в статистике серии). */
+  game?: number;
+}
+
+/** Статистика пары — общий вид для итогов партии и серии (рисует TeamStatsCard). */
+export interface StatTeam {
   name: string;
+  /** Победители партии / лидер серии — имя зелёным. */
   winner: boolean;
   /** «Сыграли игр 3 из 4». */
   played: { made: number; of: number; text: string };
-  /** Пометки пары за партию — только ненулевые. */
+  /** Пометки пары — только ненулевые. */
   marks: EndMark[];
-  /** Очки «за слово» за партию. */
+  /** Очки «за слово». */
   wordPoints: number;
-  /** Лучшая сдача: прибавка и номер сдачи с единицы. */
-  best: { points: number; no: number } | null;
+  /** Лучшая сдача: самая большая прибавка пары за сдачу (matchStats.bestHand). */
+  best: StatHand | null;
+  /** Худшая сдача: на сколько соперники обошли пару за сдачу сильнее всего (matchStats.worstHand); points > 0. */
+  worst: StatHand | null;
   achievements: EndAchievement[];
+}
+
+export interface EndTeam extends StatTeam {
+  team: TeamId;
+}
+
+/** Статистика пары за серию: сумма по всем партиям серии; пара — по названию, как в счёте серии. */
+export interface SeriesStatTeam extends StatTeam {
+  pair: PairIndex;
 }
 
 export interface EndSummary {
@@ -84,6 +106,24 @@ const MARKS: MarkDef[] = [
   { kind: 'penalty', label: 'Штрафы', count: (s) => s.penaltyPoints },
 ];
 
+/** Пометки из фактов пары: только ненулевые, в порядке MARKS. */
+function statMarks(s: Pick<TeamStats, 'terzes' | 'fifties' | 'hundreds' | 'bellas' | 'baits' | 'skis' | 'penaltyPoints'>): EndMark[] {
+  return MARKS.flatMap((d) => {
+    const n = d.count(s as TeamStats);
+    if (n === 0) return [];
+    return [{ kind: d.kind, count: n, value: d.kind === 'penalty' ? `−${n}` : `×${n}`, label: t(d.label) }];
+  });
+}
+
+const played = (made: number, of: number): StatTeam['played'] => ({ made, of, text: `${made} ${t('из')} ${of}` });
+
+function achievementItem(id: AchievementId, count = 1): EndAchievement {
+  const def = achievementDef(id);
+  return { id, icon: def.icon ?? 'medal', title: t(def.title), description: t(def.description), soft: def.tone === 'soft', count };
+}
+
+const handOf = (h: { index: number; points: number } | null): StatHand | null => (h ? { points: h.points, no: h.index + 1 } : null);
+
 export function endSummary(match: Match, matches: readonly Match[], now: number): EndSummary {
   const state = computeMatch(match);
   const { teams } = match;
@@ -103,18 +143,12 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
       team: id,
       name: teams[id].name,
       winner: winner === id,
-      played: { made: s.handsMade, of: s.handsPlayed, text: `${s.handsMade} ${t('из')} ${s.handsPlayed}` },
-      marks: MARKS.flatMap((d) => {
-        const n = d.count(s);
-        if (n === 0) return [];
-        return [{ kind: d.kind, count: n, value: d.kind === 'penalty' ? `−${n}` : `×${n}`, label: t(d.label) }];
-      }),
+      played: played(s.handsMade, s.handsPlayed),
+      marks: statMarks(s),
       wordPoints: s.wordPoints,
-      best: s.bestHand ? { points: s.bestHand.points, no: s.bestHand.index + 1 } : null,
-      achievements: earned[id].map((a) => {
-        const def = achievementDef(a);
-        return { id: a, icon: def.icon ?? 'medal', title: t(def.title), description: t(def.description), soft: def.tone === 'soft' };
-      }),
+      best: handOf(s.bestHand),
+      worst: handOf(s.worstHand),
+      achievements: earned[id].map((a) => achievementItem(a)),
     };
   };
 
@@ -148,6 +182,57 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
     teams: order.map(team),
     chart: endChart(match, state),
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Статистика серии: то же, что статистика пар в итогах партии, но суммой по всем партиям серии.
+// ---------------------------------------------------------------------------------------------
+
+type Counted = 'handsMade' | 'handsPlayed' | 'terzes' | 'fifties' | 'hundreds' | 'bellas' | 'baits' | 'skis' | 'penaltyPoints' | 'wordPoints';
+const COUNTED: Counted[] = ['handsMade', 'handsPlayed', 'terzes', 'fifties', 'hundreds', 'bellas', 'baits', 'skis', 'penaltyPoints', 'wordPoints'];
+
+/**
+ * Статистика пар за серию: счётчики (игры, пометки, «за слово») — суммой по партиям серии; лучшая и худшая сдача —
+ * самые-самые за серию (с номером партии и сдачи; при равенстве — более ранняя); ачивки — сколько партий каждая получена.
+ * Пары — как в счёте серии: по названию, на какой бы стороне (A/B) они ни сидели в партии (pairSides).
+ * Партии без сдач ничего не добавляют; удалённой партии просто нет в серии. Лидер по партиям — `winner`.
+ */
+export function seriesStats(series: Pick<SeriesSummary, 'matches' | 'names' | 'wins'>): SeriesStatTeam[] {
+  const acc = ([0, 1] as const).map(() => ({
+    sums: Object.fromEntries(COUNTED.map((k) => [k, 0])) as Record<Counted, number>,
+    best: null as StatHand | null,
+    worst: null as StatHand | null,
+    achievements: new Map<AchievementId, number>(),
+  }));
+  series.matches.forEach((match, i) => {
+    const state = computeMatch(match);
+    const stats = matchStats(match, state);
+    const earned = achievements(match);
+    const side = pairSides(series.names, match);
+    for (const team of ['A', 'B'] as const) {
+      const a = acc[side[team]]!;
+      const s = stats.teams[team];
+      for (const k of COUNTED) a.sums[k] += s[k];
+      if (s.bestHand && s.bestHand.points > (a.best?.points ?? 0)) a.best = { ...handOf(s.bestHand)!, game: i + 1 };
+      if (s.worstHand && s.worstHand.points > (a.worst?.points ?? 0)) a.worst = { ...handOf(s.worstHand)!, game: i + 1 };
+      for (const id of earned[team]) a.achievements.set(id, (a.achievements.get(id) ?? 0) + 1);
+    }
+  });
+  const lead: PairIndex | null = series.wins[0] === series.wins[1] ? null : series.wins[0] > series.wins[1] ? 0 : 1;
+  return ([0, 1] as const).map((pair): SeriesStatTeam => {
+    const a = acc[pair]!;
+    return {
+      pair,
+      name: series.names[pair],
+      winner: lead === pair,
+      played: played(a.sums.handsMade, a.sums.handsPlayed),
+      marks: statMarks(a.sums),
+      wordPoints: a.sums.wordPoints,
+      best: a.best,
+      worst: a.worst,
+      achievements: [...a.achievements].map(([id, count]) => achievementItem(id, count)),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------

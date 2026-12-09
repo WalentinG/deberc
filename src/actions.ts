@@ -2,6 +2,7 @@
 
 import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
+import { reopenConflicts, resolveSeriesPrefs, seriesMatches } from './domain/series';
 import { useStore } from './store';
 import { APP_LINK } from './links';
 import { tr } from './i18n';
@@ -69,6 +70,30 @@ export function askCloseSeries(seriesId: string): void {
     okLabel: 'Закончить',
     onOk: () => {
       useStore.getState().closeSeries(seriesId);
+      haptic.success();
+    },
+  });
+}
+
+/**
+ * «Возобновить серию» (закончилась вручную или сама): спрашивает подтверждение. Следующая партия этих пар продолжит её.
+ * Если у этих пар идёт другая серия — она будет закончена (две идущие серии одних пар не нужны), об этом — в подтверждении.
+ */
+export function askReopenSeries(seriesId: string): void {
+  const { matches, settings } = useStore.getState();
+  const now = Date.now();
+  const conflict = reopenConflicts(matches, seriesId, now, resolveSeriesPrefs(settings).idleMs)[0];
+  const text = conflict
+    ? `${tr('Следующая партия этих пар продолжит её.')} ${tr(
+        `Идущая серия «${conflict.names[0]} — ${conflict.names[1]}» (партия ${seriesMatches(matches, conflict.id).length}) будет закончена.`,
+      )}`
+    : 'Следующая партия этих пар продолжит её.';
+  useStore.getState().ask({
+    title: 'Возобновить серию?',
+    text,
+    okLabel: 'Возобновить',
+    onOk: () => {
+      useStore.getState().reopenSeries(seriesId);
       haptic.success();
     },
   });

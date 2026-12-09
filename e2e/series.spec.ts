@@ -125,6 +125,29 @@ test.describe('серия партий', () => {
     });
   });
 
+  test('закончили серию → возобновили → реванш продолжает её', async ({ app }) => {
+    await app.open(SERIES_ON);
+    await app.home.newMatch();
+    await app.newMatch.series(true);
+    await app.newMatch.playTo(301);
+    await app.newMatch.start();
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.playHand('Мы', 162, 'Нет, записать так');
+    await app.expectEnd('Победа «Мы»');
+    await app.endSeries.getByRole('button', { name: 'Все партии серии ›' }).click();
+    await app.series.close();
+    await app.series.expectOpen('1 партия · закончена');
+    await app.series.reopen();
+    await app.series.expectOpen('1 партия · идёт');
+    await app.back();
+    await app.expectEnd('Победа «Мы»');
+    await app.rematch();
+    await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
+    await app.newMatch.start();
+    await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
+  });
+
   test('реванш с выключенной «Серией» — обычная партия', async ({ app }) => {
     await app.open(SERIES_ON);
     await app.startMatch((a) => a.newMatch.playTo(301));

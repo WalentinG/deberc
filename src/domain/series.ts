@@ -13,6 +13,8 @@ import type { Match, Rules, Stake, TeamId } from './types';
 //   общий расчёт    — сумма платежей партий (matchTransfer) по каждой валюте отдельно, встречные — взаимозачётом;
 //   закрыта         — вручную (seriesClosedAt хотя бы у одной партии) или сама: N часов без событий в серии
 //                     (N — настройка «Серия заканчивается сама через…»: 3, 6, 12 — по умолчанию, 24 или «никогда»).
+//   возобновлена    — seriesReopenedAt у партий серии: отметка позже ручного закрытия его отменяет, а автозакрытие
+//                     считается от max(последнее событие, возобновление). Из отметок разных устройств побеждает поздняя.
 
 /** Через сколько часов без новых партий и сдач серия закрывается сама; «never» — только вручную. */
 export const SERIES_AUTO_CLOSE = [3, 6, 12, 24, 'never'] as const;
@@ -144,6 +146,8 @@ export interface SeriesSummary {
   lastActivity: number;
   /** Когда серия закрылась (вручную или сама); null — открыта. */
   closedAt: number | null;
+  /** Когда серию последний раз возобновили («Возобновить серию»); null — не возобновляли. */
+  reopenedAt: number | null;
   /** Свои настройки серии (см. SeriesOptions); пусто — по глобальным. */
   options: SeriesOptions;
 }
@@ -170,7 +174,7 @@ export function lastActivity(m: Pick<Match, 'createdAt' | 'finishedAt' | 'hands'
  * в одной партии «Мы» могут быть A, в другой — B. Сопоставляем по названиям; если названия не совпали
  * ни так, ни наоборот (переименовали) — считаем, что стороны те же.
  */
-function sides(names: readonly [string, string], match: Pick<Match, 'teams'>): Record<TeamId, PairIndex> {
+export function pairSides(names: readonly [string, string], match: Pick<Match, 'teams'>): Record<TeamId, PairIndex> {
   const [a, b] = [pairKey(match.teams.A.name), pairKey(match.teams.B.name)];
   const [n0, n1] = [pairKey(names[0]), pairKey(names[1])];
   const swapped = !(a === n0 && b === n1) && a === n1 && b === n0;
@@ -211,7 +215,7 @@ export function seriesSummary(
   const balance = new Map<string, { currency: string; net: number; matches: number }>();
   for (const m of list) {
     const state = computeMatch(m);
-    const side = sides(names, m);
+    const side = pairSides(names, m);
     if (m.finishedAt !== null && state.winner) wins[side[state.winner]] += 1;
     // Партии без расчёта, незаконченные и без победителя платежа не дают.
     const transfer = matchTransfer(m, state);
@@ -232,9 +236,72 @@ export function seriesSummary(
   const options = ownSeriesOptions(list);
   const idle = options.autoClose !== undefined ? seriesIdleMs(options.autoClose) : idleMs;
   const activity = Math.max(...list.map(lastActivity));
+  const closedAt = seriesClosedAt(list, now, idle);
+  const reopened = Math.max(0, ...list.map((m) => m.seriesReopenedAt ?? 0));
+  return {
+    id: seriesId,
+    matches: list,
+    names,
+    wins,
+    totals,
+    createdAt: list[0]!.createdAt,
+    lastActivity: activity,
+    closedAt,
+    reopenedAt: reopened > 0 ? reopened : null,
+    options,
+  };
+}
+
+/**
+ * Когда серия закрылась; null — идёт. Отметки берём самые поздние по всем партиям серии (после слияния с облаком
+ * у разных партий они могут быть разными):
+ *   закрыли вручную позже, чем возобновили, — закрыта с этой отметки;
+ *   иначе — сама, если с max(последнее событие, возобновление) прошло `idleMs` (null — сама не закрывается).
+ */
+export function seriesClosedAt(
+  list: readonly Pick<Match, 'createdAt' | 'finishedAt' | 'hands' | 'seriesClosedAt' | 'seriesReopenedAt'>[],
+  now: number,
+  idleMs: number | null,
+): number | null {
+  if (list.length === 0) return null;
   const manual = Math.max(0, ...list.map((m) => m.seriesClosedAt ?? 0));
-  const closedAt = manual > 0 ? manual : idle !== null && now - activity >= idle ? activity + idle : null;
-  return { id: seriesId, matches: list, names, wins, totals, createdAt: list[0]!.createdAt, lastActivity: activity, closedAt, options };
+  const reopened = Math.max(0, ...list.map((m) => m.seriesReopenedAt ?? 0));
+  if (manual > 0 && manual > reopened) return manual;
+  const since = Math.max(reopened, ...list.map(lastActivity));
+  return idleMs !== null && now - since >= idleMs ? since + idleMs : null;
+}
+
+/** Последнее событие серии с учётом возобновления: от него серия «свежая» для новой партии. */
+const freshness = (s: Pick<SeriesSummary, 'lastActivity' | 'reopenedAt'>): number => Math.max(s.lastActivity, s.reopenedAt ?? 0);
+
+/**
+ * Другие идущие серии тех же пар — их закроет возобновление серии `seriesId` (две открытые серии одних пар не нужны).
+ * Пусто — конфликта нет. Самая свежая — первой.
+ */
+export function reopenConflicts(matches: readonly Match[], seriesId: string, now: number, idleMs: number | null = SERIES_IDLE_MS): SeriesSummary[] {
+  const target = seriesSummary(matches, seriesId, now, undefined, idleMs);
+  if (!target) return [];
+  return allSeries(matches, now, idleMs).filter((s) => s.id !== seriesId && s.closedAt === null && samePairs(s.names, target.names));
+}
+
+/**
+ * «Возобновить серию»: партиям серии — отметка возобновления (`seriesReopenedAt = now`), ручное закрытие снимаем;
+ * другие идущие серии тех же пар закрываем вручную (`seriesClosedAt = now`). Изменённым партиям — `updatedAt = now`,
+ * чтобы слияние с облаком взяло их. Серии нет или она и так идёт — список без изменений.
+ */
+export function reopenSeries(matches: readonly Match[], seriesId: string, now: number, idleMs: number | null = SERIES_IDLE_MS): Match[] {
+  const target = seriesSummary(matches, seriesId, now, undefined, idleMs);
+  if (!target || target.closedAt === null) return [...matches];
+  const close = new Set(reopenConflicts(matches, seriesId, now, idleMs).map((s) => s.id));
+  return matches.map((m) => {
+    if (m.seriesId === seriesId) {
+      const next: Match = { ...m, seriesReopenedAt: now, updatedAt: now };
+      delete next.seriesClosedAt;
+      return next;
+    }
+    if (m.seriesId && close.has(m.seriesId)) return { ...m, seriesClosedAt: now, updatedAt: now };
+    return m;
+  });
 }
 
 /** Партия серии строкой: счёт и победитель — в парах серии (0 — её первая пара), а не в сторонах A/B партии. */
@@ -253,7 +320,7 @@ export interface SeriesMatchRow {
 export function seriesRows(series: Pick<SeriesSummary, 'matches' | 'names'>): SeriesMatchRow[] {
   return series.matches.map((m, i) => {
     const state = computeMatch(m);
-    const side = sides(series.names, m);
+    const side = pairSides(series.names, m);
     const totals: [number, number] = [0, 0];
     totals[side.A] = state.totals.A;
     totals[side.B] = state.totals.B;
@@ -325,8 +392,8 @@ export function seriesToContinue(
   const alone = matches
     .filter((m) => !m.seriesId && m.finishedAt !== null && samePairs(teamNames(m), names) && now - lastActivity(m) < recentWindow)
     .sort((a, b) => lastActivity(b) - lastActivity(a))[0];
-  const series = open[0];
-  if (alone && (!series || lastActivity(alone) > series.lastActivity)) return { kind: 'start', withMatch: alone.id };
+  const series = [...open].sort((a, b) => freshness(b) - freshness(a))[0];
+  if (alone && (!series || lastActivity(alone) > freshness(series))) return { kind: 'start', withMatch: alone.id };
   return series ? { kind: 'join', seriesId: series.id } : null;
 }
 

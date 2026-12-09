@@ -49,6 +49,13 @@ export interface TeamStats {
    * При равных прибавках — более ранняя сдача.
    */
   bestHand: { index: number; points: number } | null;
+  /**
+   * Худшая сдача: где соперники обошли пару сильнее всего — на сколько их прибавка за сдачу (записанные очки минус
+   * штрафы) больше прибавки пары. Обычно это бэйт пары (её очки ушли соперникам), лыжа или штраф.
+   * `points` — положительное число (на экране «−182»). `null`, если соперники ни разу не обошли пару за сдачу.
+   * При равенстве — более ранняя сдача.
+   */
+  worstHand: { index: number; points: number } | null;
   /** Самое большое отставание от соперников по ходу партии (после любой сдачи или на старте). 0 — не отставали. */
   maxDeficit: number;
 }
@@ -79,6 +86,7 @@ const emptyTeam = (): TeamStats => ({
   manualPenalties: 0,
   penaltyPoints: 0,
   bestHand: null,
+  worstHand: null,
   maxDeficit: 0,
 });
 
@@ -113,10 +121,13 @@ export function matchStats(
     const { outcome, scored, penalties } = row.result;
     const p = row.playing;
 
+    const gains = { A: scored.A - penalties.A, B: scored.B - penalties.B };
     for (const t of TEAMS) {
       teams[t].penaltyPoints += penalties[t];
-      const gain = scored[t] - penalties[t];
+      const gain = gains[t];
       if (gain > 0 && gain > (teams[t].bestHand?.points ?? 0)) teams[t].bestHand = { index, points: gain };
+      const loss = gains[t === 'A' ? 'B' : 'A'] - gain;
+      if (loss > 0 && loss > (teams[t].worstHand?.points ?? 0)) teams[t].worstHand = { index, points: loss };
     }
     if (input.penalty) teams[input.penalty.team].manualPenalties += 1;
     trackDeficit(row.totals);

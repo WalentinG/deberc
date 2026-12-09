@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { hands, match, rulesWith } from '../test/builders';
-import { CHART_BANDS, chartEventKinds, chartGeometry, chartLineColor, endChart, endSummary, statMarkStyle } from './endSummary';
+import { seriesSummary } from '../domain/series';
+import { CHART_BANDS, chartEventKinds, chartGeometry, chartLineColor, endChart, endSummary, seriesStats, statMarkStyle } from './endSummary';
 
 // Итоги партии: пометки пар (как в записке) и данные графика партии — чистые функции, без экрана.
 
@@ -50,6 +51,55 @@ describe('пометки пар на итогах', () => {
   it('«Без пометок» в статистике — словами', () => {
     expect(statMarkStyle('none')).toBe('words');
     expect(statMarkStyle('playful')).toBe('playful');
+  });
+});
+
+describe('статистика серии: пары суммой по всем партиям', () => {
+  const NOW = 1_000_000;
+  const theirs = hands.made({ playing: 'B', cardsA: 0 });
+  const named = (a: string, b: string) => ({ A: { name: a, players: ['', ''] as [string, string] }, B: { name: b, players: ['', ''] as [string, string] } });
+  /** Партия серии «s» до 301; at — порядок в серии. */
+  const game = (id: string, at: number, list: Partial<HandInput>[], names: [string, string] = ['Мы', 'Вы'], finished = true) =>
+    match(list, { id, seriesId: 's', rules: to301, createdAt: at, finishedAt: finished ? at + 1 : null, teams: named(...names) });
+  // 1: Мы 324 : 0 (всухую). 2: пары пересели — «Вы» слева, снова 324 : 0 в пользу «Вы». 3: Мы с терцем и беллой — всухую.
+  // 4: только начали, сдач нет.
+  const g1 = game('g1', 1, [big, big]);
+  const g2 = game('g2', 2, [big, big], ['Вы', 'Мы']);
+  const g3 = game('g3', 3, [hands.made({ cardsA: 162, combos: { A: ['terz'], B: [] }, bella: 'A' }), big]);
+  const g4 = game('g4', 4, [], ['Мы', 'Вы'], false);
+  const stats = (list = [g1, g2, g3, g4]) => seriesStats(seriesSummary(list, 's', NOW, undefined, null)!);
+
+  it('пары — по названию, а не стороне: счётчики, пометки, «за слово», лидер серии', () => {
+    const [ours, theirsTeam] = stats();
+    expect(ours).toMatchObject({ pair: 0, name: 'Мы', winner: true, played: { made: 4, of: 4, text: '4 из 4' }, wordPoints: 40 });
+    expect(ours!.marks.map((m) => `${m.label}: ${m.value}`)).toEqual(['Терцы: ×1', 'Беллы: ×1']);
+    expect(theirsTeam).toMatchObject({ pair: 1, name: 'Вы', winner: false, played: { made: 2, of: 2 }, wordPoints: 0, marks: [] });
+  });
+
+  it('лучшая и худшая сдача — самые-самые за серию, с номером партии и сдачи (при равенстве — более ранняя)', () => {
+    const [ours, theirsTeam] = stats();
+    // 3-я партия, 1-я сдача: 162 + терц 20 + белла 20.
+    expect(ours!.best).toEqual({ points: 202, no: 1, game: 3 });
+    // Во 2-й партии «Вы» (они слева) взяли 162 — первый раз, когда «Мы» обошли.
+    expect(ours!.worst).toEqual({ points: 162, no: 1, game: 2 });
+    expect(theirsTeam!.best).toEqual({ points: 162, no: 1, game: 2 });
+    expect(theirsTeam!.worst).toEqual({ points: 202, no: 1, game: 3 });
+  });
+
+  it('ачивки — сколько партий каждая получена', () => {
+    const [ours, theirsTeam] = stats();
+    expect(ours!.achievements.map((a) => [a.id, a.count])).toEqual([['dry', 2]]);
+    expect(theirsTeam!.achievements.map((a) => [a.id, a.count])).toEqual([['dry', 1]]);
+  });
+
+  it('партия без сдач ничего не добавляет; удалённой партии нет — статистика без неё', () => {
+    expect(stats([g1, g4])).toEqual(stats([g1]));
+    const [ours] = stats([g1, g3]);
+    expect(ours!.played.text).toBe('4 из 4');
+    expect(ours!.worst).toBeNull();
+    // Поровну по партиям — лидера нет.
+    const lost = game('g5', 5, [theirs, theirs]);
+    expect(stats([g1, lost]).map((t) => t.winner)).toEqual([false, false]);
   });
 });
 

@@ -130,6 +130,24 @@ describe('merge: серия партий', () => {
     expect(series(merged).closedAt).toBe(closedAt);
   });
 
+  it('серию закончили на другом устройстве, а здесь потом возобновили — после слияния она идёт', () => {
+    const closedAt = NOW - 300;
+    const there = [game('a', { seriesClosedAt: closedAt, updatedAt: closedAt }), game('b', { seriesClosedAt: closedAt, updatedAt: closedAt })];
+    // Здесь возобновили (отметка во всех партиях, закрытие снято), но «b» там после этого поправили — её копия из облака новее.
+    const here = [game('a', { seriesReopenedAt: NOW - 200, updatedAt: NOW - 200 }), game('b', { seriesReopenedAt: NOW - 200, updatedAt: NOW - 200 })];
+    const newerThere = [there[0]!, game('b', { seriesClosedAt: closedAt, updatedAt: NOW - 100 })];
+    const merged = merge(local({ matches: here }), cloud({ matches: newerThere }), NOW);
+    expect(merged.matches.find((x) => x.id === 'b')!.seriesClosedAt).toBe(closedAt);
+    expect(series(merged)).toMatchObject({ closedAt: null, reopenedAt: NOW - 200 });
+  });
+
+  it('возобновили, а на другом устройстве потом закончили снова — после слияния закрыта', () => {
+    const here = [game('a', { seriesReopenedAt: NOW - 300, updatedAt: NOW - 300 }), game('b', { seriesReopenedAt: NOW - 300, updatedAt: NOW - 300 })];
+    const there = [game('a', { seriesReopenedAt: NOW - 300, seriesClosedAt: NOW - 100, updatedAt: NOW - 100 })];
+    const merged = merge(local({ matches: here }), cloud({ matches: there }), NOW);
+    expect(series(merged).closedAt).toBe(NOW - 100);
+  });
+
   it('старые партии из облака без серий — как раньше: серии нет', () => {
     const merged = merge(local(), cloud({ matches: [game('a', { seriesId: undefined })] }), NOW);
     expect(merged.matches[0]!.seriesId).toBeUndefined();

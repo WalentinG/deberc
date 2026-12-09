@@ -1,16 +1,13 @@
 import { tr } from '../i18n';
-import { AchievementBadges } from '../components/AchievementBadges';
 import { ActionBar } from '../components/ActionBar';
 import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
-import { endSummary, statMarkStyle, type EndMark, type EndTeam } from '../components/endSummary';
+import { endSummary } from '../components/endSummary';
 import { resolveLedgerView } from '../components/ledgerView';
 import { MatchChart } from '../components/MatchChart';
-import { Mark } from '../components/marks/Mark';
-import type { MarkStyle } from '../components/marks/icons';
 import { TROPHY_SVG } from '../components/trophy';
 import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
-import type { Match } from '../domain/types';
+import { TeamStatsCard } from '../components/TeamStatsCard';
 import { useStore } from '../store';
 import { shareEndImage } from '../share/shareImage';
 
@@ -125,59 +122,12 @@ export function EndScreen({ matchId }: { matchId: string }) {
       <div className="label">{tr('Статистика')}</div>
       <div className="team-stats">
         {sum.teams.map((team) => (
-          <TeamCard key={team.team} team={team} match={match} markStyle={markStyle} />
+          <TeamStatsCard key={team.team} team={team} markStyle={markStyle} />
         ))}
       </div>
 
       {sum.chart && <div className="label">{tr('График партии')}</div>}
       {sum.chart && <MatchChart chart={sum.chart} names={sum.names} />}
     </Screen>
-  );
-}
-
-/** Секция пары: «Сыграли игр» с полоской, пометки как в записке («значок ×N»), «за слово» и лучшая сдача, ачивки. */
-function TeamCard({ team, match, markStyle }: { team: EndTeam; match: Match; markStyle: MarkStyle }) {
-  const share = team.played.of > 0 ? team.played.made / team.played.of : 0;
-  return (
-    <section className="card team-stats__team" role="group" aria-label={`${tr('Статистика')} — ${team.name}`}>
-      <div className={team.winner ? 'team-stats__name success' : 'team-stats__name'}>{team.name}</div>
-      <div className="team-stats__played" data-stat="played">
-        <div className="team-stats__played-row">
-          <span className="stat-label">{tr('Сыграли игр')}</span>
-          <b className="stat-value">{team.played.text}</b>
-        </div>
-        <div className="meter" aria-hidden="true">
-          <span className="meter__fill" style={{ width: `${Math.round(share * 100)}%` }} />
-        </div>
-      </div>
-      {team.marks.length > 0 && (
-        <ul className="end-marks">
-          {team.marks.map((m) => (
-            <EndMarkItem key={m.kind} mark={m} style={statMarkStyle(markStyle)} />
-          ))}
-        </ul>
-      )}
-      <div className="team-stats__extra">
-        <span>
-          {tr('За слово')} <b>{team.wordPoints}</b>
-        </span>
-        <span>
-          {tr('Лучшая сдача')} <b>{team.best ? team.best.points : '—'}</b>
-          {team.best && <span className="muted"> №{team.best.no}</span>}
-        </span>
-      </div>
-      <AchievementBadges match={match} team={team.team} />
-    </section>
-  );
-}
-
-/** Пометка записки (тем же компонентом Mark) и сколько раз: «[терц] ×3», у штрафов — «−200». */
-function EndMarkItem({ mark, style }: { mark: EndMark; style: MarkStyle }) {
-  const label = `${mark.label}: ${mark.value}`;
-  return (
-    <li className="end-mark" data-stat={mark.kind} aria-label={label} title={label}>
-      <Mark kind={mark.kind} style={style} />
-      <b className="stat-value">{mark.value}</b>
-    </li>
   );
 }

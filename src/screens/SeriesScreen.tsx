@@ -1,22 +1,27 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { Badge } from '../components/Chip';
+import { seriesStats } from '../components/endSummary';
+import { resolveLedgerView } from '../components/ledgerView';
+import { TeamStatsCard } from '../components/TeamStatsCard';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { resolveSeriesOptions, seriesRows, seriesSummary, type SeriesMatchRow, type SeriesSummary } from '../domain/series';
 import { duration, matchesCount, seriesAutoCloseTitle, seriesWhen } from '../format';
 import { matchScreen, useStore } from '../store';
-import { askCloseSeries } from '../actions';
+import { askCloseSeries, askReopenSeries } from '../actions';
 import { shareSeriesImage } from '../share/shareImage';
 
 /**
  * 09 · Серия: шапка (пары, когда играли, сколько партий, идёт/закончена), крупный счёт по партиям,
- * общий расчёт отдельной карточкой и партии серии компактными строками. Всё считает домен (seriesSummary) из партий.
+ * общий расчёт отдельной карточкой, статистика пар за серию (как в итогах партии) и партии серии компактными строками. Всё считает домен (seriesSummary) из партий.
  */
 export function SeriesScreen({ seriesId }: { seriesId: string }) {
   const matches = useStore((s) => s.matches);
   const prefs = useSeriesPrefs();
+  // Значки пометок — по настройке записки, как в итогах партии.
+  const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const series = seriesSummary(matches, seriesId, Date.now(), undefined, prefs.idleMs);
 
   if (!series) {
@@ -31,16 +36,13 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   // Автозакрытие и общий расчёт — свои у серии (выбраны в новой партии) или из Настроек.
   const options = resolveSeriesOptions(series.options, prefs);
   const closed = series.closedAt !== null;
-  // Вверху — капсула значков: «Поделиться» картинкой и «Закончить серию» (с подтверждением).
+  // Вверху — капсула значков: «Поделиться» картинкой и «Закончить серию» у идущей / «Возобновить серию» у закончившейся
+  // (оба — с подтверждением).
   const actions: BarAction[] = [
     { icon: 'share', label: tr('Поделиться'), hint: tr('итог серии картинкой'), onClick: () => void shareSeriesImage(series) },
-    {
-      icon: 'flag',
-      label: tr('Закончить серию'),
-      hint: closed ? tr('серия уже закончена') : tr('следующая партия начнёт новую'),
-      disabled: closed,
-      onClick: () => askCloseSeries(series.id),
-    },
+    closed
+      ? { icon: 'reopen', label: tr('Возобновить серию'), hint: tr('следующая партия продолжит её'), onClick: () => askReopenSeries(series.id) }
+      : { icon: 'flag', label: tr('Закончить серию'), hint: tr('следующая партия начнёт новую'), onClick: () => askCloseSeries(series.id) },
   ];
   const rows = seriesRows(series);
 
@@ -61,6 +63,14 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
           <SeriesTotals series={series} />
         </section>
       )}
+
+      {/* Статистика пар — как в итогах партии, но суммой за всю серию (seriesStats). */}
+      <div className="label">{tr('Статистика серии')}</div>
+      <div className="team-stats">
+        {seriesStats(series).map((team) => (
+          <TeamStatsCard key={team.pair} team={team} markStyle={markStyle} />
+        ))}
+      </div>
 
       <span className="label">{tr(`Партии · ${series.matches.length}`)}</span>
       <div className="card list series-matches">
