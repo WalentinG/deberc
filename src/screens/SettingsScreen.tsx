@@ -10,7 +10,7 @@ import { useStore } from '../store';
 import { notify } from '../telegram';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
-import { LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
+import { LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -48,6 +48,11 @@ export function SettingsScreen() {
         <Row label={tr("Формат счёта")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
         <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
         <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
+        <Row
+          label="Расположение цифр"
+          value={LEDGER_ALIGNS.find((a) => a.id === view.align)?.title}
+          onClick={() => go({ name: 'ledgerFormat' })}
+        />
         <Row
           label="Новые сдачи сверху"
           right={

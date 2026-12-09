@@ -6,8 +6,10 @@ import { Icon } from '../components/Icon';
 import { Ledger } from '../components/Ledger';
 import {
   LEDGER_FONTS,
+  LEDGER_ALIGNS,
   LEDGER_FORMATS,
   loadFont,
+  type LedgerAlign,
   resolveLedgerView,
   useFont,
   type LedgerView,
@@ -86,6 +88,7 @@ function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView
             format={props.view.format}
             fontFamily={props.view.font.family}
             newestFirst={props.view.newestFirst}
+            align={props.view.align}
             dealers={props.view.showDealer ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
             highlightLast={false}
           />
@@ -135,6 +138,15 @@ export function LedgerFormatScreen() {
 
   return (
     <PreviewLayout title={tr("Формат счёта")} hint={view.paper ? paperHint(view) : tr('Как писать очки в записке.')} view={view}>
+      <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+        <span className="list-row__text">{tr('Расположение цифр')}</span>
+        <SegmentedControl<LedgerAlign>
+          label="Расположение цифр"
+          value={view.align}
+          options={LEDGER_ALIGNS.map((a) => ({ value: a.id, label: a.title }))}
+          onChange={(ledgerAlign) => patchSettings({ ledgerAlign })}
+        />
+      </div>
       {LEDGER_FORMATS.map((opt) => (
         <OptionRow
           key={opt.id}

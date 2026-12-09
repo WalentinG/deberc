@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import type { MatchState, ScoresheetRow } from '../domain/scoring';
 import { countCombo } from '../domain/combos';
 import type { HandInput, Match, TeamId } from '../domain/types';
-import { DEFAULT_LEDGER_FORMAT, type LedgerFormat } from './ledgerView';
+import { DEFAULT_LEDGER_FORMAT, type LedgerAlign, type LedgerFormat } from './ledgerView';
 import { Mark } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
 import { SymbolNumber } from './SymbolNumber';
@@ -25,6 +25,8 @@ interface LedgerProps {
   newestFirst?: boolean;
   /** Кто сдавал каждую сдачу (domain/match.ts dealers().perHand) — если показываем. */
   dealers?: readonly TeamId[];
+  /** Расположение цифр: слева, зеркально, по центру. */
+  align?: LedgerAlign;
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
@@ -39,11 +41,11 @@ export function Ledger(props: LedgerProps) {
   }
 
   return (
-    <div className={`card list ledger ledger--${format}`} style={style}>
+    <div className={`card list ledger ledger--${format} ledger--align-${props.align ?? 'left'}`} style={style}>
       <div className="ledger__row ledger__row--head">
         <span>#</span>
-        <span>{teams.A.name}</span>
-        <span>{teams.B.name}</span>
+        <span className="lcol lcol--A">{teams.A.name}</span>
+        <span className="lcol lcol--B">{teams.B.name}</span>
       </div>
       {state.rows.length === 0 && (
         <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
@@ -59,8 +61,12 @@ export function Ledger(props: LedgerProps) {
         const cells = (
           <>
             <span className="muted small">{row.index + 1}</span>
-            <Cell {...cellProps} team="A" />
-            <Cell {...cellProps} team="B" />
+            <span className="lcol lcol--A">
+              <Cell {...cellProps} team="A" />
+            </span>
+            <span className="lcol lcol--B">
+              <Cell {...cellProps} team="B" />
+            </span>
           </>
         );
         return onRowClick ? (
@@ -212,7 +218,7 @@ function Cell(props: {
 }
 
 /** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
-function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers }: LedgerProps) {
+function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align }: LedgerProps) {
   const rows = newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;
   const column = (team: TeamId) =>
@@ -249,9 +255,9 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
     });
 
   return (
-    <div className="card paper" style={fontFamily ? { fontFamily } : undefined}>
+    <div className={`card paper ledger--align-${align ?? 'left'}`} style={fontFamily ? { fontFamily } : undefined}>
       {(['A', 'B'] as const).map((t) => (
-        <div key={t} className="paper__col">
+        <div key={t} className={`paper__col lcol lcol--${t}`}>
           <div className="paper__name">{teams[t].name}</div>
           {column(t)}
         </div>

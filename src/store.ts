@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import type { HandInput, Match, Rules, Team, TeamId } from './domain/types';
 import { TELEGRAM_THEME_ID } from './themes/themes';
 import { DEFAULT_MARK_STYLE, type MarkStyle } from './components/marks/icons';
-import { DEFAULT_LEDGER_FORMAT, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
+import { DEFAULT_LEDGER_FORMAT, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
   | { name: 'home' }
@@ -49,6 +49,8 @@ export interface AppSettings {
   newestFirst?: boolean;
   /** Помечать в записке, кто сдавал. Не задано — нет. */
   showDealer?: boolean;
+  /** Расположение цифр в записке. Не задано — слева. */
+  ledgerAlign?: LedgerAlign;
   /** Язык интерфейса. Не задано — по языку Telegram. */
   language?: Lang;
   /** Последняя версия, чей «Что нового» пользователь открывал. */

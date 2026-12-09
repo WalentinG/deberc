@@ -41,6 +41,14 @@ export const LEDGER_FORMATS: LedgerFormatInfo[] = [
   },
 ];
 
+/** Расположение цифр в колонках: слева (как раньше), зеркально (Мы слева, Вы справа), по центру. */
+export type LedgerAlign = 'left' | 'mirror' | 'center';
+export const LEDGER_ALIGNS: { id: LedgerAlign; title: string }[] = [
+  { id: 'left', title: 'Слева' },
+  { id: 'mirror', title: 'Зеркально' },
+  { id: 'center', title: 'По центру' },
+];
+
 export type LedgerFontId = 'system' | 'manrope' | 'rubik' | 'oswald' | 'mono' | 'neucha' | 'caveat';
 export const DEFAULT_LEDGER_FONT: LedgerFontId = 'system';
 
@@ -97,6 +105,7 @@ export interface LedgerViewSettings {
   ledgerFont?: LedgerFontId;
   newestFirst?: boolean;
   showDealer?: boolean;
+  ledgerAlign?: LedgerAlign;
 }
 
 export interface LedgerView {
@@ -108,6 +117,8 @@ export interface LedgerView {
   newestFirst: boolean;
   /** Помечать, кто сдавал (по умолчанию нет). */
   showDealer: boolean;
+  /** Расположение цифр в колонках. */
+  align: LedgerAlign;
 }
 
 /** Итоговый вид записки с учётом правил бумажных форматов и старых значений (например, «inline»). */
@@ -122,6 +133,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     paper,
     newestFirst: s.newestFirst ?? true,
     showDealer: s.showDealer ?? false,
+    align: LEDGER_ALIGNS.some((a) => a.id === s.ledgerAlign) ? s.ledgerAlign! : 'left',
   };
 }
 
