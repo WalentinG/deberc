@@ -114,7 +114,14 @@ test.describe('партия от начала до конца', () => {
     await app.playHand('Одесса', 162);
     await app.sheet.expectScore(324, 0);
     await app.sheet.expectSubtitle('победа «Одесса»');
-    await expect(app.page.getByRole('button', { name: '+ Сдача' })).toBeHidden();
+    // «Завершить партию» — в меню «⋯» и с подтверждением; внизу по-прежнему «+ Сдача».
+    await expect(app.sheet.addHandButton).toBeVisible();
+    await app.sheet.openMenu();
+    await expect(app.sheet.menuItem('Завершить партию')).toContainText('победа «Одесса»');
+    await app.sheet.menuItem('Завершить партию').click();
+    await expect(app.dialogs.confirm).toContainText('Завершить партию?');
+    await app.dialogs.cancel();
+    await app.sheet.expectSubtitle('победа «Одесса»');
 
     await app.sheet.finish();
     await expect(app.page.getByText('Победа «Одесса»')).toBeVisible();
@@ -126,7 +133,8 @@ test.describe('партия от начала до конца', () => {
       await expect(app.sheet.rows).toHaveCount(0);
       await app.sheet.openMenu();
       await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toBeDisabled();
-      await app.page.getByRole('button', { name: 'Закрыть' }).click();
+      await expect(app.sheet.menuItem('Завершить партию')).toBeDisabled();
+      await app.sheet.closeMenu();
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
     });
 
@@ -198,6 +206,24 @@ test.describe('партия от начала до конца', () => {
     }
     await app.sheet.expectScore(81, 143 + 162 * 3);
     await expect(app.sheet.baitDots(0)).toHaveAccessibleName('Бэйтов: 3 из 3');
+  });
+});
+
+test.describe('досрочное завершение', () => {
+  test('партию без победителя можно завершить через ⋯ — с предупреждением', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.playHand('Мы', 100);
+    await app.sheet.openMenu();
+    await expect(app.sheet.menuItem('Завершить партию')).toContainText('победителя ещё нет');
+    await app.sheet.menuItem('Завершить партию').click();
+    await expect(app.dialogs.confirm).toContainText('Победителя пока нет — партия закончится досрочно.');
+    await app.dialogs.accept('Завершить');
+    await expect(app.page.getByText('Партия завершена')).toBeVisible();
+    await app.page.getByRole('button', { name: 'Закрыть' }).click();
+    await app.home.expectNoCurrentMatch();
+    await expect(app.home.recent).toContainText('100 : 62');
+    await expect(app.home.recent).toContainText('без победителя');
   });
 });
 

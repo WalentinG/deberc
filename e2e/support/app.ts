@@ -3,7 +3,15 @@
 
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { Match, Rules } from '../../src/domain/types';
+import { setLang, t as L, type Lang } from '../../src/i18n';
 import type { AppSettings } from '../../src/store';
+
+// Подписи в page objects написаны по-русски и переводятся тем же словарём, что и приложение (L = t из src/i18n).
+// Поэтому один и тот же сценарий можно прогнать на любом языке: app.useLang('uk').
+/** Экранирует строку для RegExp. */
+const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** «Начинается с подписи» — для кнопок, у которых после названия идёт подсказка. */
+const startsWith = (text: string) => new RegExp(`^${esc(L(text))}`);
 
 const STORAGE_KEY = 'deberts-notes';
 
@@ -22,11 +30,11 @@ class Dialogs {
     return this.page.getByRole('alertdialog');
   }
   async accept(okLabel: string) {
-    await this.confirm.getByRole('button', { name: okLabel, exact: true }).click();
+    await this.confirm.getByRole('button', { name: L(okLabel), exact: true }).click();
     await expect(this.confirm).toBeHidden();
   }
   async cancel() {
-    await this.confirm.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await this.confirm.getByRole('button', { name: L('Отмена'), exact: true }).click();
     await expect(this.confirm).toBeHidden();
   }
 }
@@ -34,30 +42,30 @@ class Dialogs {
 class HomePage {
   constructor(private page: Page, private dialogs: Dialogs) {}
   async expectOpen() {
-    await expect(this.page.getByText('записка для пары на пару')).toBeVisible();
+    await expect(this.page.getByText(L('записка для пары на пару'))).toBeVisible();
   }
   async expectNoCurrentMatch() {
     await this.expectOpen();
-    await expect(this.page.getByText('Текущая партия')).toBeHidden();
+    await expect(this.page.getByText(L('Текущая партия'))).toBeHidden();
   }
   async expectCurrentScore(a: number, b: number) {
     await expect(this.page.locator('.big-score')).toHaveText([String(a), String(b)]);
   }
   async newMatch() {
-    await this.page.getByRole('button', { name: '+ Новая партия' }).click();
+    await this.page.getByRole('button', { name: L('+ Новая партия') }).click();
   }
   async continueMatch() {
-    await this.page.getByRole('button', { name: 'Продолжить' }).click();
+    await this.page.getByRole('button', { name: L('Продолжить') }).click();
   }
   async openSettings() {
-    await this.page.getByRole('button', { name: 'Настройки' }).click();
+    await this.page.getByRole('button', { name: L('Настройки') }).click();
   }
   async openHistory() {
-    await this.page.getByRole('button', { name: 'Все', exact: true }).click();
+    await this.page.getByRole('button', { name: L('Все'), exact: true }).click();
   }
   /** Удаляет партию крестиком (n-я по порядку на экране, с нуля) и подтверждает. */
   async deleteMatch(n = 0) {
-    await this.page.getByRole('button', { name: 'Удалить партию' }).nth(n).click();
+    await this.page.getByRole('button', { name: L('Удалить партию') }).nth(n).click();
     await this.dialogs.accept('Удалить');
   }
   get recent(): Locator {
@@ -68,22 +76,22 @@ class HomePage {
 class NewMatchPage {
   constructor(private page: Page) {}
   private group(label: string) {
-    return this.page.getByRole('group', { name: label });
+    return this.page.getByRole('group', { name: L(label) });
   }
   async teamName(n: 1 | 2, name: string) {
-    await this.page.getByLabel(`Команда ${n}`).fill(name);
+    await this.page.getByLabel(L(`Команда ${n}`)).fill(name);
   }
   async playTo(target: number) {
     await this.group('Играем до').getByRole('button', { name: String(target), exact: true }).click();
   }
   async firstDealer(team: string) {
-    await this.group('Первыми сдают').getByRole('button', { name: team, exact: true }).click();
+    await this.group('Первыми сдают').getByRole('button', { name: L(team), exact: true }).click();
   }
   async openRules() {
-    await this.page.getByRole('button', { name: 'Изменить ›' }).click();
+    await this.page.getByRole('button', { name: L('Изменить ›') }).click();
   }
   async start() {
-    await this.page.getByRole('button', { name: 'Начать партию' }).click();
+    await this.page.getByRole('button', { name: L('Начать партию') }).click();
   }
 }
 
@@ -91,7 +99,7 @@ class RulesPage {
   constructor(private page: Page) {}
   /** Тумблер по подписи: «Сотня — 5 подряд», «Можно закрыть досрочно», «Можно записать и сдачу». */
   toggle(label: string): Locator {
-    return this.page.getByRole('button', { name: label, exact: true });
+    return this.page.getByRole('button', { name: L(label), exact: true });
   }
   async set(label: string, on: boolean) {
     const t = this.toggle(label);
@@ -100,14 +108,18 @@ class RulesPage {
   }
   /** Степпер по подписи: «Штраф за бэйты», «На каком бэйте штраф», «Штраф за лыжу», «Штраф по умолчанию». */
   async step(label: string, direction: 'Больше' | 'Меньше', times = 1) {
-    const btn = this.page.getByRole('group', { name: label }).getByRole('button', { name: direction });
+    const btn = this.page.getByRole('group', { name: L(label) }).getByRole('button', { name: L(direction) });
     for (let i = 0; i < times; i++) await btn.click();
   }
   async preset(name: 'Клабор' | 'Харьков') {
-    await this.page.getByRole('group', { name: 'Пресет правил' }).getByRole('button', { name }).click();
+    await this.page.getByRole('group', { name: L('Пресет правил') }).getByRole('button', { name: L(name) }).click();
+  }
+  /** «После штрафа пересдаёт»: тот же / следующий. */
+  async redealBy(who: 'тот же' | 'следующий') {
+    await this.page.getByRole('group', { name: L('Кто пересдаёт после штрафа') }).getByRole('button', { name: L(who), exact: true }).click();
   }
   async save() {
-    await this.page.getByRole('button', { name: 'Сохранить' }).click();
+    await this.page.getByRole('button', { name: L('Сохранить') }).click();
   }
 }
 
@@ -128,13 +140,13 @@ class SheetPage {
   }
   /** Сдачи в записке (кнопки строк). */
   get rows(): Locator {
-    return this.page.getByRole('button', { name: /^Сдача \d+, исправить$/ });
+    return this.ledger.getByRole('button');
   }
   /** Число записанных сдач: в «Как на бумаге» строка сдачи есть в обоих столбиках. */
   async expectHands(count: number) {
-    if (count === 0) return expect(this.page.getByText('Пока ни одной сдачи')).toBeVisible();
-    await expect(this.page.getByRole('button', { name: `Сдача ${count}, исправить` }).first()).toBeVisible();
-    await expect(this.page.getByRole('button', { name: `Сдача ${count + 1}, исправить` })).toHaveCount(0);
+    if (count === 0) return expect(this.page.getByText(L('Пока ни одной сдачи'))).toBeVisible();
+    await expect(this.page.getByRole('button', { name: L(`Сдача ${count}, исправить`) }).first()).toBeVisible();
+    await expect(this.page.getByRole('button', { name: L(`Сдача ${count + 1}, исправить`) })).toHaveCount(0);
   }
   /** Сама записка — в любом формате. */
   get ledger(): Locator {
@@ -143,21 +155,29 @@ class SheetPage {
   baitDots(team: 0 | 1): Locator {
     return this.page.locator('.bait-dots').nth(team);
   }
+  get addHandButton(): Locator {
+    return this.page.getByRole('button', { name: L('+ Сдача') });
+  }
+  /** Пометка в записке (значком): «бэйт 1», «лыжа», «2 × терц»… */
+  mark(kind: string, extra = ''): Locator {
+    const m = /^(\d+ × )?(.*)$/.exec(kind)!;
+    return this.ledger.getByRole('img', { name: `${m[1] ?? ''}${L(m[2]!)}${extra}`, exact: true });
+  }
   async addHand() {
-    await this.page.getByRole('button', { name: '+ Сдача' }).click();
+    await this.addHandButton.click();
   }
   async editHand(n: number) {
-    await this.page.getByRole('button', { name: `Сдача ${n}, исправить` }).first().click();
+    await this.page.getByRole('button', { name: L(`Сдача ${n}, исправить`) }).first().click();
   }
   async openMenu() {
-    await this.page.getByRole('button', { name: /^Ещё/ }).click();
+    await this.page.getByRole('button', { name: startsWith('Ещё: отменить сдачу, завершить или удалить партию') }).click();
     await expect(this.menu).toBeVisible();
   }
   get menu(): Locator {
-    return this.page.getByRole('dialog', { name: 'Действия' });
+    return this.page.getByRole('dialog', { name: L('Действия') });
   }
   menuItem(name: string): Locator {
-    return this.menu.getByRole('button', { name: new RegExp(`^${name}`) });
+    return this.menu.getByRole('button', { name: startsWith(name) });
   }
   /** ⋯ → «Отменить последнюю сдачу». */
   async undoLastHand() {
@@ -170,8 +190,14 @@ class SheetPage {
     await this.menuItem('Удалить партию').click();
     await this.dialogs.accept('Удалить');
   }
+  /** ⋯ → «Завершить партию» → подтвердить. */
   async finish() {
-    await this.page.getByRole('button', { name: 'Завершить партию' }).click();
+    await this.openMenu();
+    await this.menuItem('Завершить партию').click();
+    await this.dialogs.accept('Завершить');
+  }
+  async closeMenu() {
+    await this.menu.getByRole('button', { name: L('Закрыть'), exact: true }).click();
   }
 }
 
@@ -180,30 +206,30 @@ type Special = 'Бэйт' | 'Лыжа' | 'Штраф' | 'Партия!';
 class HandPage {
   constructor(private page: Page) {}
   private group(label: string) {
-    return this.page.getByRole('group', { name: label });
+    return this.page.getByRole('group', { name: L(label) });
   }
   private word(team: string): Locator {
-    return this.page.locator('.combo-team').filter({ has: this.page.locator('.combo-team__head b', { hasText: new RegExp(`^${team}$`) }) });
+    return this.page.locator('.combo-team').filter({ has: this.page.locator('.combo-team__head b', { hasText: new RegExp(`^${esc(L(team))}$`) }) });
   }
   async expectOpen(n: number) {
-    await expect(this.page.locator('.topbar__title')).toHaveText(`Сдача ${n}`);
+    await expect(this.page.locator('.topbar__title')).toHaveText(L(`Сдача ${n}`));
   }
   async playing(team: string) {
-    await this.group('Кто играл').getByRole('button', { name: team, exact: true }).click();
+    await this.group('Кто играл').getByRole('button', { name: L(team), exact: true }).click();
   }
   /** Добавляет комбинацию команде: «Терц», «Полтина», «Сотня» (повторный вызов — ещё одна). */
   async combo(team: string, kind: 'Терц' | 'Полтина' | 'Сотня') {
     await this.comboChip(team, kind).click();
   }
   comboChip(team: string, kind: string): Locator {
-    return this.word(team).getByRole('button', { name: new RegExp(`^${kind}( \\d+$|:)`) });
+    return this.word(team).getByRole('button', { name: new RegExp(`^${esc(L(kind))}( \\d+$|:)`) });
   }
   async bella(team: string) {
-    await this.word(team).getByRole('button', { name: 'Белла 20' }).click();
+    await this.word(team).getByRole('button', { name: L('Белла 20') }).click();
   }
   /** Чип особого случая — по началу названия («Лыжа у Мы» тоже «Лыжа»). */
   special(name: Special): Locator {
-    return this.page.locator('.chip--dashed').filter({ hasText: new RegExp(`^${name.replace('!', '\\!')}`) });
+    return this.page.locator('.chip--dashed').filter({ hasText: startsWith(name) });
   }
   async tap(name: Special, times = 1) {
     for (let i = 0; i < times; i++) await this.special(name).click();
@@ -216,16 +242,16 @@ class HandPage {
     await this.pointsInput.fill(String(value));
   }
   async enterFor(team: string) {
-    await this.page.getByRole('button', { name: `Вводить очки команды ${team}` }).click();
+    await this.page.getByRole('button', { name: L(`Вводить очки команды ${L(team)}`) }).click();
   }
   async penaltyTo(team: string) {
-    await this.group('Кому штраф').getByRole('button', { name: `Штраф ${team}` }).click();
+    await this.group('Кому штраф').getByRole('button', { name: L(`Штраф ${L(team)}`) }).click();
   }
   async penaltyKind(kind: 'Пересдача' | 'Записать сдачу') {
-    await this.group('Что со сдачей').getByRole('button', { name: kind }).click();
+    await this.group('Что со сдачей').getByRole('button', { name: L(kind) }).click();
   }
   async closedBy(team: string) {
-    await this.group('Кто закрыл партию').getByRole('button', { name: `Закрыли ${team}` }).click();
+    await this.group('Кто закрыл партию').getByRole('button', { name: L(`Закрыли ${L(team)}`) }).click();
   }
   async key(digits: string) {
     for (const d of digits) await this.group('Цифры').getByRole('button', { name: d, exact: true }).click();
@@ -243,16 +269,20 @@ class HandPage {
     return this.page.locator('.topbar .badge');
   }
   get saveButton(): Locator {
-    return this.page.getByRole('button', { name: /^(Записать|Сохранить)$/ });
+    return this.page.getByRole('button', { name: new RegExp(`^(${esc(L('Записать'))}|${esc(L('Сохранить'))})$`) });
   }
   async save() {
     await this.saveButton.click();
   }
   async remove() {
-    await this.page.getByRole('button', { name: 'Удалить сдачу' }).click();
+    await this.page.getByRole('button', { name: L('Удалить сдачу') }).click();
   }
   async cancel() {
-    await this.page.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await this.page.getByRole('button', { name: L('Отмена'), exact: true }).click();
+  }
+  /** Карточки «Очки за сдачу» только для чтения (бэйт, лыжа): сколько получит команда. */
+  readOnlyPoints(team: string): Locator {
+    return this.page.getByLabel(L(`${L(team)} получат`)).locator('.entry-card__value');
   }
 }
 
@@ -260,30 +290,37 @@ class SettingsPage {
   constructor(private page: Page) {}
   /** Строка настроек по названию: «Формат счёта», «Значки», «Шрифт», «Оформление»… */
   row(label: string): Locator {
-    return this.page.locator('.list-row').filter({ has: this.page.locator('.list-row__text', { hasText: new RegExp(`^${label}`) }) });
+    return this.page.locator('.list-row').filter({ has: this.page.locator('.list-row__text', { hasText: startsWith(label) }) });
   }
   async open(label: string) {
     await this.row(label).click();
   }
   /** Вариант на экранах «Формат счёта» / «Значки» / «Шрифт» — по названию. */
   option(title: string): Locator {
-    return this.page.locator('button.list-row').filter({ hasText: new RegExp(`^${title}`) });
+    return this.page.locator('button.list-row').filter({ hasText: startsWith(title) });
   }
   async choose(title: string) {
     await this.option(title).click();
     await expect(this.option(title)).toHaveAttribute('aria-pressed', 'true');
   }
   theme(title: string): Locator {
-    return this.page.locator('.theme-card').filter({ hasText: title });
+    return this.page.locator('.theme-card').filter({ hasText: L(title) });
   }
   async chooseTheme(title: string) {
     await this.theme(title).click();
     await expect(this.theme(title)).toHaveAttribute('aria-pressed', 'true');
   }
   async toggle(label: string, on: boolean) {
-    const t = this.page.getByRole('button', { name: label, exact: true });
+    const t = this.page.getByRole('button', { name: L(label), exact: true });
     if ((await t.getAttribute('aria-pressed')) !== String(on)) await t.click();
     await expect(t).toHaveAttribute('aria-pressed', String(on));
+  }
+  /** Переключатель языка: названия языков не переводятся. После нажатия page objects говорят на том же языке. */
+  async language(lang: Lang) {
+    await this.page.getByRole('button', { name: lang === 'uk' ? 'Українська' : 'Русский', exact: true }).click();
+    setLang(lang);
+    await expect(this.page.getByRole('button', { name: L('Назад') })).toBeVisible();
+    await expect(this.page.locator('html')).toHaveAttribute('lang', lang);
   }
 }
 
@@ -325,7 +362,31 @@ export class App {
 
   /** Стрелка «Назад» в шапке (в Telegram её заменяет системная кнопка). */
   async back() {
-    await this.page.getByRole('button', { name: 'Назад' }).click();
+    await this.page.getByRole('button', { name: L('Назад') }).click();
+  }
+
+  /** На каком языке page objects ищут подписи. Вызывать, если язык приложения задан не через настройки в тесте. */
+  useLang(lang: Lang) {
+    setLang(lang);
+  }
+
+  /** Перевод строки на язык теста — для проверок в спеках: expect(...).toContainText(app.t('Мы сыграли')). */
+  t(text: string): string {
+    return L(text);
+  }
+
+  /**
+   * Строки на экране с буквами, которых нет в украинском (ы, э, ъ, ё), — то есть оставшиеся без перевода.
+   * Смотрит и текст, и подписи для скринридера.
+   */
+  untranslated(): Promise<string[]> {
+    return this.page.evaluate(() => {
+      const attrs = [...document.querySelectorAll('[aria-label], [placeholder], [title]')].flatMap((el) =>
+        ['aria-label', 'placeholder', 'title'].map((a) => el.getAttribute(a) ?? ''),
+      );
+      const texts = [...document.body.querySelectorAll('*')].filter((el) => el.children.length === 0).map((el) => el.textContent ?? '');
+      return [...new Set([...texts, ...attrs].map((s) => s.trim()).filter((s) => /[ыэъёЫЭЪЁ]/.test(s)))];
+    });
   }
 
   /** Быстрый путь: Главная → Новая партия → (настроить) → Начать. */
@@ -361,8 +422,11 @@ export const test = base.extend<{ app: App }>({
     await page.route('**/*', (route) => (route.request().url().startsWith(baseURL!) ? route.continue() : route.abort()));
     // Системные alert («Скоро: …») не должны подвешивать тест.
     page.on('dialog', (d) => void d.dismiss());
+    // Каждый тест начинается по-русски (язык page objects — общий на процесс).
+    setLang('ru');
     const app = new App(page);
     await use(app);
+    setLang('ru');
   },
 });
 

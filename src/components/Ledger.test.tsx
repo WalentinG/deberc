@@ -6,7 +6,7 @@ import type { HandInput } from '../domain/types';
 import { hands, match } from '../test/builders';
 import { Ledger } from './Ledger';
 import { LEDGER_FORMATS, resolveLedgerView, type LedgerFormat } from './ledgerView';
-import { ICONS, MARK_STYLES, MARK_TONES, type MarkStyle } from './marks/icons';
+import { ICONS, MARK_STYLES, MARK_TONES, type IconStyle, type MarkStyle } from './marks/icons';
 
 // Записка во ВСЕХ форматах × ВСЕХ наборах значков. Списки берутся из настроек приложения,
 // поэтому новый формат или набор значков попадает в матрицу сам.
@@ -14,6 +14,8 @@ const FORMATS = LEDGER_FORMATS.map((f) => f.id);
 const MARKS = MARK_STYLES.map((m) => m.id);
 const MATRIX = FORMATS.flatMap((format) => MARKS.map((markStyle) => ({ format, markStyle })));
 const isPaper = (format: LedgerFormat) => LEDGER_FORMATS.find((f) => f.id === format)!.paper === true;
+/** Набор значков-картинок (не «Словами» и не «Без пометок»). */
+const isIconStyle = (m: MarkStyle): m is IconStyle => m !== 'words' && m !== 'none';
 
 /**
  * Пример партии: 2 терца + белла (160 : 62), бэйт у «Вы» с полтиной (372 : 62, Б1), лыжа у «Вы» (534 : −38).
@@ -64,7 +66,7 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
 
   it('бэйт помечен «Б1» именно у получившей его команды', () => {
     const { root } = renderLedger(format, markStyle);
-    const icons = !paper && markStyle !== 'words';
+    const icons = !paper && isIconStyle(markStyle);
     if (icons) {
       const mark = root.querySelector('[aria-label="бэйт 1"]')!;
       expect(mark.querySelector('.mark__suffix')!.textContent).toBe('1');
@@ -83,7 +85,14 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
     }
   });
 
-  it(paper ? 'бумажный формат: значков нет никогда' : markStyle === 'words' ? 'пометки словами' : 'пометки значками выбранного набора', () => {
+  const marksTitle = paper
+    ? 'бумажный формат: значков нет никогда'
+    : markStyle === 'words'
+      ? 'пометки словами'
+      : markStyle === 'none'
+        ? 'без пометок: только «Б1» у бэйта'
+        : 'пометки значками выбранного набора';
+  it(marksTitle, () => {
     const { root } = renderLedger(format, markStyle);
     const marks = [...root.querySelectorAll('.mark')];
     if (paper) {
@@ -94,6 +103,12 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
     if (markStyle === 'words') {
       expect(marks).toHaveLength(0);
       expect([...root.querySelectorAll('.tag')].map((t) => t.textContent).filter((t) => !t!.startsWith('−'))).toEqual(['2×терц', 'белла', 'Б1', 'полтина', 'лыжа']);
+      return;
+    }
+    if (!isIconStyle(markStyle)) {
+      // «Без пометок»: комбинации, белла и лыжа не рисуются вовсе — остаётся только номер бэйта.
+      expect(marks).toHaveLength(0);
+      expect([...root.querySelectorAll('.tag')].map((t) => t.textContent).filter((t) => !t!.startsWith('−'))).toEqual(['Б1']);
       return;
     }
     expect(marks.map((m) => m.getAttribute('aria-label'))).toEqual(['2 × терц', 'белла', 'бэйт 1', 'полтина', 'лыжа']);

@@ -5,6 +5,7 @@
 import { LEDGER_FORMATS } from '../../src/components/ledgerView';
 import { MARK_STYLES } from '../../src/components/marks/icons';
 import type { Match, Rules } from '../../src/domain/types';
+import { LANGS } from '../../src/i18n';
 import { hands, match, rulesWith } from '../../src/test/builders';
 import { PREVIEW_TOKENS, TELEGRAM_THEME_ID, THEMES } from '../../src/themes/themes';
 
@@ -31,7 +32,16 @@ export const THEME_CASES: ThemeCase[] = [
  * Партия-образец для скриншотов: в ней есть всё, что умеет показывать записка.
  * 2 терца + белла → бэйт → лыжа → висяк у «Вы» → штраф-пересдача. Счёт 303 : 124.
  */
-export function sampleMatch(rules?: Rules): Match {
+export function sampleMatch(rules?: Rules, names?: { A: string; B: string }): Match {
+  const m = sampleHands(rules);
+  if (names) {
+    m.teams.A.name = names.A;
+    m.teams.B.name = names.B;
+  }
+  return m;
+}
+
+function sampleHands(rules?: Rules): Match {
   return match(
     [
       hands.made({ combos: { A: ['terz', 'terz'], B: [] }, bella: 'A' }),
@@ -45,6 +55,15 @@ export function sampleMatch(rules?: Rules): Match {
 }
 export const SAMPLE_SCORE = { A: 303, B: 124 };
 export const SAMPLE_HANDS = 5;
+
+/**
+ * Языки интерфейса. Для каждого — названия команд без чужих букв (в «Мы/Вы» есть «ы», которой нет в украинском),
+ * чтобы проверка «на экране нет непереведённых строк» была честной.
+ */
+export const LANG_CASES = LANGS.map((l) => ({
+  lang: l.id,
+  names: l.id === 'uk' ? { A: 'Одеса', B: 'Київ' } : { A: 'Мы', B: 'Вы' },
+}));
 
 /** Все сочетания переключателей правил, влияющих на ввод сдачи. */
 export const RULE_TOGGLE_CASES = [false, true].flatMap((hundred) =>

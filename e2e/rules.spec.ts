@@ -82,6 +82,95 @@ test.describe('правило «Штраф: можно записать и сд�
   });
 });
 
+test.describe('правило «После штрафа пересдаёт»', () => {
+  /** Сдача 1 (сдают Мы) → штраф-пересдача на сдаче 2 (сдают Вы) → кто сдаёт дальше? */
+  async function playUntilRedeal(app: App) {
+    await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
+    await app.playHand('Мы', 100);
+    await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
+    await app.sheet.addHand();
+    await app.hand.tap('Штраф');
+    await app.hand.save();
+  }
+
+  test('тот же (по умолчанию): после штрафа сдают те же', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await playUntilRedeal(app);
+    await app.sheet.expectSubtitle('сдача 3 · сдают Вы');
+    await app.playHand('Мы', 100);
+    await app.sheet.expectSubtitle('сдача 4 · сдают Мы');
+    // На главной очередь та же.
+    await app.back();
+    await expect(app.page.getByText('Сдача 4 · сдают Мы')).toBeVisible();
+  });
+
+  test('следующий: очередь идёт дальше, как после обычной сдачи', async ({ app }) => {
+    await matchWithRules(app, () => app.rules.redealBy('следующий'));
+    await playUntilRedeal(app);
+    await app.sheet.expectSubtitle('сдача 3 · сдают Мы');
+    // Отмена штрафа возвращает очередь.
+    await app.sheet.undoLastHand();
+    await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
+  });
+});
+
+test.describe('бэйт и лыжа вместе', () => {
+  test('при бэйте лыжу можно отметить только у получивших бэйт; очки видны, но не вводятся', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.tap('Бэйт');
+    await expect(app.hand.pointsInput).toBeHidden();
+    await expect(app.hand.readOnlyPoints('Мы')).toHaveText('0');
+    await expect(app.hand.readOnlyPoints('Вы')).toHaveText('162');
+
+    await app.hand.tap('Лыжа');
+    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Мы');
+    await expect(app.hand.result).toContainText('штраф Мы −100');
+    // Смена играющих переносит и бэйт, и лыжу.
+    await app.hand.playing('Вы');
+    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
+    await expect(app.hand.special('Бэйт')).toHaveText('Бэйт у Вы');
+    await expect(app.hand.readOnlyPoints('Мы')).toHaveText('162');
+    // Второе нажатие снимает лыжу, а не отдаёт её соперникам.
+    await app.hand.tap('Лыжа');
+    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа');
+    await app.hand.tap('Лыжа');
+    await app.hand.save();
+
+    await app.sheet.expectScore(162, -100);
+    await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
+    await expect(app.sheet.mark('лыжа')).toBeVisible();
+    await expect(app.sheet.baitDots(1)).toHaveAccessibleName('Бэйтов: 1 из 3');
+  });
+
+  test('штраф-пересдача: лыжа недоступна и штраф за неё не снимается', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.tap('Лыжа', 2);
+    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
+    await app.hand.tap('Штраф');
+    await expect(app.hand.special('Лыжа')).toBeDisabled();
+    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа');
+    await expect(app.hand.result).toContainText('счёт станет -100 : 0');
+    await app.hand.save();
+    await app.sheet.expectScore(-100, 0);
+    await expect(app.sheet.mark('лыжа')).toHaveCount(0);
+  });
+
+  test('обычная лыжа: очки только для чтения, вводить нечего', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await app.hand.tap('Лыжа', 2);
+    await expect(app.hand.pointsInput).toBeHidden();
+    await expect(app.hand.readOnlyPoints('Мы')).toHaveText('162');
+    await expect(app.hand.readOnlyPoints('Вы')).toHaveText('0');
+  });
+});
+
 test.describe('штрафы из правил', () => {
   test('свои штрафы: бэйт со 2-го −150, лыжа −50, ручной штраф −200', async ({ app }) => {
     await matchWithRules(app, async () => {

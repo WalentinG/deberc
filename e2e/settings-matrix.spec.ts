@@ -2,10 +2,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/app';
-import { FORMATS, MARKS, rgb, RULE_TOGGLE_CASES, SAMPLE_HANDS, SAMPLE_SCORE, sampleMatch, THEME_CASES } from './support/matrix';
+import { FORMATS, LANG_CASES, MARKS, rgb, RULE_TOGGLE_CASES, SAMPLE_HANDS, SAMPLE_SCORE, sampleMatch, THEME_CASES } from './support/matrix';
 
 // МАТРИЦА НАСТРОЕК. Настройки вида записки и правила влияют друг на друга, поэтому проверяем
-// не по одной, а все сочетания: формат × значки × тема (записка) и переключатели правил × клавиатура (ввод сдачи).
+// не по одной, а все сочетания: формат × значки × тема (записка), переключатели правил × клавиатура (ввод сдачи)
+// и язык × формат × значки (перевод записки и ввода сдачи).
 // Для каждого сочетания: экран открывается, счёт верный, ничего не вылезает за ширину телефона — и скриншот.
 //
 // Скриншоты складываются в e2e-artifacts/ (в CI — артефакт сборки): их удобно пролистать глазами.
@@ -53,8 +54,8 @@ test.describe('матрица: записка — формат × значки �
           // Формат.
           await expect(app.page.locator(format.id === 'paper' ? '.paper' : `.ledger--${format.id}`)).toBeVisible();
 
-          // Значки: в бумажных форматах и «Словами» картинок нет, бэйт подписан «Б1».
-          const icons = !format.paper && marks !== 'words';
+          // Значки: в бумажных форматах, «Словами» и «Без пометок» картинок нет, бэйт подписан «Б1».
+          const icons = !format.paper && marks !== 'words' && marks !== 'none';
           if (icons) {
             await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
             await expect(app.sheet.ledger.getByRole('img', { name: '2 × терц' })).toBeVisible();
@@ -62,6 +63,10 @@ test.describe('матрица: записка — формат × значки �
           } else {
             await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
             await expect(app.sheet.ledger).toContainText('Б1');
+            // «Без пометок»: кроме «Б1» — никаких тегов (в «Очки за сдачу» ещё теги штрафов «−100»).
+            if (marks === 'none' && !format.paper) {
+              await expect(app.sheet.ledger.locator('.tag').filter({ hasNotText: /^−\d+$/ })).toHaveText(['Б1']);
+            }
           }
           await expect(app.sheet.ledger).toHaveCSS('font-family', format.paper ? /Caveat/ : /apple-system|system-ui|Segoe/);
 
@@ -113,5 +118,96 @@ test.describe('матрица: ввод сдачи — правила × сво�
         await app.sheet.expectScore(SAMPLE_SCORE.A + 62, SAMPLE_SCORE.B + 100 + 81);
       });
     }
+  }
+});
+
+test.describe('матрица: язык × формат записки × значки', () => {
+  for (const { lang, names } of LANG_CASES) {
+    for (const format of FORMATS) {
+      for (const marks of ['playful', 'words'] as const) {
+        test(`${lang} · ${format.id} · ${marks}`, async ({ app }, testInfo) => {
+          app.useLang(lang);
+          await app.open({
+            matches: [sampleMatch(undefined, names)],
+            settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks, language: lang },
+          });
+          await expect(app.page.locator('html')).toHaveAttribute('lang', lang);
+          await app.home.continueMatch();
+
+          await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+          await app.sheet.expectHands(SAMPLE_HANDS);
+          await app.sheet.expectTitle(app.t('До 1001 · Клабор'));
+          // Пятая сдача — штраф-пересдача: её сдавала первая команда, она же и пересдаёт.
+          await app.sheet.expectSubtitle(app.t(`сдача 6 · сдают ${names.A}`));
+          await expect(app.sheet.addHandButton).toBeVisible();
+
+          if (!format.paper && marks === 'playful') {
+            await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
+            await expect(app.sheet.mark('2 × терц')).toBeVisible();
+            await expect(app.sheet.mark('лыжа')).toBeVisible();
+          } else if (!format.paper) {
+            await expect(app.sheet.ledger.locator('.tag').filter({ hasNotText: /^−\d+$/ })).toHaveText(
+              [`2×${app.t('терц')}`, app.t('белла'), 'Б1', app.t('лыжа'), app.t('пересдача')],
+            );
+          }
+
+          await app.sheet.openMenu();
+          await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toBeVisible();
+          await expect(app.sheet.menuItem('Завершить партию')).toBeVisible();
+          await expect(app.sheet.menuItem('Удалить партию')).toBeVisible();
+          if (lang === 'uk') expect(await app.untranslated()).toEqual([]);
+          await app.sheet.closeMenu();
+
+          if (lang === 'uk') expect(await app.untranslated()).toEqual([]);
+          await expectFitsWidth(app.page);
+          await shot(app.page, testInfo, `lang/${lang}`, `ledger_${format.id}_${marks}`);
+        });
+      }
+    }
+
+    test(`${lang} · ввод сдачи: все режимы`, async ({ app }, testInfo) => {
+      app.useLang(lang);
+      const all = RULE_TOGGLE_CASES[RULE_TOGGLE_CASES.length - 1]!; // всё включено
+      await app.open({
+        matches: [sampleMatch(all.rules, names)],
+        settings: { haptics: true, confirmUndo: false, showKeypad: true, language: lang },
+      });
+      await app.home.continueMatch();
+      await app.sheet.addHand();
+      await app.hand.expectOpen(SAMPLE_HANDS + 1);
+      const check = async (name: string) => {
+        if (lang === 'uk') expect(await app.untranslated(), name).toEqual([]);
+        await expectFitsWidth(app.page);
+        await shot(app.page, testInfo, `lang/${lang}`, `hand_${name}`);
+      };
+
+      await app.hand.combo(names.A, 'Терц');
+      await app.hand.combo(names.A, 'Сотня');
+      await app.hand.bella(names.B);
+      await app.hand.key('200');
+      await expect(app.hand.result).toContainText(`${names.A} ${app.t('сыграли')}`);
+      await check('normal');
+
+      await app.hand.tap('Бэйт');
+      await app.hand.tap('Лыжа');
+      await expect(app.hand.result).toContainText(app.t(`Бэйт у ${names.A}`));
+      await check('bait-ski');
+      await app.hand.tap('Лыжа');
+
+      await app.hand.tap('Штраф');
+      await app.hand.penaltyKind('Записать сдачу');
+      await check('penalty-score');
+
+      await app.hand.tap('Партия!');
+      await app.hand.key('50');
+      await expect(app.hand.saveButton).toBeDisabled();
+      await check('closing-short');
+
+      await app.hand.tap('Партия!');
+      await app.hand.playing(names.B);
+      await app.hand.key('120');
+      await app.hand.save();
+      await app.sheet.expectHands(SAMPLE_HANDS + 1);
+    });
   }
 });

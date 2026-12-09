@@ -1,0 +1,141 @@
+import { expect, test } from './support/app';
+
+// Язык интерфейса: переключение в настройках и партия целиком по-украински.
+// Page objects переводят свои подписи тем же словарём, что и приложение, — сценарий тот же, что и по-русски.
+
+test.describe('язык интерфейса', () => {
+  test('переключение на украинский и обратно: сразу, без перезапуска, и сохраняется', async ({ app }) => {
+    await app.open();
+    await expect(app.page.getByRole('button', { name: '+ Новая партия' })).toBeVisible();
+    await app.home.openSettings();
+    await expect(app.page.getByRole('button', { name: 'Русский', exact: true })).toHaveAttribute('aria-pressed', 'true');
+
+    await app.settings.language('uk');
+    await expect(app.page.locator('.topbar__title')).toHaveText('Налаштування');
+    await expect(app.page.getByRole('button', { name: 'Українська', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(await app.untranslated()).toEqual([]);
+
+    await app.back();
+    await expect(app.page.getByRole('button', { name: '+ Нова партія' })).toBeVisible();
+    await expect(app.page.getByText('записка для пари на пару')).toBeVisible();
+    expect(await app.untranslated()).toEqual([]);
+
+    await app.restart();
+    await expect(app.page.getByRole('button', { name: '+ Нова партія' })).toBeVisible();
+    expect((await app.saved()).settings?.language).toBe('uk');
+
+    await app.home.openSettings();
+    await app.settings.language('ru');
+    await expect(app.page.locator('.topbar__title')).toHaveText('Настройки');
+    await app.back();
+    await expect(app.page.getByRole('button', { name: '+ Новая партия' })).toBeVisible();
+  });
+
+  test('партия по-украински: новая партия → сдачи → меню ⋯ → завершение → история', async ({ app }) => {
+    await app.open();
+    await app.home.openSettings();
+    await app.settings.language('uk');
+    await app.back();
+
+    await app.home.newMatch();
+    await expect(app.page.locator('.topbar__title')).toHaveText('Нова партія');
+    // Команды по умолчанию названы по-украински.
+    await expect(app.page.getByLabel('Команда 1')).toHaveValue('Ми');
+    await expect(app.page.getByLabel('Команда 2')).toHaveValue('Ви');
+    expect(await app.untranslated()).toEqual([]);
+    await app.newMatch.playTo(301);
+    await app.newMatch.start();
+
+    await app.sheet.expectTitle('До 301 · Клабор');
+    await app.sheet.expectSubtitle('роздача 1 · роздають Ми');
+    await expect(app.page.getByText('Поки жодної роздачі')).toBeVisible();
+    await expect(app.page.getByRole('button', { name: '+ Роздача' })).toBeVisible();
+    expect(await app.untranslated()).toEqual([]);
+
+    await test.step('обычная сдача с комбинацией', async () => {
+      await app.sheet.addHand();
+      await expect(app.page.locator('.topbar__title')).toHaveText('Роздача 1');
+      await expect(app.hand.gameBadge).toHaveText('Гра 162');
+      await app.hand.combo('Мы', 'Терц');
+      await app.hand.bella('Вы');
+      await expect(app.hand.hint).toHaveText('Гра 202: від 20 до 182');
+      await app.hand.points(182);
+      await expect(app.hand.result).toContainText('Ми зіграли');
+      await expect(app.hand.result).toContainText('рахунок стане 182 : 20');
+      expect(await app.untranslated()).toEqual([]);
+      await app.hand.save();
+      await app.sheet.expectScore(182, 20);
+    });
+
+    await test.step('бэйт кнопкой, лыжа, штраф', async () => {
+      await app.sheet.addHand();
+      await app.hand.playing('Вы');
+      await app.hand.tap('Бэйт');
+      await expect(app.hand.special('Бэйт')).toHaveText('Бейт у Ви');
+      await expect(app.hand.result).toContainText('Бейт у Ви');
+      expect(await app.untranslated()).toEqual([]);
+      await app.hand.save();
+      await app.sheet.expectScore(344, 20);
+
+      await app.sheet.addHand();
+      await app.hand.tap('Штраф');
+      await expect(app.hand.result).toContainText('перероздача');
+      expect(await app.untranslated()).toEqual([]);
+      await app.hand.save();
+      await app.sheet.expectScore(244, 20);
+      await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
+      await app.sheet.expectSubtitle('перемога «Ми»');
+      expect(await app.untranslated()).toEqual([]);
+    });
+
+    await test.step('меню ⋯ и завершение', async () => {
+      await app.sheet.undoLastHand();
+      await app.sheet.expectScore(344, 20);
+      await app.sheet.openMenu();
+      await expect(app.sheet.menuItem('Завершить партию')).toContainText('перемога «Ми»');
+      expect(await app.untranslated()).toEqual([]);
+      await app.sheet.menuItem('Завершить партию').click();
+      await expect(app.dialogs.confirm).toContainText('Завершити партію?');
+      expect(await app.untranslated()).toEqual([]);
+      await app.dialogs.accept('Завершить');
+      await expect(app.page.getByText('Перемога «Ми»')).toBeVisible();
+      await expect(app.page.getByText(/2 роздачі/)).toBeVisible();
+      expect(await app.untranslated()).toEqual([]);
+    });
+
+    await test.step('главная и история', async () => {
+      await app.page.getByRole('button', { name: 'Закрити' }).click();
+      await expect(app.home.recent).toContainText('перемога Ми');
+      expect(await app.untranslated()).toEqual([]);
+      await app.home.openHistory();
+      await expect(app.page.locator('.match-row')).toContainText('2 роздачі · Клабор до 301');
+      expect(await app.untranslated()).toEqual([]);
+    });
+  });
+
+  test('настройки и правила по-украински переведены целиком', async ({ app }) => {
+    app.useLang('uk');
+    await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk' } });
+    await app.home.openSettings();
+    for (const row of ['Формат счёта', 'Значки', 'Шрифт', 'Оформление', 'Правила по умолчанию', 'Что нового']) {
+      await app.settings.open(row);
+      // «Что нового» — история релизов, её не переводим.
+      if (row !== 'Что нового') expect(await app.untranslated(), row).toEqual([]);
+      await app.back();
+    }
+  });
+});
+
+test.describe('язык по умолчанию', () => {
+  test.use({ locale: 'uk-UA' });
+
+  test('украинский телефон → приложение сразу по-украински; выбор «Русский» сильнее', async ({ app }) => {
+    app.useLang('uk');
+    await app.open();
+    await expect(app.page.getByRole('button', { name: '+ Нова партія' })).toBeVisible();
+    await app.home.openSettings();
+    await app.settings.language('ru');
+    await app.restart();
+    await expect(app.page.getByRole('button', { name: '+ Новая партия' })).toBeVisible();
+  });
+});

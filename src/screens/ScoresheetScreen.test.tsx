@@ -13,7 +13,7 @@ function openSheet(options: Parameters<typeof seedMatch>[0] = {}) {
   const user = renderApp({ name: 'scoresheet', matchId });
   return { user, matchId, handsLeft: () => matchById(matchId)?.hands.length };
 }
-const MENU = 'Ещё: отменить сдачу, удалить партию';
+const MENU = 'Ещё: отменить сдачу, завершить или удалить партию';
 const menuItem = (name: RegExp) => within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name }) as HTMLButtonElement;
 const scoreCards = () => [...document.querySelectorAll('.score-card__total')].map((n) => n.textContent);
 
@@ -45,6 +45,22 @@ describe('записка: шапка и счёт', () => {
     openSheet({ rules: rulesWith({ baitPenaltyFrom: 2 }), hands: [hands.bait(), hands.bait(), hands.bait()] });
     expect(screen.getByRole('img', { name: 'Бэйтов: 3 из 2' })).toBeTruthy();
     expect(scoreCards()).toEqual(['-200', '486']);
+  });
+
+  it.each([
+    // После штрафа-пересдачи: 'same' (по умолчанию) — пересдаёт тот же, 'next' — следующий.
+    { name: 'по умолчанию пересдаёт тот же', rules: {}, dealer: 'Вы' },
+    { name: 'penaltyRedeal same', rules: { penaltyRedeal: 'same' as const }, dealer: 'Вы' },
+    { name: 'penaltyRedeal next', rules: { penaltyRedeal: 'next' as const }, dealer: 'Мы' },
+  ])('очередь сдачи после штрафа-пересдачи: $name → сдают $dealer', ({ rules, dealer }) => {
+    // Сдают: Мы (сдача 1), Вы (сдача 2 — штраф, пересдача), дальше — по правилу.
+    openSheet({ rules: rulesWith(rules), hands: [hands.made(), hands.penalty()] });
+    expect(screen.getByText(`сдача 3 · сдают ${dealer}`)).toBeTruthy();
+  });
+
+  it('штраф вместе со сдачей очередь не задерживает', () => {
+    openSheet({ rules: rulesWith({ penaltyWithScore: true }), hands: [hands.made(), hands.made({ penalty: { team: 'A', points: 100, withScore: true } })] });
+    expect(screen.getByText('сдача 3 · сдают Мы')).toBeTruthy();
   });
 
   it('висяк виден под счётом, пока не решился', () => {
@@ -139,14 +155,45 @@ describe('меню «⋯»', () => {
 describe('конец партии', () => {
   const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
 
-  it('есть победитель: вместо «+ Сдача» — «Завершить партию»', async () => {
+  it('есть победитель: «Завершить партию» — в меню «⋯», с подтверждением; внизу по-прежнему «+ Сдача»', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
     expect(screen.getByText('победа «Мы»')).toBeTruthy();
-    expect(queryButton('+ Сдача')).toBeNull();
-    await user.click(button('Завершить партию'));
+    expect(button('+ Сдача')).toBeTruthy();
+    expect(queryButton(/Завершить партию/)).toBeNull();
+
+    await user.click(button(MENU));
+    expect(menuItem(/Завершить партию/).textContent).toContain('победа «Мы»');
+    await user.click(menuItem(/Завершить партию/));
+    const dialog = screen.getByRole('alertdialog', { name: 'Завершить партию?' });
+    expect(dialog.textContent).toContain('Победа «Мы».');
+    // Завершение — не опасное действие: обычная мягкая кнопка.
+    expect(within(dialog).getByRole('button', { name: 'Завершить' }).className).toBe('btn');
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    expect(matchById(matchId).finishedAt).toBeNull();
+
+    await user.click(button(MENU));
+    await user.click(menuItem(/Завершить партию/));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Завершить' }));
     expect(matchById(matchId).finishedAt).not.toBeNull();
     expect(currentScreen()).toEqual({ name: 'end', matchId });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+  });
+
+  it('без победителя партию тоже можно завершить — досрочно, с предупреждением', async () => {
+    const { user, matchId } = openSheet({ hands: [hands.made()] });
+    await user.click(button(MENU));
+    expect(menuItem(/Завершить партию/).textContent).toContain('победителя ещё нет');
+    await user.click(menuItem(/Завершить партию/));
+    expect(screen.getByRole('alertdialog').textContent).toContain('Победителя пока нет — партия закончится досрочно.');
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Завершить' }));
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(screen.getByText('Партия завершена')).toBeTruthy();
+  });
+
+  it('после победы можно играть дальше: «+ Сдача» открывает ввод', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
+    await user.click(button('+ Сдача'));
+    expect(currentScreen()).toEqual({ name: 'hand', matchId });
   });
 
   it('отмена сдачи возвращает партию в игру', async () => {
@@ -154,6 +201,7 @@ describe('конец партии', () => {
     await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(button('+ Сдача')).toBeTruthy();
+    expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
   });
 
   it('законченная партия: только просмотр — сдачи не открываются, отмены нет', async () => {
@@ -162,6 +210,7 @@ describe('конец партии', () => {
     expect(queryButton(/Сдача 1, исправить/)).toBeNull();
     await user.click(button(MENU));
     expect(menuItem(/Отменить последнюю сдачу/).disabled).toBe(true);
+    expect(menuItem(/Завершить партию/).disabled).toBe(true);
     await user.click(button('Закрыть'));
     await user.click(button('Итоги партии'));
     expect(currentScreen()).toEqual({ name: 'end', matchId });
@@ -183,7 +232,9 @@ describe('вид записки из настроек: формат × знач�
       expect(scoreCards()).toEqual(['282', '124']);
       expect(ledger.style.fontFamily).toContain(view.paper ? 'Caveat' : 'JetBrains Mono');
       const icons = ledger.querySelectorAll('.mark').length;
-      expect(icons > 0).toBe(!view.paper && marks !== 'words');
+      expect(icons > 0).toBe(!view.paper && marks !== 'words' && marks !== 'none');
+      // «Б1» видно при любых значках — хотя бы подписью.
+      if (view.paper || marks === 'words' || marks === 'none') expect(ledger.textContent).toContain('Б1');
       // Сдачу можно открыть в любом формате.
       expect(screen.getAllByRole('button', { name: 'Сдача 3, исправить' }).length).toBeGreaterThan(0);
     },

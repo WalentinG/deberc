@@ -133,6 +133,45 @@ describe('«Бэйт» кнопкой (forcedBait)', () => {
   });
 });
 
+describe('«Бэйт» кнопкой + лыжа', () => {
+  it('лыжа у получивших бэйт: штраф за лыжу из правил, их комбинации не считаются, бэйт засчитан (вся матрица правил)', () =>
+    forEachRules((rules, name) => {
+      for (const playing of TEAMS) {
+        const o = other(playing);
+        const combos = { A: [] as CombinationKind[], B: [] as CombinationKind[] };
+        combos[playing] = ['terz', 'fifty'];
+        const hin = input({ playing, forcedBait: true, ski: playing, combos, bella: o });
+        expect(validateHand(hin, rules), name).toEqual([]);
+        const s = computeMatch({ rules, hands: [hand(hin)] });
+        const row = s.rows[0]!;
+        expect(row.result.outcome, name).toBe('bait');
+        expect(row.result.gameNumber, name).toBe(182);
+        expect(row.result.scored[o], name).toBe(182);
+        expect(row.result.scored[playing], name).toBe(0);
+        expect(s.baits[playing], name).toBe(1);
+        const fine = rules.skiPenalty + (rules.baitPenaltyFrom <= 1 ? rules.baitPenalty : 0);
+        expect(s.totals[playing], name).toBe(0 - fine);
+      }
+    }));
+
+  it.each([
+    { playing: 'A', ski: 'A', ok: true },
+    { playing: 'B', ski: 'B', ok: true },
+    { playing: 'A', ski: 'B', ok: false },
+    { playing: 'B', ski: 'A', ok: false },
+    { playing: 'A', ski: null, ok: true },
+  ] as const)('играли $playing, лыжа у $ski → допустимо: $ok', ({ playing, ski, ok }) => {
+    const errors = validateHand(input({ playing, forcedBait: true, ski }), klabor);
+    expect(errors).toEqual(ok ? [] : ['При бэйте лыжа может быть только у получивших бэйт']);
+  });
+
+  it('при «Партия!» лыжи не бывает', () => {
+    for (const ski of TEAMS) {
+      expect(validateHand(input({ closing: { team: 'A', cards: 40 }, ski }), klabor)).toEqual(['При «Партия!» лыжи не бывает']);
+    }
+  });
+});
+
 describe('«Партия!» (closing)', () => {
   it('закрывшим — карты + за слово, соперникам 0, даже если закрыли не играющие', () => {
     for (const playing of TEAMS) {

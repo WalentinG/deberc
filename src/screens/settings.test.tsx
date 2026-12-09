@@ -69,8 +69,8 @@ describe('Настройки: меню', () => {
 
   it('заглушки честно говорят «скоро»', async () => {
     const user = renderApp({ name: 'settings' });
-    await user.click(row('Язык'));
-    expect(window.alert).toHaveBeenCalledWith('Скоро: другие языки');
+    await user.click(row('Как вести записку'));
+    expect(window.alert).toHaveBeenCalledWith('Скоро: как вести записку');
   });
 
   it('«Что нового»: пометка «новое» пропадает после открытия', async () => {
@@ -112,10 +112,15 @@ describe('Вид записки: значки', () => {
     const user = renderApp({ name: 'markStyle' });
     await user.click(button(new RegExp(`^${title}`)));
     expect(store().settings.markStyle).toBe(id);
+    const hasIcons = id !== 'words' && id !== 'none';
     const icons = document.querySelectorAll('.preview-area .ledger .mark').length;
-    expect(icons > 0).toBe(id !== 'words');
+    expect(icons > 0).toBe(hasIcons);
     // Легенда значков есть только у наборов значков.
-    expect(document.querySelector('.style-option__legend') !== null).toBe(id !== 'words');
+    expect(document.querySelector('.style-option__legend') !== null).toBe(hasIcons);
+    // «Б1» в превью есть всегда: значком, словом или единственной пометкой в «Без пометок».
+    const tags = [...document.querySelectorAll('.preview-area .ledger .tag')].map((t) => t.textContent);
+    if (id === 'none') expect(tags).toEqual(['Б1']);
+    if (id === 'words') expect(tags).toEqual(['2×терц', 'белла', 'Б1', 'полтина', 'лыжа']);
   });
 
   it.each(LEDGER_FORMATS.filter((f) => f.paper).map((f) => ({ id: f.id, title: f.title })))(
@@ -138,7 +143,7 @@ describe('Вид записки: значки', () => {
 
 describe('Вид записки: шрифт', () => {
   it.each(LEDGER_FONTS.map((f) => ({ id: f.id, title: f.title })))('выбор «$title» сохраняется и применяется к превью', async ({ id, title }) => {
-    setSettings({ ledgerFont: id === 'inter' ? 'mono' : 'inter' });
+    setSettings({ ledgerFont: id === 'rubik' ? 'mono' : 'rubik' });
     const user = renderApp({ name: 'ledgerFont' });
     const option = button(new RegExp(`^${title} · 1 001`));
     await user.click(option);
@@ -148,10 +153,29 @@ describe('Вид записки: шрифт', () => {
     expect((document.querySelector('.preview-area .ledger') as HTMLElement).style.fontFamily.replace(/"/g, "'")).toBe(family);
   });
 
+  it('шрифты показаны по группам, в порядке списка; Inter больше нет, есть Oswald', () => {
+    renderApp({ name: 'ledgerFont' });
+    const groups = [...document.querySelectorAll('.list-group')].map((g) => g.textContent);
+    expect(groups).toEqual([...new Set(LEDGER_FONTS.map((f) => f.group))]);
+    expect(groups).toEqual(['Обычные', 'Узкие', 'Табло', 'Рукописные']);
+    // Под заголовком группы идут именно её шрифты.
+    const list = [...document.querySelectorAll('.card.list:not(.ledger) > *')].map((n) => (n.classList.contains('list-group') ? `# ${n.textContent}` : n.textContent!.split(' · ')[0]));
+    expect(list).toEqual(LEDGER_FONTS.flatMap((f, i) => (LEDGER_FONTS[i - 1]?.group !== f.group ? [`# ${f.group}`, f.title] : [f.title])));
+    expect(list).toContain('Oswald');
+    expect(list).not.toContain('Inter');
+  });
+
+  it('сохранённый раньше шрифт Inter (его убрали) открывается системным', () => {
+    setSettings({ ledgerFont: 'inter' as never });
+    renderApp({ name: 'ledgerFont' });
+    expect(isOn(button(/^Системный · 1 001/))).toBe(true);
+    expect((document.querySelector('.preview-area .ledger') as HTMLElement).style.fontFamily).toContain('apple-system');
+  });
+
   it('в бумажном формате шрифт не выбирается', async () => {
     setSettings({ ledgerFormat: 'symbols', ledgerFont: 'rubik' });
     const user = renderApp({ name: 'ledgerFont' });
-    const option = button(/^Inter · 1 001/) as HTMLButtonElement;
+    const option = button(/^Oswald · 1 001/) as HTMLButtonElement;
     expect(option.disabled).toBe(true);
     await user.click(option);
     expect(store().settings.ledgerFont).toBe('rubik');
@@ -293,6 +317,16 @@ describe('Правила', () => {
     expect(store().draft!.rules.hundred).toBe(true);
     expect(store().defaultRules).toEqual(klabor);
     expect(currentScreen()).toEqual({ name: 'newMatch' });
+  });
+
+  it('«После штрафа пересдаёт»: по умолчанию тот же, можно выбрать следующего', async () => {
+    const user = openRules();
+    const redeal = group('Кто пересдаёт после штрафа');
+    expect(isOn(redeal.getByRole('button', { name: 'тот же' }))).toBe(true);
+    await user.click(redeal.getByRole('button', { name: 'следующий' }));
+    expect(isOn(redeal.getByRole('button', { name: 'следующий' }))).toBe(true);
+    await user.click(button('Сохранить'));
+    expect(store().defaultRules).toEqual({ ...klabor, penaltyRedeal: 'next' });
   });
 
   it('пункты «скоро» выключены', () => {

@@ -25,7 +25,7 @@ test.describe('вид записки', () => {
 
     for (const [title, selector] of [
       ['Итог и прибавка рядом', '.ledger--side'],
-      ['Классика', '.ledger--classic'],
+      ['Очки за сдачу', '.ledger--classic'],
       ['Как на бумаге', '.paper'],
       ['Символами', '.ledger--symbols'],
       ['Прибавка над итогом', '.ledger--stacked'],
@@ -55,6 +55,27 @@ test.describe('вид записки', () => {
     await app.home.continueMatch();
     await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
     await expect(app.sheet.ledger.locator('.tag')).toHaveText(['терц', 'Б1', 'лыжа']);
+    await app.back();
+
+    // «Без пометок»: остаётся только номер бэйта.
+    await chooseInSettings(app, 'Значки', 'Без пометок');
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
+    await expect(app.sheet.ledger.locator('.tag')).toHaveText(['Б1']);
+    await app.sheet.expectScore(282, 124);
+  });
+
+  test('шрифты сгруппированы; узкий Oswald выбирается и применяется', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await app.home.openSettings();
+    await app.settings.open('Шрифт');
+    await expect(app.page.locator('.list-group')).toHaveText(['Обычные', 'Узкие', 'Табло', 'Рукописные']);
+    await expect(app.settings.option('Inter')).toHaveCount(0);
+    await app.settings.choose('Oswald');
+    await app.back();
+    await app.back();
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger).toHaveCSS('font-family', /Oswald/);
   });
 
   test('шрифт записки меняется, остальной интерфейс — нет', async ({ app }) => {
@@ -77,7 +98,7 @@ test.describe('вид записки', () => {
     await expect(app.settings.option('Игривые')).toBeDisabled();
     await app.back();
     await app.settings.open('Шрифт');
-    await expect(app.settings.option('Inter')).toBeDisabled();
+    await expect(app.settings.option('Oswald')).toBeDisabled();
     await app.back();
     await app.back();
 
@@ -87,7 +108,7 @@ test.describe('вид записки', () => {
     await expect(app.sheet.ledger).toContainText('Б1');
     await app.back();
 
-    await chooseInSettings(app, 'Формат счёта', 'Классика');
+    await chooseInSettings(app, 'Формат счёта', 'Очки за сдачу');
     await app.home.continueMatch();
     await expect(app.sheet.ledger).toHaveCSS('font-family', /JetBrains Mono/);
     await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
