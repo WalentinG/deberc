@@ -345,7 +345,7 @@ test.describe('оформление', () => {
     await app.home.openSettings();
     await expect(app.settings.row('Оформление')).toContainText('Новогодняя');
     await app.settings.open('Оформление');
-    await expect(app.settings.theme('Одесское море')).toBeDisabled();
+    await expect(app.page.locator('.theme-card')).toHaveCount(2); // только «Как в Telegram» и «Новогодняя», без «скоро»
     await app.settings.chooseTheme('Как в Telegram');
     expect(await app.token('--dn-bg')).toBe(telegramBg);
     await expect(app.page.locator('.snow')).toHaveCount(0);

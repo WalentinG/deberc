@@ -35,7 +35,7 @@ function openEdit(played: Partial<HandInput>[], n: number, rules: Rules = klabor
 
 const points = (team = 'Мы') => screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
 const result = () => document.querySelector('.result')!.textContent!;
-const hint = () => document.querySelector('.form-hint')!.textContent!;
+const hint = () => document.querySelector('.result__warn')?.textContent ?? '';
 const saveButton = () => (queryButton('Записать') ?? button('Сохранить')) as HTMLButtonElement;
 /** Чипы «за слово» команды. */
 const word = (team: string) => within(screen.getByText(team, { selector: '.combo-team__name' }).closest('.combo-team') as HTMLElement);

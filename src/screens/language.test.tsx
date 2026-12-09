@@ -194,7 +194,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
     for (let i = 0; i < 4; i++) await user.click(teamChips(0)[0]!); // больше четырёх
     expect(untranslated()).toEqual([]);
-    expect(document.querySelector('.form-hint')!.textContent).not.toBe('');
+    expect(document.querySelector('.result__warn')?.textContent ?? '').not.toBe('');
   });
 
   it.each([

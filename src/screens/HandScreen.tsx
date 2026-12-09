@@ -1,8 +1,8 @@
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
-import { useMemo, useState } from 'react';
+import { cloneElement, useMemo, useState, type ReactElement } from 'react';
 import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
-import { Chip } from '../components/Chip';
+import { Badge, Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
@@ -333,14 +333,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     >
       <TopBar
         title={tr(`Сдача ${handIndex + 1}`)}
-        // Под заголовком — что запишется и каким станет счёт.
-        subtitle={
-          row
-            ? tr(`Игра ${gameNumber} · ${row.result.scored.A} : ${row.result.scored.B} → ${row.totals.A} : ${row.totals.B}`)
-            : tr(`Игра ${gameNumber}`)
-        }
-        small
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
+        right={<Badge tone="outline">{tr("Игра ")}{gameNumber}</Badge>}
       />
 
       {voiceInput && !voiceOpen && (
@@ -388,12 +382,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             <SoftButton type="submit">{tr('Готово')}</SoftButton>
           </div>
         </form>
-      )}
-      {voiceInput && voiceHeard && !voiceOpen && (
-        <div className="muted small" aria-live="polite">
-          {tr('Понял: ')}
-          {voiceHeard}
-        </div>
       )}
 
       <SegmentedControl<TeamId>
@@ -454,11 +442,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </Chip>
       </div>
 
-      {mode === 'bait' && (
-        <div className="muted small">
-          {tr("Очки можно не считать: ")}{teams[other(playing)].name} {tr("получат всю игру — ")}{gameNumber}.
-        </div>
-      )}
 
       {mode === 'penalty' && (
         <div className="card panel">
@@ -554,11 +537,19 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </>
       )}
 
-      <div className={hint ? 'form-hint form-hint--warn' : 'form-hint'} aria-live="polite">
-        {tr(hint)}
-      </div>
-
-      <ResultBox match={match} row={row} errors={errors} forcedBait={mode === 'bait'} />
+      {/* Вся информация — подсказки, предупреждения, «понял» голосом, что запишется — в одном окне результата:
+          строки не появляются и не исчезают по экрану, и он не дёргается. */}
+      <ResultBox
+        match={match}
+        row={row}
+        errors={errors}
+        forcedBait={mode === 'bait'}
+        warn={hint ? tr(hint) : ''}
+        notes={[
+          voiceInput && voiceHeard && !voiceOpen ? tr('Понял: ') + voiceHeard : '',
+          mode === 'bait' ? tr("Очки можно не считать: ") + teams[other(playing)].name + ' ' + tr("получат всю игру — ") + gameNumber + '.' : '',
+        ].filter(Boolean)}
+      />
 
       {showKeypad && needsPoints && (
         <Keypad
@@ -634,8 +625,37 @@ function previewRow(match: Match, index: number, input: HandInput, existingId?: 
   return computeMatch({ ...match, hands }).rows[index] ?? null;
 }
 
-/** Строка результата: сыграли / бэйт / висяк / штраф и что станет со счётом. */
-function ResultBox(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }) {
+/**
+ * Окно результата: сверху — предупреждение ввода и заметки (голос, бэйт), ниже — сыграли / бэйт / висяк / штраф
+ * и что станет со счётом. Всё в одном окне, чтобы экран не дёргался от появляющихся строк.
+ */
+function ResultBox(props: {
+  match: Match;
+  row: ScoresheetRow | null;
+  errors: string[];
+  forcedBait: boolean;
+  warn?: string;
+  notes?: string[];
+}) {
+  const { warn = '', notes = [] } = props;
+  const body = ResultBody(props);
+  if (!warn && notes.length === 0) return body;
+  const head = (
+    <>
+      {warn && <span className="result__warn danger">{warn}</span>}
+      {notes.map((n) => (
+        <span key={n} className="result__note muted">
+          {n}
+        </span>
+      ))}
+    </>
+  );
+  if (!body) return <div className={warn ? 'result result--warn' : 'result'} aria-live="polite">{head}</div>;
+  const el = body as ReactElement<{ className?: string; children?: React.ReactNode }>;
+  return cloneElement(el, { className: (el.props.className ?? 'result') + (warn ? ' result--warn' : '') }, head, el.props.children);
+}
+
+function ResultBody(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }) {
   const { match, row, errors, forcedBait } = props;
   if (errors.length > 0) {
     return (

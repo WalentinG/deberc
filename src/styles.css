@@ -677,6 +677,17 @@ html.keyboard-open .screen__footer {
   line-height: 1.4;
   min-height: 60px;
 }
+/* Предупреждение и заметки — верхними строками того же окна результата. */
+.result__warn,
+.result__note {
+  display: block;
+}
+.result__warn {
+  font-weight: 600;
+}
+.result--warn {
+  box-shadow: inset 0 0 0 1px var(--dn-danger);
+}
 .result--made {
   background: var(--dn-success-soft);
 }
