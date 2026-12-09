@@ -299,10 +299,15 @@ test.describe('матрица: пометка победы × формат × з
           await expect(ledger).not.toContainText('победа');
         } else if (marks === 'words' || marks === 'none') {
           await expect(ledger.locator('.tag').filter({ hasText: /^победа$/ })).toHaveCount(1);
+          await expect(app.sheet.column(1).locator('.tag').filter({ hasText: /^проиграли$/ })).toHaveCount(1);
         } else {
           await expect(app.sheet.mark('победа')).toHaveCount(1);
           await expect(app.sheet.column(0).getByRole('img', { name: 'победа' })).toBeVisible();
+          await expect(app.sheet.column(1).getByRole('img', { name: 'проиграли' })).toHaveCount(1);
         }
+        // Шапка: кубок и «победа» у победителей, «проиграли» у соперников — при любом формате.
+        await expect(app.sheet.scoreCard(0)).toContainText('победа');
+        await expect(app.sheet.scoreCard(1)).toContainText('проиграли');
         await expectFitsWidth(app.page);
         await shot(app.page, testInfo, 'win', `${format.id}_${marks}`);
       });

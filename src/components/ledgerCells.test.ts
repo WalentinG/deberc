@@ -61,6 +61,9 @@ describe('cellMarks: пометки в клетке', () => {
     expect(cellMarks(row, 'A', hin, undefined, true).map((x) => x.kind)).toEqual(['terz', 'win']);
     expect(cellMarks(row, 'A', hin, undefined, false).map((x) => x.kind)).toEqual(['terz']);
     expect(cellMarks(row, 'B', hin, undefined, true).map((x) => x.kind)).toEqual(['win']);
+    // У проигравших — своя пометка.
+    expect(cellMarks(row, 'B', hin, 'B', 'lose').map((x) => x.kind)).toEqual(['dealer', 'lose']);
+    expect(cellMarks(row, 'A', hin, undefined, 'lose').map((x) => x.kind)).toEqual(['terz', 'lose']);
   });
 
   it('порядок: бэйт, комбинации, белла', () => {

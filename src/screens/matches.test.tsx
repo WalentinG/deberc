@@ -146,6 +146,15 @@ describe('Новая партия', () => {
   };
   const created = () => store().matches[0]!;
 
+  it('порядок блоков: команды → Играем до → Правила → Начальный счёт → Первыми сдают', () => {
+    open();
+    const order = ['Играем до', 'Правила: Клабор', 'Начальный счёт', 'Первыми сдают'].map((text) => screen.getAllByText(text)[0]!);
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
+    }
+    expect(screen.getAllByLabelText(/^Команда/)[0]!.compareDocumentPosition(order[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('по умолчанию: «Мы» против «Вы», правила по умолчанию, сдают первые', async () => {
     const user = open();
     expect(screen.getByText('Правила: Клабор')).toBeTruthy();

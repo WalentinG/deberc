@@ -260,6 +260,9 @@ test.describe('начальный счёт: продолжаем партию с
       await expect(app.sheet.startRow).toBeVisible();
       await expect(app.sheet.column(0).last()).toContainText('+120');
       await expect(app.sheet.mark('победа')).toHaveCount(1);
+      // У проигравших в той же строке — «проиграли»; синей обводки лидера в шапке уже нет.
+      await expect(app.sheet.column(1).last().getByRole('img', { name: 'проиграли' })).toBeVisible();
+      await expect(app.page.locator('.score-card.card--active')).toHaveCount(0);
     });
 
     await test.step('отмена сдачи возвращает к начальному счёту, реванш — с нуля', async () => {

@@ -76,10 +76,11 @@ describe('записка: шапка и счёт', () => {
     const cards = [...document.querySelectorAll('.score-card')];
     expect(cards[0]!.querySelector('.score-card__won')!.textContent).toContain('победа');
     expect(cards[0]!.querySelector('.score-card__won svg')).not.toBeNull();
-    expect(cards[1]!.textContent).toContain('проиграли');
+    expect(cards[1]!.querySelector('.score-card__lost')!.textContent).toContain('проиграли');
+    expect(cards[1]!.querySelector('.score-card__lost svg')).not.toBeNull();
     expect(document.body.textContent).not.toContain('до победы');
-    // Победитель обведён, даже если бы у соперников очков было больше.
-    expect(cards[0]!.className).toContain('card--active');
+    // Синяя обводка — только для лидера по ходу партии; когда победитель есть, её нет ни у кого.
+    expect(document.querySelectorAll('.score-card.card--active')).toHaveLength(0);
   });
 
   it('висяк виден под счётом, пока не решился', () => {

@@ -378,10 +378,26 @@ describe.each(MATRIX)('пометка победы: формат $format × зн
     });
   }
 
-  it('победителя нет — пометки нет', () => {
+  /** Пометка «проиграли» (грустный смайлик или слово): номер сдачи и пара. На бумаге и в «Символами» её нет. */
+  function loseMarks(root: HTMLElement): string[] {
+    const nodes = isIconStyle(markStyle) ? [...root.querySelectorAll('[aria-label="проиграли"]')] : [...root.querySelectorAll('.tag')].filter((n) => n.textContent === 'проиграли');
+    return nodes.map((n) => {
+      const row = n.closest('.ledger__row')!;
+      return `${handNo(row)}${row.children[1]!.contains(n) ? 'A' : 'B'}`;
+    });
+  }
+  const cellsHaveMarks = format !== 'paper' && format !== 'symbols';
+
+  it('победителя нет — пометок победы и поражения нет', () => {
     const { root } = renderLedger(format, markStyle);
     expect(winMarks(root)).toEqual([]);
-    expect(root.textContent).not.toMatch(/победа|★/);
+    expect(loseMarks(root)).toEqual([]);
+    expect(root.textContent).not.toMatch(/победа|проиграли|★/);
+  });
+
+  it.each([false, true])('у проигравших на той же последней сдаче — «проиграли» (новые сверху: %s)', (newestFirst) => {
+    const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { target: 301, newestFirst });
+    expect(loseMarks(root)).toEqual(cellsHaveMarks ? ['3B'] : []);
   });
 
   // В образце «Мы» проходят 301 уже во второй сдаче, но пометка — всегда на последней строке.
