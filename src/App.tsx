@@ -17,7 +17,7 @@ import { HistoryScreen } from './screens/HistoryScreen';
 import { SeriesScreen } from './screens/SeriesScreen';
 import { SeriesSettingsScreen } from './screens/SeriesSettingsScreen';
 import { AppearanceScreen } from './screens/AppearanceScreen';
-import { DealerStyleScreen, ScoreHeaderScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
+import { DealerStyleScreen, HandOrderScreen, ScoreHeaderScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
 import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
 import { useFullscreen } from './hooks/useFullscreen';
@@ -128,6 +128,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <DealerStyleScreen />;
     case 'scoreHeader':
       return <ScoreHeaderScreen />;
+    case 'handOrder':
+      return <HandOrderScreen />;
     case 'changelog':
       return <ChangelogScreen />;
     case 'helpHowTo':

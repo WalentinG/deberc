@@ -21,13 +21,13 @@ const toggle = (label: string) => button(label);
 const cssVar = (name: string) => document.documentElement.style.getPropertyValue(name);
 
 describe('Настройки: меню', () => {
-  it('все настройки записки — в одной секции «Вид записки», в порядке от формата к порядку сдач', () => {
+  it('все настройки записки — в одной секции «Вид записки», в том порядке, как это видно на записке сверху вниз', () => {
     renderApp({ name: 'settings' });
     const section = (title: string) => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    expect(section('Вид записки')).toEqual(['Формат счёта', 'Расположение цифр', 'Шрифт', 'Значки', 'Кто сдавал', 'Счёт вверху', 'Новые сдачи сверху']);
+    expect(section('Вид записки')).toEqual(['Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
@@ -51,20 +51,6 @@ describe('Настройки: меню', () => {
     renderApp({ name: 'settings' });
     expect(row('Значки').textContent).toContain('словами');
     expect(row('Шрифт').textContent).toContain('рукописный');
-  });
-
-  it.each([
-    ['Новые сдачи сверху', 'newestFirst', false],
-  ] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
-    const user = renderApp({ name: 'settings' });
-    // В сохранённых настройках поля может не быть — тумблер показывает значение по умолчанию.
-    expect(store().settings[key]).toBeUndefined();
-    expect(isOn(toggle(label))).toBe(initial);
-    await user.click(toggle(label));
-    expect(store().settings[key]).toBe(!initial);
-    expect(isOn(toggle(label))).toBe(!initial);
-    await user.click(toggle(label));
-    expect(store().settings[key]).toBe(initial);
   });
 
   it.each([
@@ -119,6 +105,7 @@ describe('Настройки: меню', () => {
     ['Шрифт', 'ledgerFont'],
     ['Расположение цифр', 'ledgerFormat'],
     ['Кто сдавал', 'dealerStyle'],
+    ['Порядок сдач', 'handOrder'],
     ['Оформление', 'appearance'],
     ['Что нового', 'changelog'],
   ])('строка «%s» открывает экран %s', async (label, name) => {
@@ -291,6 +278,63 @@ describe('Вид записки: кто сдавал', () => {
     renderApp({ name: 'dealerStyle' });
     expect(isOn(button(/^Значком/))).toBe(true);
     expect(shown().icon).toBe(3);
+  });
+});
+
+describe('Вид записки: порядок сдач', () => {
+  const preview = () => document.querySelector('.preview-area')!;
+  /** Номера сдач в превью сверху вниз («Номером сбоку» — номер в левой или правой колонке). */
+  const previewOrder = () =>
+    [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head)')].map((r) =>
+      [...r.querySelectorAll('.ledger__num')].map((n) => n.textContent).join('').replace(/[‹›]/g, ''),
+    );
+  const newest = () => [...preview().querySelectorAll('.ledger__row--last')].map((r) => [...r.querySelectorAll('.ledger__num')].map((n) => n.textContent).join('').replace(/[‹›]/g, ''));
+
+  it('в настройках — строка со значением, по умолчанию «Новые снизу»; старый тумблер убран', () => {
+    renderApp({ name: 'settings' });
+    expect(row('Порядок сдач').textContent).toContain('Новые снизу');
+    expect(screen.queryByRole('button', { name: 'Новые сдачи сверху' })).toBeNull();
+  });
+
+  it('сохранённое «новые сверху» показано в строке как «Новые сверху»', () => {
+    setSettings({ newestFirst: true });
+    renderApp({ name: 'settings' });
+    expect(row('Порядок сдач').textContent).toContain('Новые сверху');
+  });
+
+  it.each(DEALER_STYLES.map((d) => d.id))('превью: номера сдач видны, новая сдача выделена (кто сдавал: %s)', (dealerStyle) => {
+    setSettings({ dealerStyle });
+    renderApp({ name: 'handOrder' });
+    expect(previewOrder()).toEqual(['1', '2', '3']);
+    expect(newest()).toEqual(['3']);
+  });
+
+  it('переключатель «Новые снизу / Новые сверху» с подписями меняет порядок в превью и настройку', async () => {
+    const user = renderApp({ name: 'settings' });
+    await user.click(row('Порядок сдач'));
+    expect(currentScreen()).toEqual({ name: 'handOrder' });
+    expect(screen.getByText('Порядок сдач')).toBeTruthy();
+    const order = group('Порядок сдач');
+    expect(order.getAllByRole('button').map((b) => b.textContent)).toEqual(['Новые снизу', 'Новые сверху']);
+    expect(isOn(order.getByRole('button', { name: 'Новые снизу' }))).toBe(true);
+    expect(screen.getByText('как на бумаге: сверху вниз')).toBeTruthy();
+    expect(screen.getByText('последняя сдача сразу под счётом')).toBeTruthy();
+    expect(previewOrder()).toEqual(['1', '2', '3']);
+
+    await user.click(order.getByRole('button', { name: 'Новые сверху' }));
+    expect(store().settings.newestFirst).toBe(true);
+    expect(isOn(order.getByRole('button', { name: 'Новые сверху' }))).toBe(true);
+    expect(previewOrder()).toEqual(['3', '2', '1']);
+    expect(newest()).toEqual(['3']);
+    // Выделена сразу верхняя строка — туда встаёт новая сдача.
+    expect(preview().querySelector('.ledger__row:not(.ledger__row--head)')!.classList).toContain('ledger__row--last');
+
+    await user.click(button('Назад'));
+    expect(row('Порядок сдач').textContent).toContain('Новые сверху');
+    await user.click(row('Порядок сдач'));
+    await user.click(group('Порядок сдач').getByRole('button', { name: 'Новые снизу' }));
+    expect(store().settings.newestFirst).toBe(false);
+    expect(previewOrder()).toEqual(['1', '2', '3']);
   });
 });
 

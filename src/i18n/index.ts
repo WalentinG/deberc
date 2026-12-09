@@ -8,9 +8,10 @@ import type { ReactNode } from 'react';
 import { UK } from './uk';
 
 export type Lang = 'ru' | 'uk';
-export const LANGS: { id: Lang; title: string }[] = [
-  { id: 'ru', title: 'Русский' },
-  { id: 'uk', title: 'Українська' },
+/** title — полное название (для скринридера), short — на переключателе в настройках. */
+export const LANGS: { id: Lang; title: string; short: string }[] = [
+  { id: 'ru', title: 'Русский', short: 'RU' },
+  { id: 'uk', title: 'Українська', short: 'UA' },
 ];
 
 const DICTS: Record<Exclude<Lang, 'ru'>, Record<string, string>> = { uk: UK };

@@ -487,7 +487,17 @@ class SettingsPage {
     if ((await t.getAttribute('aria-pressed')) !== String(on)) await t.click();
     await expect(t).toHaveAttribute('aria-pressed', String(on));
   }
-  /** Переключатель языка: названия языков не переводятся. После нажатия page objects говорят на том же языке. */
+  /** «Порядок сдач» (экран с превью): новые сдачи сверху или снизу. Возвращается в настройки. */
+  async handOrder(newestFirst: boolean) {
+    await this.open('Порядок сдач');
+    await expect(this.page.locator('.topbar__title')).toHaveText(L('Порядок сдач'));
+    const btn = this.page.getByRole('group', { name: L('Порядок сдач') }).getByRole('button', { name: L(newestFirst ? 'Новые сверху' : 'Новые снизу'), exact: true });
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await this.page.getByRole('button', { name: L('Назад') }).click();
+    await expect(this.row('Порядок сдач')).toContainText(L(newestFirst ? 'Новые сверху' : 'Новые снизу'));
+  }
+  /** Переключатель языка («RU | UA»): кнопки называются полными названиями языков (aria-label), они не переводятся. После нажатия page objects говорят на том же языке. */
   async language(lang: Lang) {
     await this.page.getByRole('button', { name: lang === 'uk' ? 'Українська' : 'Русский', exact: true }).click();
     setLang(lang);

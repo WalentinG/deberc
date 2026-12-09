@@ -51,6 +51,14 @@ export const LEDGER_ALIGNS: { id: LedgerAlign; title: string }[] = [
   { id: 'inward', title: 'К центру' },
 ];
 
+/** Порядок сдач в записке (настройка newestFirst): новые снизу, как на бумаге, или сразу под счётом. */
+export type HandOrder = 'bottom' | 'top';
+export const HAND_ORDERS: { id: HandOrder; title: string; description: string; newestFirst: boolean }[] = [
+  { id: 'bottom', title: 'Новые снизу', description: 'как на бумаге: сверху вниз', newestFirst: false },
+  { id: 'top', title: 'Новые сверху', description: 'последняя сдача сразу под счётом', newestFirst: true },
+];
+export const handOrder = (newestFirst: boolean): HandOrder => (newestFirst ? 'top' : 'bottom');
+
 /**
  * Счёт вверху записки (карточки пар): не показывать, обычный (в ряд, размер не меняется),
  * авто (обычный, а при свёрнутой истории — крупный на весь экран) или всегда крупный (пары друг под другом).

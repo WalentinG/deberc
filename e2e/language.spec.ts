@@ -9,6 +9,8 @@ test.describe('язык интерфейса', () => {
     await expect(app.page.getByRole('button', { name: '+ Новая партия' })).toBeVisible();
     await app.home.openSettings();
     await expect(app.page.getByRole('button', { name: 'Русский', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    // Компактно: на кнопках «RU | UA», скринридер читает полные названия.
+    await expect(app.page.getByRole('group', { name: 'Язык интерфейса' }).getByRole('button')).toHaveText(['RU', 'UA']);
 
     await app.settings.language('uk');
     await expect(app.page.locator('.topbar__title')).toHaveText('Налаштування');
@@ -122,7 +124,7 @@ test.describe('язык интерфейса', () => {
     app.useLang('uk');
     await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk' } });
     await app.home.openSettings();
-    for (const row of ['Формат счёта', 'Значки', 'Шрифт', 'Оформление', 'Правила по умолчанию', 'Что нового']) {
+    for (const row of ['Порядок сдач', 'Формат счёта', 'Значки', 'Шрифт', 'Оформление', 'Правила по умолчанию', 'Что нового']) {
       await app.settings.open(row);
       // «Что нового» — история релизов, её не переводим.
       if (row !== 'Что нового') expect(await app.untranslated(), row).toEqual([]);

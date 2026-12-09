@@ -16,7 +16,7 @@ import { AUTHOR_LINK } from '../links';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
 import { useSeriesPrefs } from '../components/SeriesBits';
-import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
+import { DEALER_STYLES, HAND_ORDERS, handOrder, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -65,26 +65,26 @@ export function SettingsScreen() {
       </ListSection>
 
       <ListSection title={tr("Вид записки")}>
+        {/* Строки — в том порядке, в каком это видно на записке сверху вниз. */}
+        <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
+        <Row
+          label="Порядок сдач"
+          value={HAND_ORDERS.find((o) => o.id === handOrder(view.newestFirst))?.title}
+          onClick={() => go({ name: 'handOrder' })}
+        />
         <Row label={tr("Формат счёта")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
         <Row
           label="Расположение цифр"
           value={LEDGER_ALIGNS.find((a) => a.id === view.align)?.title}
           onClick={() => go({ name: 'ledgerFormat' })}
         />
-        <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
-        <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
         <Row
           label="Кто сдавал"
           value={DEALER_STYLES.find((d) => d.id === view.dealerStyle)?.title}
           onClick={() => go({ name: 'dealerStyle' })}
         />
-        <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
-        <Row
-          label="Новые сдачи сверху"
-          right={
-            <Toggle label="Новые сдачи сверху" on={view.newestFirst} onChange={(newestFirst) => patchSettings({ newestFirst })} />
-          }
-        />
+        <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
+        <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
       </ListSection>
 
       <ListSection title={tr("Приложение")}>
@@ -146,8 +146,9 @@ export function SettingsScreen() {
           right={
             <SegmentedControl<Lang>
               label="Язык интерфейса"
+              compact
               value={lang}
-              options={LANGS.map((l) => ({ value: l.id, label: l.title }))}
+              options={LANGS.map((l) => ({ value: l.id, label: l.short, ariaLabel: l.title }))}
               onChange={(language) => patchSettings({ language })}
             />
           }

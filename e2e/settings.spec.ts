@@ -65,7 +65,7 @@ test.describe('вид записки', () => {
     await app.sheet.expectScore(282, 124);
   });
 
-  test('«Новые сдачи сверху» и «Кто сдавал»: умолчания и переключение', async ({ app }) => {
+  test('«Порядок сдач» и «Кто сдавал»: умолчания и переключение', async ({ app }) => {
     await app.open({ matches: [sample()] });
     await app.home.continueMatch();
     // По умолчанию сдачи идут по порядку (новые снизу), сдававшие — номером сдачи сбоку.
@@ -74,7 +74,8 @@ test.describe('вид записки', () => {
     await app.back();
 
     await app.home.openSettings();
-    await app.settings.toggle('Новые сдачи сверху', true);
+    await expect(app.settings.row('Порядок сдач')).toContainText('Новые снизу');
+    await app.settings.handOrder(true);
     await expect(app.settings.row('Кто сдавал')).toContainText('Номером сбоку');
     await app.settings.open('Кто сдавал');
     await app.settings.choose('Значком');
@@ -98,7 +99,7 @@ test.describe('вид записки', () => {
     await test.step('обратно: новые снизу', async () => {
       await app.back();
       await app.home.openSettings();
-      await app.settings.toggle('Новые сдачи сверху', false);
+      await app.settings.handOrder(false);
       await app.back();
       await app.home.continueMatch();
       expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);

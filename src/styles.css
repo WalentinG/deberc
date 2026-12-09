@@ -2219,3 +2219,33 @@ html.keyboard-open .screen__footer {
   font-size: 18px;
   font-weight: 700;
 }
+
+/* Экран «Порядок сдач»: новая (последняя) сдача в превью выделена акцентом — видно, куда она встаёт. */
+.preview-area--new .ledger__row--last {
+  background: var(--dn-accent-soft);
+  box-shadow: inset 3px 0 0 var(--dn-accent);
+}
+.preview-area--new .paper__total--last {
+  color: var(--dn-accent);
+}
+/* Подписи под половинками переключателя (в столбик под каждой). */
+.seg-hints {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--dn-hint);
+  text-align: center;
+}
+.seg-hints__item--on {
+  color: var(--dn-text);
+}
+/* Компактный переключатель справа в строке (язык: RU | UA). */
+.seg--compact {
+  flex: none;
+}
+.seg--compact .seg__item {
+  flex: none;
+  min-width: 48px;
+}

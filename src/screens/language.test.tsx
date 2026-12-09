@@ -40,6 +40,12 @@ describe('переключатель языка в настройках', () => 
     const user = renderApp({ name: 'settings' });
     const langs = group('Язык интерфейса');
     expect(LANGS.map((l) => l.title)).toEqual(['Русский', 'Українська']);
+    // На кнопках коротко «RU | UA», а скринридер читает полные названия языков.
+    expect(langs.getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-label')])).toEqual([
+      ['RU', 'Русский'],
+      ['UA', 'Українська'],
+    ]);
+    expect(screen.getByText('Язык')).toBeTruthy();
     expect(isOn(langs.getByRole('button', { name: 'Русский' }))).toBe(true);
     expect(screen.getByText('Настройки')).toBeTruthy();
 
@@ -58,6 +64,11 @@ describe('переключатель языка в настройках', () => 
     const user = openUk({ name: 'settings' });
     const russian = screen.getByRole('button', { name: 'Русский' });
     expect(isOn(screen.getByRole('button', { name: 'Українська' }))).toBe(true);
+    // В украинском интерфейсе подписи кнопок и названия языков те же.
+    expect(group('Мова інтерфейсу').getAllByRole('button').map((b) => [b.textContent, b.getAttribute('aria-label')])).toEqual([
+      ['RU', 'Русский'],
+      ['UA', 'Українська'],
+    ]);
     await user.click(russian);
     expect(store().settings.language).toBe('ru');
     expect(screen.getByText('Настройки')).toBeTruthy();
@@ -196,6 +207,7 @@ describe('украинский интерфейс: ключевые экраны
     ['значки', { name: 'markStyle' }],
     ['шрифт', { name: 'ledgerFont' }],
     ['кто сдавал', { name: 'dealerStyle' }],
+    ['порядок сдач', { name: 'handOrder' }],
     ['оформление', { name: 'appearance' }],
     ['история (пустая)', { name: 'history' }],
     ['справка: как вести записку', { name: 'helpHowTo' }],

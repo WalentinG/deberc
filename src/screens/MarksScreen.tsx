@@ -24,7 +24,7 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { DEFAULT_PRESET } from '../domain/rules';
 import { computeMatch, type MatchState } from '../domain/scoring';
 import { ScoreHeader } from '../components/ScoreHeader';
-import { resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
+import { handOrder, HAND_ORDERS, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -74,6 +74,8 @@ function PreviewLayout(props: {
   ledger?: 'all' | 'last' | 'none';
   /** Дополнительный блок под списком вариантов. */
   after?: ReactNode;
+  /** Выделить последнюю записанную сдачу (экран «Порядок сдач»: видно, куда встаёт новая). */
+  highlightNew?: boolean;
   children: ReactNode;
 }) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
@@ -94,7 +96,7 @@ function PreviewLayout(props: {
           ]}
           onChange={setScheme}
         />
-        <div className="preview-area" style={tokensStyle(PREVIEW_TOKENS[scheme])}>
+        <div className={props.highlightNew ? 'preview-area preview-area--new' : 'preview-area'} style={tokensStyle(PREVIEW_TOKENS[scheme])}>
           {typeof props.extra === 'function' ? props.extra(match, state) : props.extra}
           {props.ledger !== 'none' && (
           <Ledger
@@ -110,7 +112,7 @@ function PreviewLayout(props: {
             align={props.view.align}
             dealers={props.view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
             dealerStyle={props.view.dealerStyle}
-            highlightLast={false}
+            highlightLast={props.highlightNew ?? false}
           />
           )}
         </div>
@@ -322,6 +324,35 @@ export function DealerStyleScreen() {
           onSelect={() => patchSettings({ dealerStyle: d.id })}
         />
       ))}
+    </PreviewLayout>
+  );
+}
+
+/** Настройки → Вид записки → Порядок сдач. В превью выделена последняя сдача — видно, куда встаёт новая. */
+export function HandOrderScreen() {
+  const view = useLedgerView();
+  const patchSettings = useStore((s) => s.patchSettings);
+  const order = handOrder(view.newestFirst);
+  return (
+    <PreviewLayout title={tr('Порядок сдач')} hint={tr('Куда встаёт новая сдача. Последняя записанная — выделена.')} view={view} highlightNew>
+      <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+        <SegmentedControl<HandOrder>
+          label="Порядок сдач"
+          value={order}
+          options={HAND_ORDERS.map((o) => ({ value: o.id, label: o.title }))}
+          onChange={(id) => {
+            haptic.tap();
+            patchSettings({ newestFirst: HAND_ORDERS.find((o) => o.id === id)!.newestFirst });
+          }}
+        />
+        <div className="seg-hints">
+          {HAND_ORDERS.map((o) => (
+            <span key={o.id} className={o.id === order ? 'seg-hints__item seg-hints__item--on' : 'seg-hints__item'}>
+              {tr(o.description)}
+            </span>
+          ))}
+        </div>
+      </div>
     </PreviewLayout>
   );
 }
