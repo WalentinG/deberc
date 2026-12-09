@@ -1,6 +1,7 @@
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { LinkButton, SoftButton } from '../components/Button';
 import { Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
@@ -93,6 +94,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
+  /** Поле очков: при нажатии на карточку другой пары фокус ставим сразу — клавиатура открывается с первого нажатия. */
+  const entryInput = useRef<HTMLInputElement>(null);
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
@@ -337,7 +340,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         sticky
         small
         title={tr(`Сдача ${handIndex + 1}`)}
-        subtitle={tr(`Игра ${gameNumber}`)}
+        // Под заголовком — что запишется и каким станет счёт: видно, даже когда клавиатура закрыла низ экрана.
+        subtitle={
+          row
+            ? tr(`Игра ${gameNumber} · ${row.result.scored.A} : ${row.result.scored.B} → ${row.totals.A} : ${row.totals.B}`)
+            : tr(`Игра ${gameNumber}`)
+        }
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
         right={
           <button type="button" className="topbar-save" data-submit disabled={!canSave} onClick={save}>
@@ -532,6 +540,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   <label key={t} className="card card--active entry-card">
                     <div className="muted small">{teams[t].name} {tr("· вводите")}</div>
                     <input
+                      ref={entryInput}
                       className="entry-input"
                       type="text"
                       inputMode={showKeypad ? 'none' : 'numeric'}
@@ -555,7 +564,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   key={t}
                   className="card entry-card"
                   aria-label={tr(`Вводить очки команды ${teams[t].name}`)}
-                  onClick={() => switchEntry(t)}
+                  onClick={() => {
+                    // Поле появляется в этой карточке после перерисовки; фокус — в том же нажатии,
+                    // иначе телефон не откроет клавиатуру и придётся нажимать второй раз.
+                    flushSync(() => switchEntry(t));
+                    if (!showKeypad) entryInput.current?.focus();
+                  }}
                 >
                   <div className="muted small">{teams[t].name} {tr("· авто")}</div>
                   <div className="entry-card__value entry-card__value--auto">

@@ -28,7 +28,7 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
     input.focus();
     expect(open()).toBe(true);
     vi.advanceTimersByTime(400);
-    expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'smooth' });
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
     getByText('кнопка').focus();
     // Не сразу: иначе экран перестроится посреди нажатия на кнопку.
     expect(open()).toBe(true);

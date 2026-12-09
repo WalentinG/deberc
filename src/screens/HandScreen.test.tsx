@@ -50,11 +50,17 @@ describe('обычная сдача', () => {
   it('пока очки не введены — записать нельзя', () => {
     openHand();
     expect(screen.getByText('Сдача 1')).toBeTruthy();
-    expect(screen.getByText('Игра 162')).toBeTruthy();
+    expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
     expect(result()).toBe('Введите очки — результат сдачи появится здесь');
     expect(hint()).toBe('Игра 162: от 0 до 162');
     expect(points().placeholder).toBe('0–162');
+  });
+
+  it('нажатие на карточку другой пары сразу ставит курсор в её поле — клавиатура с первого нажатия', async () => {
+    const { user } = openHand();
+    await user.click(button('Вводить очки команды Вы'));
+    expect(document.activeElement).toBe(points('Вы'));
   });
 
   it('«Записать» — в шапке, всегда на виду: одно нажатие записывает сдачу', async () => {
@@ -309,13 +315,13 @@ describe('комбинации («за слово»)', () => {
     await user.click(word('Мы').getByRole('button', { name: 'Терц: 1, добавить ещё' }));
     expect(word('Мы').getByRole('button', { name: 'Терц: 2, добавить ещё' }).textContent).toBe('Терц ×2 · 40');
     expect(word('Мы').getByText('+40')).toBeTruthy();
-    expect(screen.getByText('Игра 202')).toBeTruthy();
+    expect(screen.getByText(/^Игра 202( ·|$)/)).toBeTruthy();
 
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
     expect(word('Мы').getByRole('button', { name: 'Терц: 1, добавить ещё' }).textContent).toBe('Терц · 20');
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
     expect(word('Мы').getByText('ничего')).toBeTruthy();
-    expect(screen.getByText('Игра 162')).toBeTruthy();
+    expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
   });
 
   it('комбинации только одной команде: у соперников чипы блёклые и объясняют почему', async () => {
@@ -329,7 +335,7 @@ describe('комбинации («за слово»)', () => {
     // Белла — отдельно: её можно записать соперникам.
     await user.click(word('Вы').getByRole('button', { name: 'Белла 20' }));
     expect(word('Вы').getByText('+20')).toBeTruthy();
-    expect(screen.getByText('Игра 232')).toBeTruthy();
+    expect(screen.getByText(/^Игра 232( ·|$)/)).toBeTruthy();
   });
 
   it('не больше 4 комбинаций у команды', async () => {
@@ -534,7 +540,7 @@ describe('авто-пересчёт введённых очков при изм�
     expect(points().value).toBe('120');
     await user.click(word('Мы').getByRole('button', { name: 'Белла 20' }));
     expect(points().value).toBe('140');
-    expect(screen.getByText('Игра 202')).toBeTruthy();
+    expect(screen.getByText(/^Игра 202( ·|$)/)).toBeTruthy();
     expect(result()).toContain('Запишется 140 : 62');
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
     expect(points().value).toBe('120');
@@ -637,7 +643,7 @@ describe('правило «Сотня»', () => {
     await user.click(word('Мы').getByRole('button', { name: 'Сотня: 1, добавить ещё' }));
     await user.click(word('Мы').getByRole('button', { name: 'Сотня: 2, добавить ещё' }));
     expect(hint()).toBe('Не больше 2 сотен у команды');
-    expect(screen.getByText('Игра 362')).toBeTruthy();
+    expect(screen.getByText(/^Игра 362( ·|$)/)).toBeTruthy();
     await user.type(points(), '250');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ cardsA: 50, combos: { A: ['hundred', 'hundred'], B: [] } });
@@ -674,7 +680,7 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     // Не по кругу «Мы → Вы», а сразу у получивших бэйт.
     expect(isOn(chip('Лыжа у Мы'))).toBe(true);
     // Терц команды с лыжей не считается: игра снова 162.
-    expect(screen.getByText('Игра 162')).toBeTruthy();
+    expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
     expect(readOnlyPoints()).toEqual({ Мы: '0', Вы: '162' });
     expect(result()).toContain('Бэйт у Мы');
     expect(result()).toContain('штраф Мы −100');
@@ -957,7 +963,7 @@ describe('голосовой ввод', () => {
     const { user, saved } = openHand();
     await sayHand(user, 'мы сто двенадцать терц');
     expect(points().value).toBe('112');
-    expect(screen.getByText('Игра 182')).toBeTruthy();
+    expect(screen.getByText(/^Игра 182( ·|$)/)).toBeTruthy();
     expect(result()).toContain('Мы сыграли');
     expect(result()).toContain('Запишется 112 : 70');
     expect(screen.getByText(/Понял:/).textContent).toContain('играли Мы');

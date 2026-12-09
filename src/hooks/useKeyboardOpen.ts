@@ -53,7 +53,7 @@ export function useKeyboardOpen(): void {
         if (document.activeElement !== el) return;
         const r = el.getBoundingClientRect();
         const h = window.visualViewport?.height ?? window.innerHeight;
-        if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+        if (r.height === 0 || r.top < 0 || r.bottom > h) el.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       }, 300);
     };
     // Возвращаем нижние кнопки не сразу: поле теряет фокус уже при нажатии на кнопку, и если экран
