@@ -146,6 +146,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       {!(collapsed && showHeader && hands.length > 0) && (
       <Ledger
         onlyLast={collapsed && !showHeader}
+        bigLast={!showHeader}
         match={match}
         state={state}
         markStyle={view.markStyle}

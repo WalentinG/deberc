@@ -12,8 +12,6 @@ import { AUTHOR_LINK } from '../links';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
-import { ActionSheet } from '../components/ActionSheet';
-import { useState } from 'react';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -25,7 +23,6 @@ export function SettingsScreen() {
   const cloud = useStore((s) => s.cloud);
   const view = resolveLedgerView(settings);
   const headerMode = resolveScoreHeader(settings);
-  const [headerSheet, setHeaderSheet] = useState(false);
   const lang = getLang();
   const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
   const markTitle = view.paper ? 'словами' : (MARK_STYLES.find((m) => m.id === view.markStyle)?.title ?? '');
@@ -45,18 +42,6 @@ export function SettingsScreen() {
       }
     >
       <TopBar title={tr("Настройки")} />
-      {headerSheet && (
-        <ActionSheet
-          title="Счёт вверху"
-          actions={SCORE_HEADERS.map((h) => ({
-            label: h.title,
-            hint: h.description,
-            checked: h.id === headerMode,
-            onClick: () => patchSettings({ scoreHeader: h.id }),
-          }))}
-          onClose={() => setHeaderSheet(false)}
-        />
-      )}
 
       <ListSection title={tr("Игра")}>
         <Row label={tr("Правила по умолчанию")} value={presetName(defaultRules)} onClick={openRules} />
@@ -76,7 +61,7 @@ export function SettingsScreen() {
           value={DEALER_STYLES.find((d) => d.id === view.dealerStyle)?.title}
           onClick={() => go({ name: 'dealerStyle' })}
         />
-        <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => setHeaderSheet(true)} />
+        <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Новые сдачи сверху"
           right={

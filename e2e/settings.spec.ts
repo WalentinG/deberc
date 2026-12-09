@@ -116,7 +116,9 @@ test.describe('вид записки', () => {
     await app.back();
 
     await app.home.openSettings();
-    await app.settings.pick('Счёт вверху', 'Не показывать');
+    await app.settings.open('Счёт вверху');
+    await app.settings.choose('Не показывать');
+    await app.back();
     await app.back();
     await app.home.continueMatch();
     await expect(app.page.locator('.score-card')).toHaveCount(0);
@@ -127,7 +129,9 @@ test.describe('вид записки', () => {
 
     // «Крупный»: счёт на весь экран и при развёрнутой истории; «Обычный» не растёт, даже когда она свёрнута.
     await app.home.openSettings();
-    await app.settings.pick('Счёт вверху', 'Крупный');
+    await app.settings.open('Счёт вверху');
+    await app.settings.choose('Крупный');
+    await app.back();
     await app.back();
     await app.home.continueMatch();
     await expect(app.page.locator('.score-header--big')).toHaveCount(1);
@@ -139,7 +143,9 @@ test.describe('вид записки', () => {
     await app.page.getByRole('button', { name: 'Показать все' }).click();
     await app.back();
     await app.home.openSettings();
-    await app.settings.pick('Счёт вверху', 'Обычный');
+    await app.settings.open('Счёт вверху');
+    await app.settings.choose('Обычный');
+    await app.back();
     await app.back();
     await app.home.continueMatch();
     await app.page.getByRole('button', { name: 'Свернуть' }).click();

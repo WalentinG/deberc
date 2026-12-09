@@ -1,4 +1,4 @@
-import { act, within } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { useStore } from '../store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS } from '../components/ledgerView';
@@ -96,18 +96,37 @@ describe('Настройки: меню', () => {
     expect(currentScreen()).toEqual({ name });
   });
 
-  it('«Счёт вверху» — выбор из четырёх вариантов: по умолчанию «Авто», выбранный отмечен и сохраняется', async () => {
+  it('«Счёт вверху» — отдельный экран с превью: четыре варианта, по умолчанию «Авто», выбор сохраняется и виден в превью', async () => {
     const user = renderApp({ name: 'settings' });
     expect(row('Счёт вверху').textContent).toContain('Авто');
     await user.click(row('Счёт вверху'));
-    const sheet = within(screen.getByRole('dialog', { name: 'Счёт вверху' }));
-    const options = sheet.getAllByRole('button').filter((b) => b.className.includes('sheet__action'));
-    expect(options.map((b) => b.querySelector('.list-row__text')!.firstChild!.textContent)).toEqual(['Не показывать', 'Обычный', 'Авто', 'Крупный']);
-    expect(options.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
-    await user.click(options[3]!);
+    expect(currentScreen()).toEqual({ name: 'scoreHeader' });
+    const options = () => [...document.querySelectorAll<HTMLButtonElement>('button.list-row')];
+    expect(options().map((b) => b.querySelector('.list-row__text')!.firstChild!.textContent)).toEqual(['Не показывать', 'Обычный', 'Авто', 'Крупный']);
+    expect(options().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
+    const preview = () => document.querySelector('.preview-area')!;
+    // Авто и обычный: шапка в ряд, без записки.
+    expect(preview().querySelectorAll('.score-card')).toHaveLength(2);
+    expect(preview().querySelector('.score-header--big')).toBeNull();
+    expect(preview().querySelector('.ledger')).toBeNull();
+
+    await user.click(options()[3]!);
     expect(store().settings.scoreHeader).toBe('big');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(row('Счёт вверху').textContent).toContain('Крупный');
+    expect(preview().querySelector('.score-header--big')).not.toBeNull();
+
+    await user.click(options()[0]!);
+    expect(store().settings.scoreHeader).toBe('off');
+    // Без счёта вверху в превью — последняя сдача, крупно.
+    expect(preview().querySelectorAll('.score-card')).toHaveLength(0);
+    expect(preview().querySelectorAll('.ledger__row--big')).toHaveLength(1);
+  });
+
+  it.each(['ledgerFont', 'markStyle'] as const)('бумажный формат: список на экране %s выключен целиком', (name) => {
+    setSettings({ ledgerFormat: 'paper' });
+    renderApp({ name });
+    const options = [...document.querySelectorAll<HTMLButtonElement>('.card.list button.list-row')];
+    expect(options.length).toBeGreaterThan(2);
+    expect(options.every((b) => b.disabled)).toBe(true);
   });
 
   it('старый выключенный тумблер «Счёт вверху» показан как «Не показывать»', () => {

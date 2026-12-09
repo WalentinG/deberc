@@ -135,9 +135,19 @@ describe('записка: шапка и счёт', () => {
   it('счёт вверху скрыт и история свёрнута — последняя сдача показана крупно', async () => {
     setSettings({ showScoreHeader: false });
     const { user } = openSheet({ hands: [hands.made(), hands.made()] });
-    expect(document.querySelector('.ledger--only-last')).toBeNull();
+    // Счёта вверху нет — последняя сдача крупно и в развёрнутой истории: её итог и есть текущий счёт.
+    const bigRows = () => [...document.querySelectorAll('.ledger__row--big')];
+    expect(document.querySelectorAll('.ledger__row:not(.ledger__row--head)')).toHaveLength(2);
+    expect(bigRows()).toHaveLength(1);
+    expect(bigRows()[0]!.classList.contains('ledger__row--last')).toBe(true);
     await user.click(button('Свернуть'));
     expect(document.querySelector('.ledger--only-last')).not.toBeNull();
+    expect(bigRows()).toHaveLength(1);
+  });
+
+  it('счёт вверху показан — крупной строки в записке нет', () => {
+    openSheet({ hands: [hands.made(), hands.made()] });
+    expect(document.querySelector('.ledger__row--big')).toBeNull();
   });
 
   it('партию завершили досрочно, без победителя: «до победы» не пишем', () => {

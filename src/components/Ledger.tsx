@@ -31,6 +31,8 @@ interface LedgerProps {
   dealerStyle?: DealerStyle;
   /** Только последняя сдача (история свёрнута, а счёта вверху нет). */
   onlyLast?: boolean;
+  /** Последняя сдача — крупно: счёта вверху нет, её итог и есть текущий счёт. */
+  bigLast?: boolean;
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
@@ -66,7 +68,7 @@ export function Ledger(props: LedgerProps) {
       {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
-        const cls = highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row';
+        const cls = `${highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row'}${props.bigLast && isLast ? ' ledger__row--big' : ''}`;
         const dealer = props.dealers?.[row.index];
         const style = props.dealerStyle ?? 'icon';
         // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
@@ -270,7 +272,7 @@ function Cell(props: {
 }
 
 /** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
-function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle, onlyLast }: LedgerProps) {
+function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle, onlyLast, bigLast }: LedgerProps) {
   const rows = onlyLast ? state.rows.slice(-1) : newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;
   const startLine = (team: TeamId) =>
@@ -289,6 +291,7 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       // На бумаге: фон и обводка — у строки, остальные способы — буквой «с».
       const lineMark = isDealer && dealerStyle === 'tint' ? ' paper__line--tint' : isDealer && dealerStyle === 'outline' ? ' paper__line--outline' : '';
       const dealt = isDealer && !lineMark ? ` ${tr('с')}` : '';
+      const big = bigLast && last ? ' paper__line--big' : '';
       const won = last && state.winner === team ? ' ★' : '';
       const content = (
         <>
@@ -304,14 +307,14 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       return onRowClick ? (
         <button
           key={row.handId}
-          className={`paper__line${lineMark}`}
+          className={`paper__line${lineMark}${big}`}
           aria-label={tr(`Сдача ${row.index + 1}, исправить`)}
           onClick={() => onRowClick(row)}
         >
           {content}
         </button>
       ) : (
-        <div key={row.handId} className={`paper__line${lineMark}`}>
+        <div key={row.handId} className={`paper__line${lineMark}${big}`}>
           {content}
         </div>
       );

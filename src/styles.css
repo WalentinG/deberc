@@ -1623,10 +1623,14 @@ button:disabled {
   font-size: 15px;
 }
 /* Счёт вверху скрыт и история свёрнута: остаётся последняя сдача — показываем её крупно. */
-.ledger--only-last .ledger__row:not(.ledger__row--head) {
-  zoom: 2;
+/* Увеличиваем содержимое ячеек, а не строку: колонки остаются под своими заголовками. */
+.ledger__row--big > .lcol {
+  zoom: 1.8;
 }
-.paper--only-last .paper__line {
+.ledger__row--big {
+  min-height: 96px;
+}
+.paper__line--big {
   zoom: 1.5;
 }
 .ledger--only-last .ledger__row--head {
@@ -1637,4 +1641,17 @@ button:disabled {
   flex: none;
   display: flex;
   color: var(--dn-accent);
+}
+
+/* Недоступный пункт списка (например, шрифт и значки в бумажном формате) — заметно приглушён. */
+.list-row:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.list-group--disabled {
+  opacity: 0.4;
+}
+/* Превью «Счёт вверху»: крупный счёт показываем уменьшенным, чтобы список вариантов оставался на экране. */
+.preview-area .score-header--big {
+  zoom: 0.5;
 }

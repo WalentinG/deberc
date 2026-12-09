@@ -25,6 +25,7 @@ export type Screen =
   | { name: 'markStyle' }
   | { name: 'ledgerFont' }
   | { name: 'dealerStyle' }
+  | { name: 'scoreHeader' }
   | { name: 'changelog' }
   /** Справка: как вести записку, правила игры, помощник для спорных сдач. */
   | { name: 'helpHowTo' }

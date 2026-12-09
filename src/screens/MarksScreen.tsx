@@ -20,7 +20,9 @@ import { MARK_NAMES, MARK_STYLES, MARK_TONES, type MarkKind } from '../component
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { DEFAULT_PRESET } from '../domain/rules';
-import { computeMatch } from '../domain/scoring';
+import { computeMatch, type MatchState } from '../domain/scoring';
+import { ScoreHeader } from '../components/ScoreHeader';
+import { resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -61,7 +63,15 @@ function useLedgerView(): LedgerView {
 }
 
 /** Общая часть экранов: переключатель темы превью + липкое превью + список вариантов. */
-function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView; extra?: ReactNode; children: ReactNode }) {
+function PreviewLayout(props: {
+  title: string;
+  hint: ReactNode;
+  view: LedgerView;
+  extra?: ReactNode | ((match: Match, state: MatchState) => ReactNode);
+  /** Записка в превью: вся (по умолчанию), только последняя сдача крупно или без записки. */
+  ledger?: 'all' | 'last' | 'none';
+  children: ReactNode;
+}) {
   const [scheme, setScheme] = useState<'light' | 'dark'>('light');
   const match = useMemo(sampleMatch, []); // язык меняется с перерисовкой всего экрана (key)
   const state = useMemo(() => computeMatch(match), [match]);
@@ -81,8 +91,11 @@ function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView
           onChange={setScheme}
         />
         <div className="preview-area" style={tokensStyle(PREVIEW_TOKENS[scheme])}>
-          {props.extra}
+          {typeof props.extra === 'function' ? props.extra(match, state) : props.extra}
+          {props.ledger !== 'none' && (
           <Ledger
+            onlyLast={props.ledger === 'last'}
+            bigLast={props.ledger === 'last'}
             match={match}
             state={state}
             markStyle={props.view.markStyle}
@@ -94,6 +107,7 @@ function PreviewLayout(props: { title: string; hint: ReactNode; view: LedgerView
             dealerStyle={props.view.dealerStyle}
             highlightLast={false}
           />
+          )}
         </div>
       </div>
       <div className="muted small">{props.hint}</div>
@@ -217,7 +231,7 @@ export function LedgerFontScreen() {
     >
       {LEDGER_FONTS.map((f, i) => [
         LEDGER_FONTS[i - 1]?.group !== f.group && (
-          <div key={`g-${f.group}`} className="list-group">
+          <div key={`g-${f.group}`} className={view.paper ? 'list-group list-group--disabled' : 'list-group'}>
             {tr(f.group)}
           </div>
         ),
@@ -230,6 +244,26 @@ export function LedgerFontScreen() {
           onSelect={() => patchSettings({ ledgerFont: f.id })}
         />,
       ])}
+    </PreviewLayout>
+  );
+}
+
+/** Настройки → Вид записки → Счёт вверху. В превью — шапка в выбранном виде (крупная — уменьшенной). */
+export function ScoreHeaderScreen() {
+  const view = useLedgerView();
+  const mode = useStore((s) => resolveScoreHeader(s.settings));
+  const patchSettings = useStore((s) => s.patchSettings);
+  return (
+    <PreviewLayout
+      title="Счёт вверху"
+      hint="Карточки пар со счётом над запиской."
+      view={view}
+      ledger={mode === 'off' ? 'last' : 'none'}
+      extra={(match, state) => mode !== 'off' && <ScoreHeader match={match} state={state} big={mode === 'big'} />}
+    >
+      {SCORE_HEADERS.map((h) => (
+        <OptionRow key={h.id} title={h.title} description={h.description} selected={h.id === mode} onSelect={() => patchSettings({ scoreHeader: h.id })} />
+      ))}
     </PreviewLayout>
   );
 }

@@ -429,11 +429,6 @@ class SettingsPage {
     if ((await t.getAttribute('aria-pressed')) !== String(on)) await t.click();
     await expect(t).toHaveAttribute('aria-pressed', String(on));
   }
-  /** Настройка-выбор: строка открывает меню с вариантами (например, «Счёт вверху» → «Крупный»). */
-  async pick(label: string, option: string) {
-    await this.page.getByRole('button', { name: new RegExp(`^${L(label)}`) }).click();
-    await this.page.getByRole('dialog', { name: L(label) }).getByRole('button', { name: new RegExp(`^${L(option)}`) }).click();
-  }
   /** Переключатель языка: названия языков не переводятся. После нажатия page objects говорят на том же языке. */
   async language(lang: Lang) {
     await this.page.getByRole('button', { name: lang === 'uk' ? 'Українська' : 'Русский', exact: true }).click();
