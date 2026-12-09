@@ -1,0 +1,259 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { HandInput } from '../domain/types';
+import { hands, klabor, rulesWith } from '../test/builders';
+import { seedMatch } from '../test/store';
+import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
+
+// Главная, новая партия, конец партии, история.
+
+beforeEach(freshApp);
+
+const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
+const confirmDelete = async (user: ReturnType<typeof renderApp>) =>
+  user.click(within(screen.getByRole('alertdialog', { name: 'Удалить партию?' })).getByRole('button', { name: 'Удалить' }));
+
+describe('Главная', () => {
+  it('первый запуск: только «+ Новая партия» и пустые недавние', async () => {
+    const user = renderApp();
+    expect(screen.getByText('Сыгранных партий пока нет')).toBeTruthy();
+    expect(screen.queryByText('Текущая партия')).toBeNull();
+    expect(button('+ Новая партия').className).toBe('btn');
+    await user.click(button('+ Новая партия'));
+    expect(currentScreen()).toEqual({ name: 'newMatch' });
+    expect(store().draft).not.toBeNull();
+  });
+
+  it('текущая партия: счёт, правила, очередь сдачи и бэйты; «Продолжить» открывает записку', async () => {
+    const matchId = seedMatch({ rules: rulesWith({ target: 501 }), hands: [hands.made(), hands.bait()] });
+    const user = renderApp();
+    expect(screen.getByText('Клабор · до 501')).toBeTruthy();
+    expect([...document.querySelectorAll('.big-score')].map((n) => n.textContent)).toEqual(['100', '224']);
+    expect(screen.getByText('Сдача 3 · сдают Мы · у Мы Б1')).toBeTruthy();
+    // Когда партия уже идёт, «Новая партия» — второстепенная кнопка.
+    expect(button('+ Новая партия').className).toContain('btn--secondary');
+    await user.click(button('Продолжить'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+  });
+
+  it('партия с победителем просит её завершить', () => {
+    seedMatch({ rules: rulesWith({ target: 301 }), hands: won });
+    renderApp();
+    expect(screen.getByText('Победа «Мы» — осталось завершить партию')).toBeTruthy();
+  });
+
+  it('удаление текущей партии — через своё окно подтверждения', async () => {
+    const matchId = seedMatch({ hands: [hands.made()] });
+    const user = renderApp();
+    await user.click(button('Удалить партию'));
+    const dialog = screen.getByRole('alertdialog', { name: 'Удалить партию?' });
+    expect(dialog.textContent).toContain('Мы 100 : 62 Вы. Это нельзя отменить.');
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    expect(matchById(matchId)).toBeTruthy();
+
+    await user.click(button('Удалить партию'));
+    await confirmDelete(user);
+    expect(store().matches).toEqual([]);
+    expect(currentScreen()).toEqual({ name: 'home' });
+    expect(screen.queryByText('Текущая партия')).toBeNull();
+  });
+
+  it('несколько незаконченных: свежая — карточкой, остальные — списком, удаляется именно выбранная', async () => {
+    const older = seedMatch({ names: { A: 'Одесса', B: 'Киев' }, hands: [hands.made()] });
+    const newer = seedMatch({ hands: [hands.bait()] });
+    const user = renderApp();
+    expect(screen.getByText('Ещё не закончены')).toBeTruthy();
+    expect(screen.getByText('Одесса — Киев · сдача 2')).toBeTruthy();
+    const deleteButtons = screen.getAllByRole('button', { name: 'Удалить партию' });
+    expect(deleteButtons).toHaveLength(2);
+    await user.click(deleteButtons[1]!);
+    await confirmDelete(user);
+    expect(store().matches.map((m) => m.id)).toEqual([newer]);
+    expect(matchById(older)).toBeUndefined();
+    expect(screen.queryByText('Ещё не закончены')).toBeNull();
+  });
+
+  it('недавние: до трёх законченных партий с победителем; «Все» открывает историю', async () => {
+    for (let i = 0; i < 4; i++) seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+    const user = renderApp();
+    expect(screen.getAllByText('победа Мы')).toHaveLength(3);
+    expect(screen.getAllByText('324 : 0')).toHaveLength(3);
+    await user.click(button('Все'));
+    expect(currentScreen()).toEqual({ name: 'history' });
+  });
+
+  it('вход в настройки', async () => {
+    const user = renderApp();
+    await user.click(button('Настройки'));
+    expect(currentScreen()).toEqual({ name: 'settings' });
+  });
+});
+
+describe('Новая партия', () => {
+  const open = () => {
+    store().startDraft();
+    return renderApp({ name: 'newMatch' });
+  };
+  const created = () => store().matches[0]!;
+
+  it('по умолчанию: «Мы» против «Вы», правила по умолчанию, сдают первые', async () => {
+    const user = open();
+    expect(screen.getByText('Правила: Клабор')).toBeTruthy();
+    expect(screen.getByText('3-й бэйт −100')).toBeTruthy();
+    await user.click(button('Начать партию'));
+    expect(created()).toMatchObject({ teams: { A: { name: 'Мы', players: ['', ''] }, B: { name: 'Вы' } }, rules: klabor, firstDealer: 'A', hands: [] });
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: created().id });
+  });
+
+  it('названия, игроки, цель и кто сдаёт попадают в партию', async () => {
+    const user = open();
+    const [nameA, nameB] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
+    const [playersA] = screen.getAllByLabelText(/^Игроки/) as HTMLInputElement[];
+    await user.clear(nameA!);
+    await user.type(nameA!, 'Одесса');
+    await user.clear(nameB!);
+    await user.type(playersA!, 'Я, Дима, Лишний');
+    await user.click(group('Играем до').getByRole('button', { name: '501' }));
+    // Пустое название заменяется на «Вы» — в том числе в выборе сдающего.
+    await user.click(group('Первыми сдают').getByRole('button', { name: 'Вы' }));
+    await user.click(button('Начать партию'));
+    expect(created()).toMatchObject({
+      teams: { A: { name: 'Одесса', players: ['Я', 'Дима'] }, B: { name: 'Вы', players: ['', ''] } },
+      rules: { ...klabor, target: 501 },
+      firstDealer: 'B',
+    });
+  });
+
+  it.each([301, 501, 1001])('цель %i выбирается кнопкой', async (target) => {
+    const user = open();
+    await user.click(group('Играем до').getByRole('button', { name: String(target) }));
+    expect(isOn(group('Играем до').getByRole('button', { name: String(target) }))).toBe(true);
+    await user.click(button('Начать партию'));
+    expect(created().rules.target).toBe(target);
+  });
+
+  it('своя цель: только цифры, без числа начать нельзя', async () => {
+    const user = open();
+    await user.click(group('Играем до').getByRole('button', { name: 'Своё' }));
+    const field = screen.getByLabelText('Своя цель партии') as HTMLInputElement;
+    await user.clear(field);
+    expect((button('Начать партию') as HTMLButtonElement).disabled).toBe(true);
+    await user.type(field, '7a5-1');
+    expect(field.value).toBe('751');
+    await user.click(button('Начать партию'));
+    expect(created().rules.target).toBe(751);
+  });
+
+  it('правила меняются на отдельном экране и возвращаются в черновик, имена не теряются', async () => {
+    const user = open();
+    const [nameA] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
+    await user.clear(nameA!);
+    await user.type(nameA!, 'Одесса');
+    await user.click(button('Изменить ›'));
+    expect(currentScreen()).toEqual({ name: 'rules', scope: 'draft' });
+    await user.click(group('Пресет правил').getByRole('button', { name: 'Харьков' }));
+    await user.click(button('Сохранить'));
+    expect(screen.getByText('Правила: Харьков')).toBeTruthy();
+    expect(screen.getByText('лыжа −50')).toBeTruthy();
+    expect((screen.getAllByLabelText(/^Команда/)[0] as HTMLInputElement).value).toBe('Одесса');
+    await user.click(button('Начать партию'));
+    expect(created().rules.skiPenalty).toBe(50);
+    // Правила по умолчанию при этом не изменились.
+    expect(store().defaultRules).toEqual(klabor);
+  });
+
+  it('новая партия берёт правила по умолчанию из настроек', async () => {
+    store().setDefaultRules(rulesWith({ target: 501, hundred: true }));
+    const user = open();
+    expect(isOn(group('Играем до').getByRole('button', { name: '501' }))).toBe(true);
+    await user.click(button('Начать партию'));
+    expect(created().rules).toEqual(rulesWith({ target: 501, hundred: true }));
+  });
+});
+
+describe('Конец партии', () => {
+  const openEnd = (over: Parameters<typeof seedMatch>[0] = {}) => {
+    const matchId = seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true, ...over });
+    return { matchId, user: renderApp({ name: 'end', matchId }) };
+  };
+
+  it('победитель, счёт, число сдач и бэйтов', () => {
+    openEnd({ hands: [hands.bait(), ...won, hands.made()] });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+    expect(screen.getByText(/4 сдачи · \d+ мин/)).toBeTruthy();
+    expect(document.querySelector('.success')!.textContent).toBe('424');
+    expect(screen.getByText('Сыграли / бэйтов — Мы').closest('.list-row')!.textContent).toContain('— / 1');
+  });
+
+  it('без победителя — «Партия завершена»', () => {
+    openEnd({ hands: [hands.made()] });
+    expect(screen.getByText('Партия завершена')).toBeTruthy();
+  });
+
+  it('«Реванш» — новая партия с теми же командами, правилами и сдающим', async () => {
+    const { user } = openEnd({ names: { A: 'Одесса', B: 'Киев' }, firstDealer: 'B' });
+    await user.click(button('Реванш'));
+    expect(currentScreen()).toEqual({ name: 'newMatch' });
+    expect(store().draft).toMatchObject({ names: { A: 'Одесса', B: 'Киев' }, rules: { target: 301 }, firstDealer: 'B' });
+    await user.click(button('Начать партию'));
+    expect(store().matches).toHaveLength(2);
+    expect(store().matches[0]).toMatchObject({ teams: { A: { name: 'Одесса' } }, hands: [], finishedAt: null });
+  });
+
+  it('«Посмотреть записку» и «Закрыть»', async () => {
+    const { user, matchId } = openEnd();
+    await user.click(button('Посмотреть записку'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+    await user.click(button('Итоги партии'));
+    await user.click(button('Закрыть'));
+    expect(currentScreen()).toEqual({ name: 'home' });
+  });
+});
+
+describe('История', () => {
+  const seedHistory = () => ({
+    lostByUs: seedMatch({ rules: rulesWith({ target: 301 }), hands: [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], finished: true }),
+    wonByUs: seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true }),
+    running: seedMatch({ hands: [hands.made()] }),
+  });
+  /** Счёт партий в том порядке, как они показаны. */
+  const shown = () => [...document.querySelectorAll('.match-row b')].map((n) => n.textContent!).filter((t) => t.includes(' : '));
+
+  it('пусто — «Партий пока нет»', () => {
+    renderApp({ name: 'history' });
+    expect(screen.getByText('Партий пока нет')).toBeTruthy();
+  });
+
+  it('все партии с итогом; фильтр по победителю показывает только законченные', async () => {
+    seedHistory();
+    const user = renderApp({ name: 'history' });
+    expect(shown()).toEqual(['100 : 62', '324 : 0', '0 : 324']);
+    expect(screen.getByText('идёт')).toBeTruthy();
+    expect(screen.getByText('победа Мы')).toBeTruthy();
+    expect(screen.getByText('победа Вы')).toBeTruthy();
+
+    await user.click(button('Победы Мы'));
+    expect(shown()).toEqual(['324 : 0']);
+    await user.click(button('Победы Вы'));
+    expect(shown()).toEqual(['0 : 324']);
+    await user.click(button('Все'));
+    expect(shown()).toHaveLength(3);
+  });
+
+  it('партия открывается из истории', async () => {
+    const { wonByUs } = seedHistory();
+    const user = renderApp({ name: 'history' });
+    await user.click(button(/324 : 0/));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: wonByUs });
+  });
+
+  it('удаление из истории — с подтверждением, остаёмся в истории', async () => {
+    const { lostByUs } = seedHistory();
+    const user = renderApp({ name: 'history' });
+    await user.click(screen.getAllByRole('button', { name: 'Удалить партию' })[2]!);
+    await confirmDelete(user);
+    expect(matchById(lostByUs)).toBeUndefined();
+    expect(shown()).toEqual(['100 : 62', '324 : 0']);
+    expect(currentScreen()).toEqual({ name: 'history' });
+    expect(queryButton('Удалить')).toBeNull();
+  });
+});

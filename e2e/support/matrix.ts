@@ -1,0 +1,67 @@
+// Измерения «матрицы настроек». Списки берутся из кода приложения, поэтому новый формат,
+// набор значков или готовая тема попадают в матрицу сами. Новое измерение (новая настройка вида) —
+// добавь сюда и в settings-matrix.spec.ts (см. docs/TESTING.md).
+
+import { LEDGER_FORMATS } from '../../src/components/ledgerView';
+import { MARK_STYLES } from '../../src/components/marks/icons';
+import type { Match, Rules } from '../../src/domain/types';
+import { hands, match, rulesWith } from '../../src/test/builders';
+import { PREVIEW_TOKENS, TELEGRAM_THEME_ID, THEMES } from '../../src/themes/themes';
+
+export const FORMATS = LEDGER_FORMATS.map((f) => ({ id: f.id, paper: f.paper === true }));
+export const MARKS = MARK_STYLES.map((m) => m.id);
+
+export interface ThemeCase {
+  /** Имя для названий тестов и файлов. */
+  name: string;
+  themeId: string;
+  colorScheme: 'light' | 'dark';
+  /** Ожидаемый фон экрана (--dn-bg). */
+  bg: string;
+}
+
+/** «Как в Telegram» в светлой и тёмной схеме + все готовые темы. */
+export const THEME_CASES: ThemeCase[] = [
+  { name: 'telegram-light', themeId: TELEGRAM_THEME_ID, colorScheme: 'light', bg: PREVIEW_TOKENS.light.bg },
+  { name: 'telegram-dark', themeId: TELEGRAM_THEME_ID, colorScheme: 'dark', bg: PREVIEW_TOKENS.dark.bg },
+  ...THEMES.filter((t) => t.tokens !== null).map((t) => ({ name: t.id, themeId: t.id, colorScheme: 'light' as const, bg: t.tokens!.bg })),
+];
+
+/**
+ * Партия-образец для скриншотов: в ней есть всё, что умеет показывать записка.
+ * 2 терца + белла → бэйт → лыжа → висяк у «Вы» → штраф-пересдача. Счёт 303 : 124.
+ */
+export function sampleMatch(rules?: Rules): Match {
+  return match(
+    [
+      hands.made({ combos: { A: ['terz', 'terz'], B: [] }, bella: 'A' }),
+      hands.bait(),
+      hands.ski(),
+      hands.hanging({ playing: 'B' }),
+      hands.penalty(),
+    ],
+    rules ? { rules } : {},
+  );
+}
+export const SAMPLE_SCORE = { A: 303, B: 124 };
+export const SAMPLE_HANDS = 5;
+
+/** Все сочетания переключателей правил, влияющих на ввод сдачи. */
+export const RULE_TOGGLE_CASES = [false, true].flatMap((hundred) =>
+  [false, true].flatMap((allowClosing) =>
+    [false, true].map((penaltyWithScore) => ({
+      name: `сотня ${hundred ? 'вкл' : 'выкл'}, партия! ${allowClosing ? 'вкл' : 'выкл'}, штраф+сдача ${penaltyWithScore ? 'вкл' : 'выкл'}`,
+      file: `hundred-${+hundred}_closing-${+allowClosing}_penaltyscore-${+penaltyWithScore}`,
+      hundred,
+      allowClosing,
+      penaltyWithScore,
+      rules: rulesWith({ hundred, allowClosing, penaltyWithScore }),
+    })),
+  ),
+);
+
+/** #0f3d2e → rgb(15, 61, 46) — так цвет возвращает браузер. */
+export function rgb(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${n >> 16}, ${(n >> 8) & 255}, ${n & 255})`;
+}

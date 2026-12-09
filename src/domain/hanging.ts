@@ -61,7 +61,8 @@ const carry: HangingPolicy = ({ outcome, playing, raw, hangingIn }) => {
     return { bonus, hangingOut: null };
   }
   if (outcome === 'bait') {
-    if (owner) bonus[other(owner)] += points;
+    // Висяк уходит соперникам получивших бэйт — даже если висяк был не у играющих.
+    if (owner) bonus[other(playing)] += points;
     return { bonus, hangingOut: null };
   }
   // Снова висяк: прошлый висяк той же команды копится, чужой — достаётся своему владельцу.

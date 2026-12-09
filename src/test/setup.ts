@@ -1,0 +1,26 @@
+// Общая настройка тестов vitest. В node-окружении (чистая логика) ничего не делает.
+
+import { afterEach, vi } from 'vitest';
+
+if (typeof window !== 'undefined') {
+  // jsdom не умеет matchMedia / scrollTo / alert — приложению они нужны.
+  window.matchMedia ??= ((query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  })) as typeof window.matchMedia;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+  window.alert = vi.fn();
+
+  const { cleanup } = await import('@testing-library/react');
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+    document.head.querySelectorAll('link[id^="font-"]').forEach((l) => l.remove());
+  });
+}

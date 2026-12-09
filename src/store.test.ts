@@ -1,0 +1,244 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it } from 'vitest';
+import { resolveLedgerView } from './components/ledgerView';
+import { DEFAULT_PRESET } from './domain/rules';
+import { computeMatch } from './domain/scoring';
+import { joinPlayers, splitPlayers, useStore } from './store';
+import { input, klabor, rulesWith } from './test/builders';
+import { resetStore } from './test/store';
+
+const STORAGE_KEY = 'deberts-notes';
+const teams = () => ({
+  A: { name: 'Мы', players: ['Я', 'Дима'] as [string, string] },
+  B: { name: 'Вы', players: ['', ''] as [string, string] },
+});
+const store = () => useStore.getState();
+
+beforeEach(resetStore);
+
+describe('значения по умолчанию', () => {
+  it('настройки, тема, правила, стартовый экран', () => {
+    const s = store();
+    expect(s.settings).toEqual({ haptics: true, confirmUndo: false, showKeypad: false, markStyle: 'playful', ledgerFormat: 'stacked' });
+    expect(s.themeId).toBe('telegram');
+    expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
+    expect(s.defaultRules).not.toBe(DEFAULT_PRESET.rules);
+    expect(s.matches).toEqual([]);
+    expect(s.stack).toEqual([{ name: 'home' }]);
+    expect(s.draft).toBeNull();
+    expect(s.confirm).toBeNull();
+  });
+});
+
+describe('навигация', () => {
+  it('go / back / reset / goHome', () => {
+    store().go({ name: 'settings' });
+    store().go({ name: 'appearance' });
+    expect(store().stack.map((x) => x.name)).toEqual(['home', 'settings', 'appearance']);
+    store().back();
+    expect(store().stack.map((x) => x.name)).toEqual(['home', 'settings']);
+    store().reset({ name: 'history' });
+    expect(store().stack.map((x) => x.name)).toEqual(['home', 'history']);
+    store().goHome();
+    expect(store().stack).toEqual([{ name: 'home' }]);
+  });
+
+  it('назад с главной — остаёмся на главной', () => {
+    store().back();
+    store().back();
+    expect(store().stack).toEqual([{ name: 'home' }]);
+  });
+});
+
+describe('черновик новой партии', () => {
+  it('пустой черновик берёт правила по умолчанию (копией)', () => {
+    store().setDefaultRules(rulesWith({ target: 501, hundred: true }));
+    store().startDraft();
+    const d = store().draft!;
+    expect(d.names).toEqual({ A: 'Мы', B: 'Вы' });
+    expect(d.firstDealer).toBe('A');
+    expect(d.rules).toEqual(rulesWith({ target: 501, hundred: true }));
+    expect(d.rules).not.toBe(store().defaultRules);
+  });
+
+  it('реванш: команды, игроки, правила и сдающий — из прошлой партии', () => {
+    const id = store().createMatch({ A: { name: 'Одесса', players: ['Я', 'Дима'] }, B: { name: 'Киев', players: ['Аня', ''] } }, rulesWith({ target: 301 }), 'B');
+    store().startDraft(store().matches.find((m) => m.id === id));
+    expect(store().draft).toEqual({
+      names: { A: 'Одесса', B: 'Киев' },
+      players: { A: 'Я, Дима', B: 'Аня' },
+      rules: rulesWith({ target: 301 }),
+      firstDealer: 'B',
+    });
+  });
+
+  it('patchDraft меняет только переданное; без черновика ничего не делает', () => {
+    store().patchDraft({ firstDealer: 'B' });
+    expect(store().draft).toBeNull();
+    store().startDraft();
+    store().patchDraft({ firstDealer: 'B' });
+    expect(store().draft!.firstDealer).toBe('B');
+    expect(store().draft!.names).toEqual({ A: 'Мы', B: 'Вы' });
+  });
+});
+
+describe('партии и сдачи', () => {
+  it('новая партия встаёт первой в списке', () => {
+    const first = store().createMatch(teams(), klabor, 'A');
+    const second = store().createMatch(teams(), klabor, 'B');
+    expect(first).not.toBe(second);
+    expect(store().matches.map((m) => m.id)).toEqual([second, first]);
+    expect(store().matches[0]).toMatchObject({ hands: [], finishedAt: null, firstDealer: 'B' });
+  });
+
+  it('сдачи: добавить, исправить, удалить — только в своей партии', () => {
+    const a = store().createMatch(teams(), klabor, 'A');
+    const b = store().createMatch(teams(), klabor, 'A');
+    const get = (id: string) => store().matches.find((m) => m.id === id)!;
+
+    store().addHand(a, input({ cardsA: 100 }));
+    store().addHand(a, input({ cardsA: 50 }));
+    expect(get(a).hands).toHaveLength(2);
+    expect(get(b).hands).toHaveLength(0);
+    expect(new Set(get(a).hands.map((h) => h.id)).size).toBe(2);
+
+    const [h1, h2] = get(a).hands;
+    store().updateHand(a, h2!.id, input({ cardsA: 120 }));
+    expect(get(a).hands.map((h) => h.input.cardsA)).toEqual([100, 120]);
+    expect(get(a).hands[1]!.id).toBe(h2!.id);
+    expect(computeMatch(get(a)).totals).toEqual({ A: 220, B: 104 });
+
+    store().removeHand(a, h1!.id);
+    expect(get(a).hands.map((h) => h.id)).toEqual([h2!.id]);
+
+    store().removeHand(b, h2!.id); // чужая сдача — ничего не меняется
+    expect(get(a).hands).toHaveLength(1);
+  });
+
+  it('завершить и удалить партию', () => {
+    const a = store().createMatch(teams(), klabor, 'A');
+    const b = store().createMatch(teams(), klabor, 'A');
+    store().finishMatch(a);
+    expect(store().matches.find((m) => m.id === a)!.finishedAt).toBeTypeOf('number');
+    expect(store().matches.find((m) => m.id === b)!.finishedAt).toBeNull();
+    store().deleteMatch(a);
+    expect(store().matches.map((m) => m.id)).toEqual([b]);
+    store().deleteMatch('нет такой');
+    expect(store().matches).toHaveLength(1);
+  });
+
+  it('настройки меняются по одной', () => {
+    store().patchSettings({ ledgerFormat: 'paper' });
+    store().patchSettings({ confirmUndo: true });
+    expect(store().settings).toMatchObject({ ledgerFormat: 'paper', confirmUndo: true, haptics: true, markStyle: 'playful' });
+    store().setTheme('felt');
+    expect(store().themeId).toBe('felt');
+  });
+
+  it('окно подтверждения: ask / closeConfirm', () => {
+    store().ask({ title: 'Удалить?', okLabel: 'Удалить', onOk: () => {} });
+    expect(store().confirm?.title).toBe('Удалить?');
+    store().closeConfirm();
+    expect(store().confirm).toBeNull();
+  });
+});
+
+describe('сохранение (localStorage)', () => {
+  const saved = () => JSON.parse(localStorage.getItem(STORAGE_KEY)!) as { state: Record<string, unknown>; version: number };
+
+  it('сохраняются партии, тема, настройки и правила — без навигации, черновика и окон', () => {
+    store().createMatch(teams(), klabor, 'A');
+    store().go({ name: 'settings' });
+    store().startDraft();
+    store().ask({ title: 't', okLabel: 'ok', onOk: () => {} });
+    expect(Object.keys(saved().state).sort()).toEqual(['defaultRules', 'matches', 'settings', 'themeId']);
+    expect(saved().version).toBe(1);
+  });
+
+  /** Кладёт в localStorage «старое» сохранение и перечитывает стор, как при запуске приложения. */
+  async function loadSaved(state: Record<string, unknown>) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 1 }));
+    await useStore.persist.rehydrate();
+  }
+
+  it('старые настройки без новых полей: записка открывается с видом по умолчанию', async () => {
+    // Так выглядели настройки до появления формата, значков, шрифта и клавиатуры.
+    await loadSaved({ matches: [], themeId: 'telegram', settings: { haptics: false, confirmUndo: true } });
+    const { settings } = store();
+    expect(settings.haptics).toBe(false);
+    expect(settings.confirmUndo).toBe(true);
+    expect(settings.showKeypad ?? false).toBe(false);
+    const view = resolveLedgerView(settings);
+    expect([view.format, view.markStyle, view.font.id, view.paper]).toEqual(['stacked', 'playful', 'system', false]);
+  });
+
+  it('старое значение формата «inline» читается как формат по умолчанию', async () => {
+    await loadSaved({ settings: { haptics: true, confirmUndo: false, ledgerFormat: 'inline', markStyle: 'fill' } });
+    const view = resolveLedgerView(store().settings);
+    expect(view.format).toBe('stacked');
+    expect(view.markStyle).toBe('fill');
+  });
+
+  it('сохранение без части разделов: недостающее — по умолчанию', async () => {
+    await loadSaved({ themeId: 'felt' });
+    expect(store().themeId).toBe('felt');
+    expect(store().matches).toEqual([]);
+    expect(store().defaultRules).toEqual(DEFAULT_PRESET.rules);
+    expect(store().settings.haptics).toBe(true);
+    expect(store().stack).toEqual([{ name: 'home' }]);
+  });
+
+  it('старая партия с правилами без новых полей считается с прежними умолчаниями', async () => {
+    const oldRules = { target: 1001, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 100 };
+    const hands = [
+      { id: 'a', createdAt: 1, input: { playing: 'A', cardsA: 81, combos: { A: [], B: [] }, bella: null, ski: null } },
+      { id: 'b', createdAt: 2, input: { playing: 'A', cardsA: 100, combos: { A: [], B: [] }, bella: null, ski: null } },
+    ];
+    await loadSaved({
+      matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: oldRules, firstDealer: 'A', hands, finishedAt: null }],
+      defaultRules: oldRules,
+    });
+    const state = computeMatch(store().matches[0]!);
+    // Висяк (режим carry по умолчанию) достался A во второй сдаче.
+    expect(state.totals).toEqual({ A: 181, B: 143 });
+    store().startDraft();
+    expect(store().draft!.rules).toEqual(oldRules);
+  });
+
+  it('изменения переживают «перезапуск»', async () => {
+    const id = store().createMatch(teams(), rulesWith({ target: 501 }), 'B');
+    store().addHand(id, input({ cardsA: 100 }));
+    store().patchSettings({ ledgerFormat: 'symbols', ledgerFont: 'mono' });
+    store().setTheme('felt');
+    const snapshot = localStorage.getItem(STORAGE_KEY)!;
+
+    resetStore();
+    expect(store().matches).toEqual([]);
+    localStorage.setItem(STORAGE_KEY, snapshot);
+    await useStore.persist.rehydrate();
+
+    expect(store().matches[0]).toMatchObject({ id, firstDealer: 'B', rules: { target: 501 } });
+    expect(store().matches[0]!.hands).toHaveLength(1);
+    expect(store().settings).toMatchObject({ ledgerFormat: 'symbols', ledgerFont: 'mono' });
+    expect(store().themeId).toBe('felt');
+  });
+});
+
+describe('игроки одной строкой', () => {
+  it.each([
+    ['Я, Дима', ['Я', 'Дима']],
+    ['  Я ,Дима  ', ['Я', 'Дима']],
+    ['Я', ['Я', '']],
+    ['', ['', '']],
+    [',,', ['', '']],
+    ['Я, Дима, Аня', ['Я', 'Дима']],
+  ])('splitPlayers(%j) → %j', (text, players) => {
+    expect(splitPlayers(text)).toEqual(players);
+  });
+
+  it('joinPlayers пропускает пустых', () => {
+    expect(joinPlayers({ name: 'Мы', players: ['Я', 'Дима'] })).toBe('Я, Дима');
+    expect(joinPlayers({ name: 'Мы', players: ['', 'Дима'] })).toBe('Дима');
+    expect(joinPlayers({ name: 'Мы', players: ['', ''] })).toBe('');
+  });
+});

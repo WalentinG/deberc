@@ -1,0 +1,200 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
+import { MARK_STYLES } from '../components/marks/icons';
+import type { HandInput } from '../domain/types';
+import { hands, rulesWith } from '../test/builders';
+import { seedMatch, setSettings } from '../test/store';
+import { button, currentScreen, freshApp, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
+
+beforeEach(freshApp);
+
+function openSheet(options: Parameters<typeof seedMatch>[0] = {}) {
+  const matchId = seedMatch(options);
+  const user = renderApp({ name: 'scoresheet', matchId });
+  return { user, matchId, handsLeft: () => matchById(matchId)?.hands.length };
+}
+const MENU = 'Ещё: отменить сдачу, удалить партию';
+const menuItem = (name: RegExp) => within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name }) as HTMLButtonElement;
+const scoreCards = () => [...document.querySelectorAll('.score-card__total')].map((n) => n.textContent);
+
+describe('записка: шапка и счёт', () => {
+  it('пустая партия: цель, правила, кто сдаёт, «+ Сдача»', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 501, skiPenalty: 50 }), firstDealer: 'B' });
+    expect(screen.getByText('До 501 · Харьков')).toBeTruthy();
+    expect(screen.getByText('сдача 1 · сдают Вы')).toBeTruthy();
+    expect(scoreCards()).toEqual(['0', '0']);
+    expect(screen.getAllByText('до победы 501')).toHaveLength(2);
+    expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
+    await user.click(button('+ Сдача'));
+    expect(currentScreen()).toEqual({ name: 'hand', matchId });
+  });
+
+  it('счёт, остаток до победы, точки бэйтов и очередь сдачи', () => {
+    openSheet({ hands: [hands.made(), hands.bait(), hands.bait()] });
+    expect(scoreCards()).toEqual(['100', '386']);
+    expect(screen.getByText('до победы 901')).toBeTruthy();
+    expect(screen.getByText('до победы 615')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Бэйтов: 2 из 3' })).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Бэйтов: 0 из 3' })).toBeTruthy();
+    expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
+    // Лидер обведён.
+    expect(document.querySelectorAll('.score-card.card--active')).toHaveLength(1);
+  });
+
+  it('точки бэйтов считаются от правила «с какого бэйта штраф»', () => {
+    openSheet({ rules: rulesWith({ baitPenaltyFrom: 2 }), hands: [hands.bait(), hands.bait(), hands.bait()] });
+    expect(screen.getByRole('img', { name: 'Бэйтов: 3 из 2' })).toBeTruthy();
+    expect(scoreCards()).toEqual(['-200', '486']);
+  });
+
+  it('висяк виден под счётом, пока не решился', () => {
+    openSheet({ hands: [hands.hanging()] });
+    expect(screen.getByText('Висяк: 81 у «Мы» — решится в следующей сдаче')).toBeTruthy();
+  });
+
+  it('нажатие на сдачу открывает её исправление', async () => {
+    const { user, matchId } = openSheet({ hands: [hands.made(), hands.bait()] });
+    await user.click(button('Сдача 2, исправить'));
+    expect(currentScreen()).toEqual({ name: 'hand', matchId, handId: matchById(matchId).hands[1]!.id });
+  });
+
+  it('неизвестная партия — заглушка', () => {
+    renderApp({ name: 'scoresheet', matchId: 'нет' });
+    expect(screen.getByText('Партия не найдена')).toBeTruthy();
+  });
+});
+
+describe('меню «⋯»', () => {
+  it('открывается и закрывается; редкие действия спрятаны в нём', async () => {
+    const { user } = openSheet({ hands: [hands.made()] });
+    expect(queryButton(/Удалить партию/)).toBeNull();
+    await user.click(button(MENU));
+    expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
+    expect(menuItem(/Поделиться запиской/).textContent).toContain('скоро');
+    expect(menuItem(/Удалить партию/).className).toContain('danger');
+    await user.click(button('Закрыть'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('без сдач отменять нечего', async () => {
+    const { user } = openSheet();
+    await user.click(button(MENU));
+    expect(menuItem(/Отменить последнюю сдачу/).disabled).toBe(true);
+    expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдач пока нет');
+  });
+
+  it('отмена последней сдачи — сразу, если подтверждение выключено', async () => {
+    const { user, handsLeft } = openSheet({ hands: [hands.made(), hands.bait()] });
+    await user.click(button(MENU));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(handsLeft()).toBe(1);
+    expect(scoreCards()).toEqual(['100', '62']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('настройка «Спрашивать перед Отменить»: сначала вопрос, «Отмена» ничего не трогает', async () => {
+    setSettings({ confirmUndo: true });
+    const { user, handsLeft } = openSheet({ hands: [hands.made(), hands.bait()] });
+    await user.click(button(MENU));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    const dialog = within(screen.getByRole('alertdialog', { name: 'Отменить сдачу 2?' }));
+    expect(handsLeft()).toBe(2);
+    await user.click(dialog.getByRole('button', { name: 'Отмена' }));
+    expect(handsLeft()).toBe(2);
+
+    await user.click(button(MENU));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Отменить сдачу' }));
+    expect(handsLeft()).toBe(1);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('удаление партии: вопрос со счётом, после подтверждения — на главную', async () => {
+    const { user, matchId } = openSheet({ hands: [hands.made()] });
+    await user.click(button(MENU));
+    await user.click(menuItem(/Удалить партию/));
+    const dialog = screen.getByRole('alertdialog', { name: 'Удалить партию?' });
+    expect(dialog.textContent).toContain('Мы 100 : 62 Вы. Это нельзя отменить.');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    expect(matchById(matchId)).toBeTruthy();
+    expect(currentScreen().name).toBe('scoresheet');
+
+    await user.click(button(MENU));
+    await user.click(menuItem(/Удалить партию/));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Удалить' }));
+    expect(store().matches).toEqual([]);
+    expect(currentScreen()).toEqual({ name: 'home' });
+  });
+
+  it('пустую партию удаляют без пугающего текста', async () => {
+    const { user } = openSheet();
+    await user.click(button(MENU));
+    await user.click(menuItem(/Удалить партию/));
+    expect(screen.getByRole('alertdialog').textContent).toContain('Партия пустая.');
+  });
+});
+
+describe('конец партии', () => {
+  const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
+
+  it('есть победитель: вместо «+ Сдача» — «Завершить партию»', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
+    expect(screen.getByText('победа «Мы»')).toBeTruthy();
+    expect(queryButton('+ Сдача')).toBeNull();
+    await user.click(button('Завершить партию'));
+    expect(matchById(matchId).finishedAt).not.toBeNull();
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+  });
+
+  it('отмена сдачи возвращает партию в игру', async () => {
+    const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
+    await user.click(button(MENU));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(button('+ Сдача')).toBeTruthy();
+  });
+
+  it('законченная партия: только просмотр — сдачи не открываются, отмены нет', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+    expect(screen.getByText('партия окончена')).toBeTruthy();
+    expect(queryButton(/Сдача 1, исправить/)).toBeNull();
+    await user.click(button(MENU));
+    expect(menuItem(/Отменить последнюю сдачу/).disabled).toBe(true);
+    await user.click(button('Закрыть'));
+    await user.click(button('Итоги партии'));
+    expect(currentScreen()).toEqual({ name: 'end', matchId });
+  });
+});
+
+describe('вид записки из настроек: формат × значки × шрифт', () => {
+  const sample: Partial<HandInput>[] = [hands.made({ combos: { A: ['terz'], B: [] } }), hands.bait(), hands.ski()];
+
+  it.each(LEDGER_FORMATS.flatMap((f) => MARK_STYLES.map((m) => ({ format: f.id, marks: m.id }))))(
+    'формат $format, значки $marks',
+    ({ format, marks }) => {
+      setSettings({ ledgerFormat: format, markStyle: marks, ledgerFont: 'mono' });
+      openSheet({ hands: sample });
+      const view = resolveLedgerView(store().settings);
+      const ledger = document.querySelector(format === 'paper' ? '.paper' : `.ledger--${format}`) as HTMLElement;
+      expect(ledger).not.toBeNull();
+      // Счёт в шапке не зависит от вида записки.
+      expect(scoreCards()).toEqual(['282', '124']);
+      expect(ledger.style.fontFamily).toContain(view.paper ? 'Caveat' : 'JetBrains Mono');
+      const icons = ledger.querySelectorAll('.mark').length;
+      expect(icons > 0).toBe(!view.paper && marks !== 'words');
+      // Сдачу можно открыть в любом формате.
+      expect(screen.getAllByRole('button', { name: 'Сдача 3, исправить' }).length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(LEDGER_FONTS.map((f) => ({ id: f.id, family: f.family, google: f.google })))('шрифт $id применяется к записке', ({ id, family, google }) => {
+    setSettings({ ledgerFont: id });
+    openSheet({ hands: sample });
+    const ledger = document.querySelector('.ledger') as HTMLElement;
+    expect(ledger.style.fontFamily.replace(/"/g, "'")).toBe(family);
+    // Шрифты Google подключаются ссылкой; системный ничего не грузит.
+    expect(document.getElementById(`font-${id}`) !== null).toBe(google !== null);
+  });
+});

@@ -1,0 +1,216 @@
+import { hands, match } from '../src/test/builders';
+import { expect, test, type App } from './support/app';
+
+// Настройки → что меняется в записке и при вводе сдачи.
+
+/** Партия, в которой есть всё, что показывает записка: терц, бэйт, лыжа. Счёт 282 : 124. */
+const sample = () => match([hands.made({ combos: { A: ['terz'], B: [] } }), hands.bait(), hands.ski()]);
+
+/** Главная → Настройки → строка → выбрать вариант → назад на главную. */
+async function chooseInSettings(app: App, row: string, option: string) {
+  await app.home.openSettings();
+  await app.settings.open(row);
+  await app.settings.choose(option);
+  await app.back();
+  await expect(app.settings.row(row)).toContainText(option);
+  await app.back();
+}
+
+test.describe('вид записки', () => {
+  test('формат счёта: записка перерисовывается в выбранном формате, счёт тот же', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await app.home.continueMatch();
+    await expect(app.page.locator('.ledger--stacked')).toBeVisible();
+    await app.back();
+
+    for (const [title, selector] of [
+      ['Итог и прибавка рядом', '.ledger--side'],
+      ['Классика', '.ledger--classic'],
+      ['Как на бумаге', '.paper'],
+      ['Символами', '.ledger--symbols'],
+      ['Прибавка над итогом', '.ledger--stacked'],
+    ] as const) {
+      await test.step(title, async () => {
+        await chooseInSettings(app, 'Формат счёта', title);
+        await app.home.continueMatch();
+        await expect(app.page.locator(selector)).toBeVisible();
+        await app.sheet.expectScore(282, 124);
+        await app.sheet.expectHands(3);
+        await app.back();
+      });
+    }
+  });
+
+  test('значки: игривые/линейные/заливка — картинками, «Словами» — тегами', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    for (const title of ['Линейные', 'Заливка', 'Игривые']) {
+      await chooseInSettings(app, 'Значки', title);
+      await app.home.continueMatch();
+      await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
+      await expect(app.sheet.ledger.getByRole('img', { name: 'терц' })).toBeVisible();
+      await expect(app.sheet.ledger.getByRole('img', { name: 'лыжа' })).toBeVisible();
+      await app.back();
+    }
+    await chooseInSettings(app, 'Значки', 'Словами');
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
+    await expect(app.sheet.ledger.locator('.tag')).toHaveText(['терц', 'Б1', 'лыжа']);
+  });
+
+  test('шрифт записки меняется, остальной интерфейс — нет', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await chooseInSettings(app, 'Шрифт', 'JetBrains Mono');
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger).toHaveCSS('font-family', /JetBrains Mono/);
+    await expect(app.page.locator('.score-header')).not.toHaveCSS('font-family', /JetBrains Mono/);
+  });
+
+  test('бумажные форматы: значки и шрифт не настраиваются, прежний выбор возвращается', async ({ app }) => {
+    await app.open({ matches: [sample()], settings: { haptics: true, confirmUndo: false, markStyle: 'fill', ledgerFont: 'mono' } });
+    await chooseInSettings(app, 'Формат счёта', 'Как на бумаге');
+
+    await app.home.openSettings();
+    await expect(app.settings.row('Значки')).toContainText('словами');
+    await expect(app.settings.row('Шрифт')).toContainText('рукописный');
+    await app.settings.open('Значки');
+    await expect(app.page.getByText(/значки и шрифт не меняются/)).toBeVisible();
+    await expect(app.settings.option('Игривые')).toBeDisabled();
+    await app.back();
+    await app.settings.open('Шрифт');
+    await expect(app.settings.option('Inter')).toBeDisabled();
+    await app.back();
+    await app.back();
+
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger).toHaveCSS('font-family', /Caveat/);
+    await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
+    await expect(app.sheet.ledger).toContainText('Б1');
+    await app.back();
+
+    await chooseInSettings(app, 'Формат счёта', 'Классика');
+    await app.home.continueMatch();
+    await expect(app.sheet.ledger).toHaveCSS('font-family', /JetBrains Mono/);
+    await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
+  });
+
+  test('вид записки сохраняется после перезапуска', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await chooseInSettings(app, 'Формат счёта', 'Символами');
+    await app.restart();
+    await app.home.continueMatch();
+    await expect(app.page.locator('.ledger--symbols')).toBeVisible();
+    await expect(app.sheet.ledger.getByRole('img', { name: '282' })).toBeVisible();
+  });
+});
+
+test.describe('оформление', () => {
+  test('«Зелёное сукно» применяется сразу, сохраняется и видно в записке', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    const telegramBg = await app.token('--dn-bg');
+    await app.home.openSettings();
+    await app.settings.open('Оформление');
+    await app.settings.chooseTheme('Зелёное сукно');
+    expect(await app.token('--dn-bg')).toBe('#0f3d2e');
+    await expect(app.page.locator('body')).toHaveCSS('background-color', 'rgb(15, 61, 46)');
+
+    await app.restart();
+    expect(await app.token('--dn-bg')).toBe('#0f3d2e');
+    await app.home.continueMatch();
+    await app.sheet.expectScore(282, 124);
+
+    await app.back();
+    await app.home.openSettings();
+    await expect(app.settings.row('Оформление')).toContainText('Зелёное сукно');
+    await app.settings.open('Оформление');
+    await expect(app.settings.theme('Одесское море')).toBeDisabled();
+    await app.settings.chooseTheme('Как в Telegram');
+    expect(await app.token('--dn-bg')).toBe(telegramBg);
+  });
+
+  test('«Как в Telegram» следует за светлой/тёмной схемой устройства', async ({ app }) => {
+    await app.page.emulateMedia({ colorScheme: 'light' });
+    await app.open();
+    const light = await app.token('--dn-bg');
+    await app.page.emulateMedia({ colorScheme: 'dark' });
+    await app.restart();
+    const dark = await app.token('--dn-bg');
+    expect(light).toBe('#f1f2f6');
+    expect(dark).toBe('#0f0f10');
+  });
+});
+
+test.describe('настройки приложения', () => {
+  test('«Спрашивать перед Отменить»: отмена сдачи только после подтверждения', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await app.home.openSettings();
+    await app.settings.toggle('Спрашивать перед «Отменить»', true);
+    await app.back();
+    await app.home.continueMatch();
+
+    await app.sheet.undoLastHand();
+    await expect(app.dialogs.confirm).toContainText('Отменить сдачу 3?');
+    await app.dialogs.cancel();
+    await app.sheet.expectHands(3);
+
+    await app.sheet.undoLastHand();
+    await app.dialogs.accept('Отменить сдачу');
+    await app.sheet.expectHands(2);
+    await app.sheet.expectScore(120, 224);
+  });
+
+  test('без этой настройки сдача отменяется сразу', async ({ app }) => {
+    await app.open({ matches: [sample()] });
+    await app.home.continueMatch();
+    await app.sheet.undoLastHand();
+    await expect(app.dialogs.confirm).toBeHidden();
+    await app.sheet.expectHands(2);
+  });
+
+  test('«Своя цифровая клавиатура»: очки вводятся кнопками на экране', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await app.sheet.addHand();
+    await expect(app.hand.keypad).toHaveCount(0);
+    await app.hand.cancel();
+    await app.back();
+
+    await app.home.openSettings();
+    await app.settings.toggle('Своя цифровая клавиатура', true);
+    await app.back();
+    await app.home.continueMatch();
+    await app.sheet.addHand();
+    await expect(app.hand.pointsInput).toHaveAttribute('inputmode', 'none');
+    await app.hand.key('163');
+    await expect(app.hand.pointsInput).toHaveValue('16');
+    await app.hand.keypad.getByRole('button', { name: 'Стереть' }).click();
+    await app.hand.key('00');
+    await expect(app.hand.result).toContainText('Запишется 100 : 62');
+    await app.hand.save();
+    await app.sheet.expectScore(100, 62);
+  });
+
+  test('«Что нового»: пометка «новое» снимается после просмотра', async ({ app }) => {
+    await app.open();
+    await app.home.openSettings();
+    await expect(app.settings.row('Что нового')).toContainText('новое');
+    await app.settings.open('Что нового');
+    await expect(app.page.getByText('сейчас')).toBeVisible();
+    await app.back();
+    await expect(app.settings.row('Что нового')).not.toContainText('новое');
+  });
+});
+
+test.describe('старые сохранения', () => {
+  test('настройки без новых полей и старый формат «inline»: приложение открывается с видом по умолчанию', async ({ app }) => {
+    const old = sample();
+    old.rules = { target: 1001, baitPenaltyFrom: 3, baitPenalty: 100, skiPenalty: 100 };
+    await app.open({ matches: [old], settings: { haptics: true, confirmUndo: false, ledgerFormat: 'inline' as never } });
+    await app.home.expectCurrentScore(282, 124);
+    await app.home.continueMatch();
+    await expect(app.page.locator('.ledger--stacked')).toBeVisible();
+    await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
+    await app.sheet.addHand();
+    await expect(app.hand.special('Партия!')).toBeVisible();
+    await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(0);
+  });
+});

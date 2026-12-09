@@ -108,7 +108,7 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput): M
 type Tone = 'success' | 'danger' | 'warning' | 'plain';
 
 /** Очки за сдачу и их цвет — общие для всех форматов. «Кто играл» видно по цвету, без отдельной метки. */
-function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, team: TeamId, input: HandInput) {
+export function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, team: TeamId, input: HandInput) {
   const { result } = row;
   const isPlaying = row.playing === team;
   const delta = row.totals[team] - (prev?.totals[team] ?? 0);

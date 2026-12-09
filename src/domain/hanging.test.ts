@@ -28,6 +28,13 @@ describe('applyHanging: carry', () => {
     expect(e.bonus).toEqual({ A: 81, B: 0 });
   });
 
+  it('бэйт у ДРУГОЙ команды — висяк остаётся владельцу, получившим бэйт ничего', () => {
+    // Висяк у B, следующую сдачу играли A и получили бэйт: A пишут 0, висяк забирают B.
+    const e = applyHanging('carry', { outcome: 'bait', playing: 'A', raw, hangingIn: { team: 'B', points: 81 } });
+    expect(e.bonus).toEqual({ A: 0, B: 81 });
+    expect(e.hangingOut).toBeNull();
+  });
+
   it('второй висяк подряд у той же команды — копится', () => {
     const e = applyHanging('carry', { outcome: 'hanging', playing: 'B', raw, hangingIn: { team: 'B', points: 81 } });
     expect(e.hangingOut).toEqual({ team: 'B', points: 162 });

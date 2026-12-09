@@ -14,8 +14,12 @@ export default defineConfig({
     __APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? '').slice(0, 7)),
   },
   server: { host: true },
+  // Тесты: *.test.ts — чистая логика (node), *.test.tsx — компоненты и экраны (jsdom).
+  // Приёмочные (e2e) тесты живут в e2e/ и запускаются Playwright — см. docs/TESTING.md.
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    environmentMatchGlobs: [['src/**/*.test.tsx', 'jsdom']],
+    include: ['src/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/test/setup.ts'],
   },
 });
