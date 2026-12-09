@@ -3,7 +3,7 @@ import type { HandInput } from '../src/domain/types';
 import { hands, match, stakeWith } from '../src/test/builders';
 import { expect, test } from './support/app';
 
-// «Поделиться картинкой»: итоги партии картинкой — с экрана итогов; записка со сдачами — из меню «⋯» записки.
+// «Поделиться картинкой»: итоги партии картинкой — с экрана итогов; записка со сдачами — значком «Поделиться» вверху записки.
 // Картинку рисует настоящий canvas, поэтому сценарий живёт здесь, а не в тестах экранов.
 
 /**
@@ -56,7 +56,7 @@ test.describe('поделиться картинкой', () => {
     await app.expectEnd('Победа «Мы»');
   });
 
-  test('законченная партия: «⋯» записки → «Поделиться» — по-прежнему записка со сдачами, а не картинка итогов', async ({ app }) => {
+  test('законченная партия: значок «Поделиться» в записке — по-прежнему записка со сдачами, а не картинка итогов', async ({ app }) => {
     await app.shareImage.withoutSystemShare();
     await app.open({ matches: [finishedMatch()] });
     await app.home.unfinished('Мы').first().click();
@@ -65,7 +65,6 @@ test.describe('поделиться картинкой', () => {
     await app.shareImage.close();
 
     await app.endOpenSheet();
-    await app.sheet.openMenu();
     await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('итог партии и сдачи'));
     await app.sheet.menuItem('Поделиться').click();
     const ledger = await app.shareImage.expectPainted();
@@ -74,12 +73,11 @@ test.describe('поделиться картинкой', () => {
     writeFileSync('e2e-artifacts/share-image.png', await app.shareImage.png());
   });
 
-  test('незаконченная партия: «⋯» → «Поделиться картинкой» — текущий счёт, в тёмной теме', async ({ app }) => {
+  test('незаконченная партия: значок «Поделиться» вверху записки — текущий счёт, в тёмной теме', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'dark' });
     await app.shareImage.withoutSystemShare();
     await app.open({ matches: [match([hands.made(), hands.bait()])] });
     await app.home.continueMatch();
-    await app.sheet.openMenu();
     await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('текущий счёт и сдачи'));
     await app.sheet.menuItem('Поделиться').click();
 
@@ -97,7 +95,6 @@ test.describe('поделиться картинкой', () => {
     await app.shareImage.withSystemShare();
     await app.open({ matches: [match([hands.made()])] });
     await app.home.continueMatch();
-    await app.sheet.openMenu();
     await app.sheet.menuItem('Поделиться').click();
 
     await expect.poll(() => app.shareImage.shared()).toHaveLength(1);

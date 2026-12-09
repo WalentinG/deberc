@@ -64,10 +64,9 @@ class HomePage {
   async openHistory() {
     await this.page.getByRole('button', { name: L('Все'), exact: true }).click();
   }
-  /** Удаляет текущую партию: «⋯» на её карточке → «Удалить партию» → подтвердить. */
+  /** Удаляет текущую партию: корзина на её карточке → подтвердить. */
   async deleteCurrentMatch() {
-    await this.page.getByRole('button', { name: L('Действия с партией') }).click();
-    await this.page.getByRole('dialog').getByRole('button', { name: L('Удалить партию') }).click();
+    await this.page.locator('.home-current').getByRole('button', { name: L('Удалить партию'), exact: true }).click();
     await this.dialogs.accept('Удалить');
   }
   /** Строка партии в списках главной — «Ещё не закончены» и «Недавние» (по названиям команд). */
@@ -174,10 +173,9 @@ class SeriesPage {
   async share() {
     await this.page.getByRole('button', { name: L('Поделиться'), exact: true }).click();
   }
-  /** ⋯ → «Закончить серию» → подтвердить. */
+  /** Значок «Закончить серию» вверху → подтвердить. */
   async close() {
-    await this.page.getByRole('button', { name: L('Ещё: закончить серию') }).click();
-    await this.page.getByRole('dialog', { name: L('Действия') }).getByRole('button', { name: startsWith('Закончить серию') }).click();
+    await this.page.getByRole('toolbar', { name: L('Действия') }).getByRole('button', { name: L('Закончить серию'), exact: true }).click();
     await this.dialogs.accept('Закончить');
   }
 }
@@ -300,19 +298,29 @@ class SheetPage {
   async editHand(n: number) {
     await this.page.getByRole('button', { name: L(`Сдача ${n}, исправить`) }).first().click();
   }
+  /** Капсула значков вверху записки (ActionBar): «Поделиться», «Отменить последнюю сдачу», «⋯». */
+  get actionBar(): Locator {
+    return this.page.getByRole('toolbar', { name: L('Действия') });
+  }
+  /** Открывает «⋯» — лист с редкими действиями (расчёт, завершить, удалить). */
   async openMenu() {
-    await this.page.getByRole('button', { name: startsWith('Ещё: отменить сдачу, завершить или удалить партию') }).click();
+    await this.actionBar.getByRole('button', { name: L('Ещё'), exact: true }).click();
     await expect(this.menu).toBeVisible();
   }
   get menu(): Locator {
     return this.page.getByRole('dialog', { name: L('Действия') });
   }
+  /**
+   * Действие записки — где бы оно ни было: значок в капсуле или пункт открытого листа «⋯».
+   * У значка подсказка (hint) — в скрытом описании, поэтому toContainText работает и для него.
+   */
   menuItem(name: string): Locator {
-    return this.menu.getByRole('button', { name: startsWith(name) });
+    return this.actionBar
+      .getByRole('button', { name: L(name), exact: true })
+      .or(this.menu.getByRole('button', { name: startsWith(name) }));
   }
-  /** ⋯ → «Отменить последнюю сдачу». */
+  /** Значок «Отменить последнюю сдачу». */
   async undoLastHand() {
-    await this.openMenu();
     await this.menuItem('Отменить последнюю сдачу').click();
   }
   /** ⋯ → «Удалить партию» → подтвердить. */

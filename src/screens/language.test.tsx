@@ -340,7 +340,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it('серия: экран серии с меню и подтверждением, записка, итоги, главная, история, новая партия', async () => {
+  it('серия: экран серии со значком «Закончить» и подтверждением, записка, итоги, главная, история, новая партия', async () => {
     const big = hands.made({ cardsA: 162 });
     const names = { A: 'Одеса', B: 'Київ' };
     const game = (over: Parameters<typeof seedMatch>[0] = {}) => ({ names, rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeByMatch({ mars: 'none' }), ...over });
@@ -351,9 +351,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(screen.getByText('Київ → Одеса: 200 грн')).toBeTruthy();
     expect(screen.getByText('по 100 грн з гравця')).toBeTruthy();
     expect(untranslated()).toEqual([]);
-    await user.click(button('Ще: закінчити серію'));
-    expect(untranslated()).toEqual([]);
-    await user.click(screen.getByRole('button', { name: /Закінчити серію/ }));
+    await user.click(button('Закінчити серію'));
     expect(screen.getByText('Закінчити серію?')).toBeTruthy();
     expect(untranslated()).toEqual([]);
     await user.click(button('Скасувати'));

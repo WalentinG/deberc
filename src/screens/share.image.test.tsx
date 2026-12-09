@@ -15,7 +15,6 @@ vi.mock('../share/paintImage', () => ({
 }));
 
 const won: Partial<HandInput>[] = [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })];
-const MENU = 'Ещё: отменить сдачу, завершить или удалить партию';
 const HINT = 'Нажмите и удерживайте, чтобы сохранить или переслать';
 
 function stubShare(options: { can: boolean; share?: (data: ShareData) => Promise<void> }) {
@@ -49,8 +48,8 @@ const openEnd = () => {
 const openSheetMenu = async (options: Parameters<typeof seedMatch>[0] = { hands: [hands.made(), hands.bait()] }) => {
   const matchId = seedMatch(options);
   const user = renderApp({ name: 'scoresheet', matchId });
-  await user.click(button(MENU));
-  return { matchId, user, item: within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name: /^Поделиться/ }) };
+  // «Поделиться» в записке — значок в капсуле вверху (не в «⋯»).
+  return { matchId, user, item: within(screen.getByRole('toolbar', { name: 'Действия' })).getByRole('button', { name: /^Поделиться/ }) };
 };
 
 describe('«Поделиться картинкой» на экране итогов', () => {
@@ -138,11 +137,12 @@ describe('«Поделиться картинкой» на экране итог
   });
 });
 
-describe('«Поделиться картинкой» в меню «⋯» записки', () => {
-  it('на самой записке кнопки нет — действие редкое, оно в меню', () => {
+describe('«Поделиться картинкой» значком вверху записки', () => {
+  it('значок «Поделиться» — первый в капсуле действий, не в «⋯»', () => {
     const matchId = seedMatch({ hands: [hands.made()] });
     renderApp({ name: 'scoresheet', matchId });
-    expect(queryButton(/^Поделиться/)).toBeNull();
+    const bar = within(screen.getByRole('toolbar', { name: 'Действия' }));
+    expect(bar.getAllByRole('button')[0]!.getAttribute('aria-label')).toBe('Поделиться');
   });
 
   it('незаконченная партия: текущий счёт; меню закрывается, картинка открывается', async () => {
@@ -172,12 +172,13 @@ describe('«Поделиться картинкой» в меню «⋯» зап
     expect(vi.mocked(paintShareImage).mock.calls[0]![1].fonts.num).toContain('Oswald');
   });
 
-  it('по-украински: пункт меню и окно с картинкой переведены', async () => {
+  it('по-украински: значки и окно с картинкой переведены', async () => {
     setSettings({ language: 'uk' });
     const matchId = seedMatch({ names: { A: 'Одеса', B: 'Київ' }, hands: [hands.made()] });
     const user = renderApp({ name: 'scoresheet', matchId });
-    await user.click(screen.getByRole('button', { name: /^Ще:/ }));
-    await user.click(screen.getByRole('button', { name: /^Поділитися/ }));
+    const bar = within(screen.getByRole('toolbar', { name: 'Дії' }));
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поділитися', 'Скасувати останню роздачу', 'Ще']);
+    await user.click(bar.getByRole('button', { name: 'Поділитися' }));
     const dialog = await screen.findByRole('dialog', { name: 'Записка картинкою' });
     expect(dialog.textContent).toContain('Натисніть і утримуйте, щоб зберегти або переслати');
     expect(dialog.textContent).not.toMatch(/[ыэъёЫЭЪЁ]/);

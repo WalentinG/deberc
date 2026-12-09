@@ -263,6 +263,52 @@ html.keyboard-open .screen__footer {
   color: var(--dn-accent);
 }
 
+/* Действия вверху экрана — капсула значков, как в Telegram (ActionBar): максимум 3, остальное в «⋯». */
+.action-bar {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 0 2px;
+  border-radius: 23px;
+  background: var(--dn-surface);
+  border: 1px solid var(--dn-border);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.06);
+}
+.action-bar__btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--dn-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.action-bar__btn:active:not(:disabled) {
+  background: var(--dn-accent-soft);
+}
+.action-bar__btn--danger {
+  color: var(--dn-danger);
+}
+.action-bar__btn:disabled {
+  color: var(--dn-hint);
+  opacity: 0.45;
+}
+/* Текст только для экранного диктора (пояснение к значку). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ---------- Сегмент-контрол ---------- */
 .seg {
   display: flex;
@@ -700,11 +746,8 @@ html.keyboard-open .screen__footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  /* «⋯» — 44px для пальца, но визуально стоит на краю карточки. */
-  margin: 0 -12px -8px 0;
-}
-.home-current__head .icon-btn {
-  color: var(--dn-hint);
+  /* Капсула действий (ActionBar) — 44px для пальца, но не раздувает шапку карточки. */
+  margin: 0 -8px -8px 0;
 }
 .home-current__rules {
   flex: 1;

@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { tr } from '../i18n';
-import { ActionSheet, type SheetAction } from '../components/ActionSheet';
-import { IconButton, SecondaryButton } from '../components/Button';
+import { ActionBar, type BarAction } from '../components/ActionBar';
+import { SecondaryButton } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { SeriesTotals } from '../components/SeriesBits';
@@ -15,7 +14,6 @@ import { MatchRow } from './HomeScreen';
 /** 09 · Серия: счёт по партиям, общий расчёт и партии серии. Всё считает домен (seriesSummary) из партий. */
 export function SeriesScreen({ seriesId }: { seriesId: string }) {
   const matches = useStore((s) => s.matches);
-  const [menu, setMenu] = useState(false);
   const series = seriesSummary(matches, seriesId, Date.now());
 
   if (!series) {
@@ -29,8 +27,10 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
 
   const closed = series.closedAt !== null;
   const lead = series.wins[0] === series.wins[1] ? null : series.wins[0] > series.wins[1] ? 0 : 1;
-  const actions: SheetAction[] = [
+  // «Поделиться» — главная кнопка внизу; вверху — одно действие, значком.
+  const actions: BarAction[] = [
     {
+      icon: 'flag',
       label: tr('Закончить серию'),
       hint: closed ? tr('серия уже закончена') : tr('следующая партия начнёт новую'),
       disabled: closed,
@@ -53,9 +53,8 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
         small
         title={tr('Серия')}
         subtitle={`${matchesCount(series.matches.length)} · ${closed ? tr('закончена') : tr('идёт')}`}
-        right={<IconButton icon="more" label={tr('Ещё: закончить серию')} onClick={() => setMenu(true)} />}
+        right={<ActionBar actions={actions} />}
       />
-      {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
       <section className="card row-flex" role="group" aria-label={tr('Счёт по партиям')} style={{ justifyContent: 'space-around', padding: 16 }}>
         {([0, 1] as const).map((p) => (

@@ -15,8 +15,13 @@ function openSheet(options: Parameters<typeof seedMatch>[0] = {}) {
   const user = renderApp({ name: 'scoresheet', matchId });
   return { user, matchId, handsLeft: () => matchById(matchId)?.hands.length };
 }
-const MENU = 'Ещё: отменить сдачу, завершить или удалить партию';
-const menuItem = (name: RegExp) => within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name }) as HTMLButtonElement;
+const MENU = 'Ещё';
+/** Действие записки: значок в капсуле вверху или пункт листа «⋯» (если лист открыт). */
+const menuItem = (name: RegExp) => {
+  const sheet = screen.queryByRole('dialog', { name: 'Действия' });
+  const inSheet = sheet && within(sheet).queryByRole('button', { name });
+  return (inSheet ?? within(screen.getByRole('toolbar', { name: 'Действия' })).getByRole('button', { name })) as HTMLButtonElement;
+};
 const scoreCards = () => [...document.querySelectorAll('.score-card__total')].map((n) => n.textContent);
 
 describe('записка: шапка и счёт', () => {
@@ -173,28 +178,35 @@ describe('записка: шапка и счёт', () => {
   });
 });
 
-describe('меню «⋯»', () => {
-  it('открывается и закрывается; редкие действия спрятаны в нём', async () => {
+describe('действия вверху: капсула и «⋯»', () => {
+  it('«Поделиться» и «Отменить» — значками, редкие действия спрятаны в «⋯»', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
-    expect(queryButton(/Удалить партию/)).toBeNull();
-    await user.click(button(MENU));
+    const bar = within(screen.getByRole('toolbar', { name: 'Действия' }));
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться', 'Отменить последнюю сдачу', 'Ещё']);
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
     expect(menuItem(/^Поделиться/).textContent).toContain('текущий счёт и сдачи');
+    expect(queryButton(/Удалить партию/)).toBeNull();
+    await user.click(button(MENU));
+    const sheet = within(screen.getByRole('dialog', { name: 'Действия' }));
+    expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Расчётиграем без расчёта',
+      'Завершить партиюпобедителя ещё нет',
+      'Удалить партию',
+      'Закрыть',
+    ]);
     expect(menuItem(/Удалить партию/).className).toContain('danger');
     await user.click(button('Закрыть'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('без сдач отменять нечего', async () => {
-    const { user } = openSheet();
-    await user.click(button(MENU));
+  it('без сдач отменять нечего', () => {
+    openSheet();
     expect(menuItem(/Отменить последнюю сдачу/).disabled).toBe(true);
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдач пока нет');
   });
 
   it('отмена последней сдачи — сразу, если подтверждение выключено', async () => {
     const { user, handsLeft } = openSheet({ hands: [hands.made(), hands.bait()] });
-    await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(handsLeft()).toBe(1);
     expect(scoreCards()).toEqual(['100', '62']);
@@ -205,14 +217,12 @@ describe('меню «⋯»', () => {
   it('настройка «Спрашивать перед Отменить»: сначала вопрос, «Отмена» ничего не трогает', async () => {
     setSettings({ confirmUndo: true });
     const { user, handsLeft } = openSheet({ hands: [hands.made(), hands.bait()] });
-    await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     const dialog = within(screen.getByRole('alertdialog', { name: 'Отменить сдачу 2?' }));
     expect(handsLeft()).toBe(2);
     await user.click(dialog.getByRole('button', { name: 'Отмена' }));
     expect(handsLeft()).toBe(2);
 
-    await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Отменить сдачу' }));
     expect(handsLeft()).toBe(1);
@@ -290,7 +300,6 @@ describe('конец партии', () => {
 
   it('отмена сдачи возвращает партию в игру', async () => {
     const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
-    await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(button('+ Сдача')).toBeTruthy();
     expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
@@ -313,14 +322,12 @@ describe('конец партии', () => {
     const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     const wins = () => [...document.querySelectorAll('.ledger .tag')].filter((t) => t.textContent === 'победа').length;
     expect(wins()).toBe(1);
-    await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(wins()).toBe(0);
   });
 
   it('отмена победной сдачи открывает завершённую партию заново', async () => {
     const { user, matchId, handsLeft } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
-    await user.click(button(MENU));
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(handsLeft()).toBe(1);
     expect(matchById(matchId).finishedAt).toBeNull();

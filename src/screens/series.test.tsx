@@ -252,11 +252,10 @@ describe('экран серии', () => {
     expect(rows().map((r) => r!.slice(0, 16))).toEqual(['Мы — Выпартия 1 ', 'Мы — Выпартия 2 ']);
   });
 
-  it('«⋯» → «Закончить серию»: подтверждение; после него серия закончена и новые партии в неё не попадают', async () => {
+  it('значок «Закончить серию» вверху (одно действие — без «⋯»): подтверждение; после него серия закончена и новые партии в неё не попадают', async () => {
     const { ids, seriesId, user } = open([game(won), game(won)]);
-    await user.click(button('Ещё: закончить серию'));
-    const menu = within(screen.getByRole('dialog', { name: 'Действия' }));
-    await user.click(menu.getByRole('button', { name: /Закончить серию/ }));
+    expect(queryButton('Ещё')).toBeNull();
+    await user.click(button('Закончить серию'));
     const confirm = within(screen.getByRole('alertdialog'));
     expect(confirm.getByText('Закончить серию?')).toBeTruthy();
     // «Отмена» ничего не меняет.
@@ -264,15 +263,14 @@ describe('экран серии', () => {
     expect(matchById(ids[0]!).seriesClosedAt).toBeUndefined();
     expect(screen.getByText('2 партии · идёт')).toBeTruthy();
 
-    await user.click(button('Ещё: закончить серию'));
-    await user.click(within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name: /Закончить серию/ }));
+    await user.click(button('Закончить серию'));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Закончить' }));
     expect(ids.every((id) => matchById(id).seriesClosedAt! > 0)).toBe(true);
     expect(screen.getByText('2 партии · закончена')).toBeTruthy();
-    // Счёт на месте, а в меню пункт больше недоступен.
+    // Счёт на месте, а значок больше недоступен.
     expect(score().getByText('Мы').nextElementSibling!.textContent).toBe('2');
-    await user.click(button('Ещё: закончить серию'));
-    expect(within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name: /Закончить серию/ })).toHaveProperty('disabled', true);
+    expect(button('Закончить серию')).toHaveProperty('disabled', true);
+    expect(button('Закончить серию').textContent).toBe('серия уже закончена');
     expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).not.toBeNull();
   });
 

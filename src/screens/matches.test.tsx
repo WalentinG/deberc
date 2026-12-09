@@ -68,33 +68,24 @@ describe('Главная', () => {
     expect(screen.queryByText(/до победы/)).toBeNull();
   });
 
-  it('удаление текущей партии — в меню «⋯» карточки, через окно подтверждения', async () => {
+  it('удаление текущей партии — одним значком-корзиной на карточке (без «⋯»), через окно подтверждения', async () => {
     const matchId = seedMatch({ hands: [hands.made()] });
     const user = renderApp();
-    // На самой главной кнопки удаления нет — только в меню.
-    expect(queryButton('Удалить партию')).toBeNull();
-    await user.click(button('Действия с партией'));
-    await user.click(within(screen.getByRole('dialog', { name: 'Мы — Вы' })).getByRole('button', { name: 'Удалить партию' }));
+    // Одно действие — один значок: меню «⋯» на карточке нет.
+    expect(queryButton('Ещё')).toBeNull();
+    const del = button('Удалить партию');
+    expect(del.className).toContain('danger');
+    await user.click(del);
     const dialog = screen.getByRole('alertdialog', { name: 'Удалить партию?' });
     expect(dialog.textContent).toContain('Мы 100 : 62 Вы. Это нельзя отменить.');
     await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
     expect(matchById(matchId)).toBeTruthy();
 
-    await user.click(button('Действия с партией'));
     await user.click(button('Удалить партию'));
     await confirmDelete(user);
     expect(store().matches).toEqual([]);
     expect(currentScreen()).toEqual({ name: 'home' });
     expect(screen.queryByText('Текущая партия')).toBeNull();
-  });
-
-  it('меню «⋯» можно просто закрыть', async () => {
-    const matchId = seedMatch();
-    const user = renderApp();
-    await user.click(button('Действия с партией'));
-    await user.click(button('Закрыть'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(matchById(matchId)).toBeTruthy();
   });
 
   it('несколько незаконченных: свежая — карточкой, остальные — строками без кнопок удаления; строка открывает записку', async () => {
@@ -103,16 +94,15 @@ describe('Главная', () => {
     const user = renderApp();
     expect(screen.getByText('Ещё не закончены')).toBeTruthy();
     expect(rows()).toEqual(['Одесса — Киев|Сегодня · сдача 2|100 : 62']);
-    expect(screen.getAllByRole('button', { name: 'Действия с партией' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Удалить партию' })).toHaveLength(1);
     await user.click(screen.getByText('Одесса — Киев'));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: older });
   });
 
-  it('удалили текущую через «⋯» — следующая незаконченная становится текущей', async () => {
+  it('удалили текущую корзиной на карточке — следующая незаконченная становится текущей', async () => {
     const older = seedMatch({ names: { A: 'Одесса', B: 'Киев' }, hands: [hands.made()] });
     const newer = seedMatch({ hands: [hands.bait()] });
     const user = renderApp();
-    await user.click(button('Действия с партией'));
     await user.click(button('Удалить партию'));
     await confirmDelete(user);
     expect(matchById(newer)).toBeUndefined();

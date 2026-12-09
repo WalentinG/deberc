@@ -14,7 +14,7 @@ export interface SheetAction {
 export function ActionSheet({ title, actions, onClose }: { title?: string; actions: SheetAction[]; onClose: () => void }) {
   return (
     <div className="sheet-backdrop" role="presentation" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title ?? 'Действия'} onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={t(title ?? 'Действия')} onClick={(e) => e.stopPropagation()}>
         {title && <div className="sheet__title">{t(title)}</div>}
         <div className="card list">
           {actions.map((a) => (

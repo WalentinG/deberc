@@ -74,7 +74,6 @@ test.describe('партия от начала до конца', () => {
     });
 
     await test.step('⋯ → «Отменить последнюю сдачу» убирает штраф', async () => {
-      await app.sheet.openMenu();
       await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toContainText('сдача 5');
       await app.sheet.menuItem('Отменить последнюю сдачу').click();
       await app.sheet.expectScore(344, 244);

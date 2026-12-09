@@ -1,8 +1,7 @@
 import { tr } from '../i18n';
 import { IconButton, PrimaryButton } from '../components/Button';
 import { ScoreHeader } from '../components/ScoreHeader';
-import { useState } from 'react';
-import { ActionSheet, type SheetAction } from '../components/ActionSheet';
+import { ActionBar, type BarAction } from '../components/ActionBar';
 import { Screen, TopBar } from '../components/Screen';
 import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
@@ -22,7 +21,6 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const matches = useStore((s) => s.matches);
   const confirmUndo = useStore((s) => s.settings.confirmUndo);
   const settings = useStore((s) => s.settings);
-  const [menu, setMenu] = useState(false);
   const view = resolveLedgerView(settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const headerMode = resolveScoreHeader(settings);
@@ -81,25 +79,30 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       ? `победа «${teams[state.winner].name}»`
       : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
-  const actions: SheetAction[] = [
+  // По частоте: «Поделиться» и «Отменить последнюю сдачу» — значками, остальное — в «⋯».
+  const actions: BarAction[] = [
     {
+      icon: 'share',
+      label: tr('Поделиться'),
+      hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
+      onClick: () => void shareMatchImage(match),
+    },
+    {
+      icon: 'undo',
       label: tr('Отменить последнюю сдачу'),
       hint: lastHand ? tr(`сдача ${hands.length}`) : tr('сдач пока нет'),
       disabled: !lastHand,
       onClick: undoLast,
     },
     {
-      label: tr('Поделиться'),
-      hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
-      onClick: () => void shareMatchImage(match),
-    },
-    {
+      icon: 'coins',
       label: tr('Расчёт'),
       hint: finished ? tr('партия окончена') : match.stake ? stakeSummary(match.stake) : tr('играем без расчёта'),
       disabled: finished,
       onClick: () => go({ name: 'stake', matchId }),
     },
     {
+      icon: 'flag',
       label: tr('Завершить партию'),
       hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя ещё нет'),
       disabled: finished,
@@ -111,7 +114,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
           onOk: finish,
         }),
     },
-    { label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome) },
+    { icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome) },
   ];
 
   const footer = finished ? (
@@ -128,9 +131,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         small
         title={tr(`До ${rules.target} · ${presetName(rules)}`)}
         subtitle={subtitle}
-        right={<IconButton icon="more" label={tr("Ещё: отменить сдачу, завершить или удалить партию")} onClick={() => setMenu(true)} />}
+        right={<ActionBar actions={actions} />}
       />
-      {menu && <ActionSheet actions={actions} onClose={() => setMenu(false)} />}
 
       {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={headerMode === 'big' || (headerMode === 'auto' && collapsed && hands.length > 0)} fill={headerMode === 'auto'} />}
 

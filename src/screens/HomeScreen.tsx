@@ -1,6 +1,5 @@
-import { useState } from 'react';
 import { tr } from '../i18n';
-import { ActionSheet, type SheetAction } from '../components/ActionSheet';
+import { ActionBar, type BarAction } from '../components/ActionBar';
 import { IconButton, LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
@@ -102,7 +101,6 @@ export function HomeScreen() {
 function CurrentMatchCard({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
   const matches = useStore((s) => s.matches);
-  const [menu, setMenu] = useState(false);
   const state = computeMatch(match);
   const { teams, rules } = match;
   const inSeries = matchSeries(matches, match, Date.now());
@@ -112,18 +110,17 @@ function CurrentMatchCard({ match }: { match: Match }) {
     .filter((t) => state.baits[t] > 0)
     .map((t) => ` · у ${teams[t].name} Б${state.baits[t]}`)
     .join('');
-  // Удаление — редкое действие: прячем в меню «⋯», как в записке.
-  const actions: SheetAction[] = [{ label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
+  // Одно действие — один значок (корзина), без меню «⋯». Подтверждение спросит askDeleteMatch.
+  const actions: BarAction[] = [{ icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
 
   return (
     <div className="card home-current">
-      {menu && <ActionSheet title={`${teams.A.name} — ${teams.B.name}`} actions={actions} onClose={() => setMenu(false)} />}
       <div className="home-current__head">
         <span className="label">{tr("Текущая партия")}</span>
         <span className="muted small home-current__rules">
           {presetName(rules)} {tr("· до ")}{rules.target}
         </span>
-        <IconButton icon="more" label={tr("Действия с партией")} onClick={() => setMenu(true)} />
+        <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />
       </div>
       <div className="home-current__teams">
         {(['A', 'B'] as const).map((t) => (
