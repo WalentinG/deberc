@@ -123,6 +123,9 @@ test.describe('партия от начала до конца', () => {
       await app.sheet.expectSubtitle('партия окончена');
       await app.sheet.expectScore(324, 0);
       await expect(app.sheet.rows).toHaveCount(0);
+      // Кубок — на последней сдаче у победителей.
+      await expect(app.sheet.mark('победа')).toHaveCount(1);
+      await expect(app.sheet.column(0).last().getByRole('img', { name: 'победа' })).toBeVisible();
       await app.sheet.openMenu();
       await expect(app.sheet.menuItem('Завершить партию')).toBeDisabled();
       await expect(app.sheet.menuItem('Отменить последнюю сдачу')).toBeEnabled();
@@ -132,6 +135,7 @@ test.describe('партия от начала до конца', () => {
     await test.step('отмена победной сдачи открывает партию заново; новая победная сдача снова завершает', async () => {
       await app.sheet.undoLastHand();
       await app.sheet.expectScore(162, 0);
+      await expect(app.sheet.mark('победа')).toHaveCount(0);
       await app.sheet.expectSubtitle('сдача 2 · сдают Одесса');
       await expect(app.sheet.addHandButton).toBeVisible();
       await expect(app.sheet.rows).toHaveCount(1);
@@ -216,6 +220,47 @@ test.describe('партия от начала до конца', () => {
     }
     await app.sheet.expectScore(81, 143 + 162 * 3);
     await expect(app.sheet.baitDots(0)).toHaveAccessibleName('Бэйтов: 3 из 3');
+  });
+});
+
+test.describe('главная: какая партия текущая', () => {
+  test('текущая — та, с которой работали последней; если последнюю завершили — большой карточки нет', async ({ app }) => {
+    await app.open();
+    await app.startMatch(() => app.newMatch.teamName(1, 'Долгая'));
+    await app.playHand('Долгая', 100);
+    await app.back();
+
+    await app.startMatch(async () => {
+      await app.newMatch.teamName(1, 'Быстрая');
+      await app.newMatch.playTo(301);
+    });
+    await app.back();
+    // Две незаконченные: текущая — только что созданная, первая — в списке.
+    await app.home.expectCurrentScore(0, 0);
+    await expect(app.page.locator('.match-row')).toContainText('Долгая — Вы');
+
+    await app.home.continueMatch();
+    await app.playHand('Быстрая', 161);
+    await app.playHand('Быстрая', 161);
+    await app.expectEnd('Победа «Быстрая»');
+    await app.page.getByRole('button', { name: 'Закрыть' }).click();
+
+    await test.step('последней завершили «Быструю» — текущей нет, «Долгая» ждёт в списке', async () => {
+      await app.home.expectNoCurrentMatch();
+      await expect(app.page.getByText('Ещё не закончены')).toBeVisible();
+      await expect(app.page.locator('.match-row').filter({ hasText: 'Долгая — Вы' })).toBeVisible();
+      await expect(app.home.recent).toContainText('победа Быстрая');
+      await app.restart();
+      await app.home.expectNoCurrentMatch();
+    });
+
+    await test.step('записали сдачу в «Долгой» — она снова текущая', async () => {
+      await app.page.locator('.match-row').filter({ hasText: 'Долгая — Вы' }).locator('.match-row__main').click();
+      await app.playHand('Долгая', 100);
+      await app.back();
+      await app.home.expectCurrentScore(200, 124);
+      await expect(app.page.getByText('Ещё не закончены')).toBeHidden();
+    });
   });
 });
 

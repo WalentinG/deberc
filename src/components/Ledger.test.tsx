@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { dealers } from '../domain/match';
 import { computeMatch } from '../domain/scoring';
 import type { HandInput } from '../domain/types';
-import { hands, match } from '../test/builders';
+import { hands, match, rulesWith } from '../test/builders';
 import { Ledger } from './Ledger';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, type DealerStyle, type LedgerAlign, type LedgerFormat } from './ledgerView';
 import { ICONS, MARK_STYLES, MARK_TONES, type IconStyle, type MarkStyle } from './marks/icons';
@@ -39,10 +39,12 @@ interface Extra {
   /** Как показывать, кто сдавал (первыми сдают «Мы»). Не задано или 'off' — не показывать. */
   dealerStyle?: DealerStyle;
   align?: LedgerAlign;
+  /** До скольки играют (по умолчанию 1001 — в образце победителя нет). */
+  target?: number;
 }
 
 function renderLedger(format: LedgerFormat, markStyle: MarkStyle, list = SAMPLE, onRowClick?: () => void, extra: Extra = {}) {
-  const m = match(list);
+  const m = match(list, extra.target ? { rules: rulesWith({ target: extra.target }) } : {});
   // Как на экране записки: вид проходит через resolveLedgerView (бумажные форматы — всегда словами).
   const view = resolveLedgerView({ ledgerFormat: format, markStyle });
   const utils = render(
@@ -287,6 +289,42 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     expect(root.querySelectorAll('.lcol--A')).toHaveLength(perTeam);
     expect(root.querySelectorAll('.lcol--B')).toHaveLength(perTeam);
     expect(shownTotals(root, format)).toEqual(straight);
+  });
+});
+
+describe.each(MATRIX)('пометка победы: формат $format × значки $markStyle', ({ format, markStyle }) => {
+  /** Где стоит пометка победы: номер сдачи и пара. Кубок, слово «победа» или ★ на бумаге. */
+  function winMarks(root: HTMLElement, newestFirst = false): string[] {
+    if (format === 'paper') {
+      // На бумаге у строк нет номеров — считаем по месту в столбике.
+      return [...root.querySelectorAll('.paper__col')].flatMap((col, c) => {
+        const lines = [...col.querySelectorAll('.paper__delta')];
+        return lines.flatMap((d, i) => (d.textContent!.includes('★') ? [`${newestFirst ? lines.length - i : i + 1}${'AB'[c]}`] : []));
+      });
+    }
+    const nodes = isIconStyle(markStyle) ? [...root.querySelectorAll('[aria-label="победа"]')] : [...root.querySelectorAll('.tag')].filter((n) => n.textContent === 'победа');
+    return nodes.map((n) => {
+      const row = n.closest('.ledger__row')!;
+      return `${handNo(row)}${row.children[1]!.contains(n) ? 'A' : 'B'}`;
+    });
+  }
+
+  it('победителя нет — пометки нет', () => {
+    const { root } = renderLedger(format, markStyle);
+    expect(winMarks(root)).toEqual([]);
+    expect(root.textContent).not.toMatch(/победа|★/);
+  });
+
+  // В образце «Мы» проходят 301 уже во второй сдаче, но пометка — всегда на последней строке.
+  it.each([false, true])('победили «Мы» (новые сверху: %s) — одна пометка, на последней сдаче у победителей', (newestFirst) => {
+    const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { target: 301, newestFirst });
+    // «Символами» пометки не рисует вовсе — победу там видно только по шапке записки.
+    expect(winMarks(root, newestFirst)).toEqual(format === 'symbols' ? [] : ['3A']);
+  });
+
+  it('победили «Вы» — пометка в их колонке', () => {
+    const { root } = renderLedger(format, markStyle, [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], undefined, { target: 301 });
+    expect(winMarks(root)).toEqual(format === 'symbols' ? [] : ['2B']);
   });
 });
 

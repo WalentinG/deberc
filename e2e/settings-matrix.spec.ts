@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect, test } from './support/app';
+import { rulesWith } from '../src/test/builders';
 import { ALIGNS, DEALERS, FORMATS, LANG_CASES, MARKS, rgb, RULE_TOGGLE_CASES, SAMPLE_HANDS, SAMPLE_SCORE, sampleMatch, THEME_CASES } from './support/matrix';
 
 // МАТРИЦА НАСТРОЕК. Настройки вида записки и правила влияют друг на друга, поэтому проверяем
@@ -224,6 +225,39 @@ test.describe('матрица: расположение цифр × формат
           await shot(app.page, testInfo, 'align', `${format.id}_${align}_dealer-${dealerStyle}`);
         });
       }
+    }
+  }
+});
+
+test.describe('матрица: пометка победы × формат × значки', () => {
+  for (const format of FORMATS) {
+    for (const marks of MARKS) {
+      test(`${format.id} · ${marks}`, async ({ app }, testInfo) => {
+        // Образец до 301: «Мы» победили (303 : 124), партия завершена.
+        const won = { ...sampleMatch(rulesWith({ target: 301 })), finishedAt: 1 };
+        await app.open({ matches: [won], settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks } });
+        await app.home.openHistory();
+        await app.page.locator('.match-row__main').click();
+        await app.sheet.expectSubtitle('партия окончена');
+        await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+
+        const ledger = app.sheet.ledger;
+        if (format.id === 'paper') {
+          // На бумаге — звёздочка у последнего итога победителей.
+          await expect(ledger.locator('.paper__delta').filter({ hasText: '★' })).toHaveCount(1);
+          await expect(app.sheet.column(0).locator('.paper__delta').filter({ hasText: '★' })).toHaveCount(1);
+        } else if (format.id === 'symbols') {
+          // «Символами» пометок не рисует — победу видно по шапке.
+          await expect(ledger).not.toContainText('победа');
+        } else if (marks === 'words' || marks === 'none') {
+          await expect(ledger.locator('.tag').filter({ hasText: /^победа$/ })).toHaveCount(1);
+        } else {
+          await expect(app.sheet.mark('победа')).toHaveCount(1);
+          await expect(app.sheet.column(0).getByRole('img', { name: 'победа' })).toBeVisible();
+        }
+        await expectFitsWidth(app.page);
+        await shot(app.page, testInfo, 'win', `${format.id}_${marks}`);
+      });
     }
   }
 });

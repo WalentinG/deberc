@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
-import { hands, klabor, rulesWith } from '../test/builders';
+import { useStore } from '../store';
+import { hands, input, klabor, rulesWith } from '../test/builders';
 import { seedMatch } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
@@ -70,6 +71,56 @@ describe('Главная', () => {
     expect(store().matches.map((m) => m.id)).toEqual([newer]);
     expect(matchById(older)).toBeUndefined();
     expect(screen.queryByText('Ещё не закончены')).toBeNull();
+  });
+
+  describe('какая партия «текущая»', () => {
+    /** Партия с заданными временами: создана, сдачи, завершена. */
+    const timed = (name: string, createdAt: number, handTimes: number[], finishedAt: number | null = null) => {
+      const id = seedMatch({ names: { A: name, B: 'Вы' }, hands: handTimes.map(() => hands.made()) });
+      useStore.setState((s) => ({
+        matches: s.matches.map((m) => (m.id === id ? { ...m, createdAt, finishedAt, hands: m.hands.map((h, i) => ({ ...h, createdAt: handTimes[i]! })) } : m)),
+      }));
+      return id;
+    };
+    const current = () => document.querySelector('.big-score')?.closest('.card')?.textContent ?? null;
+    const others = () => [...document.querySelectorAll('.match-row')].map((r) => r.textContent!);
+
+    it('та, с которой работали последней: по времени последней сдачи, а не создания', () => {
+      timed('Старая', 100, [150, 900]);
+      timed('Новая', 500, [600]);
+      renderApp();
+      expect(current()).toContain('Старая');
+      expect(others()).toHaveLength(1);
+      expect(others()[0]).toContain('Новая — Вы');
+    });
+
+    it('без сдач — по времени создания', () => {
+      timed('Первая', 100, []);
+      timed('Вторая', 200, []);
+      renderApp();
+      expect(current()).toContain('Вторая');
+    });
+
+    it('последней завершили другую партию — большой карточки нет, незаконченные ждут в «Ещё не закончены»', () => {
+      timed('Отложенная', 100, [200]);
+      timed('Доигранная', 300, [400], 500);
+      renderApp();
+      expect(current()).toBeNull();
+      expect(screen.queryByText('Текущая партия')).toBeNull();
+      expect(screen.getByText('Ещё не закончены')).toBeTruthy();
+      expect(others().some((r) => r.includes('Отложенная — Вы'))).toBe(true);
+      // Раз текущей нет — «Новая партия» снова главная кнопка.
+      expect(button('+ Новая партия').className).toBe('btn');
+    });
+
+    it('в отложенной записали сдачу — она снова текущая', () => {
+      const id = timed('Отложенная', 100, [200]);
+      timed('Доигранная', 300, [400], 500);
+      store().addHand(id, input()); // createdAt = сейчас
+      renderApp();
+      expect(current()).toContain('Отложенная');
+      expect(screen.queryByText('Ещё не закончены')).toBeNull();
+    });
   });
 
   it('недавние: до трёх законченных партий с победителем; «Все» открывает историю', async () => {

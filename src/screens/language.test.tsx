@@ -77,8 +77,8 @@ describe('переключатель языка в настройках', () => 
 
 describe('украинский интерфейс: ключевые экраны', () => {
   it('главная', () => {
-    seedUk({ hands: [hands.made(), hands.bait()] });
     seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    seedUk({ hands: [hands.made(), hands.bait()] });
     openUk();
     expect(button('+ Нова партія')).toBeTruthy();
     expect(screen.getByText('Поточна партія')).toBeTruthy();
@@ -199,6 +199,15 @@ describe('украинский интерфейс: ключевые экраны
   ] as [string, Screen][])('%s', (_name, at) => {
     openUk(at);
     expect(untranslated()).toEqual([]);
+  });
+
+  it.each(['playful', 'words', 'none'] as const)('записка законченной партии: пометка победы (%s) переведена', (markStyle) => {
+    const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    setSettings({ markStyle });
+    openUk({ name: 'scoresheet', matchId });
+    expect(untranslated()).toEqual([]);
+    const win = markStyle === 'playful' ? document.querySelector(`[aria-label="${UK['победа']}"]`) : [...document.querySelectorAll('.tag')].find((t) => t.textContent === UK['победа']);
+    expect(win).toBeTruthy();
   });
 
   it('конец партии и история', () => {

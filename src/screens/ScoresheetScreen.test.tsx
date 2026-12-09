@@ -215,6 +215,16 @@ describe('конец партии', () => {
     expect(currentScreen()).toEqual({ name: 'end', matchId });
   });
 
+  it('у победителей на последней сдаче — пометка победы; после отмены сдачи её нет', async () => {
+    setSettings({ markStyle: 'words' });
+    const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+    const wins = () => [...document.querySelectorAll('.ledger .tag')].filter((t) => t.textContent === 'победа').length;
+    expect(wins()).toBe(1);
+    await user.click(button(MENU));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(wins()).toBe(0);
+  });
+
   it('отмена победной сдачи открывает завершённую партию заново', async () => {
     const { user, matchId, handsLeft } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     await user.click(button(MENU));
