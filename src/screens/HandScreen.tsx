@@ -61,7 +61,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
   // По клабору пара с висяком обязана играть следующую сдачу — подставляем её.
   const hangingOwner = useMemo(
-    () => (match && !init ? computeMatch({ rules: match.rules, hands: match.hands }).hanging?.team : undefined),
+    () => (match && !init ? computeMatch(match).hanging?.team : undefined),
     [match, init],
   );
   // Иначе по умолчанию «Кто играл» — пара, которая сдаёт эту сдачу.
@@ -210,7 +210,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     const hands = existing
       ? match.hands.map((h) => (h.id === existing.id ? { ...h, input } : h))
       : [...match.hands, { id: 'new', input, createdAt: 0 }];
-    if (computeMatch({ rules: match.rules, hands }).winner) {
+    if (computeMatch({ ...match, hands }).winner) {
       finishMatch(matchId);
       haptic.success();
       reset({ name: 'end', matchId });
@@ -527,7 +527,7 @@ function ComboChip(props: {
 function previewRow(match: Match, index: number, input: HandInput, existingId?: string): ScoresheetRow | null {
   const hand = { id: existingId ?? 'preview', input, createdAt: 0 };
   const hands = existingId ? match.hands.map((h) => (h.id === existingId ? hand : h)) : [...match.hands, hand];
-  return computeMatch({ rules: match.rules, hands }).rows[index] ?? null;
+  return computeMatch({ ...match, hands }).rows[index] ?? null;
 }
 
 /** Строка результата: сыграли / бэйт / висяк / партия / штраф и что станет со счётом. */

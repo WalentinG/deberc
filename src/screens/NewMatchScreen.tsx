@@ -2,6 +2,7 @@ import { tr } from '../i18n';
 import { useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
+import { Toggle } from '../components/Controls';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { setTarget } from '../domain/rules';
@@ -36,6 +37,7 @@ export function NewMatchScreen() {
       },
       { ...rules },
       firstDealer,
+      draft.start ?? null,
     );
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
@@ -104,6 +106,42 @@ export function NewMatchScreen() {
         ]}
         onChange={(v) => patchDraft({ firstDealer: v })}
       />
+
+      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span className="row-flex between">
+          <span>
+            {tr("Начальный счёт")}
+            <span className="muted small" style={{ display: 'block' }}>
+              {tr("Продолжить партию с бумаги")}
+            </span>
+          </span>
+          <Toggle
+            label={tr("Начальный счёт")}
+            on={!!draft.start}
+            onChange={(on) => patchDraft({ start: on ? { A: 0, B: 0 } : null })}
+          />
+        </span>
+        {draft.start && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+            {(['A', 'B'] as const).map((t) => (
+              <label key={t} className="label field">
+                {teamName(t)}
+                <input
+                  className="input input--strong"
+                  type="text"
+                  inputMode="numeric"
+                  aria-label={tr(`Начальный счёт «${teamName(t)}»`)}
+                  placeholder="0"
+                  value={draft.start![t] || ''}
+                  onChange={(e) =>
+                    patchDraft({ start: { ...draft.start!, [t]: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) } })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <span className="row-flex between">

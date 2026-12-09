@@ -167,12 +167,15 @@ export interface MatchState {
   baits: Record<TeamId, number>;
   hanging: Hanging | null;
   winner: TeamId | null;
+  /** С какого счёта начали (обычно 0 : 0). */
+  start: Record<TeamId, number>;
 }
 
 /** Пересчитывает всю записку по списку сдач. Чистая функция — источник правды для UI. */
-export function computeMatch(match: Pick<Match, 'hands' | 'rules'>): MatchState {
+export function computeMatch(match: Pick<Match, 'hands' | 'rules' | 'start'>): MatchState {
   const { rules } = match;
-  const totals = zero();
+  const start = match.start ? { ...match.start } : zero();
+  const totals = { ...start };
   const baits = zero();
   let hanging: Hanging | null = null;
   let winner: TeamId | null = null;
@@ -202,7 +205,7 @@ export function computeMatch(match: Pick<Match, 'hands' | 'rules'>): MatchState 
     if (winner === null) winner = decideWinner(totals, rules.target);
   });
 
-  return { rows, totals, baits, hanging, winner };
+  return { rows, totals, baits, hanging, winner, start };
 }
 
 /** Побеждает тот, кто первым набрал target; если дошли обе — у кого больше; поровну — играем дальше. */

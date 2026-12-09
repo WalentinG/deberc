@@ -1275,3 +1275,14 @@ button:disabled {
   border-radius: 10px;
   background: color-mix(in srgb, var(--dn-hint) 11%, transparent);
 }
+
+/* Победители в шапке записки */
+.score-card__won {
+  color: var(--dn-success);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.score-card__won svg { color: var(--dn-warning); }
+.ledger__row--start { background: transparent; }
