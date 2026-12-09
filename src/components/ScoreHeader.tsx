@@ -42,9 +42,14 @@ export function ScoreHeader({ match, state, showNeeded = true }: { match: Match;
         const players = joinPlayers(match.teams[t]);
         return (
           <div key={t} className={leader === t ? 'card card--active score-card' : 'card score-card'}>
+            {winner === t && (
+              <span className="score-card__trophy" aria-hidden="true">
+                <MarkIcon kind="win" style="playful" size={52} />
+              </span>
+            )}
             <div className="row-flex between">
               <b>{match.teams[t].name}</b>
-              <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />
+              {winner !== t && <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />}
             </div>
             <div className="score-card__total">{totals[t]}</div>
             <ProgressBar value={totals[t]} target={match.rules.target} team={t} />

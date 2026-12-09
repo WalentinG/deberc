@@ -72,6 +72,16 @@ export function SettingsScreen() {
           }
         />
         <Row
+          label="Счёт вверху"
+          right={
+            <Toggle
+              label="Счёт вверху"
+              on={settings.showScoreHeader ?? true}
+              onChange={(showScoreHeader) => patchSettings({ showScoreHeader })}
+            />
+          }
+        />
+        <Row
           label="Новые сдачи сверху"
           right={
             <Toggle label="Новые сдачи сверху" on={view.newestFirst} onChange={(newestFirst) => patchSettings({ newestFirst })} />

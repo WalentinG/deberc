@@ -29,12 +29,14 @@ interface LedgerProps {
   align?: LedgerAlign;
   /** Как показывать сдающего (если dealers заданы). */
   dealerStyle?: DealerStyle;
+  /** Только последняя сдача (история свёрнута, а счёта вверху нет). */
+  onlyLast?: boolean;
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
 export function Ledger(props: LedgerProps) {
   const { match, state, markStyle, format = DEFAULT_LEDGER_FORMAT, fontFamily, onRowClick, highlightLast = true } = props;
-  const rows = props.newestFirst ? [...state.rows].reverse() : state.rows;
+  const rows = props.onlyLast ? state.rows.slice(-1) : props.newestFirst ? [...state.rows].reverse() : state.rows;
   // «Номером сбоку»: номер сдачи — в колонке со стороны сдававших (слева от «Мы» или справа от «Вы»).
   const numSide = props.dealerStyle === 'number' && props.dealers !== undefined;
   const { teams, hands } = match;
@@ -60,7 +62,7 @@ export function Ledger(props: LedgerProps) {
           {tr("Пока ни одной сдачи")}
         </div>
       )}
-      {!props.newestFirst && <StartRow state={state} numSide={numSide} />}
+      {!props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
       {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
@@ -102,7 +104,7 @@ export function Ledger(props: LedgerProps) {
           </div>
         );
       })}
-      {props.newestFirst && <StartRow state={state} numSide={numSide} />}
+      {props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
     </div>
   );
 }
@@ -268,8 +270,8 @@ function Cell(props: {
 }
 
 /** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
-function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle }: LedgerProps) {
-  const rows = newestFirst ? [...state.rows].reverse() : state.rows;
+function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle, onlyLast }: LedgerProps) {
+  const rows = onlyLast ? state.rows.slice(-1) : newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;
   const startLine = (team: TeamId) =>
     hasStart(state) ? (
@@ -320,9 +322,9 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       {(['A', 'B'] as const).map((t) => (
         <div key={t} className={`paper__col lcol lcol--${t}`}>
           <div className="paper__name">{teams[t].name}</div>
-          {!newestFirst && startLine(t)}
+          {!newestFirst && !onlyLast && startLine(t)}
           {column(t)}
-          {newestFirst && startLine(t)}
+          {newestFirst && !onlyLast && startLine(t)}
         </div>
       ))}
     </div>

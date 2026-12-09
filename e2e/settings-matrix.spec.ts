@@ -10,6 +10,7 @@ import { ALIGNS, DEALERS, FORMATS, LANG_CASES, lean, MARKS, rgb, RULE_TOGGLE_CAS
 // настройки встречается хотя бы раз (см. lean() в support/matrix.ts) — полный перебор уже делают быстрые
 // тесты компонентов. ВСЕ сочетания — `npm run test:e2e:full` (E2E_FULL=1; в CI — раз в сутки и по кнопке): формат × значки × тема (записка), переключатели правил × клавиатура (ввод сдачи)
 // порядок сдач × «кто сдавал», расположение цифр × формат и язык × формат × значки (перевод записки и ввода сдачи).
+// и «Счёт вверху» × свёрнутая история × формат.
 // Для каждого сочетания: экран открывается, счёт верный, ничего не вылезает за ширину телефона — и скриншот.
 //
 // Скриншоты складываются в e2e-artifacts/ (в CI — артефакт сборки): их удобно пролистать глазами.
@@ -398,6 +399,37 @@ test.describe('матрица: язык × формат записки × зна
       await app.hand.key('120');
       await app.hand.save();
       await app.sheet.expectHands(SAMPLE_HANDS + 1);
+    });
+  }
+});
+
+test.describe('матрица: «Счёт вверху» × свёрнутая история × формат', () => {
+  // Четыре сочетания «счёт × свёрнуто» ведут себя по-разному — каждое встречается хотя бы раз, как и каждый формат.
+  const cases = FORMATS.flatMap((format) => [true, false].flatMap((showScoreHeader) => [false, true].map((ledgerCollapsed) => ({ format, showScoreHeader, ledgerCollapsed }))));
+  for (const { format, showScoreHeader, ledgerCollapsed } of lean(cases, (c) => c.format.id, (c) => `${c.showScoreHeader}-${c.ledgerCollapsed}`)) {
+    const name = `${format.id} · счёт ${showScoreHeader ? 'вверху' : 'скрыт'} · ${ledgerCollapsed ? 'свёрнуто' : 'все сдачи'}`;
+    test(name, async ({ app }, testInfo) => {
+      await app.open({
+        matches: [sampleMatch()],
+        settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, showScoreHeader, ledgerCollapsed },
+      });
+      await app.home.continueMatch();
+      await expect(app.page.locator('.score-card')).toHaveCount(showScoreHeader ? 2 : 0);
+      if (showScoreHeader) await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+      if (ledgerCollapsed && showScoreHeader) {
+        // Счёт и так виден вверху — записку прячем целиком.
+        await expect(app.page.locator('.ledger, .paper')).toHaveCount(0);
+      } else if (ledgerCollapsed) {
+        // Ни счёта, ни истории — остаётся последняя сдача с итогом.
+        await expect(app.page.getByRole('button', { name: `Сдача ${SAMPLE_HANDS}, исправить` }).first()).toBeVisible();
+        await expect(app.page.getByRole('button', { name: 'Сдача 1, исправить' })).toHaveCount(0);
+        // «Символами» итог нарисован палками и кругами — цифр в тексте нет.
+        if (format.id !== 'symbols') await expect(app.page.locator('.ledger, .paper').first()).toContainText(String(SAMPLE_SCORE.A));
+      } else {
+        await app.sheet.expectHands(SAMPLE_HANDS);
+      }
+      await expectFitsWidth(app.page);
+      await shot(app.page, testInfo, 'header-collapse', name.replace(/[ ·]+/g, '-'));
     });
   }
 });
