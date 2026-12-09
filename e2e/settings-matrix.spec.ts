@@ -284,6 +284,7 @@ test.describe('матрица: пометка победы × формат × з
       await app.open({ matches: [won], settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, markStyle: marks } });
       await app.home.openHistory();
       await app.page.locator('.match-row__main').click();
+      await app.endOpenSheet();
       await app.sheet.expectSubtitle('партия окончена');
       await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
 

@@ -67,6 +67,14 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     reset({ name: 'end', matchId });
   };
 
+  // Пришли с итогов этой партии — возвращаемся на них (под ними остаётся то, откуда открыли итоги).
+  const showEnd = () => {
+    const stack = useStore.getState().stack;
+    const prev = stack[stack.length - 2];
+    if (prev?.name === 'end' && prev.matchId === matchId) useStore.getState().back();
+    else reset({ name: 'end', matchId });
+  };
+
   const subtitle = finished
     ? 'партия окончена'
     : state.winner
@@ -107,7 +115,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   ];
 
   const footer = finished ? (
-    <PrimaryButton onClick={() => reset({ name: 'end', matchId })}>{tr("Итоги партии")}</PrimaryButton>
+    <PrimaryButton onClick={showEnd}>{tr("Итоги партии")}</PrimaryButton>
   ) : state.winner ? (
     <PrimaryButton onClick={finish}>{tr("Завершить партию")}</PrimaryButton>
   ) : (

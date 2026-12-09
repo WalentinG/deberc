@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HandInput } from '../domain/types';
+import { endImageModel } from '../share/endImage';
 import { matchImageModel } from '../share/imageModel';
 import { paintShareImage } from '../share/paintImage';
 import { hands, rulesWith } from '../test/builders';
@@ -53,9 +54,10 @@ const openSheetMenu = async (options: Parameters<typeof seedMatch>[0] = { hands:
 };
 
 describe('«Поделиться картинкой» на экране итогов', () => {
-  it('одна кнопка «Поделиться» — сразу картинкой, отдельной «текстом в чат» нет', () => {
+  it('одна кнопка «Поделиться» — значком вверху, сразу картинкой, отдельной «текстом в чат» нет', () => {
     openEnd();
-    expect(button('Поделиться')).toBeTruthy();
+    expect(button('Поделиться').className).toContain('icon-btn');
+    expect(document.querySelector('.topbar')!.contains(button('Поделиться'))).toBe(true);
     expect(queryButton(/Поделиться в чат/)).toBeNull();
     expect(queryButton(/Поделиться картинкой/)).toBeNull();
   });
@@ -68,9 +70,10 @@ describe('«Поделиться картинкой» на экране итог
     expect(img.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
     expect(img.alt).toBe('Мы 324 : 0 Вы. Победа «Мы»');
     expect(within(dialog).getByText(HINT)).toBeTruthy();
-    // Рисовальщику ушла модель этой партии и цвета текущей темы.
+    // Рисовальщику ушла картинка ИТОГОВ этой партии (как экран, без сдач) и цвета текущей темы.
     const [model, style] = vi.mocked(paintShareImage).mock.calls[0]!;
-    expect(model).toEqual(matchImageModel(matchById(matchId)));
+    expect(model).toEqual(endImageModel(matchById(matchId), store().matches, Date.now()));
+    expect(model).not.toEqual(matchImageModel(matchById(matchId)));
     expect(style.tokens.bg).toBe(document.documentElement.style.getPropertyValue('--dn-bg'));
     expect(style.fonts.body).toBeTruthy();
 
@@ -153,9 +156,12 @@ describe('«Поделиться картинкой» в меню «⋯» зап
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
   });
 
-  it('законченная партия: «итог партии и сдачи»', async () => {
-    const { item } = await openSheetMenu({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
+  it('законченная партия: «итог партии и сдачи» — картинка записки со сдачами, а не картинка итогов', async () => {
+    const { item, user, matchId } = await openSheetMenu({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     expect(item.textContent).toContain('итог партии и сдачи');
+    await user.click(item);
+    await viewer();
+    expect(vi.mocked(paintShareImage).mock.calls[0]![0]).toEqual(matchImageModel(matchById(matchId)));
   });
 
   it('цифры — шрифтом записки из настроек', async () => {

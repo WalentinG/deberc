@@ -53,7 +53,7 @@ test.describe('серия партий', () => {
       await expect(app.endSeries).toContainText('по 50 грн с игрока');
     });
 
-    await test.step('экран серии: счёт, расчёт, партии по порядку; партия открывает свою записку', async () => {
+    await test.step('экран серии: счёт, расчёт, партии по порядку; законченная партия открывает свои итоги', async () => {
       await app.endSeries.getByRole('button', { name: 'Все партии серии ›' }).click();
       await app.series.expectOpen('3 партии · идёт');
       await app.series.expectScore(2, 1);
@@ -63,9 +63,13 @@ test.describe('серия партий', () => {
       await expect(app.series.rows.nth(1)).toContainText('победа Вы');
       await expect(app.series.rows.nth(1)).toContainText('0 : 324');
       await app.series.openMatch(2);
+      await app.expectEnd('Победа «Вы»');
+      await app.endOpenSheet();
       await app.sheet.expectScore(0, 324);
       await expect(app.seriesLine).toHaveText('серия: партия 2 · 2 : 1');
       await app.back();
+      await app.expectEnd('Победа «Вы»');
+      await app.endClose();
       await app.series.expectOpen('3 партии · идёт');
       // Экран не шире телефона.
       expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

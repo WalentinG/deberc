@@ -169,7 +169,17 @@ export interface IconItem {
   size: number;
   color: ColorToken;
 }
-export type ImageItem = TextItem | RectItem | LineItem | IconItem;
+/** Значок из SVG-разметки (содержимое <svg viewBox="0 0 24 24">): пометки записки, ачивки. currentColor — color. */
+export interface SvgItem {
+  kind: 'svg';
+  svg: string;
+  /** Левый верхний угол и сторона квадрата. */
+  x: number;
+  y: number;
+  size: number;
+  color: ColorToken;
+}
+export type ImageItem = TextItem | RectItem | LineItem | IconItem | SvgItem;
 
 export interface ShareImageModel {
   width: number;

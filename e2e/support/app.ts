@@ -548,7 +548,7 @@ class ShareImagePage {
   shared(): Promise<{ name: string; type: string; size: number }[]> {
     return this.page.evaluate(() => (window as unknown as { __shared: { name: string; type: string; size: number }[] }).__shared);
   }
-  /** Кнопка на экране итогов. */
+  /** Значок «Поделиться» в капсуле вверху экрана итогов (картинка итогов, без сдач). */
   get endButton(): Locator {
     return this.page.getByRole('button', { name: L('Поделиться'), exact: true });
   }
@@ -681,15 +681,29 @@ export class App {
     if (ski) await this.hand.answerSki(ski);
   }
 
-  /** Итоги партии открыты (победная сдача завершает партию сама). */
+  /** На итогах: значок «Записка» в капсуле вверху → записка этой партии. */
+  async endOpenSheet() {
+    await this.page.getByRole('button', { name: L('Посмотреть записку') }).click();
+    await this.sheet.expectOpen();
+  }
+
+  /** На итогах: «Закрыть» вверху — туда, откуда пришли. */
+  async endClose() {
+    await this.page.getByRole('button', { name: L('Закрыть'), exact: true }).click();
+  }
+
+  /** Итоги партии открыты (победная сдача завершает партию сама; законченная партия из списков открывается на них). */
   async expectEnd(title: string) {
     await expect(this.page.locator('.hero__title')).toHaveText(L(title));
   }
 
-  /** Строка статистики пары на экране итогов: «Бэйты» → «0». */
+  /** Плитка статистики пары на экране итогов (или «Сыграли игр»): «Бэйты» → «0». */
   async expectEndStat(team: string, label: string, value: string) {
-    const row = this.page.getByRole('group', { name: `${L('Статистика')} — ${team}` }).locator('.team-stats__row').filter({ hasText: L(label) });
-    await expect(row.locator('dd')).toHaveText(value);
+    const stat = this.page
+      .getByRole('group', { name: `${L('Статистика')} — ${team}` })
+      .locator('[data-stat]')
+      .filter({ has: this.page.locator('.stat-label', { hasText: L(label) }) });
+    await expect(stat.locator('.stat-value')).toHaveText(value);
   }
 
   /** Блок «Расчёт» на экране итогов: кто кому сколько должен. */

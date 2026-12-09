@@ -235,10 +235,10 @@ describe('экран серии', () => {
     expect(totals().getByText('Партий с расчётом пока нет')).toBeTruthy();
   });
 
-  it('нажатие на партию открывает её записку; «Назад» возвращает к серии', async () => {
+  it('нажатие на законченную партию открывает её итоги; «Назад» возвращает к серии', async () => {
     const { ids, seriesId, user } = open([game(won), game(lost)]);
     await user.click(screen.getByRole('button', { name: /партия 2/ }));
-    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: ids[1]! });
+    expect(currentScreen()).toEqual({ name: 'end', matchId: ids[1]! });
     store().back();
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
   });

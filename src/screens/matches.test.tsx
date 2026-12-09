@@ -179,14 +179,17 @@ describe('Главная', () => {
     expect(currentScreen()).toEqual({ name: 'history' });
   });
 
-  it('недавние: партия без победителя и победа второй пары; строка открывает записку партии', async () => {
+  it('недавние: партия без победителя и победа второй пары; строка открывает итоги законченной партии', async () => {
     seedMatch({ names: { A: 'Одесса', B: 'Киев' }, rules: rulesWith({ target: 301 }), hands: [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], finished: true });
     const early = seedMatch({ hands: [hands.made()], finished: true });
     const user = renderApp();
     expect(rows()[0]).toBe('Мы — Вы|Сегодня · без победителя|100 : 62');
     expect(rows()[1]).toMatch(/^Одесса — Киев\|Сегодня · победа Киев\|/);
     await user.click(screen.getByText('Сегодня · без победителя'));
-    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: early });
+    expect(currentScreen()).toEqual({ name: 'end', matchId: early });
+    // «Закрыть» на итогах — обратно на главную.
+    await user.click(button('Закрыть'));
+    expect(currentScreen()).toEqual({ name: 'home' });
   });
 
   it('вход в настройки', async () => {
@@ -557,7 +560,7 @@ describe('Конец партии', () => {
     openEnd({ hands: [hands.bait(), ...won, hands.made()] });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
     expect(screen.getByText(/4 сдачи · \d+ мин/)).toBeTruthy();
-    expect(document.querySelector('.success')!.textContent).toBe('424');
+    expect(document.querySelector('.end-score__team--win .end-score__total')!.textContent).toBe('424');
     // Заглушки «скоро» больше нет; сама статистика — в EndScreen.test.tsx.
     expect(document.body.textContent).not.toContain('скоро');
   });
@@ -679,11 +682,21 @@ describe('История', () => {
     expect(shown()).toHaveLength(3);
   });
 
-  it('партия открывается из истории', async () => {
+  it('законченная партия открывается из истории на итогах; «Назад» — обратно в историю', async () => {
     const { wonByUs } = seedHistory();
     const user = renderApp({ name: 'history' });
     await user.click(button(/324 : 0/));
-    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: wonByUs });
+    expect(currentScreen()).toEqual({ name: 'end', matchId: wonByUs });
+    expect(screen.getByText('Победа «Мы»')).toBeTruthy();
+    store().back();
+    expect(currentScreen()).toEqual({ name: 'history' });
+  });
+
+  it('незаконченная партия открывается из истории, как раньше, — в записке', async () => {
+    const { running } = seedHistory();
+    const user = renderApp({ name: 'history' });
+    await user.click(button(/100 : 62/));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: running });
   });
 
   it('удаление из истории — с подтверждением, остаёмся в истории', async () => {

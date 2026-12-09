@@ -1,4 +1,4 @@
-// «Поделиться картинкой»: записка одной картинкой PNG. Сервера нет, поэтому:
+// «Поделиться картинкой»: записка (или итоги партии, или серия) одной картинкой PNG. Сервера нет, поэтому:
 //  1) если устройство умеет делиться файлами — системное окно «Поделиться» (navigator.share);
 //  2) иначе — картинка на весь экран: человек сам сохраняет или пересылает её долгим нажатием.
 // Stories и shareMessage в Telegram требуют сервера — их здесь нет.
@@ -9,6 +9,7 @@ import type { Match } from '../domain/types';
 import { useStore } from '../store';
 import { notify } from '../telegram';
 import { currentTokens } from '../themes/themes';
+import { endImageModel } from './endImage';
 import { matchImageModel, type ShareImageModel } from './imageModel';
 import { paintShareImage, type ImageStyle } from './paintImage';
 import { seriesImageModel } from './seriesImage';
@@ -34,6 +35,11 @@ function toDataUrl(blob: Blob): Promise<string> {
 /** Рисует записку партии (законченной или текущий счёт) и отдаёт картинку наружу. */
 export function shareMatchImage(match: Match): Promise<void> {
   return shareImageModel(matchImageModel(match));
+}
+
+/** «Поделиться» на экране итогов: картинка как сам экран — итог, статистика пар, ачивки, расчёт, серия (без сдач). */
+export function shareEndImage(match: Match, matches: readonly Match[]): Promise<void> {
+  return shareImageModel(endImageModel(match, matches, Date.now()));
 }
 
 /** Итог серии (счёт по партиям, общий расчёт, партии) — одной картинкой. */

@@ -123,7 +123,7 @@ test.describe('партия от начала до конца', () => {
     await app.expectEndStat('Одесса', 'Сыграли игр', '2 из 2');
 
     await test.step('законченная партия: сдачи не открываются, завершать нечего', async () => {
-      await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
+      await app.endOpenSheet();
       await app.sheet.expectSubtitle('партия окончена');
       await app.sheet.expectScore(324, 0);
       await expect(app.sheet.rows).toHaveCount(0);
@@ -150,7 +150,7 @@ test.describe('партия от начала до конца', () => {
 
       await app.playHand('Одесса', 162, 'Нет, записать так');
       await app.expectEnd('Победа «Одесса»');
-      await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
+      await app.endOpenSheet();
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
     });
 
@@ -165,12 +165,16 @@ test.describe('партия от начала до конца', () => {
       await app.page.getByRole('button', { name: 'Победы Киев' }).click();
       await expect(app.page.getByText('Партий пока нет')).toBeVisible();
       await app.page.getByRole('button', { name: 'Победы Одесса' }).click();
+      // Законченная партия открывается на итогах; «Закрыть» — обратно в историю.
       await app.page.locator('.match-row__main').click();
-      await app.sheet.expectSubtitle('партия окончена');
+      await app.expectEnd('Победа «Одесса»');
+      await app.page.getByRole('button', { name: 'Закрыть' }).click();
+      await expect(app.page.locator('.match-row')).toHaveCount(1);
+      await app.page.locator('.match-row__main').click();
+      await app.expectEnd('Победа «Одесса»');
     });
 
     await test.step('реванш: те же команды и правила, счёт с нуля', async () => {
-      await app.page.getByRole('button', { name: 'Итоги партии' }).click();
       await app.page.getByRole('button', { name: 'Реванш' }).click();
       await expect(app.page.getByLabel('Команда 1')).toHaveValue('Одесса');
       await app.newMatch.start();
@@ -199,7 +203,7 @@ test.describe('партия от начала до конца', () => {
 
     // «Партия!» с достаточным счётом — победа, партия завершается сама.
     await app.expectEnd('Победа «Мы»');
-    await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
+    await app.endOpenSheet();
     await app.sheet.expectScore(301, 62);
     await app.sheet.expectSubtitle('партия окончена');
     await expect(app.sheet.ledger.getByRole('img', { name: 'партия!' })).toBeVisible();
@@ -269,7 +273,7 @@ test.describe('начальный счёт: продолжаем партию с
     });
 
     await test.step('записка: кубок и «победа» в шапке, у соперников «проиграли»; прибавка первой сдачи — от начала', async () => {
-      await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
+      await app.endOpenSheet();
       await app.sheet.expectScore(1020, 442);
       await expect(app.sheet.scoreCard(0)).toContainText('победа');
       await expect(app.sheet.scoreCard(1)).toContainText('проиграли');
@@ -293,7 +297,7 @@ test.describe('начальный счёт: продолжаем партию с
       await expect(app.home.recent).toContainText('1020 : 442');
       await app.home.openHistory();
       await app.page.locator('.match-row__main').click();
-      await app.page.getByRole('button', { name: 'Итоги партии' }).click();
+      await app.expectEnd('Победа «Мы»');
       await app.page.getByRole('button', { name: 'Реванш' }).click();
       await app.newMatch.start();
       await app.sheet.expectScore(0, 0);
@@ -333,7 +337,10 @@ test.describe('расчёт: игра на интерес', () => {
     await test.step('после перезапуска расчёт на месте; реванш — с тем же расчётом', async () => {
       await app.restart();
       await app.home.openHistory();
+      // Законченная партия открывается на итогах; записка — по ссылке, «Итоги партии» возвращает обратно.
       await app.page.locator('.match-row__main').click();
+      await app.expectEnd('Победа «Мы»');
+      await app.endOpenSheet();
       await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
       await expect(app.endSettlement).toContainText('Вы → Мы: 130 грн');
@@ -379,7 +386,10 @@ test.describe('расчёт: за партию', () => {
     await test.step('после перезапуска расчёт на месте; реванш — тем же способом; новая партия помнит способ', async () => {
       await app.restart();
       await app.home.openHistory();
+      // Законченная партия открывается на итогах; записка — по ссылке, «Итоги партии» возвращает обратно.
       await app.page.locator('.match-row__main').click();
+      await app.expectEnd('Победа «Мы»');
+      await app.endOpenSheet();
       await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
       await expect(app.endSettlement).toContainText('Вы → Мы: 300 грн');

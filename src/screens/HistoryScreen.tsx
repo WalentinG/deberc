@@ -8,7 +8,7 @@ import { historyTotals } from '../domain/stats';
 import { SeriesLine } from '../components/SeriesBits';
 import type { Match, TeamId } from '../domain/types';
 import { dayMonth, handsCount, presetName, shortDate } from '../format';
-import { useStore } from '../store';
+import { matchScreen, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { IconButton } from '../components/Button';
 import { WinnerBadge } from './HomeScreen';
@@ -96,7 +96,7 @@ function HistoryItem({ match, totals, winner, inSeries }: ItemProps) {
 
   return (
     <div className="card match-row">
-      <button className="match-row__main" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+      <button className="match-row__main" onClick={() => go(matchScreen(match))}>
       <span className="history-item__date">
         <b style={{ display: 'block' }}>{day}</b>
         <span className="muted small">{month}</span>

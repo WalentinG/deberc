@@ -35,6 +35,10 @@ export type Screen =
   | { name: 'helpRules' }
   | { name: 'helpDisputes' };
 
+/** Куда ведёт нажатие на партию в списке: законченная — итоги, идущая — записка. */
+export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>
+  match.finishedAt !== null ? { name: 'end', matchId: match.id } : { name: 'scoresheet', matchId: match.id };
+
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
 export interface MatchDraft {
   names: Record<TeamId, string>;

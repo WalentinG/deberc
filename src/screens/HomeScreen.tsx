@@ -10,7 +10,7 @@ import { lastActivity, matchSeries } from '../domain/series';
 import { SeriesLine } from '../components/SeriesBits';
 import type { Match } from '../domain/types';
 import { presetName, shortDate, storageNote } from '../format';
-import { useStore } from '../store';
+import { matchScreen, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
@@ -152,7 +152,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
 
 /**
  * Партия строкой — одна раскладка и для незаконченных, и для недавних:
- * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку.
+ * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку, а законченную партию — её итоги.
  */
 export function MatchRow({ match, no }: { match: Match; no?: number }) {
   const go = useStore((s) => s.go);
@@ -165,7 +165,7 @@ export function MatchRow({ match, no }: { match: Match; no?: number }) {
         ? tr("без победителя")
         : `${tr("победа ")}${teams[state.winner].name}`;
   return (
-    <button className="list-row home-row" onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
+    <button className="list-row home-row" onClick={() => go(matchScreen(match))}>
       <span className="list-row__text">
         <span className="home-row__teams">
           {teams.A.name} — {teams.B.name}

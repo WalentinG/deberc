@@ -4,7 +4,7 @@
 
 import { ICON_PATHS } from '../components/Icon';
 import type { ThemeTokens } from '../themes/themes';
-import type { FontRole, ImageItem, ShareImageModel, TextItem } from './imageModel';
+import type { FontRole, ImageItem, ShareImageModel, SvgItem, TextItem } from './imageModel';
 
 export interface ImageStyle {
   tokens: ThemeTokens;
@@ -60,7 +60,23 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageStyle): void {
+/** Значок SVG → картинка: currentColor — цвет токена, var(--dn-*) — токены темы. Рисуется 2× для чёткости. */
+function svgImage(item: SvgItem, tokens: ThemeTokens): Promise<HTMLImageElement> {
+  const markup = item.svg.replace(/var\(--dn-([a-z-]+)\)/g, (_, name: string) => {
+    const key = name.replace(/-([a-z])/g, (_m: string, c: string) => c.toUpperCase()) as keyof ThemeTokens;
+    return tokens[key] ?? tokens.text;
+  });
+  const px = item.size * 2;
+  const doc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${px}" height="${px}" color="${tokens[item.color]}">${markup}</svg>`;
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('svg icon failed to load'));
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(doc)}`;
+  });
+}
+
+function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageStyle, svgs: Map<SvgItem, HTMLImageElement>): void {
   const { tokens } = style;
   switch (item.kind) {
     case 'text':
@@ -99,12 +115,25 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageSt
       ctx.restore();
       break;
     }
+    case 'svg': {
+      const img = svgs.get(item);
+      if (img) ctx.drawImage(img, item.x, item.y, item.size, item.size);
+      break;
+    }
   }
 }
 
 /** Рисует модель и отдаёт PNG. Бросает ошибку, если canvas недоступен. */
 export async function paintShareImage(model: ShareImageModel, style: ImageStyle): Promise<Blob> {
   await fontsReady(model, style);
+  // Значки SVG грузятся как картинки — заранее, чтобы рисовать всё по порядку. Не загрузился — просто без него.
+  const svgItems = model.items.filter((i): i is SvgItem => i.kind === 'svg');
+  const loaded = await Promise.all(svgItems.map((i) => svgImage(i, style.tokens).catch(() => null)));
+  const svgs = new Map<SvgItem, HTMLImageElement>();
+  svgItems.forEach((item, n) => {
+    const img = loaded[n];
+    if (img) svgs.set(item, img);
+  });
   const canvas = document.createElement('canvas');
   canvas.width = model.width;
   canvas.height = model.height;
@@ -112,7 +141,7 @@ export async function paintShareImage(model: ShareImageModel, style: ImageStyle)
   if (!ctx) throw new Error('canvas 2d is not available');
   ctx.fillStyle = style.tokens[model.background];
   ctx.fillRect(0, 0, model.width, model.height);
-  for (const item of model.items) drawItem(ctx, item, style);
+  for (const item of model.items) drawItem(ctx, item, style, svgs);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('canvas.toBlob returned null'))), 'image/png');
   });

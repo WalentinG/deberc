@@ -87,6 +87,23 @@ html.keyboard-open .screen__footer {
 .topbar__side--right {
   justify-content: flex-end;
 }
+/* Капсула значков вверху справа (как в Telegram): мягкая «таблетка» с 2–3 кнопками-иконками. */
+.action-pill {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--dn-surface);
+  border: 1px solid var(--dn-border);
+}
+.action-pill .icon-btn {
+  height: 40px;
+}
+/* Слева — столько же места, сколько занимает капсула справа: заголовок остаётся по центру. */
+.topbar__balance {
+  display: flex;
+  width: 90px;
+}
+
 .topbar__center {
   text-align: center;
   min-width: 0;
@@ -751,28 +768,57 @@ html.keyboard-open .screen__footer {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.trophy {
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  background: var(--dn-accent-soft);
-  color: var(--dn-accent);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 16px 0 8px;
+  gap: 4px;
+  padding: 12px 0 4px;
   text-align: center;
 }
+/* Победителя видно по типографике: крупный заголовок, без большой иконки. */
 .hero__title {
   font-size: 30px;
   font-weight: 800;
-  margin-top: 8px;
+  line-height: 1.15;
+}
+/* Счёт на экране итогов: счёт победителей — зелёным. */
+.end-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 14px 12px;
+}
+.end-score__team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.end-score__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--dn-hint);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end-score__total {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.end-score__team--win .end-score__name,
+.end-score__team--win .end-score__total {
+  color: var(--dn-success);
+}
+.end-score__colon {
+  order: 1;
+  font-size: 24px;
+  color: var(--dn-hint);
 }
 .stat {
   flex: 1;
@@ -1019,33 +1065,118 @@ html.keyboard-open .screen__footer {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.team-stats__rows {
-  margin: 0;
+/* «Сыграли игр 3 из 4» и полоска: какая доля своих игр сыграна. */
+.team-stats__played {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.team-stats__row {
+.team-stats__played-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0 6px;
-  min-height: 26px;
-  font-size: 13px;
+  gap: 6px;
 }
-.team-stats__row dt {
-  color: var(--dn-hint);
+.team-stats__played .stat-value {
+  font-size: 15px;
   white-space: nowrap;
 }
-.team-stats__row dd {
-  margin: 0 0 0 auto;
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dn-track);
+  overflow: hidden;
+}
+.meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--dn-success);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--dn-hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Плитки: значок + число + подпись, мягкая подложка цвета значка. Ноль — приглушён. */
+.stat-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 6px 6px 7px;
+  border-radius: 10px;
+  background: var(--dn-accent-soft);
+}
+.stat-tile__top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.stat-tile__icon {
+  flex: none;
+  color: var(--dn-accent);
+}
+.stat-tile .stat-value {
+  font-size: 18px;
+  min-width: 0;
   font-weight: 700;
-  font-size: 14px;
-  text-align: right;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.team-stats__note {
+/* Длинное число («−100») — чуть мельче, чтобы влезало в плитку на узком экране. */
+.stat-tile--long .stat-value {
+  font-size: 15px;
+}
+.stat-tile__note {
   font-size: 11px;
-  font-weight: 400;
+  color: var(--dn-danger);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-tile--warning {
+  background: var(--dn-warning-soft);
+}
+.stat-tile--warning .stat-tile__icon {
+  color: var(--dn-warning);
+}
+.stat-tile--danger {
+  background: var(--dn-danger-soft);
+}
+.stat-tile--danger .stat-tile__icon {
+  color: var(--dn-danger);
+}
+.stat-tile--zero {
+  background: var(--dn-track);
+}
+.stat-tile--zero .stat-tile__icon,
+.stat-tile--zero .stat-value {
+  color: var(--dn-muted);
+}
+/* «За слово» и лучшая сдача — тихо, строчками под плитками. */
+.team-stats__extra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
   color: var(--dn-hint);
+}
+.team-stats__extra b {
+  color: var(--dn-text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Ачивки на экране итогов ---------- */

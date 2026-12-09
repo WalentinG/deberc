@@ -257,11 +257,15 @@ describe('украинский интерфейс: ключевые экраны
     const user = openUk({ name: 'end', matchId });
     expect(screen.getByText('Перемога «Одеса»')).toBeTruthy();
     const ours = screen.getByRole('group', { name: 'Статистика — Одеса' });
-    expect([...ours.querySelectorAll('dt')].map((n) => n.textContent)).toEqual([
-      'Бейти', 'Зіграли ігор', 'Терци', 'Полтини', 'Сотні', 'Бели', 'За слово', 'Лижі', 'Штрафи', 'Найкраща роздача',
+    expect([...ours.querySelectorAll('.stat-label')].map((n) => n.textContent)).toEqual([
+      'Зіграли ігор', 'Терци', 'Сотні', 'Бели', 'Бейти', 'Лижі', 'Штрафи',
     ]);
+    expect(ours.querySelector('.team-stats__extra')!.textContent).toContain('За слово');
+    expect(ours.querySelector('.team-stats__extra')!.textContent).toContain('Найкраща роздача');
     expect(ours.textContent).toContain('1 з 1');
-    expect(screen.getByRole('group', { name: 'Статистика — Київ' }).textContent).toContain('3 · штраф ×1');
+    expect(screen.getByRole('group', { name: 'Статистика — Київ' }).textContent).toContain('штраф ×1');
+    expect(button('Переглянути записку')).toBeTruthy();
+    expect(button('Поділитися')).toBeTruthy();
     await user.click(button('Лижники'));
     expect(untranslated()).toEqual([]);
   });
