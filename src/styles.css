@@ -279,6 +279,13 @@ html.keyboard-open .screen__footer {
 .action-bar__btn:active:not(:disabled) {
   background: var(--dn-accent-soft);
 }
+/* Одно действие — без капсулы: просто значок. */
+.action-bar--single {
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
 /* Опасное действие в капсуле не кричит красным: значок приглушён, красным — только подтверждение. */
 .action-bar__btn--danger {
   color: var(--dn-hint);

@@ -111,7 +111,7 @@ function CurrentMatchCard({ match }: { match: Match }) {
     .map((t) => ` · у ${teams[t].name} Б${state.baits[t]}`)
     .join('');
   // Одно действие — один значок (корзина), без меню «⋯». Подтверждение спросит askDeleteMatch.
-  const actions: BarAction[] = [{ icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
+  const actions: BarAction[] = [{ icon: 'close', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
 
   return (
     <div className="card home-current">

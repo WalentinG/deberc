@@ -28,13 +28,15 @@ export function splitActions<T>(actions: T[]): { icons: T[]; more: T[] } {
 /**
  * Действия вверху экрана — капсула значков, как в Telegram: максимум 3 значка,
  * если действий больше — третьим «⋯», он открывает лист с остальными (ActionSheet).
+ * Одно действие — просто значок без капсулы. Удаление везде — крестиком (icon: 'close').
  */
 export function ActionBar({ actions, title }: { actions: BarAction[]; /** Заголовок листа «⋯». */ title?: string }) {
   const [open, setOpen] = useState(false);
   const { icons, more } = splitActions(actions);
   if (actions.length === 0) return null;
   return (
-    <div className="action-bar" role="group" aria-label={tr('Действия')}>
+    // Одно действие — просто значок, без капсулы: капсула нужна, только когда значков несколько.
+    <div className={actions.length === 1 ? 'action-bar action-bar--single' : 'action-bar'} role="group" aria-label={tr('Действия')}>
       {icons.map((a) => (
         <BarButton key={a.label} action={a} />
       ))}
