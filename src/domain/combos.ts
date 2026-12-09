@@ -109,3 +109,19 @@ export function totalFromCardsA(input: Pick<HandInput, 'combos' | 'bella' | 'ski
 export function opponentTotal(input: Pick<HandInput, 'combos' | 'bella' | 'ski'>, total: number): number {
   return gameNumberOf(input) - total;
 }
+
+/**
+ * Пересчёт уже введённого итога, когда изменили «за слово» (добавили/убрали терц, беллу, лыжу):
+ * очки в картах остаются прежними, а итог команды сдвигается на разницу её «за слово».
+ * Вторая команда считается из номера игры и подстраивается сама.
+ */
+export function adjustTotalForWord(
+  before: Pick<HandInput, 'combos' | 'bella' | 'ski'>,
+  after: Pick<HandInput, 'combos' | 'bella' | 'ski'>,
+  team: TeamId,
+  total: number,
+): number {
+  const { min, max } = entryRange(after, team);
+  const next = total + wordPoints(after, team) - wordPoints(before, team);
+  return Math.min(max, Math.max(min, next));
+}

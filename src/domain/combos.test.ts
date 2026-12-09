@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   availableCombos,
   canAddCombo,
+  adjustTotalForWord,
   cardsAFromTotal,
   entryRange,
   gameNumberOf,
@@ -59,5 +60,26 @@ describe('ввод итога с «за слово»', () => {
     expect(totalFromCardsA({ ...input, cardsA: 80 }, 'A')).toBe(120);
     expect(totalFromCardsA({ ...input, cardsA: 80 }, 'B')).toBe(82);
     expect(opponentTotal(input, 120)).toBe(82);
+  });
+});
+
+describe('авто-пересчёт итога при изменении «за слово»', () => {
+  const none = { combos: { A: [] as CombinationKind[], B: [] as CombinationKind[] }, bella: null, ski: null };
+  it('добавили терц и беллу — итог вырос на 40, карты те же', () => {
+    const after = { ...none, combos: { A: ['terz' as const], B: [] }, bella: 'A' as const };
+    expect(adjustTotalForWord(none, after, 'A', 100)).toBe(140);
+    expect(cardsAFromTotal(after, 'A', 140)).toBe(cardsAFromTotal(none, 'A', 100));
+  });
+  it('убрали полтину — итог уменьшился на 50', () => {
+    const before = { ...none, combos: { A: ['fifty' as const], B: [] } };
+    expect(adjustTotalForWord(before, none, 'A', 120)).toBe(70);
+  });
+  it('«за слово» соперников итог вводящей команды не меняет', () => {
+    const after = { ...none, combos: { A: [], B: ['terz' as const] } };
+    expect(adjustTotalForWord(none, after, 'A', 100)).toBe(100);
+  });
+  it('итог не выходит за допустимые границы', () => {
+    const before = { ...none, combos: { A: ['fifty' as const], B: [] } };
+    expect(adjustTotalForWord(before, none, 'A', 30)).toBe(0);
   });
 });
