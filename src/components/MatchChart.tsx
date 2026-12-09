@@ -1,29 +1,30 @@
 import { tr } from '../i18n';
 import type { TeamId } from '../domain/types';
-import { chartGeometry, chartIconStyle, chartLineColor, type ChartEventKind, type EndChart } from './endSummary';
-import { MarkIcon } from './marks/Mark';
-import { ICONS, MARK_NAMES, MARK_TONES, type MarkStyle } from './marks/icons';
+import { CHART_BANDS, chartEventKinds, chartGeometry, chartLineColor, type ChartEventKind, type EndChart } from './endSummary';
+import { MARK_NAMES } from './marks/icons';
 
 /** Размеры в единицах viewBox; SVG растягивается по ширине карточки, пропорции сохраняются. */
 const W = 340;
 const H = 176;
-const ICON = 14;
+/** Зазор между колонками сдач и высота канта пары у верхнего края полоски. */
+const GAP = 1.5;
+const CAP = 2.5;
 /** Подпись счёта слева — шире для длинных чисел («−1000»). */
 const labelWidth = (chart: EndChart) => Math.max(...chart.y.ticks.map((v) => String(v).length), String(chart.target ?? '').length) * 6 + 8;
 
 /**
  * График партии на экране итогов: нарастающий счёт обеих пар по сдачам, цель партии пунктиром,
- * события сдач (бэйт, лыжа, штраф, висяк) — значками записки на линии пары. Комбинаций нет.
+ * события сдач (бэйт, лыжа, штраф, висяк) — мягкими полосками в колонке сдачи (несколько — делят её по ширине),
+ * чья пара — кант цветом линии пары у верхнего края полоски. Комбинаций нет.
  * Чистый SVG, цвета — только токены темы.
  */
-export function MatchChart({ chart, names, markStyle }: { chart: EndChart; names: Record<TeamId, string>; markStyle: MarkStyle }) {
-  const style = chartIconStyle(markStyle);
+export function MatchChart({ chart, names }: { chart: EndChart; names: Record<TeamId, string> }) {
   const frame = { width: W, height: H, left: labelWidth(chart), right: 40, top: 14, bottom: 22 };
-  const g = chartGeometry(chart, frame, ICON + 2);
+  const g = chartGeometry(chart, frame, GAP);
   const { x0, x1, y1 } = g.plot;
   // Главная линия рисуется последней — поверх второй.
   const order: TeamId[] = chart.winner === 'A' ? ['B', 'A'] : chart.winner === 'B' ? ['A', 'B'] : ['B', 'A'];
-  const kinds = (['bait', 'ski', 'penalty', 'hanging'] as ChartEventKind[]).filter((k) => chart.events.some((e) => e.kind === k));
+  const kinds = chartEventKinds(chart);
   const last = chart.series.A.length - 1;
   // Подписи итогов у концов линий: если сошлись — разводим по высоте.
   const endY = { A: g.lines.A[last]![1], B: g.lines.B[last]![1] };
@@ -37,6 +38,20 @@ export function MatchChart({ chart, names, markStyle }: { chart: EndChart; names
   return (
     <section className="card end-chart" role="group" aria-label={tr('График партии')}>
       <svg className="end-chart__svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tr('График партии')}>
+        {/* Полоски — под сеткой и линиями: линии счёта остаются главными. */}
+        {g.bands.map((b, i) => (
+          <g key={i} data-event={b.kind} data-owner={b.team} data-hand={b.hand} className="end-chart__band">
+            <rect x={b.x} y={b.y} width={b.w} height={b.h} style={bandStyle(b.kind)} />
+            <rect
+              x={b.x + Math.min(0.5, b.w / 6)}
+              y={b.y}
+              width={Math.max(0, b.w - 2 * Math.min(0.5, b.w / 6))}
+              height={CAP}
+              rx={CAP / 2}
+              className={`end-chart__cap end-chart__team--${chartLineColor(chart, b.team)}`}
+            />
+          </g>
+        ))}
         {g.yTicks.map((t) => (
           <g key={`y${t.value}`}>
             <line x1={x0} x2={x1} y1={t.y} y2={t.y} className={t.value === 0 ? 'end-chart__zero' : 'end-chart__grid'} />
@@ -72,21 +87,6 @@ export function MatchChart({ chart, names, markStyle }: { chart: EndChart; names
             </g>
           );
         })}
-        {g.events.map((e, i) => (
-          <g key={i} data-event={e.kind} className={`end-chart__event tone--${MARK_TONES[style][e.kind]}`}>
-            <circle cx={e.x} cy={e.y} r={ICON / 2} className="end-chart__halo" />
-            <svg
-              x={e.x - ICON / 2}
-              y={e.y - ICON / 2}
-              width={ICON}
-              height={ICON}
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              // Значки — статичные строки из marks/icons.ts.
-              dangerouslySetInnerHTML={{ __html: ICONS[style][e.kind] }}
-            />
-          </g>
-        ))}
       </svg>
       <div className="end-chart__legend">
         {order
@@ -99,12 +99,24 @@ export function MatchChart({ chart, names, markStyle }: { chart: EndChart; names
             </span>
           ))}
         {kinds.map((k) => (
-          <span key={k} className={`end-chart__key tone--${MARK_TONES[style][k]}`}>
-            <MarkIcon kind={k} style={style} size={13} />
+          <span key={k} className="end-chart__key" data-legend={k}>
+            <span className="end-chart__band-key" style={keyStyle(k)} aria-hidden="true" />
             <span className="end-chart__word">{tr(MARK_NAMES[k])}</span>
           </span>
         ))}
       </div>
     </section>
   );
+}
+
+/** Цвет полоски — токен темы с мягкой непрозрачностью (CHART_BANDS — общий с картинкой итогов). */
+function bandStyle(kind: ChartEventKind) {
+  const { color, alpha } = CHART_BANDS[kind];
+  return { fill: `var(--dn-${color})`, fillOpacity: alpha };
+}
+
+/** Образец полоски в легенде — тот же цвет и та же прозрачность. */
+function keyStyle(kind: ChartEventKind) {
+  const { color, alpha } = CHART_BANDS[kind];
+  return { background: `color-mix(in srgb, var(--dn-${color}) ${Math.round(alpha * 100)}%, transparent)` };
 }

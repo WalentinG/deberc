@@ -6,12 +6,12 @@
 
 import { ACHIEVEMENT_ICONS } from '../components/achievementIcons';
 import {
+  CHART_BANDS,
+  chartEventKinds,
   chartGeometry,
-  chartIconStyle,
   chartLineColor,
   endSummary,
   statMarkStyle,
-  type ChartEventKind,
   type EndChart,
   type EndMark,
   type EndSummary,
@@ -44,9 +44,10 @@ const CHIP_H = 56;
 /** Пометка записки на картинке: высота «таблетки» и значок в ней. */
 const MARK_H = 48;
 const MARK_ICON = 34;
-/** График: высота области и значки событий. */
+/** График: высота области, зазор между колонками сдач и кант пары у верхнего края полоски. */
 const CHART_H = 440;
-const EVENT_ICON = 36;
+const BAND_GAP = 4;
+const BAND_CAP = 7;
 
 /** Тон пометки (как в записке) → подложка и цвет значка. */
 const TONE_FILL: Record<MarkTone, ColorToken> = {
@@ -98,17 +99,24 @@ function markChip(mark: EndMark, style: MarkStyle, x: number, y: number): ImageI
   return items;
 }
 
-/** График партии в карточке: линии пар, цель пунктиром, события значками записки, легенда. Возвращает низ. */
-function chartItems(chart: EndChart, names: Record<TeamId, string>, markStyle: MarkStyle, x: number, y: number, w: number): { items: ImageItem[]; bottom: number } {
+/** График партии в карточке: события полосками (под линиями), линии пар, цель пунктиром, легенда. Возвращает низ. */
+function chartItems(chart: EndChart, names: Record<TeamId, string>, x: number, y: number, w: number): { items: ImageItem[]; bottom: number } {
   const items: ImageItem[] = [];
-  const style = chartIconStyle(markStyle);
   const labels = [...chart.y.ticks.map(String), String(chart.target ?? '')];
   const left = Math.max(...labels.map((l) => textW(l, 26))) + 22;
   const frame = { width: w, height: CHART_H, left, right: 110, top: 30, bottom: 56 };
-  const g = chartGeometry(chart, frame, EVENT_ICON + 6);
+  const g = chartGeometry(chart, frame, BAND_GAP);
   const X = (v: number) => x + v;
   const Y = (v: number) => y + v;
   const { x0, x1, y1 } = g.plot;
+
+  // Полоски событий — первыми, под сеткой и линиями; кант сверху — цветом линии пары.
+  for (const b of g.bands) {
+    const { color, alpha } = CHART_BANDS[b.kind];
+    items.push({ kind: 'rect', x: X(b.x), y: Y(b.y), w: b.w, h: b.h, radius: 0, fill: color, alpha });
+    const inset = Math.min(1.5, b.w / 6);
+    items.push({ kind: 'rect', x: X(b.x + inset), y: Y(b.y), w: b.w - 2 * inset, h: BAND_CAP, radius: BAND_CAP / 2, fill: chartLineColor(chart, b.team) });
+  }
 
   for (const tick of g.yTicks) {
     items.push({ kind: 'line', x1: X(x0), y1: Y(tick.y), x2: X(x1), y2: Y(tick.y), color: tick.value === 0 ? 'border' : 'separator', width: 2 });
@@ -140,14 +148,8 @@ function chartItems(chart: EndChart, names: Record<TeamId, string>, markStyle: M
     const value = String(chart.series[team][last]);
     items.push(textItem({ x: X(ex + 18), y: Y(endY[team] + 10), text: value, size: 30, weight: 700, font: 'num' }, frame.right - 20));
   }
-  for (const e of g.events) {
-    const tone = MARK_TONES[style][e.kind];
-    items.push({ kind: 'circle', x: X(e.x), y: Y(e.y), r: EVENT_ICON / 2, fill: 'surface' });
-    items.push({ kind: 'svg', svg: ICONS[style][e.kind], x: X(e.x - EVENT_ICON / 2), y: Y(e.y - EVENT_ICON / 2), size: EVENT_ICON, color: TONE_COLOR[tone] });
-  }
-
   // Легенда: пары (цвет линии) и какие события были — по центру строкой.
-  const kinds = (['bait', 'ski', 'penalty', 'hanging'] as ChartEventKind[]).filter((k) => chart.events.some((e) => e.kind === k));
+  const kinds = chartEventKinds(chart);
   type Key = { width: number; draw: (kx: number, ky: number) => void };
   const keys: Key[] = [];
   for (const team of [...order].reverse()) {
@@ -163,11 +165,12 @@ function chartItems(chart: EndChart, names: Record<TeamId, string>, markStyle: M
   }
   for (const k of kinds) {
     const word = t(MARK_NAMES[k]);
+    const { color, alpha } = CHART_BANDS[k];
     keys.push({
-      width: 32 + 8 + textW(word, 26),
+      width: 26 + 10 + textW(word, 26),
       draw: (kx, ky) => {
-        items.push({ kind: 'svg', svg: ICONS[style][k], x: kx, y: ky - 26, size: 32, color: TONE_COLOR[MARK_TONES[style][k]] });
-        items.push(textItem({ x: kx + 40, y: ky, text: word, size: 26, color: 'hint' }, textW(word, 26) + 30));
+        items.push({ kind: 'rect', x: kx, y: ky - 28, w: 26, h: 32, radius: 5, fill: color, alpha });
+        items.push(textItem({ x: kx + 36, y: ky, text: word, size: 26, color: 'hint' }, textW(word, 26) + 30));
       },
     });
   }
@@ -383,7 +386,7 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     text({ x: left + 8, y, text: t('График партии'), size: 30, weight: 600, color: 'hint' });
     y += 24;
     y = card(y, (y0) => {
-      const drawn = chartItems(chart, c.names, c.markStyle, left + CARD_PAD - 12, y0 - 8, inner - 2 * CARD_PAD + 24);
+      const drawn = chartItems(chart, c.names, left + CARD_PAD - 12, y0 - 8, inner - 2 * CARD_PAD + 24);
       items.push(...drawn.items);
       return drawn.bottom - 8;
     });

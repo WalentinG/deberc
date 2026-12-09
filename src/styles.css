@@ -1243,8 +1243,14 @@ html.keyboard-open .screen__footer {
   fill: var(--dn-text);
   font-variant-numeric: tabular-nums;
 }
-.end-chart__halo {
-  fill: var(--dn-surface);
+/* Полоска события: цвет и прозрачность — из CHART_BANDS (инлайн), кант сверху — цветом линии пары. */
+.end-chart__cap {
+  fill: currentColor;
+}
+.end-chart__band-key {
+  width: 10px;
+  height: 12px;
+  border-radius: 2px;
 }
 .end-chart__legend {
   display: flex;

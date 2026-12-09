@@ -130,7 +130,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
       </div>
 
       {sum.chart && <div className="label">{tr('График партии')}</div>}
-      {sum.chart && <MatchChart chart={sum.chart} names={sum.names} markStyle={markStyle} />}
+      {sum.chart && <MatchChart chart={sum.chart} names={sum.names} />}
     </Screen>
   );
 }

@@ -157,6 +157,8 @@ export interface ScoresheetRow {
   result: HandResult;
   /** Номер бэйта, полученного в этой сдаче (1, 2, 3…), если был. */
   baitNo: number | null;
+  /** Штраф за бэйт в этой сдаче (3-й и следующие бэйты по правилам) — у играющих; 0 — не было. */
+  baitPenalty: number;
   /** Нарастающий итог после сдачи. */
   totals: Record<TeamId, number>;
 }
@@ -200,7 +202,7 @@ export function computeMatch(match: Pick<Match, 'hands' | 'rules' | 'start'>): M
     result.penalties.A += extra.A;
     result.penalties.B += extra.B;
 
-    rows.push({ handId: hand.id, index, playing: hand.input.playing, result, baitNo, totals: { ...totals } });
+    rows.push({ handId: hand.id, index, playing: hand.input.playing, result, baitNo, baitPenalty: extra[hand.input.playing], totals: { ...totals } });
 
     if (winner === null) winner = decideWinner(totals, rules.target);
   });

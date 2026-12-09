@@ -251,15 +251,50 @@ describe('где что стоит', () => {
     // Цель партии — пунктиром, подписана.
     expect(lines(m).filter((l) => l.dash)).toHaveLength(1);
     expect(strings(m)).toContain('1001');
-    // События: 3 бэйта, висяк, лыжа, штраф — на графике; в легенде — по одному каждого вида.
+    // Значков событий на графике нет — только полоски.
     const below = (s: SvgItem) => s.y > title.y;
-    const count = (kind: 'bait' | 'ski' | 'penalty' | 'hanging') => svgs(m).filter((s) => below(s) && s.svg === ICONS.line[kind]).length;
-    expect([count('bait'), count('hanging'), count('ski'), count('penalty')]).toEqual([4, 2, 2, 2]);
-    // Комбинаций на графике нет.
-    expect(svgs(m).filter((s) => below(s) && s.svg === ICONS.line.terz)).toEqual([]);
+    expect(svgs(m).filter(below)).toEqual([]);
+    expect(m.items.filter((i): i is CircleItem => i.kind === 'circle' && i.fill === 'surface')).toHaveLength(0);
     expect(strings(m)).toEqual(expect.arrayContaining(['бэйт', 'лыжа', 'штраф', 'висяк', '1019', '127']));
-    // Подложки под значками событий — цветом карточки.
-    expect(m.items.filter((i): i is CircleItem => i.kind === 'circle' && i.fill === 'surface')).toHaveLength(6);
+  });
+
+  it('события — мягкими полосками на всю высоту графика под линиями; кант — цветом пары; легенда — образцы полосок', () => {
+    const m = model(realistic, [realistic], 'line');
+    const title = find(m, 'График партии');
+    const translucent = m.items.filter((i): i is RectItem => i.kind === 'rect' && i.alpha !== undefined && i.y > title.y);
+    const legendY = find(m, 'бэйт').y;
+    const bands = translucent.filter((r) => r.y < legendY - 40);
+    const keys = translucent.filter((r) => r.y >= legendY - 40);
+    // 7 частей: 3 бэйта, висяк, лыжа, ручной штраф, штраф за 3-й бэйт.
+    expect(bands.map((b) => b.fill)).toEqual(['danger', 'warning', 'accent', 'danger', 'danger', 'danger', 'danger']);
+    for (const b of translucent) expect(b.alpha).toBeLessThanOrEqual(0.3);
+    // Все — одной высоты (вся область), под линиями.
+    expect(new Set(bands.map((b) => b.h)).size).toBe(1);
+    expect(new Set(bands.map((b) => b.y)).size).toBe(1);
+    const firstLine = m.items.findIndex((i) => i.kind === 'polyline');
+    for (const b of bands) expect(m.items.indexOf(b)).toBeLessThan(firstLine);
+    // 3-й бэйт «Вы» (8-я сдача): бэйт и штраф — две половины одной колонки, штраф гуще.
+    const [bait8, penalty8] = bands.slice(5);
+    expect(penalty8!.x).toBeCloseTo(bait8!.x + bait8!.w);
+    expect(penalty8!.w).toBeCloseTo(bait8!.w);
+    expect(penalty8!.alpha).toBeGreaterThan(bait8!.alpha!);
+    expect(bands[0]!.w).toBeCloseTo(bait8!.w * 2);
+    // Кант у верхнего края полоски — цветом линии пары («Вы» — приглушённо, «Мы» — зелёным).
+    const caps = m.items.filter((i): i is RectItem => i.kind === 'rect' && i.alpha === undefined && i.y === bands[0]!.y && i.h < 10);
+    expect(caps.map((c) => c.fill)).toEqual(['hint', 'success', 'hint', 'success', 'hint', 'hint', 'hint']);
+    // Легенда — образцы тех же цветов в порядке: бэйт, лыжа, штраф, висяк.
+    expect(keys.map((k) => [k.fill, k.alpha])).toEqual([
+      ['danger', bands[0]!.alpha],
+      ['accent', bands[2]!.alpha],
+      ['danger', penalty8!.alpha],
+      ['warning', bands[1]!.alpha],
+    ]);
+  });
+
+  it('спокойная партия — на графике ни полосок, ни легенды событий', () => {
+    const m = model(finished(won));
+    expect(m.items.filter((i) => i.kind === 'rect' && i.alpha !== undefined)).toEqual([]);
+    expect(strings(m)).not.toContain('бэйт');
   });
 
   it('расчёт и серия добавляют высоту, сдачи — нет', () => {

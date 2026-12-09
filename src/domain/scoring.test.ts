@@ -84,6 +84,8 @@ describe('computeMatch', () => {
     const s = computeMatch({ rules: klabor, hands: [bait(), bait(), bait(), bait()] });
     expect(s.baits.A).toBe(4);
     expect(s.rows.map((r) => r.baitNo)).toEqual([1, 2, 3, 4]);
+    // Штраф за бэйт — в строке той сдачи, где он начислен (для графика итогов).
+    expect(s.rows.map((r) => r.baitPenalty)).toEqual([0, 0, 100, 100]);
     expect(s.totals.A).toBe(-200);
     expect(s.totals.B).toBe(162 * 4);
   });

@@ -151,6 +151,8 @@ export interface RectItem {
   radius: number;
   fill?: ColorToken;
   stroke?: ColorToken;
+  /** Прозрачность 0–1 (по умолчанию 1): полоски событий на графике итогов. */
+  alpha?: number;
 }
 export interface LineItem {
   kind: 'line';

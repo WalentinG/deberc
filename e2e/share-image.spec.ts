@@ -43,7 +43,9 @@ test.describe('поделиться картинкой', () => {
     // Пометки — как в записке (ненулевые), события сдач — на графике.
     await app.expectEndMarks('Мы', ['Терцы: ×2', 'Беллы: ×1', 'Бэйты: ×1']);
     await app.expectEndMarks('Вы', ['Полтины: ×1', 'Бэйты: ×3', 'Лыжи: ×1', 'Штрафы: −300']);
-    await expect(app.endChart.locator('[data-event]')).toHaveCount(7);
+    // 3 бэйта «Вы» и 1 «Мы», висяк, лыжа, ручной штраф и штраф за 3-й бэйт «Вы» — полосками.
+    await expect(app.endChart.locator('[data-event]')).toHaveCount(8);
+    await expect(app.endChart.locator('[data-event="penalty"]')).toHaveCount(2);
 
     await app.shareImage.endButton.click();
     const size = await app.shareImage.expectPainted();

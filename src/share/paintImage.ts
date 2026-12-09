@@ -83,6 +83,8 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageSt
       drawText(ctx, item, style);
       break;
     case 'rect':
+      ctx.save();
+      ctx.globalAlpha = item.alpha ?? 1;
       roundRect(ctx, item.x, item.y, item.w, item.h, item.radius);
       if (item.fill) {
         ctx.fillStyle = tokens[item.fill];
@@ -93,6 +95,7 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageSt
         ctx.lineWidth = 2;
         ctx.stroke();
       }
+      ctx.restore();
       break;
     case 'line':
       ctx.save();

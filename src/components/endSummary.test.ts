@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { hands, match, rulesWith } from '../test/builders';
-import { chartGeometry, chartIconStyle, chartLineColor, endChart, endSummary, statMarkStyle } from './endSummary';
+import { CHART_BANDS, chartEventKinds, chartGeometry, chartLineColor, endChart, endSummary, statMarkStyle } from './endSummary';
 
 // Итоги партии: пометки пар (как в записке) и данные графика партии — чистые функции, без экрана.
 
@@ -47,12 +47,9 @@ describe('пометки пар на итогах', () => {
     expect(endSummary(m, [m], 0).teams.map((t) => t.marks)).toEqual([[], []]);
   });
 
-  it('«Без пометок» в статистике — словами; на графике «словами»/«без пометок» — линейные значки', () => {
+  it('«Без пометок» в статистике — словами', () => {
     expect(statMarkStyle('none')).toBe('words');
     expect(statMarkStyle('playful')).toBe('playful');
-    expect(chartIconStyle('words')).toBe('line');
-    expect(chartIconStyle('none')).toBe('line');
-    expect(chartIconStyle('fill')).toBe('fill');
   });
 });
 
@@ -78,16 +75,19 @@ describe('график партии: данные', () => {
     expect(c.x.ticks).toEqual([1]);
   });
 
-  it('бэйт, лыжа, штраф и висяк — события на линии той пары, с кем случились; счёт — после сдачи', () => {
+  it('бэйт, лыжа, штраф и висяк — события той пары, с кем случились, в своей сдаче; 3-й бэйт — ещё и штраф', () => {
     const c = endChart(realistic)!;
-    expect(c.events.map((e) => [e.hand, e.team, e.kind, e.score, e.stack])).toEqual([
-      [2, 'B', 'bait', 62, 0],
-      [3, 'A', 'hanging', 282, 0],
-      [4, 'B', 'ski', 43, 0],
-      [5, 'A', 'penalty', 445, 0],
-      [7, 'B', 'bait', 215, 0],
-      [8, 'B', 'bait', 115, 0],
+    expect(c.events.map((e) => [e.hand, e.team, e.kind, e.part, e.parts])).toEqual([
+      [2, 'B', 'bait', 0, 1],
+      [3, 'A', 'hanging', 0, 1],
+      [4, 'B', 'ski', 0, 1],
+      [5, 'A', 'penalty', 0, 1],
+      [7, 'B', 'bait', 0, 1],
+      // Третий бэйт «Вы» — бэйт и штраф за бэйты в одной сдаче: полоска делится пополам.
+      [8, 'B', 'bait', 0, 2],
+      [8, 'B', 'penalty', 1, 2],
     ]);
+    expect(chartEventKinds(c)).toEqual(['bait', 'ski', 'penalty', 'hanging']);
     expect(c.series.A.at(-1)).toBe(1019);
     expect(c.series.B.at(-1)).toBe(127);
   });
@@ -99,13 +99,59 @@ describe('график партии: данные', () => {
     expect(c.events).toEqual([]);
   });
 
-  it('два события в одной точке — значки друг над другом (stack 0, 1)', () => {
+  it('два события в одной сдаче — части одной полоски (part 0 и 1 из 2)', () => {
     // «Мы» играли и получили лыжу: бэйт и лыжа у одной пары в одной сдаче.
     const c = chartOf([hands.bait({ ski: 'A', cardsA: 0 })]);
-    expect(c.events.map((e) => [e.kind, e.team, e.stack])).toEqual([
-      ['bait', 'A', 0],
-      ['ski', 'A', 1],
+    expect(c.events.map((e) => [e.kind, e.team, e.part, e.parts])).toEqual([
+      ['bait', 'A', 0, 2],
+      ['ski', 'A', 1, 2],
     ]);
+  });
+
+  it('штраф за бэйты — у той пары, которой начислен, в сдаче, где начислен; по правилам (с какого бэйта)', () => {
+    const baitB = hands.bait({ playing: 'B', cardsA: 120 });
+    const list = [baitB, hands.made(), baitB, baitB, baitB];
+    const at = (rules: Parameters<typeof rulesWith>[0]) =>
+      chartOf(list, { rules: rulesWith({ target: 5001, ...rules }) })
+        .events.filter((e) => e.kind === 'penalty')
+        .map((e) => [e.hand, e.team]);
+    // Клабор: с 3-го бэйта — 3-й и 4-й бэйты «Вы» (сдачи 4 и 5).
+    expect(at({ baitPenaltyFrom: 3, baitPenalty: 100 })).toEqual([
+      [4, 'B'],
+      [5, 'B'],
+    ]);
+    // Другое правило — со 2-го бэйта: правила не повторяем, берём из подсчёта.
+    expect(at({ baitPenaltyFrom: 2, baitPenalty: 100 })).toEqual([
+      [3, 'B'],
+      [4, 'B'],
+      [5, 'B'],
+    ]);
+    // Штраф за бэйты 0 очков — штрафа нет, и на графике его нет.
+    expect(at({ baitPenaltyFrom: 3, baitPenalty: 0 })).toEqual([]);
+  });
+
+  it('ручной штраф и штраф за бэйт в одной сдаче — каждой паре своя часть; одной паре дважды — одна часть', () => {
+    const baitA = hands.bait();
+    const both = chartOf([baitA, baitA, hands.bait({ penalty: { team: 'B', points: 100, withScore: true } })], { rules: rulesWith({ target: 5001 }) });
+    expect(both.events.filter((e) => e.hand === 3).map((e) => [e.kind, e.team, e.part, e.parts])).toEqual([
+      ['bait', 'A', 0, 3],
+      ['penalty', 'A', 1, 3],
+      ['penalty', 'B', 2, 3],
+    ]);
+    const same = chartOf([baitA, baitA, hands.bait({ penalty: { team: 'A', points: 100, withScore: true } })], { rules: rulesWith({ target: 5001 }) });
+    expect(same.events.filter((e) => e.hand === 3).map((e) => [e.kind, e.team])).toEqual([
+      ['bait', 'A'],
+      ['penalty', 'A'],
+    ]);
+  });
+
+  it('цвета полосок — токены: бэйт и штраф красные (штраф гуще), лыжа своим цветом, висяк — жёлтым; мягко', () => {
+    expect(CHART_BANDS.bait.color).toBe('danger');
+    expect(CHART_BANDS.penalty.color).toBe('danger');
+    expect(CHART_BANDS.penalty.alpha).toBeGreaterThan(CHART_BANDS.bait.alpha);
+    expect(CHART_BANDS.ski.color).not.toBe('danger');
+    expect(CHART_BANDS.hanging.color).toBe('warning');
+    for (const { alpha } of Object.values(CHART_BANDS)) expect(alpha).toBeLessThanOrEqual(0.3);
   });
 
   it('штраф поверх сдачи — тоже событие; при пересдаче лыжи нет', () => {
@@ -159,9 +205,9 @@ describe('график партии: данные', () => {
 });
 
 describe('график партии: координаты', () => {
-  it('точки — внутри области построения; нижнее деление — по низу области; значки в одной точке — выше на шаг', () => {
+  it('точки — внутри области построения; нижнее деление — по низу области', () => {
     const c = chartOf([hands.bait({ ski: 'A', cardsA: 0 }), big, big]);
-    const g = chartGeometry(c, { width: 300, height: 150, left: 30, right: 20, top: 10, bottom: 20 }, 16);
+    const g = chartGeometry(c, { width: 300, height: 150, left: 30, right: 20, top: 10, bottom: 20 });
     expect(g.plot).toEqual({ x0: 30, x1: 280, y0: 10, y1: 130 });
     for (const [x, y] of [...g.lines.A, ...g.lines.B]) {
       expect(x).toBeGreaterThanOrEqual(30);
@@ -173,8 +219,33 @@ describe('график партии: координаты', () => {
     expect(g.lines.A[0]).toEqual([30, g.yTicks.find((t) => t.value === 0)!.y]);
     expect(g.yTicks[0]!.y).toBe(130);
     expect(g.lines.A.at(-1)![0]).toBe(280);
-    const [bait, ski] = g.events;
-    expect(ski!.x).toBe(bait!.x);
-    expect(bait!.y - ski!.y).toBe(16);
+  });
+
+  it('полоска — в колонке сдачи (между точками до и после неё) на всю высоту; несколько событий делят ширину', () => {
+    // 5 сдач на 250 по X — колонка 50; во 2-й сдаче бэйт и лыжа, в 4-й — висяк.
+    const c = chartOf([big, hands.bait({ ski: 'A', cardsA: 0 }), big, hands.hanging(), big], { rules: rulesWith({ target: 5001 }) });
+    const frame = { width: 300, height: 150, left: 30, right: 20, top: 10, bottom: 20 };
+    const g = chartGeometry(c, frame);
+    expect(g.bands.map((b) => [b.kind, b.hand, b.x, b.w, b.y, b.h])).toEqual([
+      ['bait', 2, 80, 25, 10, 120],
+      ['ski', 2, 105, 25, 10, 120],
+      ['hanging', 4, 180, 50, 10, 120],
+    ]);
+    // Колонка 4-й сдачи — ровно от точки 3 до точки 4 на линии.
+    expect([g.lines.A[3]![0], g.lines.A[4]![0]]).toEqual([180, 230]);
+    // С зазором: колонка ужата с обеих сторон на gap/2, части — поровну.
+    const gapped = chartGeometry(c, frame, 4);
+    expect(gapped.bands.map((b) => [b.x, b.w])).toEqual([
+      [82, 23],
+      [105, 23],
+      [182, 46],
+    ]);
+  });
+
+  it('длинная партия — зазор не съедает колонку: не больше пятой части', () => {
+    const c = chartOf([...Array.from({ length: 49 }, () => hands.made({ cardsA: 80 })), hands.hanging()], { rules: rulesWith({ target: 50001 }) });
+    const [band] = chartGeometry(c, { width: 300, height: 150, left: 30, right: 20, top: 10, bottom: 20 }, 4).bands;
+    // Колонка 5, зазор урезан до 1.
+    expect(band!.w).toBeCloseTo(4);
   });
 });

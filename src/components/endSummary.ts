@@ -10,7 +10,7 @@ import { matchStats, type TeamStats } from '../domain/stats';
 import type { Match, TeamId } from '../domain/types';
 import { duration, handsCount, seriesScore, seriesTotalText, settlementText, stakeSummary } from '../format';
 import { t } from '../i18n';
-import type { IconStyle, MarkKind, MarkStyle } from './marks/icons';
+import type { MarkKind, MarkStyle } from './marks/icons';
 
 /** Пометки в статистике — те же, что в записке (значки по настройке «Значки» или словами). */
 export type EndMarkKind = Extract<MarkKind, 'terz' | 'fifty' | 'hundred' | 'bella' | 'bait' | 'ski' | 'penalty'>;
@@ -151,24 +151,24 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
 }
 
 // ---------------------------------------------------------------------------------------------
-// График партии: нарастающий счёт обеих пар по сдачам и события сдач (бэйт, лыжа, штраф, висяк).
-// Комбинации на графике не показываем — их видно в статистике. Экран (MatchChart) и картинка
-// (share/endImage) рисуют одно и то же: данные — здесь, координаты — chartGeometry.
+// График партии: нарастающий счёт обеих пар по сдачам и события сдач (бэйт, лыжа, штраф, висяк) —
+// мягкими вертикальными полосками в колонке сдачи. Комбинации на графике не показываем — их видно
+// в статистике. Экран (MatchChart) и картинка (share/endImage) рисуют одно и то же: данные — здесь,
+// координаты — chartGeometry, цвета полосок — CHART_BANDS.
 // ---------------------------------------------------------------------------------------------
 
-/** События сдачи на линии пары — теми же значками, что в записке. */
+/** События сдачи — те же, что пометки в записке. */
 export type ChartEventKind = Extract<MarkKind, 'bait' | 'ski' | 'penalty' | 'hanging'>;
 
 export interface ChartEvent {
-  /** Номер сдачи с единицы (точка графика после этой сдачи). */
+  /** Номер сдачи с единицы: полоска — в колонке от точки до сдачи до точки после неё. */
   hand: number;
-  /** На чьей линии: кто получил бэйт / лыжу / штраф, у кого висяк. */
+  /** Чьё событие: кто получил бэйт / лыжу / штраф, у кого висяк. */
   team: TeamId;
   kind: ChartEventKind;
-  /** Счёт пары после сдачи — высота точки. */
-  score: number;
-  /** Который по счёту значок в этой же точке (0, 1…) — чтобы значки не легли друг на друга. */
-  stack: number;
+  /** Часть полоски: несколько событий в одной сдаче делят колонку по ширине (part из parts, слева направо). */
+  part: number;
+  parts: number;
 }
 
 export interface ChartAxis {
@@ -192,8 +192,20 @@ export interface EndChart {
   y: ChartAxis;
 }
 
-/** Порядок значков в одной точке. */
-const EVENT_ORDER: ChartEventKind[] = ['bait', 'ski', 'penalty', 'hanging'];
+/** Порядок событий: в колонке сдачи (слева направо) и в легенде. */
+export const CHART_EVENT_ORDER: ChartEventKind[] = ['bait', 'ski', 'penalty', 'hanging'];
+
+/**
+ * Цвет полоски события — токен темы и непрозрачность (одно и то же на экране и на картинке).
+ * Бэйт и штраф — оттенки красного (штраф гуще), лыжа — акцентом, висяк — жёлтым, как в записке.
+ * Мягко: линии счёта поверх остаются главными.
+ */
+export const CHART_BANDS: Record<ChartEventKind, { color: 'danger' | 'accent' | 'warning'; alpha: number }> = {
+  bait: { color: 'danger', alpha: 0.14 },
+  ski: { color: 'accent', alpha: 0.16 },
+  penalty: { color: 'danger', alpha: 0.28 },
+  hanging: { color: 'warning', alpha: 0.2 },
+};
 
 /** «Круглый» шаг деления не меньше raw: 1, 2, 2,5, 5 × 10ⁿ (для сдач — только целые 1, 2, 5 × 10ⁿ). */
 function niceStep(raw: number, whole = false): number {
@@ -220,12 +232,13 @@ export function endChart(match: Match, state: MatchState = computeMatch(match)):
     // Лыжа — как в записке: при пересдаче из-за штрафа её нет.
     if (input.ski && outcome !== 'penalty') found.push({ kind: 'ski', team: input.ski });
     if (input.penalty) found.push({ kind: 'penalty', team: input.penalty.team });
+    // Штраф за бэйт (3-й и следующие) — из подсчёта (computeMatch), правила здесь не повторяем.
+    if (row.baitPenalty > 0) found.push({ kind: 'penalty', team: row.playing });
     if (outcome === 'hanging') found.push({ kind: 'hanging', team: row.playing });
-    found.sort((a, b) => EVENT_ORDER.indexOf(a.kind) - EVENT_ORDER.indexOf(b.kind));
-    const stacks: Record<TeamId, number> = { A: 0, B: 0 };
-    for (const e of found) {
-      events.push({ hand: row.index + 1, team: e.team, kind: e.kind, score: row.totals[e.team], stack: stacks[e.team]++ });
-    }
+    // Один и тот же штраф одной паре дважды не рисуем (ручной и за бэйт — одна часть полоски).
+    const unique = found.filter((e, i) => found.findIndex((f) => f.kind === e.kind && f.team === e.team) === i);
+    unique.sort((a, b) => CHART_EVENT_ORDER.indexOf(a.kind) - CHART_EVENT_ORDER.indexOf(b.kind) || a.team.localeCompare(b.team));
+    unique.forEach((e, part) => events.push({ hand: row.index + 1, team: e.team, kind: e.kind, part, parts: unique.length }));
   }
 
   const values = [...series.A, ...series.B];
@@ -268,20 +281,28 @@ export interface ChartFrame {
   bottom: number;
 }
 
+export interface ChartBand extends ChartEvent {
+  /** Прямоугольник полоски (её части) на всю высоту области построения. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface ChartGeometry {
   /** Ломаная каждой пары: [x, y] по точкам series. */
   lines: Record<TeamId, [number, number][]>;
   yTicks: { value: number; y: number }[];
   xTicks: { value: number; x: number }[];
   target: { value: number; y: number } | null;
-  /** Центр значка события; значки в одной точке — друг над другом с шагом iconStep. */
-  events: (ChartEvent & { x: number; y: number })[];
+  /** Полоски событий: колонка сдачи (между точками до и после неё) с зазором gap, поделённая на parts частей. */
+  bands: ChartBand[];
   /** Область построения. */
   plot: { x0: number; x1: number; y0: number; y1: number };
 }
 
-/** Данные графика → координаты в рамке (одинаково для SVG на экране и canvas на картинке). */
-export function chartGeometry(chart: EndChart, frame: ChartFrame, iconStep: number): ChartGeometry {
+/** Данные графика → координаты в рамке (одинаково для SVG на экране и canvas на картинке). gap — зазор между колонками сдач. */
+export function chartGeometry(chart: EndChart, frame: ChartFrame, gap = 0): ChartGeometry {
   const x0 = frame.left;
   const x1 = frame.width - frame.right;
   const y0 = frame.top;
@@ -289,24 +310,33 @@ export function chartGeometry(chart: EndChart, frame: ChartFrame, iconStep: numb
   const px = (i: number) => x0 + ((x1 - x0) * (i - chart.x.min)) / Math.max(1, chart.x.max - chart.x.min);
   const py = (v: number) => y1 - ((y1 - y0) * (v - chart.y.min)) / Math.max(1, chart.y.max - chart.y.min);
   const line = (team: TeamId) => chart.series[team].map((v, i): [number, number] => [px(i), py(v)]);
+  const bands = chart.events.map((e): ChartBand => {
+    const left = px(e.hand - 1);
+    const width = px(e.hand) - left;
+    // Зазор — не больше пятой части колонки, чтобы в длинной партии полоски не исчезли.
+    const inset = Math.min(gap, width / 5) / 2;
+    const w = (width - 2 * inset) / e.parts;
+    return { ...e, x: left + inset + w * e.part, y: y0, w, h: y1 - y0 };
+  });
   return {
     lines: { A: line('A'), B: line('B') },
     yTicks: chart.y.ticks.map((value) => ({ value, y: py(value) })),
     xTicks: chart.x.ticks.map((value) => ({ value, x: px(value) })),
     target: chart.target === null ? null : { value: chart.target, y: py(chart.target) },
-    events: chart.events.map((e) => ({ ...e, x: px(e.hand), y: py(e.score) - e.stack * iconStep })),
+    bands,
     plot: { x0, x1, y0, y1 },
   };
 }
+
+/** События, которые были в партии, — в порядке легенды. */
+export const chartEventKinds = (chart: Pick<EndChart, 'events'>): ChartEventKind[] =>
+  CHART_EVENT_ORDER.filter((k) => chart.events.some((e) => e.kind === k));
 
 /** Цвет линии пары (имя токена темы): победители — зелёным, вторая — приглушённо; без победителя — акцент и приглушённо. */
 export function chartLineColor(chart: Pick<EndChart, 'winner'>, team: TeamId): 'success' | 'accent' | 'hint' {
   if (chart.winner) return chart.winner === team ? 'success' : 'hint';
   return team === 'A' ? 'accent' : 'hint';
 }
-
-/** Набор значков для графика: «словами» и «без пометок» значков нет — берём линейные (самые спокойные). */
-export const chartIconStyle = (style: MarkStyle): IconStyle => (style === 'words' || style === 'none' ? 'line' : style);
 
 /** Пометки в статистике итогов: «без пометок» — словами (статистике нужны названия). */
 export const statMarkStyle = (style: MarkStyle): MarkStyle => (style === 'none' ? 'words' : style);

@@ -181,7 +181,7 @@ describe('Конец партии: кубок и график', () => {
     expect(screen.queryByRole('img', { name: 'Кубок' })).toBeNull();
   });
 
-  it('график внизу, под статистикой: линии обеих пар, цель пунктиром, события сдач значками, легенда', () => {
+  it('график внизу, под статистикой: линии обеих пар, цель пунктиром, события сдач полосками, легенда', () => {
     openEnd({ hands: realistic });
     const g = chart()!;
     expect(section('Вы').compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -190,12 +190,40 @@ describe('Конец партии: кубок и график', () => {
     expect(g.querySelector('[data-team="A"]')!.getAttribute('class')).toContain('end-chart__team--success');
     expect(g.querySelector('[data-team="B"]')!.getAttribute('class')).toContain('end-chart__team--hint');
     expect(g.querySelector('[data-chart="target"]')!.textContent).toBe('1001');
-    // Бэйты, висяк, лыжа, штраф — значками; комбинаций нет.
-    expect([...g.querySelectorAll('[data-event]')].map((e) => e.getAttribute('data-event'))).toEqual(['bait', 'hanging', 'ski', 'penalty', 'bait', 'bait']);
-    expect(g.querySelectorAll('[data-event] svg')).toHaveLength(6);
+    // Бэйты, висяк, лыжа, штрафы — полосками (3-й бэйт «Вы» — ещё и штраф за бэйты); значков и комбинаций нет.
+    const bands = [...g.querySelectorAll('[data-event]')];
+    expect(bands.map((e) => [e.getAttribute('data-hand'), e.getAttribute('data-event'), e.getAttribute('data-owner')])).toEqual([
+      ['2', 'bait', 'B'],
+      ['3', 'hanging', 'A'],
+      ['4', 'ski', 'B'],
+      ['5', 'penalty', 'A'],
+      ['7', 'bait', 'B'],
+      ['8', 'bait', 'B'],
+      ['8', 'penalty', 'B'],
+    ]);
+    expect(g.querySelectorAll('[data-event] svg')).toHaveLength(0);
+    // Полоска — цветом токена, мягко; кант сверху — цветом линии пары.
+    const bait = bands[0]!.querySelector('rect')!;
+    expect(bait.style.fill).toBe('var(--dn-danger)');
+    expect(Number(bait.style.fillOpacity)).toBeLessThan(0.3);
+    expect(bands[0]!.querySelector('.end-chart__cap')!.getAttribute('class')).toContain('end-chart__team--hint');
+    expect(bands[1]!.querySelector('.end-chart__cap')!.getAttribute('class')).toContain('end-chart__team--success');
+    // Две части 8-й сдачи — рядом, поровну, на всю высоту.
+    const [b8, p8] = [bands[5]!, bands[6]!].map((b) => b.querySelector('rect')!);
+    expect(Number(p8!.getAttribute('x'))).toBeCloseTo(Number(b8!.getAttribute('x')) + Number(b8!.getAttribute('width')));
+    expect(p8!.getAttribute('width')).toBe(b8!.getAttribute('width'));
+    expect(p8!.getAttribute('height')).toBe(b8!.getAttribute('height'));
+    // Легенда: пары и образцы полосок бывших событий.
     expect(g.querySelector('.end-chart__legend')!.textContent).toBe('МыВыбэйтлыжаштрафвисяк');
+    expect([...g.querySelectorAll('[data-legend]')].map((k) => k.getAttribute('data-legend'))).toEqual(['bait', 'ski', 'penalty', 'hanging']);
     // Итоги у концов линий.
     expect([...g.querySelectorAll('.end-chart__end')].map((n) => n.textContent).sort()).toEqual(['1019', '127']);
+  });
+
+  it('в легенде — только события, которые были', () => {
+    openEnd({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.bait({ playing: 'B', cardsA: 120 }), hands.made({ cardsA: 162 })] });
+    expect(chart()!.querySelectorAll('[data-event]')).toHaveLength(1);
+    expect(chart()!.querySelector('.end-chart__legend')!.textContent).toBe('МыВыбэйт');
   });
 
   it('спокойная партия — график без событий и без легенды событий', () => {
