@@ -54,8 +54,7 @@ test.describe('вид записки', () => {
     await chooseInSettings(app, 'Значки', 'Словами');
     await app.home.continueMatch();
     await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
-    // Новые сдачи сверху: лыжа (3-я сдача), бэйт (2-я), терц (1-я).
-    await expect(app.sheet.ledger.locator('.tag')).toHaveText(['лыжа', 'Б1', 'терц']);
+    await expect(app.sheet.ledger.locator('.tag')).toHaveText(['терц', 'Б1', 'лыжа']);
     await app.back();
 
     // «Без пометок»: остаётся только номер бэйта.
@@ -69,12 +68,13 @@ test.describe('вид записки', () => {
   test('«Новые сдачи сверху» и «Кто сдавал»: умолчания и переключение', async ({ app }) => {
     await app.open({ matches: [sample()] });
     await app.home.continueMatch();
-    expect(await app.sheet.handOrder()).toEqual([3, 2, 1]);
+    // По умолчанию сдачи идут по порядку (новые снизу), сдававшие не отмечены.
+    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
     await expect(app.sheet.dealerMarks).toHaveCount(0);
     await app.back();
 
     await app.home.openSettings();
-    await app.settings.toggle('Новые сдачи сверху', false);
+    await app.settings.toggle('Новые сдачи сверху', true);
     await expect(app.settings.row('Кто сдавал')).toContainText('Не показывать');
     await app.settings.open('Кто сдавал');
     await app.settings.choose('Значком');
@@ -82,30 +82,30 @@ test.describe('вид записки', () => {
     await expect(app.settings.row('Кто сдавал')).toContainText('Значком');
     await app.back();
     await app.home.continueMatch();
-    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    expect(await app.sheet.handOrder()).toEqual([3, 2, 1]);
     await expect(app.sheet.mark('сдавали')).toHaveCount(3);
     await app.sheet.expectScore(282, 124);
 
-    await test.step('новая сдача встаёт в конец, после перезапуска настройки те же', async () => {
+    await test.step('новая сдача встаёт наверх, после перезапуска настройки те же', async () => {
       await app.playHand('Мы', 100);
-      expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
+      expect(await app.sheet.handOrder()).toEqual([4, 3, 2, 1]);
       await expect(app.sheet.mark('сдавали')).toHaveCount(4);
       await app.restart();
       await app.home.continueMatch();
-      expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
+      expect(await app.sheet.handOrder()).toEqual([4, 3, 2, 1]);
     });
 
-    await test.step('обратно: новые сверху', async () => {
+    await test.step('обратно: новые снизу', async () => {
       await app.back();
       await app.home.openSettings();
-      await app.settings.toggle('Новые сдачи сверху', true);
+      await app.settings.toggle('Новые сдачи сверху', false);
       await app.back();
       await app.home.continueMatch();
-      expect(await app.sheet.handOrder()).toEqual([4, 3, 2, 1]);
+      expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
     });
   });
 
-  test('«Кто сдавал»: значком, фоном, стрелкой у номера — и снова «Не показывать»', async ({ app }) => {
+  test('«Кто сдавал»: значком, фоном, обводкой, стрелкой, номером сбоку — и снова «Не показывать»', async ({ app }) => {
     await app.open({ matches: [sample()] });
     const choose = async (title: string) => {
       await app.home.openSettings();
@@ -128,11 +128,40 @@ test.describe('вид записки', () => {
     await expect(ledger.locator('.lcol--dealer').first()).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await app.back();
 
-    await choose('Стрелкой у номера');
-    // Новые сдачи сверху: сдавали Мы (3-я), Вы (2-я), Мы (1-я) — стрелка в сторону сдававших.
-    await expect(ledger.locator('.dealer-arrow')).toHaveText(['‹', '›', '‹']);
+    await choose('Обводкой');
+    await expect(ledger.locator('.lcol--outline')).toHaveCount(3);
     await expect(ledger.locator('.lcol--dealer')).toHaveCount(0);
     await app.back();
+
+    await choose('Стрелкой у номера');
+    // Сдавали Мы (1-я), Вы (2-я), Мы (3-я) — стрелка в сторону сдававших.
+    await expect(ledger.locator('.dealer-arrow')).toHaveText(['‹', '›', '‹']);
+    await expect(ledger.locator('.lcol--outline')).toHaveCount(0);
+    await app.back();
+
+    await choose('Номером сбоку');
+    // Номер сдачи стоит со стороны сдававших: слева — Мы, справа — Вы.
+    const rows = ledger.locator('.ledger__row:not(.ledger__row--head)');
+    await expect(rows.locator('.ledger__num:not(.ledger__num--right)')).toHaveText(['1', '', '3']);
+    await expect(rows.locator('.ledger__num--right')).toHaveText(['', '2', '']);
+    await expect(ledger.locator('.dealer-arrow')).toHaveCount(0);
+    expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
+    await app.back();
+
+    await test.step('«Как на бумаге»: обводка — на строке итога, без буквы «с»', async () => {
+      await app.home.openSettings();
+      await app.settings.open('Формат счёта');
+      await app.settings.choose('Как на бумаге');
+      await app.back();
+      await app.back();
+      await app.home.continueMatch();
+      await expect(ledger.locator('.paper__delta').filter({ hasText: / с$/ })).toHaveCount(3);
+      await app.back();
+      await choose('Обводкой');
+      await expect(ledger.locator('.paper__line--outline')).toHaveCount(3);
+      await expect(ledger.locator('.paper__delta').filter({ hasText: / с$/ })).toHaveCount(0);
+      await app.back();
+    });
 
     await choose('Не показывать');
     await expect(app.sheet.dealerMarks).toHaveCount(0);

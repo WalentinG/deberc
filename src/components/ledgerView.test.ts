@@ -40,7 +40,8 @@ describe('resolveLedgerView: формат × значки × шрифт', () => 
   });
 
   it('порядок сдач × «кто сдавал» × расположение цифр: умолчания и все сочетания с любым форматом и значками', () => {
-    expect(resolveLedgerView({})).toMatchObject({ newestFirst: true, dealerStyle: 'off', align: 'left' });
+    // С 0.15.1 новые сдачи по умолчанию снизу.
+    expect(resolveLedgerView({})).toMatchObject({ newestFirst: false, dealerStyle: 'off', align: 'left' });
     for (const ledgerFormat of FORMATS) {
       for (const markStyle of MARKS) {
         for (const newestFirst of [undefined, true, false]) {
@@ -48,7 +49,7 @@ describe('resolveLedgerView: формат × значки × шрифт', () => 
             for (const ledgerAlign of [undefined, ...ALIGNS]) {
               const view = resolveLedgerView({ ledgerFormat, markStyle, newestFirst, dealerStyle, ledgerAlign });
               const name = `${ledgerFormat} × ${markStyle} × ${newestFirst} × ${dealerStyle} × ${ledgerAlign}`;
-              expect(view.newestFirst, name).toBe(newestFirst ?? true);
+              expect(view.newestFirst, name).toBe(newestFirst ?? false);
               expect(view.dealerStyle, name).toBe(dealerStyle ?? 'off');
               expect(view.align, name).toBe(ledgerAlign ?? 'left');
               // Эти настройки не зависят от формата и ничего в нём не меняют.

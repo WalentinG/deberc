@@ -143,9 +143,29 @@ test.describe('матрица: порядок сдач × «кто сдавал�
 
       // Сдававшая пара отмечена в каждой сдаче — или нигде — и только выбранным способом.
       await expect(app.sheet.dealerMarks).toHaveCount(dealerStyle === 'off' ? 0 : SAMPLE_HANDS);
-      if (format.id !== 'paper') {
-        await expect(app.sheet.ledger.locator('.lcol--dealer')).toHaveCount(dealerStyle === 'tint' ? SAMPLE_HANDS : 0);
-        await expect(app.sheet.ledger.locator('.dealer-arrow')).toHaveCount(dealerStyle === 'arrow' ? SAMPLE_HANDS : 0);
+      const count = (selector: string, style: string) =>
+        expect(app.sheet.ledger.locator(selector), selector).toHaveCount(dealerStyle === style ? SAMPLE_HANDS : 0);
+      if (format.id === 'paper') {
+        // На бумаге фон и обводка — на строке итога, остальные способы — буква «с» у прибавки.
+        await count('.paper__line--tint', 'tint');
+        await count('.paper__line--outline', 'outline');
+        await expect(app.sheet.ledger.locator('.paper__delta').filter({ hasText: / с$/ })).toHaveCount(
+          ['icon', 'arrow', 'number'].includes(dealerStyle) ? SAMPLE_HANDS : 0,
+        );
+      } else {
+        await count('.lcol--dealer', 'tint');
+        await count('.lcol--outline', 'outline');
+        await count('.dealer-arrow', 'arrow');
+        await expect(app.sheet.ledger).toHaveClass(dealerStyle === 'number' ? /ledger--num-side/ : /^(?!.*ledger--num-side)/);
+      }
+      if (dealerStyle === 'number' && format.id !== 'paper') {
+        // Номер сдачи — со стороны сдававших: 1, 3, 5 слева (первая пара), 2, 4 справа.
+        const rows = app.sheet.ledger.locator('.ledger__row:not(.ledger__row--head)');
+        const left = await rows.locator('.ledger__num:not(.ledger__num--right)').allTextContents();
+        const right = await rows.locator('.ledger__num--right').allTextContents();
+        const byHand = (list: string[]) => (newestFirst ? [...list].reverse() : list);
+        expect(byHand(left)).toEqual(['1', '', '3', '', '5']);
+        expect(byHand(right)).toEqual(['', '2', '', '4', '']);
       }
       if (dealerStyle === 'arrow' && format.id !== 'paper') {
         // Сдают по очереди, начиная с первой пары; пятая сдача — пересдача, её сдают те же, кто сдал бы шестую.
@@ -167,10 +187,10 @@ test.describe('матрица: порядок сдач × «кто сдавал�
   }
 });
 
-test.describe('матрица: расположение цифр × формат × «кто сдавал» фоном', () => {
+test.describe('матрица: расположение цифр × формат × «кто сдавал» (фон, обводка, номер сбоку)', () => {
   for (const format of FORMATS) {
     for (const align of ALIGNS) {
-      for (const dealerStyle of ['off', 'tint'] as const) {
+      for (const dealerStyle of ['off', 'tint', 'outline', 'number'] as const) {
         test(`${format.id} · ${align} · кто сдавал: ${dealerStyle}`, async ({ app }, testInfo) => {
           await app.open({
             matches: [sampleMatch()],

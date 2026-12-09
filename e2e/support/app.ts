@@ -164,16 +164,21 @@ class SheetPage {
   /** Пометки «сдавали» в записке — как бы они ни выглядели в текущем формате и наборе значков. */
   get dealerMarks(): Locator {
     const word = L('сдавали');
-    return this.ledger.locator(
+    const inLedger = this.ledger.locator(
       [
         `[role="img"][aria-label="${word}"]`, // значок колоды
         `.tag:text-is("${word}")`, // «Словами» и «Без пометок»
         `.paper__delta:text-matches(" ${L('с')}$")`, // «Как на бумаге»
         `.lcell__word.muted:text-is("${L('С')}")`, // «Символами»
         '.lcol--dealer', // «Фоном»: подложка ячейки
+        '.lcol--outline', // «Обводкой»: рамка ячейки
+        '.paper__line--tint, .paper__line--outline', // «Как на бумаге»: фон и «обвели ручкой» на строке итога
         '.dealer-arrow', // «Стрелкой у номера»
       ].join(', '),
     );
+    // «Номером сбоку»: номер сдачи стоит только со стороны сдававших (класс — на самой записке).
+    const sideNumbers = this.page.locator('.ledger--num-side .ledger__row:not(.ledger__row--head) .ledger__num:not(:empty)');
+    return inLedger.or(sideNumbers);
   }
   /** Колонка пары в строке сдачи №n (0 — первая пара, 1 — вторая). */
   column(team: 0 | 1): Locator {

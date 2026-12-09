@@ -230,21 +230,28 @@ describe('порядок сдач и «кто сдавал» из настрое
   )('формат $format, новые сверху: $newestFirst, кто сдавал: $dealerStyle', ({ format, newestFirst, dealerStyle }) => {
     setSettings({ ledgerFormat: format, markStyle: 'words', newestFirst, dealerStyle });
     openSheet({ hands: sample });
-    // По умолчанию (старые сохранения без этих полей): новые сверху, сдававшие не отмечены.
-    expect(order()).toEqual((newestFirst ?? true) ? ['3', '2', '1'] : ['1', '2', '3']);
+    // По умолчанию (старые сохранения без этих полей): по порядку, новые снизу; сдававшие не отмечены.
+    expect(order()).toEqual((newestFirst ?? false) ? ['3', '2', '1'] : ['1', '2', '3']);
     const ledger = document.querySelector('.ledger, .paper')!;
     const style = dealerStyle ?? 'off';
-    const letters = [...ledger.querySelectorAll('.paper__delta')].filter((d) => / с$/.test(d.textContent!)).length;
-    const shown = {
-      icon: [...ledger.querySelectorAll('.tag, .lcell__word.muted')].filter((n) => ['сдавали', 'С'].includes(n.textContent!)).length,
-      tint: ledger.querySelectorAll('.lcol--dealer').length,
-      arrow: ledger.querySelectorAll('.dealer-arrow').length,
-    };
+    const count = (selector: string) => ledger.querySelectorAll(selector).length;
     if (format === 'paper') {
-      // На бумаге нет ни ячеек, ни колонки номеров: любой способ — буква «с» у прибавки.
-      expect(letters).toBe(style === 'off' ? 0 : 3);
+      // На бумаге: фон и обводка — на строке итога («обвели ручкой»), остальные способы — буква «с» у прибавки.
+      const letters = [...ledger.querySelectorAll('.paper__delta')].filter((d) => / с$/.test(d.textContent!)).length;
+      expect({ tint: count('.paper__line--tint'), outline: count('.paper__line--outline'), letters }).toEqual({
+        tint: style === 'tint' ? 3 : 0,
+        outline: style === 'outline' ? 3 : 0,
+        letters: ['icon', 'arrow', 'number'].includes(style) ? 3 : 0,
+      });
     } else {
-      expect(shown).toEqual({ icon: 0, tint: 0, arrow: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
+      const shown = {
+        icon: [...ledger.querySelectorAll('.tag, .lcell__word.muted')].filter((n) => ['сдавали', 'С'].includes(n.textContent!)).length,
+        tint: count('.lcol--dealer'),
+        outline: count('.lcol--outline'),
+        arrow: count('.dealer-arrow'),
+        number: ledger.classList.contains('ledger--num-side') ? [...ledger.querySelectorAll('.ledger__row:not(.ledger__row--head) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+      };
+      expect(shown).toEqual({ icon: 0, tint: 0, outline: 0, arrow: 0, number: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
     }
     expect(scoreCards()).toEqual(['262', '124']);
     expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
@@ -260,11 +267,18 @@ describe('порядок сдач и «кто сдавал» из настрое
     },
   );
 
-  it('новая сдача появляется сверху и подсвечена', () => {
+  it.each([
+    { newestFirst: undefined, at: 'снизу (по умолчанию)' },
+    { newestFirst: false, at: 'снизу' },
+    { newestFirst: true, at: 'сверху' },
+  ])('новая сдача появляется $at и подсвечена', ({ newestFirst }) => {
+    setSettings({ newestFirst });
     openSheet({ hands: sample });
     const rows = [...document.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
-    expect(rows[0]!.className).toContain('ledger__row--last');
-    expect(rows[0]!.firstElementChild!.textContent).toBe('3');
+    const newest = newestFirst ? rows[0]! : rows[rows.length - 1]!;
+    expect(newest.className).toContain('ledger__row--last');
+    expect(newest.firstElementChild!.textContent).toBe('3');
+    expect(document.querySelectorAll('.ledger__row--last')).toHaveLength(1);
   });
 });
 

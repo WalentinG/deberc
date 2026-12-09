@@ -16,6 +16,16 @@ const toggle = (label: string) => button(label);
 const cssVar = (name: string) => document.documentElement.style.getPropertyValue(name);
 
 describe('Настройки: меню', () => {
+  it('настройки записки разложены по секциям: «Вид записки» и «Пометки в записке»', () => {
+    renderApp({ name: 'settings' });
+    const section = (title: string) => {
+      const card = screen.getByText(title).nextElementSibling!;
+      return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
+    };
+    expect(section('Вид записки')).toEqual(['Формат счёта', 'Расположение цифр', 'Шрифт', 'Новые сдачи сверху']);
+    expect(section('Пометки в записке')).toEqual(['Значки', 'Кто сдавал']);
+  });
+
   it('показывает текущие значения', () => {
     renderApp({ name: 'settings' });
     expect(row('Правила по умолчанию').textContent).toContain('Клабор');
@@ -37,7 +47,7 @@ describe('Настройки: меню', () => {
     expect(row('Шрифт').textContent).toContain('рукописный');
   });
 
-  it.each([['Новые сдачи сверху', 'newestFirst', true]] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
+  it.each([['Новые сдачи сверху', 'newestFirst', false]] as const)('тумблер «%s» (%s): по умолчанию %s, переключается и сохраняется', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });
     // В сохранённых настройках поля может не быть — тумблер показывает значение по умолчанию.
     expect(store().settings[key]).toBeUndefined();
@@ -149,6 +159,9 @@ describe('Вид записки: кто сдавал', () => {
     icon: preview().querySelectorAll('.mark[aria-label="сдавали"]').length,
     tint: preview().querySelectorAll('.lcol--dealer').length,
     arrow: preview().querySelectorAll('.dealer-arrow').length,
+    outline: preview().querySelectorAll('.lcol--outline').length,
+    // «Номером сбоку»: номер сдачи стоит со стороны сдававших — слева или в правой колонке.
+    number: preview().querySelector('.ledger--num-side') ? [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
   });
 
   it.each(DEALER_STYLES.map((d) => ({ id: d.id, title: d.title })))('выбор «$title» сохраняется, виден в превью и в строке настроек', async ({ id, title }) => {
@@ -159,7 +172,7 @@ describe('Вид записки: кто сдавал', () => {
     expect(store().settings.dealerStyle).toBe(id);
     expect(isOn(button(new RegExp(`^${title}`)))).toBe(true);
     // В превью три сдачи — три пометки выбранным способом и никаких других.
-    expect(shown()).toEqual({ icon: 0, tint: 0, arrow: 0, ...(id === 'off' ? {} : { [id]: 3 }) });
+    expect(shown()).toEqual({ icon: 0, tint: 0, arrow: 0, outline: 0, number: 0, ...(id === 'off' ? {} : { [id]: 3 }) });
     await user.click(button('Назад'));
     expect(row('Кто сдавал').textContent).toContain(title);
   });
@@ -186,8 +199,8 @@ describe('Вид записки: значки', () => {
     // «Б1» в превью есть всегда: значком, словом или единственной пометкой в «Без пометок».
     const tags = [...document.querySelectorAll('.preview-area .ledger .tag')].map((t) => t.textContent);
     if (id === 'none') expect(tags).toEqual(['Б1']);
-    // В превью, как и в записке, новые сдачи по умолчанию сверху.
-    if (id === 'words') expect(tags).toEqual(['лыжа', 'Б1', 'полтина', '2×терц', 'белла']);
+    // В превью, как и в записке, сдачи по умолчанию идут по порядку (новые снизу).
+    if (id === 'words') expect(tags).toEqual(['2×терц', 'белла', 'Б1', 'полтина', 'лыжа']);
   });
 
   it.each(LEDGER_FORMATS.filter((f) => f.paper).map((f) => ({ id: f.id, title: f.title })))(

@@ -18,7 +18,11 @@ const isPaper = (format: LedgerFormat) => LEDGER_FORMATS.find((f) => f.id === fo
 /** Набор значков-картинок (не «Словами» и не «Без пометок»). */
 const isIconStyle = (m: MarkStyle): m is IconStyle => m !== 'words' && m !== 'none';
 /** Номер сдачи в строке (в колонке номера может стоять ещё и стрелка «кто сдавал»). */
-const handNo = (row: Element) => row.firstElementChild!.textContent!.replace(/\D/g, '');
+const handNo = (row: Element) => {
+  // «Номером сбоку»: номер стоит со стороны сдававших — в левой или в правой колонке номеров.
+  const nums = [...row.querySelectorAll('.ledger__num')];
+  return (nums.length > 0 ? nums.map((n) => n.textContent).join('') : row.firstElementChild!.textContent!).replace(/\D/g, '');
+};
 
 /**
  * Пример партии: 2 терца + белла (160 : 62), бэйт у «Вы» с полтиной (372 : 62, Б1), лыжа у «Вы» (534 : −38).
@@ -185,8 +189,9 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
 
   /**
    * Пометки «сдавали»: в какой сдаче (номер) и у какой команды — как бы они ни выглядели.
-   * Значком: значок/тег/буква у пары. Фоном: подложка ячейки. Стрелкой: ‹ или › у номера сдачи.
-   * «Как на бумаге» — всегда буква «с» у прибавки (ячеек и колонки номера там нет).
+   * Значком: значок/тег/буква у пары. Фоном: подложка ячейки. Обводкой: рамка ячейки.
+   * Стрелкой: ‹ или › у номера сдачи. Номером сбоку: номер сдачи стоит со стороны сдававших.
+   * «Как на бумаге»: фон и обводка — на строке итога («обвели ручкой»), остальное — буква «с» у прибавки.
    */
   function dealerMarks(root: HTMLElement, style: DealerStyle): string[] {
     const at = (n: Element) => {
@@ -194,11 +199,34 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
       return `${handNo(row)}${row.children[1]!.contains(n) ? 'A' : 'B'}`;
     };
     if (format === 'paper') {
+      const lineClass = style === 'tint' ? 'paper__line--tint' : style === 'outline' ? 'paper__line--outline' : null;
       return [...root.querySelectorAll('.paper__col')]
-        .flatMap((col, c) => [...col.querySelectorAll('.paper__delta')].flatMap((d, i) => (/ с$/.test(d.textContent!) ? [`${i + 1}${'AB'[c]}`] : [])))
+        .flatMap((col, c) =>
+          [...col.querySelectorAll('.paper__line')].flatMap((line, i) => {
+            const letter = / с$/.test(line.querySelector('.paper__delta')!.textContent!);
+            // Способы не смешиваются: либо строка помечена классом, либо буква.
+            if (lineClass) expect(letter).toBe(false);
+            else expect(line.className).not.toMatch(/paper__line--(tint|outline)/);
+            return (lineClass ? line.classList.contains(lineClass) : letter) ? [`${i + 1}${'AB'[c]}`] : [];
+          }),
+        )
         .sort();
     }
     if (style === 'tint') return [...root.querySelectorAll('.lcol--dealer')].map(at).sort();
+    if (style === 'outline') return [...root.querySelectorAll('.lcol--outline')].map(at).sort();
+    if (style === 'number') {
+      expect(root.className).toContain('ledger--num-side');
+      return [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')]
+        .map((row) => {
+          const left = row.firstElementChild!.textContent!;
+          const right = row.querySelector('.ledger__num--right')!.textContent!;
+          // Номер ровно с одной стороны: слева — сдавали «Мы», справа — «Вы».
+          expect([left !== '', right !== '']).toContain(true);
+          expect(left !== '' && right !== '').toBe(false);
+          return `${left || right}${left !== '' ? 'A' : 'B'}`;
+        })
+        .sort();
+    }
     if (style === 'arrow') {
       return [...root.querySelectorAll('.ledger__num .dealer-arrow')]
         .map((a) => {
@@ -215,13 +243,16 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
   /** Сколько на экране следов каждого способа — чтобы способы не смешивались. */
   const traces = (root: HTMLElement) => ({
     tint: root.querySelectorAll('.lcol--dealer').length,
+    outline: root.querySelectorAll('.lcol--outline').length,
     arrow: root.querySelectorAll('.dealer-arrow').length,
+    number: root.querySelectorAll('.ledger__num--right').length,
     icon: root.querySelectorAll('.mark[aria-label="сдавали"]').length + [...root.querySelectorAll('.tag, .lcell__word.muted')].filter((n) => ['сдавали', 'С'].includes(n.textContent!)).length,
   });
 
   it.each([undefined, 'off'] as const)('«кто сдавал» = %s — пометок нет', (dealerStyle) => {
     const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { dealerStyle });
-    expect(traces(root)).toEqual({ tint: 0, arrow: 0, icon: 0 });
+    expect(traces(root)).toEqual({ tint: 0, outline: 0, arrow: 0, number: 0, icon: 0 });
+    expect(root.className).not.toContain('ledger--num-side');
     expect(root.textContent).not.toContain('сдавали');
     if (format === 'paper') expect(dealerMarks(root, 'icon')).toEqual([]);
   });
@@ -231,7 +262,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
       const { root, unmount } = renderLedger(format, markStyle, SAMPLE, undefined, { dealerStyle, newestFirst });
       expect(dealerMarks(root, dealerStyle)).toEqual(['1A', '2B', '3A']);
       if (format !== 'paper') {
-        expect(traces(root)).toEqual({ tint: 0, arrow: 0, icon: 0, [dealerStyle]: 3 });
+        expect(traces(root)).toEqual({ tint: 0, outline: 0, arrow: 0, number: 0, icon: 0, [dealerStyle]: 3 });
       }
       // Итоги от пометок не меняются.
       expect(shownTotals(root, format)).toEqual(newestFirst ? reversed : straight);
