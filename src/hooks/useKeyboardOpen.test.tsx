@@ -101,3 +101,40 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
     expect(document.activeElement).not.toBe(input);
   });
 });
+
+describe('переход между полями при открытой клавиатуре', () => {
+  it('фокус переходит без прокрутки, прокрутка страницы удерживается', () => {
+    vi.useFakeTimers();
+    function Two() {
+      useKeyboardOpen();
+      return (
+        <div>
+          <label>
+            Мы
+            <input aria-label="мы" inputMode="numeric" defaultValue="55" />
+          </label>
+          <label>
+            Вы
+            <input aria-label="вы" inputMode="numeric" defaultValue="107" />
+          </label>
+        </div>
+      );
+    }
+    const { getByLabelText } = render(<Two />);
+    const a = getByLabelText('мы') as HTMLInputElement;
+    const b = getByLabelText('вы') as HTMLInputElement;
+    a.focus();
+    const focusSpy = vi.spyOn(b, 'focus');
+    const scrollTo = vi.fn();
+    window.scrollTo = scrollTo as unknown as typeof window.scrollTo;
+    Object.defineProperty(window, 'scrollY', { value: 120, configurable: true });
+    fireEvent.pointerDown(b);
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(b);
+    // телефон «докрутил» страницу — возвращаем на место
+    Object.defineProperty(window, 'scrollY', { value: 200, configurable: true });
+    vi.advanceTimersByTime(60);
+    expect(scrollTo).toHaveBeenCalledWith(0, 120);
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+});
