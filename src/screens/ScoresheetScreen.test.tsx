@@ -190,6 +190,7 @@ describe('действия вверху: капсула и «⋯»', () => {
     const sheet = within(screen.getByRole('dialog', { name: 'Действия' }));
     expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'Расчётиграем без расчёта',
+      'Настройкивид записки, значки, оформление',
       'Завершить партиюпобедителя ещё нет',
       'Удалить партию',
       'Закрыть',
@@ -197,6 +198,15 @@ describe('действия вверху: капсула и «⋯»', () => {
     expect(menuItem(/Удалить партию/).className).toContain('danger');
     await user.click(button('Закрыть'));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('«⋯» → «Настройки» открывает настройки, «Назад» — обратно в записку', async () => {
+    const { user } = openSheet({ hands: [hands.made()] });
+    await user.click(button('Ещё'));
+    await user.click(menuItem(/^Настройки/));
+    expect(currentScreen().name).toBe('settings');
+    await user.click(button('Назад'));
+    expect(currentScreen().name).toBe('scoresheet');
   });
 
   it('без сдач отменять нечего', () => {

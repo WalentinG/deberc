@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { APP_LINK } from '../links';
 import type { HandInput } from '../domain/types';
 import { useStore } from '../store';
 import { DEFAULT_STAKE } from '../domain/stake';
@@ -182,10 +183,25 @@ describe('Главная', () => {
     expect(currentScreen()).toEqual({ name: 'home' });
   });
 
-  it('вход в настройки', async () => {
+  it('вверху главной — «Поделиться приложением» и «Настройки» одной капсулой', async () => {
     const user = renderApp();
+    const bar = within(screen.getByRole('group', { name: 'Действия' }));
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться приложением', 'Настройки']);
     await user.click(button('Настройки'));
     expect(currentScreen()).toEqual({ name: 'settings' });
+  });
+
+  it('«Поделиться приложением» в браузере — системное «Поделиться» с текстом и ссылкой на приложение', async () => {
+    const share = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    try {
+      const user = renderApp();
+      await user.click(button('Поделиться приложением'));
+      expect(share).toHaveBeenCalledTimes(1);
+      expect((share.mock.calls[0] as unknown as [{ text: string }])[0].text).toContain(APP_LINK);
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+    }
   });
 });
 

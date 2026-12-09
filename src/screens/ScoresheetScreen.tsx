@@ -104,6 +104,12 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       onClick: () => go({ name: 'stake', matchId }),
     },
     {
+      icon: 'settings',
+      label: tr('Настройки'),
+      hint: tr('вид записки, значки, оформление'),
+      onClick: () => go({ name: 'settings' }),
+    },
+    {
       icon: 'flag',
       label: tr('Завершить партию'),
       hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя ещё нет'),

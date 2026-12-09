@@ -4,6 +4,7 @@ import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
 import { useStore } from './store';
 import { APP_LINK } from './links';
+import { tr } from './i18n';
 import { matchShareText, type ShareOptions } from './shareText';
 import { haptic, notify, shareViaTelegram } from './telegram';
 
@@ -45,6 +46,14 @@ export async function shareText(text: string): Promise<void> {
   } catch {
     notify('Не получилось скопировать');
   }
+}
+
+/** «Поделиться приложением»: ссылка на мини-приложение в чат (в Telegram — выбор чата, по ссылке приложение открывается сразу). */
+export function shareApp(): Promise<void> {
+  const text = tr('Деберц — записка для счёта: очки, бэйты, кто ведёт и кто кому должен.');
+  // В Telegram ссылка уходит отдельно (кнопкой-превью), в браузере — дописываем её в текст.
+  if (shareViaTelegram(text, APP_LINK)) return Promise.resolve();
+  return shareText(`${text}\n${APP_LINK}`);
 }
 
 /** «Поделиться запиской» (со сдачами) и «Поделиться в чат» (только итог). */

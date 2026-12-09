@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
-import { IconButton, LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
+import { LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { dealers } from '../domain/match';
@@ -10,7 +10,7 @@ import { SeriesChip, useSeriesPrefs } from '../components/SeriesBits';
 import type { Match } from '../domain/types';
 import { presetName, shortDate, storageNote } from '../format';
 import { matchScreen, useStore } from '../store';
-import { askDeleteMatch } from '../actions';
+import { askDeleteMatch, shareApp } from '../actions';
 
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
 export function HomeScreen() {
@@ -46,7 +46,12 @@ export function HomeScreen() {
             <span className="home-head__sub">{tr("записка для пары на пару")}</span>
           </span>
         </span>
-        <IconButton icon="menu" label={tr("Настройки")} onClick={() => go({ name: 'settings' })} />
+        <ActionBar
+          actions={[
+            { icon: 'share', label: tr('Поделиться приложением'), hint: tr('ссылка в чат — откроется сразу в Telegram'), onClick: () => void shareApp() },
+            { icon: 'settings', label: tr('Настройки'), onClick: () => go({ name: 'settings' }) },
+          ]}
+        />
       </div>
 
       {firstLaunch && (
