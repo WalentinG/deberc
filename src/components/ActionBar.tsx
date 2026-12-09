@@ -28,7 +28,7 @@ export function splitActions<T>(actions: T[]): { icons: T[]; more: T[] } {
 /**
  * Действия вверху экрана — капсула значков, как в Telegram: максимум 3 значка,
  * если действий больше — третьим «⋯», он открывает лист с остальными (ActionSheet).
- * Одно действие — просто значок без капсулы. Удаление везде — крестиком (icon: 'close').
+ * Одно действие — просто значок без капсулы. Удаление везде — корзиной (icon: 'trash'); крестик — только «Закрыть».
  */
 export function ActionBar({ actions, title }: { actions: BarAction[]; /** Заголовок листа «⋯». */ title?: string }) {
   const [open, setOpen] = useState(false);

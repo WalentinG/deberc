@@ -116,7 +116,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
           onOk: finish,
         }),
     },
-    { icon: 'close', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome) },
+    { icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome) },
   ];
 
   const footer = finished ? (
