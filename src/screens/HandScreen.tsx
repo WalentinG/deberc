@@ -8,7 +8,7 @@ import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { resolveLedgerView } from '../components/ledgerView';
 import { MarkIcon } from '../components/marks/Mark';
-import { type IconStyle, type MarkKind } from '../components/marks/icons';
+import { MARK_TONES, type IconStyle, type MarkKind } from '../components/marks/icons';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import {
@@ -60,7 +60,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
-  const ico = (kind: MarkKind) => (icons ? <MarkIcon kind={kind} style={icons} size={15} /> : undefined);
+  const ico = (kind: MarkKind) => (icons ? <MarkInk kind={kind} style={icons} size={15} /> : undefined);
   const addHand = useStore((s) => s.addHand);
   const updateHand = useStore((s) => s.updateHand);
   const removeHand = useStore((s) => s.removeHand);
@@ -587,6 +587,15 @@ function initialDigits(init: HandInput | undefined): string {
   return String(totalFromCardsA(init, init.playing));
 }
 
+/** Значок пометки того же цвета, что в записке (тон выбранного набора), но без подложки. */
+function MarkInk({ kind, style, size }: { kind: MarkKind; style: IconStyle; size: number }) {
+  return (
+    <span className={`mark-ink mark-ink--${MARK_TONES[style][kind]}`}>
+      <MarkIcon kind={kind} style={style} size={size} />
+    </span>
+  );
+}
+
 /** Чип комбинации: короткий тег «Терц» (очки — в подписи для диктора и в сумме пары), выбрана — «Терц ×2» и «−». */
 function ComboChip(props: {
   kind: CombinationKind;
@@ -665,7 +674,7 @@ function resultLines(props: {
     icons ? (
       <>
         <span className="result__icon" aria-hidden="true">
-          <MarkIcon kind={kind} style={icons} size={16} />
+          <MarkInk kind={kind} style={icons} size={16} />
         </span>
         <span className="sr-only">{tr(word)}</span>
       </>

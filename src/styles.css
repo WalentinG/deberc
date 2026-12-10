@@ -1377,6 +1377,22 @@ html.keyboard-open .screen__grow {
   color: var(--dn-accent);
   background: var(--dn-accent-soft);
 }
+/* Значок пометки вне записки (ввод сдачи): цвет тона, без подложки. */
+.mark-ink {
+  display: inline-flex;
+}
+.mark-ink--danger {
+  color: var(--dn-danger);
+}
+.mark-ink--warning {
+  color: var(--dn-warning);
+}
+.mark-ink--success {
+  color: var(--dn-success);
+}
+.mark-ink--accent {
+  color: var(--dn-accent);
+}
 .mark__count {
   font-size: 11px;
 }
@@ -2840,4 +2856,14 @@ html.theme-newyear .screen {
   .snow {
     display: none;
   }
+}
+
+/* Шапка записки без карточек: новогодняя шапочка сидит на имени пары, а не над ним. */
+.score-card {
+  overflow: visible;
+}
+.score-card > .decor-hat--card {
+  position: absolute;
+  left: -10px;
+  top: -19px;
 }

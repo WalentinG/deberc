@@ -91,20 +91,26 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       ? `победа «${teams[state.winner].name}»`
       : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
-  // По частоте: «Поделиться» и «Отменить последнюю сдачу» — значками, остальное — в «⋯».
+  // Значками — «Отменить последнюю сдачу» и «Настройки»; «Поделиться» и остальное — в «⋯».
   const actions: BarAction[] = [
-    {
-      icon: 'share',
-      label: tr('Поделиться'),
-      hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
-      onClick: () => void shareMatchImage(match),
-    },
     {
       icon: 'undo',
       label: tr('Отменить последнюю сдачу'),
       hint: lastHand ? tr(`сдача ${hands.length}`) : tr('сдач пока нет'),
       disabled: !lastHand,
       onClick: undoLast,
+    },
+    {
+      icon: 'settings',
+      label: tr('Настройки'),
+      hint: tr('вид записки, значки, оформление'),
+      onClick: () => go({ name: 'settings' }),
+    },
+    {
+      icon: 'share',
+      label: tr('Поделиться'),
+      hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
+      onClick: () => void shareMatchImage(match),
     },
     {
       icon: 'coins',
@@ -119,12 +125,6 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       // В круговой расчёт задан для всех партий — экран покажет его только для чтения.
       disabled: finished && !match.roundRobin,
       onClick: () => go({ name: 'stake', matchId }),
-    },
-    {
-      icon: 'settings',
-      label: tr('Настройки'),
-      hint: tr('вид записки, значки, оформление'),
-      onClick: () => go({ name: 'settings' }),
     },
     {
       icon: 'flag',

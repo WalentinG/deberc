@@ -180,18 +180,17 @@ describe('записка: шапка и счёт', () => {
 });
 
 describe('действия вверху: капсула и «⋯»', () => {
-  it('«Поделиться» и «Отменить» — значками, редкие действия спрятаны в «⋯»', async () => {
+  it('«Отменить» и «Настройки» — значками, «Поделиться» и редкие действия — в «⋯»', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
     const bar = within(screen.getByRole('group', { name: 'Действия' }));
-    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться', 'Отменить последнюю сдачу', 'Ещё']);
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Отменить последнюю сдачу', 'Настройки', 'Ещё']);
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
-    expect(menuItem(/^Поделиться/).textContent).toContain('текущий счёт и сдачи');
     expect(queryButton(/Удалить партию/)).toBeNull();
     await user.click(button(MENU));
     const sheet = within(screen.getByRole('dialog', { name: 'Действия' }));
     expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Поделитьсятекущий счёт и сдачи',
       'Расчётиграем без расчёта',
-      'Настройкивид записки, значки, оформление',
       'Завершить партиюпобедителя ещё нет',
       'Удалить партию',
       'Закрыть',
@@ -201,9 +200,8 @@ describe('действия вверху: капсула и «⋯»', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('«⋯» → «Настройки» открывает настройки, «Назад» — обратно в записку', async () => {
+  it('значок «Настройки» открывает настройки, «Назад» — обратно в записку', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
-    await user.click(button('Ещё'));
     await user.click(menuItem(/^Настройки/));
     expect(currentScreen().name).toBe('settings');
     await user.click(button('Назад'));

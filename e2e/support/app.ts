@@ -385,7 +385,7 @@ class SheetPage {
   async editHand(n: number) {
     await this.page.getByRole('button', { name: L(`Сдача ${n}, исправить`) }).first().click();
   }
-  /** Капсула значков вверху записки (ActionBar): «Поделиться», «Отменить последнюю сдачу», «⋯». */
+  /** Значки вверху записки (ActionBar): «Отменить последнюю сдачу», «Настройки», «⋯» (там «Поделиться» и редкие действия). */
   get actionBar(): Locator {
     return this.page.getByRole('group', { name: L('Действия') });
   }

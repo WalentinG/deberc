@@ -3,7 +3,7 @@ import type { HandInput } from '../src/domain/types';
 import { hands, match, stakeWith } from '../src/test/builders';
 import { expect, test } from './support/app';
 
-// «Поделиться картинкой»: итоги партии картинкой — с экрана итогов; записка со сдачами — значком «Поделиться» вверху записки.
+// «Поделиться картинкой»: итоги партии картинкой — с экрана итогов; записка со сдачами — пунктом «Поделиться» в «⋯» вверху записки.
 // Картинку рисует настоящий canvas, поэтому сценарий живёт здесь, а не в тестах экранов.
 
 /**
@@ -71,6 +71,7 @@ test.describe('поделиться картинкой', () => {
     await app.shareImage.close();
 
     await app.endOpenSheet();
+    await app.sheet.openMenu();
     await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('итог партии и сдачи'));
     await app.sheet.menuItem('Поделиться').click();
     const ledger = await app.shareImage.expectPainted();
@@ -84,6 +85,7 @@ test.describe('поделиться картинкой', () => {
     await app.shareImage.withoutSystemShare();
     await app.open({ matches: [match([hands.made(), hands.bait()])] });
     await app.home.continueMatch();
+    await app.sheet.openMenu();
     await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('текущий счёт и сдачи'));
     await app.sheet.menuItem('Поделиться').click();
 
@@ -101,6 +103,7 @@ test.describe('поделиться картинкой', () => {
     await app.shareImage.withSystemShare();
     await app.open({ matches: [match([hands.made()])] });
     await app.home.continueMatch();
+    await app.sheet.openMenu();
     await app.sheet.menuItem('Поделиться').click();
 
     await expect.poll(() => app.shareImage.shared()).toHaveLength(1);
