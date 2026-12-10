@@ -1041,3 +1041,31 @@ describe('голосовой ввод', () => {
     expect(button('Сказать сдачу')).toBeTruthy();
   });
 });
+
+describe('значки как в записке', () => {
+  it('по умолчанию у тегов и особых случаев есть значок, слово остаётся', () => {
+    openHand();
+    for (const name of ['Терц 20', 'Полтина 50', 'Белла 20']) {
+      expect(word('Мы').getByRole('button', { name }).querySelector('.chip__icon svg'), name).toBeTruthy();
+    }
+    for (const name of ['Бэйт', 'Лыжа', 'Штраф']) expect(chip(name).querySelector('.chip__icon svg'), name).toBeTruthy();
+    expect(chip('Бэйт').textContent).toBe('Бэйт');
+  });
+
+  it('в окне результата — значок вместо слова, слово скрыто для диктора', async () => {
+    const { user } = openHand();
+    await user.type(points(), '50');
+    expect(document.querySelector('.result__title .result__icon svg')).toBeTruthy();
+    expect(document.querySelector('.result__title .sr-only')!.textContent).toBe('Бэйт у ');
+    expect(title()).toBe('Бэйт у Мы · Б1 из 3');
+  });
+
+  it.each(['words', 'none'] as const)('«%s» — только слова, без значков', async (markStyle) => {
+    setSettings({ markStyle });
+    const { user } = openHand();
+    expect(document.querySelector('.chip__icon, .result__icon')).toBeNull();
+    await user.type(points(), '81');
+    expect(document.querySelector('.result__icon')).toBeNull();
+    expect(title()).toBe('Висяк · Мы зависнет 81');
+  });
+});

@@ -372,6 +372,20 @@ html.keyboard-open .screen__footer {
   font-size: 13px;
   white-space: nowrap;
 }
+.chip:has(.chip__icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 11px 0 8px;
+}
+.chip__icon {
+  display: inline-flex;
+}
+.result__icon {
+  display: inline-flex;
+  vertical-align: -3px;
+  margin-right: 4px;
+}
 .chip::after {
   content: '';
   position: absolute;

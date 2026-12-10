@@ -6,6 +6,9 @@ import { Badge, Chip } from '../components/Chip';
 import { Stepper } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
+import { resolveLedgerView } from '../components/ledgerView';
+import { MarkIcon } from '../components/marks/Mark';
+import { type IconStyle, type MarkKind } from '../components/marks/icons';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import {
@@ -54,6 +57,10 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const showKeypad = useStore((s) => s.settings.showKeypad ?? false);
   const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
+  // Значки как в записке; «Словами» и «Без пометок» — только слова.
+  const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
+  const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
+  const ico = (kind: MarkKind) => (icons ? <MarkIcon kind={kind} style={icons} size={15} /> : undefined);
   const addHand = useStore((s) => s.addHand);
   const updateHand = useStore((s) => s.updateHand);
   const removeHand = useStore((s) => s.removeHand);
@@ -392,6 +399,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   <ComboChip
                     key={k}
                     kind={k}
+                    icon={ico(k)}
                     count={countCombo(combos[t], k)}
                     blocked={!canAddCombo(combos, t, k, rules).ok}
                     onAdd={() => addCombo(t, k)}
@@ -402,6 +410,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   on={bella === t}
                   disabled={activeSki === t}
                   label={activeSki === t ? tr('Белла 20 — у пары с лыжей беллы не бывает') : tr('Белла 20')}
+                  icon={ico('bella')}
                   onClick={() => changeWord({ combos, bella: bella === t ? null : t, ski })}
                 >
                   {tr("Белла")}
@@ -415,18 +424,19 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
       {/* --- Особые случаи --- */}
       <div className="row-flex wrap" style={{ gap: 8 }}>
-        <Chip dashed danger on={mode === 'bait'} onClick={() => toggleMode('bait')}>
+        <Chip dashed danger on={mode === 'bait'} icon={ico('bait')} onClick={() => toggleMode('bait')}>
           {mode === 'bait' ? tr(`Бэйт у ${teams[playing].name}`) : tr('Бэйт')}
         </Chip>
         <Chip
           dashed
           on={activeSki !== null}
           disabled={redealOnly}
+          icon={ico('ski')}
           onClick={cycleSki}
         >
           {activeSki === null ? tr('Лыжа') : tr(`Лыжа у ${teams[activeSki].name}`)}
         </Chip>
-        <Chip dashed danger on={mode === 'penalty'} onClick={() => toggleMode('penalty')}>
+        <Chip dashed danger on={mode === 'penalty'} icon={ico('penalty')} onClick={() => toggleMode('penalty')}>
           {tr("Штраф")}
         </Chip>
       </div>
@@ -534,6 +544,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         errors={errors}
         forcedBait={mode === 'bait'}
         warn={hint ? tr(hint) : ''}
+        icons={icons}
       />
 
       {showKeypad && needsPoints && (
@@ -578,21 +589,22 @@ function ComboChip(props: {
   kind: CombinationKind;
   count: number;
   blocked: boolean;
+  icon?: ReactNode;
   onAdd: () => void;
   onRemove: () => void;
 }) {
-  const { kind, count, blocked, onAdd, onRemove } = props;
+  const { kind, count, blocked, icon, onAdd, onRemove } = props;
   const points = COMBINATION_POINTS[kind];
   if (count === 0) {
     return (
-      <Chip dimmed={blocked} label={`${tr(COMBO_TITLES[kind])} ${points}`} onClick={onAdd}>
+      <Chip dimmed={blocked} icon={icon} label={`${tr(COMBO_TITLES[kind])} ${points}`} onClick={onAdd}>
         {tr(COMBO_TITLES[kind])}
       </Chip>
     );
   }
   return (
     <span className="row-flex" style={{ gap: 4 }}>
-      <Chip on label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
+      <Chip on icon={icon} label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
         {tr(COMBO_TITLES[kind])}
         {count > 1 && ` ×${count}`}
       </Chip>
@@ -620,6 +632,7 @@ function ResultBox(props: {
   errors: string[];
   forcedBait: boolean;
   warn?: string;
+  icons: IconStyle | null;
 }) {
   const { warn = '' } = props;
   const { tone, title, line } = resultLines(props);
@@ -631,12 +644,31 @@ function ResultBox(props: {
   );
 }
 
-function resultLines(props: { match: Match; row: ScoresheetRow | null; errors: string[]; forcedBait: boolean }): {
+function resultLines(props: {
+  match: Match;
+  row: ScoresheetRow | null;
+  errors: string[];
+  forcedBait: boolean;
+  icons: IconStyle | null;
+}): {
   tone: 'made' | 'bait' | 'hanging' | 'empty';
   title: ReactNode;
   line: ReactNode;
 } {
-  const { match, row, errors, forcedBait } = props;
+  const { match, row, errors, forcedBait, icons } = props;
+  // Со значками первая строка короче: значок вместо слова («Бэйт у», «Висяк», «Штраф»).
+  // Слово остаётся скрытым текстом — для экранного диктора.
+  const lead = (kind: MarkKind, word: string) =>
+    icons ? (
+      <>
+        <span className="result__icon" aria-hidden="true">
+          <MarkIcon kind={kind} style={icons} size={16} />
+        </span>
+        <span className="sr-only">{tr(word)}</span>
+      </>
+    ) : (
+      tr(word)
+    );
   if (errors.length > 0) return { tone: 'bait', title: <span className="danger">{errors.map(tr).join('. ')}</span>, line: '' };
   if (!row) return { tone: 'empty', title: <span className="muted">{tr('Введите очки')}</span>, line: '' };
 
@@ -681,7 +713,7 @@ function resultLines(props: { match: Match; row: ScoresheetRow | null; errors: s
         tone: 'bait',
         title: (
           <span className="danger">
-            {tr('Бэйт у ')}
+            {lead('bait', 'Бэйт у ')}
             {p} · {tr('Б')}
             {baitNo}
             {fined ? ` −${rules.baitPenalty}` : tr(` из ${rules.baitPenaltyFrom}`)}
@@ -703,7 +735,9 @@ function resultLines(props: { match: Match; row: ScoresheetRow | null; errors: s
         tone: 'hanging',
         title: (
           <>
-            <b>{tr('Висяк')}</b> · {p} {tr('зависнет ')}
+            {icons ? lead('hanging', 'Висяк') : <b>{tr('Висяк')}</b>}
+            {icons ? <span className="sr-only"> · </span> : ' · '}
+            {p} {tr('зависнет ')}
             {result.hangingOut?.points}
           </>
         ),
@@ -725,7 +759,7 @@ function resultLines(props: { match: Match; row: ScoresheetRow | null; errors: s
         tone: 'bait',
         title: (
           <span className="danger">
-            {tr('Штраф ')}
+            {lead('penalty', 'Штраф ')}
             {TEAMS.filter((t) => result.penalties[t] > 0)
               .map((t) => `${teams[t].name} −${result.penalties[t]}`)
               .join(', ')}{' '}

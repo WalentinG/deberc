@@ -13,15 +13,18 @@ interface ChipProps {
   dimmed?: boolean;
   disabled?: boolean;
   label?: string;
+  /** Значок перед словом (те же значки, что в записке). Слово остаётся. */
+  icon?: ReactNode;
   onClick?: () => void;
 }
 
-export function Chip({ children, on, dashed, danger, dimmed, disabled, label, onClick }: ChipProps) {
+export function Chip({ children, on, dashed, danger, dimmed, disabled, label, icon, onClick }: ChipProps) {
   const cls = ['chip', dashed && 'chip--dashed', danger && 'chip--danger', dimmed && 'chip--dimmed']
     .filter(Boolean)
     .join(' ');
   return (
     <button className={cls} aria-pressed={on} aria-label={label && t(label)} disabled={disabled} onClick={onClick}>
+      {icon && <span className="chip__icon">{icon}</span>}
       {tn(children)}
     </button>
   );
