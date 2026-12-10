@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.64.2',
+    date: '2026-12-10',
+    title: 'Дата на главной',
+    items: ['В «Недавних» и «На паузе» на главной слева теперь дата партии — как в истории.'],
+  },
+  {
     version: '0.64.1',
     date: '2026-12-10',
     title: 'Партии в списках — по-новому',

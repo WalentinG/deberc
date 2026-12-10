@@ -165,6 +165,8 @@ describe('Главная', () => {
     for (let i = 0; i < 4; i++) seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     const user = renderApp();
     expect(rows()).toEqual(Array(3).fill('Мы — Вы 324 : 0|Мы — Вы · 2 сдачи|Мы'));
+    // Слева — дата, как в истории.
+    expect(document.querySelectorAll('.home-recent .match-card__date')).toHaveLength(3);
     await user.click(button('Все'));
     expect(currentScreen()).toEqual({ name: 'history' });
   });

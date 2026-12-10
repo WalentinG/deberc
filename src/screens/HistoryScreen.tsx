@@ -6,9 +6,9 @@ import type { MatchState } from '../domain/scoring';
 import { useSeriesPrefs } from '../components/SeriesBits';
 import { Icon } from '../components/Icon';
 import type { Match, TeamId } from '../domain/types';
-import { dayMonth, handsCount, matchesCount } from '../format';
+import { handsCount, matchesCount } from '../format';
 import { matchScreen, useStore } from '../store';
-import { MatchCard } from '../components/MatchCard';
+import { MatchCard, MatchDate } from '../components/MatchCard';
 import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 
 /** 08 · История: все партии — группами серий и круговых, у каждой дата, счёт и итог. */
@@ -147,7 +147,6 @@ interface ItemProps {
 
 function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
   const go = useStore((s) => s.go);
-  const { day, month } = dayMonth(match.createdAt);
   // Дата — слева колонкой, поэтому под счётом без времени и «сегодня/вчера»: только номер партии и сдачи.
   const hands = match.finishedAt === null ? tr(`сдача ${match.hands.length + 1}`) : handsCount(match.hands.length);
   const sub = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ${hands}` : hands;
@@ -158,12 +157,7 @@ function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
       totals={totals}
       winner={winner}
       sub={sub}
-      lead={
-        <span className="history-item__date">
-          <b>{day}</b>
-          <span>{month}</span>
-        </span>
-      }
+      lead={<MatchDate at={match.createdAt} />}
       onClick={() => go(matchScreen(match))}
     />
   );

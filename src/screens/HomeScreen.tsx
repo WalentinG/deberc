@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton } from '../components/Button';
-import { MatchCard } from '../components/MatchCard';
+import { MatchCard, MatchDate } from '../components/MatchCard';
 import { handsCount } from '../format';
 import { Icon } from '../components/Icon';
 import { MarkIcon } from '../components/marks/Mark';
@@ -212,7 +212,7 @@ function CurrentMatchCard({
  * а законченную партию — её итоги.
  */
 /**
- * Партия в «Недавних» и «На паузе» на главной — та же строка, что в истории, но без группировки и без даты:
+ * Партия в «Недавних» и «На паузе» на главной — та же строка, что в истории (с датой), но без группировки:
  * под счётом — пары и сдачи.
  */
 export function MatchRow({ match }: { match: Match }) {
@@ -229,6 +229,7 @@ export function MatchRow({ match }: { match: Match }) {
       totals={state.totals}
       winner={finished ? state.winner : null}
       sub={`${teams.A.name} — ${teams.B.name} · ${hands}`}
+      lead={<MatchDate at={match.createdAt} />}
       extra={shared ? <SharedAvatars matchId={match.id} /> : undefined}
       onClick={() => go(matchScreen(match))}
     />

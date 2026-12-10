@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { tr } from '../i18n';
 import type { Match, TeamId } from '../domain/types';
 import { Icon } from './Icon';
+import { dayMonth } from '../format';
 
 /**
  * Строка партии в списке (история, «Недавние» и «На паузе» на главной):
@@ -63,6 +64,17 @@ export function ResultChip({ match, winner }: { match: Match; winner: TeamId | n
         <Icon name="trophy" size={14} />
       </span>
       <span className="match-chip__name">{match.teams[winner].name}</span>
+    </span>
+  );
+}
+
+/** Дата партии колонкой слева: число и месяц («10 / дек»). */
+export function MatchDate({ at }: { at: number }) {
+  const { day, month } = dayMonth(at);
+  return (
+    <span className="match-card__date">
+      <b>{day}</b>
+      <span>{month}</span>
     </span>
   );
 }
