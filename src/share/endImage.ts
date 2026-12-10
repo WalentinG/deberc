@@ -18,7 +18,7 @@ import {
   type EndTeam,
 } from '../components/endSummary';
 import { DEFAULT_MARK_STYLE, ICONS, MARK_NAMES, MARK_TONES, type MarkStyle, type MarkTone } from '../components/marks/icons';
-import { TROPHY_SVG } from '../components/trophy';
+import { LAUREL_SVG } from '../components/Laurel';
 import type { Match, TeamId } from '../domain/types';
 import { t } from '../i18n';
 import { IMAGE_SIGNATURE, IMAGE_WIDTH, type ColorToken, type ImageItem, type ShareImageModel, type TextItem } from './imageModel';
@@ -291,19 +291,23 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     return bottom;
   };
 
-  // --- Заголовок, кубок (если есть победитель) и победитель ---
+  // --- Заголовок и победитель: как на экране — золотой лавровый венок, внутри «ПОБЕДА» и имя ---
   y += 34;
   text({ x: mid, y, text: c.title, size: 34, weight: 700, color: 'hint', align: 'center' });
   if (c.winner) {
-    const D = 136;
-    y += 36;
-    items.push({ kind: 'rect', x: mid - D / 2, y, w: D, h: D, radius: D / 2, fill: 'warningSoft' });
-    items.push({ kind: 'svg', svg: TROPHY_SVG, x: mid - 42, y: y + D / 2 - 42, size: 84, color: 'warning' });
-    y += D + 80;
+    const S = 420; // сторона квадрата, в который вписан венок (сам венок ниже: 200×170)
+    y += 10;
+    items.push({ kind: 'svg', svg: LAUREL_SVG, x: mid - S / 2, y, size: S, color: 'warning' });
+    const cy = y + S / 2;
+    const name = `«${c.names[c.winner]}»`;
+    const size = wreathNameSize(c.names[c.winner]);
+    text({ x: mid, y: cy - 24, text: t('Победа').toUpperCase(), size: 28, weight: 700, color: 'hint', align: 'center', maxWidth: 270 });
+    text({ x: mid, y: cy + Math.round(size * 0.72), text: name, size, weight: 800, align: 'center', maxWidth: 290 });
+    y += S - 10;
   } else {
     y += 100;
+    text({ x: mid, y, text: c.status, size: 76, weight: 800, align: 'center' });
   }
-  text({ x: mid, y, text: c.status, size: 76, weight: 800, align: 'center' });
   if (c.facts) {
     y += 56;
     text({ x: mid, y, text: c.facts, size: 32, color: 'hint', align: 'center' });
@@ -400,3 +404,9 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
 /** Партия → готовая к рисованию картинка итогов. matches и now нужны для блока «Серия». */
 export const endImageModel = (match: Match, matches: readonly Match[], now: number, markStyle?: MarkStyle): ShareImageModel =>
   layoutEndImage(endImageContent(match, matches, now, markStyle));
+
+/** Размер имени в венке на картинке: длинное — мельче (как на экране итогов). */
+function wreathNameSize(name: string): number {
+  const n = [...name].length;
+  return n <= 5 ? 76 : n <= 8 ? 60 : n <= 11 ? 46 : 36;
+}

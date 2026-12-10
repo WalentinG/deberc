@@ -4,7 +4,7 @@ import { setLang } from '../i18n';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { endImageContent, endImageModel, layoutEndImage } from './endImage';
 import { ICONS } from '../components/marks/icons';
-import { TROPHY_SVG } from '../components/trophy';
+import { LAUREL_SVG } from '../components/Laurel';
 import { IMAGE_WIDTH, type CircleItem, type LineItem, type PolylineItem, type RectItem, type ShareImageModel, type SvgItem, type TextItem } from './imageModel';
 
 // «Поделиться» на экране итогов: партия → что написано (как на экране) → где стоит. Canvas не нужен.
@@ -55,12 +55,17 @@ describe('что написано на картинке итогов', () => {
     expect(c.series).toBeNull();
     expect(c.signature).toBe('Klabor');
     const m = model(finished(won));
-    // Кубок — тот же, что на экране, золотым над «Победа «Мы»».
-    const cup = svgs(m).find((s) => s.svg === TROPHY_SVG)!;
-    expect(cup.color).toBe('warning');
-    expect(cup.y).toBeLessThan(find(m, 'Победа «Мы»').y);
-    expect(cup.y).toBeGreaterThan(find(m, 'Партия окончена').y);
-    expect(cup.x + cup.size / 2).toBe(IMAGE_WIDTH / 2);
+    // Как на экране: золотой лавровый венок, внутри «ПОБЕДА» и имя; кубка нет.
+    const wreath = svgs(m).find((s) => s.svg === LAUREL_SVG)!;
+    expect(wreath.color).toBe('warning');
+    expect(wreath.x + wreath.size / 2).toBe(IMAGE_WIDTH / 2);
+    expect(wreath.y).toBeGreaterThan(find(m, 'Партия окончена').y);
+    const kicker = find(m, 'ПОБЕДА');
+    const name = find(m, '«Мы»');
+    expect(kicker.y).toBeGreaterThan(wreath.y);
+    expect(name.y).toBeGreaterThan(kicker.y);
+    expect(name.y).toBeLessThan(wreath.y + wreath.size);
+    expect(texts(m).some((t) => t.text === 'Победа «Мы»')).toBe(false);
     expect(m.alt).toBe('Мы 324 : 0 Вы. Победа «Мы»');
   });
 
@@ -121,8 +126,9 @@ describe('что написано на картинке итогов', () => {
     expect(c.teams.map((t) => t.name)).toEqual(['Мы', 'Вы']);
     expect(c.teams.every((t) => !t.winner && t.achievements.length === 0)).toBe(true);
     expect(texts(m).some((t) => t.color === 'success')).toBe(false);
-    // Без победителя — без кубка; линии графика — акцент и приглушённая.
-    expect(svgs(m).some((s) => s.svg === TROPHY_SVG)).toBe(false);
+    // Без победителя — без венка, «Партия завершена»; линии графика — акцент и приглушённая.
+    expect(svgs(m).some((s) => s.svg === LAUREL_SVG)).toBe(false);
+    expect(find(m, 'Партия завершена')).toBeTruthy();
     expect(polylines(m).map((p) => p.color).sort()).toEqual(['accent', 'hint']);
     expect(m.alt).toBe('Мы 100 : 62 Вы. Партия завершена');
   });
@@ -223,9 +229,9 @@ describe('где что стоит', () => {
     }
   });
 
-  it('победитель — типографикой: крупный заголовок, счёт и название победителей зелёные', () => {
+  it('победитель — типографикой: крупное имя в венке, счёт и название победителей зелёные', () => {
     const m = model(finished(won));
-    expect(find(m, 'Победа «Мы»').size).toBeGreaterThanOrEqual(70);
+    expect(find(m, '«Мы»').size).toBeGreaterThanOrEqual(70);
     expect(find(m, '324').color).toBe('success');
     expect(find(m, '324').size).toBeGreaterThan(100);
     expect(find(m, '0').color).toBe('text');
@@ -235,7 +241,7 @@ describe('где что стоит', () => {
   it('пометки — цветами записки из токенов темы: мягкая подложка, цветной значок', () => {
     const m = model(realistic, [realistic], 'line');
     const fills = new Set(m.items.flatMap((i) => (i.kind === 'rect' && i.fill ? [i.fill] : [])));
-    expect([...fills]).toEqual(expect.arrayContaining(['track', 'dangerSoft', 'warningSoft', 'success', 'surface']));
+    expect([...fills]).toEqual(expect.arrayContaining(['track', 'dangerSoft', 'success', 'surface']));
     const terz = svgs(m).find((s) => s.svg === ICONS.line.terz)!;
     expect(terz.color).toBe('text');
     const bait = svgs(m).find((s) => s.svg === ICONS.line.bait)!;

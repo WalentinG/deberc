@@ -51,6 +51,23 @@ const BRANCHES = [branch(90 + GAP, 90 + GAP + SPAN), branch(90 - GAP, 90 - GAP -
 
 const leafPath = (l: Leaf) => `M0,0 Q${round(l.len / 2)},${round(-l.wid)} ${round(l.len)},0 Q${round(l.len / 2)},${round(l.wid)} 0,0Z`;
 
+/** Тот же венок разметкой для картинки «Поделиться»: вписан в квадрат 24×24 (как значки), по центру. */
+export const LAUREL_SVG = (() => {
+  const k = 24 / W;
+  const dy = (24 - H * k) / 2;
+  const body = BRANCHES.map(
+    (b) =>
+      `<path d="${b.stem}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` +
+      b.leaves
+        .map((l) => `<path d="${leafPath(l)}" fill="currentColor" opacity="${l.opacity}" transform="translate(${round(l.x)},${round(l.y)}) rotate(${round(l.angle)})"/>`)
+        .join(''),
+  ).join('');
+  return `<g transform="translate(0,${round(dy)}) scale(${round(k * 1000) / 1000})">${body}</g>`;
+})();
+
+/** Доля высоты венка от ширины (200×170) — чтобы вписать текст в картинку. */
+export const LAUREL_RATIO = H / W;
+
 export function Laurel({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
