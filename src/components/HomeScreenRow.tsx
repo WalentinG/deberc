@@ -1,32 +1,26 @@
 import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
-import { addToHomeScreen, checkHomeScreen, haptic, onTelegramEvent, type HomeScreenStatus } from '../telegram';
-import { LinkButton } from './Button';
+import { useStore } from '../store';
+import { checkHomeScreen, onTelegramEvent, type HomeScreenStatus } from '../telegram';
 import { Row } from './List';
 
-// Строка настроек «Добавить на главный экран» (Bot API 8.0+).
-// Нет поддержки — строки нет; ярлык уже есть — «Уже на главном экране» без кнопки.
+// Строка настроек «На экран «Домой»» — открывает экран с кнопкой «Добавить» и инструкцией со скриншотами.
+// Видна всегда: инструкция пригодится и там, где Telegram не умеет добавлять сам.
 
 export function HomeScreenRow() {
+  const go = useStore((s) => s.go);
   const [status, setStatus] = useState<HomeScreenStatus | null>(null);
 
   useEffect(() => {
     checkHomeScreen(setStatus);
-    return onTelegramEvent('homeScreenAdded', () => {
-      setStatus('added');
-      haptic.success();
-    });
+    return onTelegramEvent('homeScreenAdded', () => setStatus('added'));
   }, []);
 
-  if (status === null || status === 'unsupported') return null;
-  if (status === 'added') return <Row label={tr('Ярлык на главном экране')} value={tr('уже добавлен')} />;
   return (
     <Row
-      label={tr('Ярлык на главном экране')}
-      hint={tr('открывает приложение сразу в Telegram')}
-      right={
-        <LinkButton onClick={addToHomeScreen}>{tr('Добавить')}</LinkButton>
-      }
+      label={tr('Значок на экране «Домой»')}
+      hint={status === 'added' ? tr('уже добавлен') : tr('открывает приложение сразу в Telegram')}
+      onClick={() => go({ name: 'homeScreenGuide' })}
     />
   );
 }

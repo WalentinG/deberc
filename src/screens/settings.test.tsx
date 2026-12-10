@@ -69,10 +69,12 @@ describe('Настройки: меню', () => {
     expect(store().settings[key]).toBe(initial);
   });
 
-  it('в браузере (не Telegram) нет полноэкранного режима и ярлыка на главном экране', () => {
-    renderApp({ name: 'settings' });
+  it('в браузере (не Telegram) нет полноэкранного режима; инструкция «На экран «Домой»» есть — без кнопки «Добавить»', async () => {
+    const user = renderApp({ name: 'settings' });
     expect(screen.queryByRole('button', { name: 'Полноэкранный режим' })).toBeNull();
-    expect(screen.queryByText('Ярлык на главном экране')).toBeNull();
+    await user.click(screen.getByText('Значок на экране «Домой»'));
+    expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull();
+    expect(document.querySelectorAll('.home-guide__img')).toHaveLength(4);
   });
 
   it('«Экран не гаснет в партии»: без поддержки устройства — неактивен с подсказкой', () => {

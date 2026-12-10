@@ -23,6 +23,7 @@ import { AppearanceScreen } from './screens/AppearanceScreen';
 import { DealerStyleScreen, HandOrderScreen, ScoreHeaderScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
 import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
+import { HomeScreenGuide } from './screens/HomeScreenGuide';
 import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useWakeLock } from './hooks/useWakeLock';
@@ -157,5 +158,7 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <DisputesScreen />;
     case 'helpAchievements':
       return <AchievementsHelpScreen focus={screen.focus} />;
+    case 'homeScreenGuide':
+      return <HomeScreenGuide />;
   }
 }
