@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput } from '../domain/types';
 import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
-import { button, currentScreen, freshApp, renderApp, screen, within } from '../test/ui';
+import { button, currentScreen, freshApp, renderApp, screen, store, within } from '../test/ui';
 
 // Конец партии: статистика — по секции на пару (пометки — как в записке), ачивки пары — в её же секции; кубок,
 // график партии; вид экрана.
@@ -168,6 +168,18 @@ describe('Конец партии: пометки — как в записке',
   });
 });
 
+describe('Конец партии: удаление', () => {
+  it('корзина вверху: спрашивает, после «Удалить» — обратно туда, откуда пришли (история), без записки этой партии', async () => {
+    const matchId = seedMatch({ finished: true, hands: realistic });
+    const user = renderApp({ name: 'history' }, { name: 'scoresheet', matchId }, { name: 'end', matchId });
+    await user.click(button('Удалить партию'));
+    expect(screen.getByRole('alertdialog', { name: 'Удалить партию?' })).toBeTruthy();
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Удалить' }));
+    expect(store().matches).toHaveLength(0);
+    expect(currentScreen()).toEqual({ name: 'history' });
+  });
+});
+
 describe('Конец партии: венок и график', () => {
   const chart = () => screen.queryByRole('group', { name: 'График партии' });
 
@@ -252,7 +264,7 @@ describe('Конец партии: венок и график', () => {
 });
 
 describe('Конец партии: вид экрана', () => {
-  it('внизу — одна кнопка «Реванш»; вверху — «Закрыть» и капсула «Поделиться» + «Записка» без «⋯»', () => {
+  it('внизу — одна кнопка «Реванш»; вверху — «Закрыть» и капсула «Поделиться» + «Записка» + «Удалить» без «⋯»', () => {
     openEnd({ hands: realistic });
     const footer = document.querySelector('.screen__footer')!;
     expect([...footer.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Реванш']);
@@ -260,7 +272,7 @@ describe('Конец партии: вид экрана', () => {
     expect(within(top).getByRole('button', { name: 'Закрыть' })).toBeTruthy();
     // Капсула значков: самые нужные действия видны сразу, «⋯» не нужно.
     const pill = within(top).getByRole('group', { name: 'Действия' });
-    expect(within(pill).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться', 'Посмотреть записку']);
+    expect(within(pill).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться', 'Посмотреть записку', 'Удалить партию']);
     expect(within(pill).getAllByRole('button').every((b) => b.querySelector('svg') && b.textContent === '')).toBe(true);
     expect(screen.queryByRole('button', { name: /^Ещё/ })).toBeNull();
     expect(footer.contains(button('Посмотреть записку'))).toBe(false);

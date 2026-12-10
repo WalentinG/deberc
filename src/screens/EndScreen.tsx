@@ -12,7 +12,7 @@ import { TeamStatsCard } from '../components/TeamStatsCard';
 import { useStore } from '../store';
 import { matchRoundRobin, playerTransfers } from '../domain/roundRobin';
 import { NextPairList, roundRobinChipText } from '../components/RoundRobinBits';
-import { askCloseRoundRobin, playNextRoundRobin } from '../actions';
+import { askCloseRoundRobin, askDeleteMatch, leaveDeleted, playNextRoundRobin } from '../actions';
 import { canWrite, useMatchRole } from '../api';
 import { debtText } from '../format';
 import { shareEndImage } from '../share/shareImage';
@@ -32,7 +32,9 @@ export function EndScreen({ matchId }: { matchId: string }) {
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const seriesOn = useSeriesPrefs().enabled;
   // Зритель общей партии только смотрит: ни реванша, ни следующей пары круговой.
-  const writable = canWrite(useMatchRole(match));
+  const role = useMatchRole(match);
+  const writable = canWrite(role);
+  const owner = role === 'owner';
 
   if (!match) {
     return (
@@ -69,7 +71,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
     <Screen footer={footer}>
       {/*
         Вверху: слева «Закрыть» (туда, откуда пришли), справа — капсула со значками «Поделиться» и «Записка».
-        Капсула — общий ActionBar: действий меньше трёх — без «⋯».
+        Капсула — общий ActionBar: до трёх действий — без «⋯».
       */}
       <TopBar
         small
@@ -84,6 +86,10 @@ export function EndScreen({ matchId }: { matchId: string }) {
             actions={[
               { icon: 'share', label: tr('Поделиться'), onClick: () => void shareEndImage(match, matches) },
               { icon: 'sheet', label: tr('Посмотреть записку'), onClick: () => go({ name: 'scoresheet', matchId }) },
+              // Удалить может только владелец; после удаления — туда, откуда пришли (история, главная).
+              ...(owner
+                ? [{ icon: 'trash' as const, label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, () => leaveDeleted([match.id])) }]
+                : []),
             ]}
           />
         }

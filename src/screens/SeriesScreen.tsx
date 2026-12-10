@@ -10,7 +10,7 @@ import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { resolveSeriesOptions, seriesRows, seriesSummary, type SeriesMatchRow, type SeriesSummary } from '../domain/series';
 import { duration, matchesCount, seriesAutoCloseTitle, seriesWhen } from '../format';
 import { matchScreen, useStore } from '../store';
-import { askCloseSeries, askReopenSeries } from '../actions';
+import { askCloseSeries, askDeleteGroup, askReopenSeries } from '../actions';
 import { shareSeriesImage } from '../share/shareImage';
 import { canWrite, hasBackend, useGroupRole } from '../api';
 import { shareAction } from '../components/ShareBits';
@@ -27,7 +27,8 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   const series = seriesSummary(matches, seriesId, Date.now(), undefined, prefs.idleMs);
   const go = useStore((s) => s.go);
   // Зритель серии только смотрит: без «Закончить» / «Возобновить».
-  const writable = canWrite(useGroupRole(seriesId, series?.matches ?? []));
+  const role = useGroupRole(seriesId, series?.matches ?? []);
+  const writable = canWrite(role);
 
   if (!series) {
     return (
@@ -49,6 +50,11 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
     ...(!writable ? [] : [(closed
       ? { icon: 'reopen', label: tr('Возобновить серию'), hint: tr('следующая партия продолжит её'), onClick: () => askReopenSeries(series.id) }
       : { icon: 'flag', label: tr('Закончить серию'), hint: tr('следующая партия начнёт новую'), onClick: () => askCloseSeries(series.id) }) as BarAction]),
+    // Удалить серию целиком (все её партии) — только владелец.
+    ...(role !== 'owner' ? [] : [{
+      icon: 'trash', label: tr('Удалить серию'), hint: tr('все партии серии'), danger: true,
+      onClick: () => askDeleteGroup('series', series.id, `${series.names[0]} — ${series.names[1]}`, series.matches),
+    } as BarAction]),
   ];
   const rows = seriesRows(series);
 

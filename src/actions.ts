@@ -28,6 +28,40 @@ export function askDeleteMatch(match: Match, onDeleted?: () => void): void {
 }
 
 /**
+ * Убирает из стека экраны, которые смотрят на удалённое (записка, итоги, ввод сдачи партии; экран серии или круговой):
+ * остаёмся там, откуда пришли (история, главная). Пусто — главная.
+ */
+export function leaveDeleted(matchIds: readonly string[], groupId?: string): void {
+  const gone = new Set(matchIds);
+  useStore.setState((s) => {
+    const stack = s.stack.filter((sc) => {
+      if ('matchId' in sc && gone.has(sc.matchId)) return false;
+      if (groupId && sc.name === 'series' && sc.seriesId === groupId) return false;
+      if (groupId && sc.name === 'roundRobin' && sc.id === groupId) return false;
+      return true;
+    });
+    return { stack: stack.length > 0 ? stack : [{ name: 'home' }] };
+  });
+}
+
+/** Спрашивает подтверждение и удаляет серию или круговую целиком — все её партии. */
+export function askDeleteGroup(kind: 'series' | 'roundRobin', groupId: string, title: string, matches: readonly Match[]): void {
+  const count = matches.length;
+  useStore.getState().ask({
+    title: kind === 'series' ? 'Удалить серию?' : 'Удалить круговую?',
+    text: `${title} · партий: ${count}. Все партии будут удалены — это нельзя отменить.`,
+    okLabel: 'Удалить',
+    danger: true,
+    onOk: () => {
+      const ids = matches.map((m) => m.id);
+      for (const id of ids) useStore.getState().deleteMatch(id);
+      haptic.warning();
+      leaveDeleted(ids, groupId);
+    },
+  });
+}
+
+/**
  * Отправляет текст наружу: в Telegram — выбор чата; в браузере — системное «Поделиться»;
  * если нет ни того, ни другого — копирует в буфер и говорит «Скопировано».
  */

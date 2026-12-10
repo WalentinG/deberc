@@ -10,7 +10,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { roundRobinSummary, type RoundRobinMatchRow, type RoundRobinSummary } from '../domain/roundRobin';
 import { matchesCount, seriesWhen } from '../format';
 import { matchScreen, useStore } from '../store';
-import { askCloseRoundRobin, playNextRoundRobin } from '../actions';
+import { askCloseRoundRobin, askDeleteGroup, playNextRoundRobin } from '../actions';
 import { haptic } from '../telegram';
 import { shareRoundRobinImage } from '../share/shareImage';
 import { canWrite, hasBackend, useGroupRole } from '../api';
@@ -29,7 +29,8 @@ export function RoundRobinScreen({ id }: { id: string }) {
   const [choosing, setChoosing] = useState(false);
   const summary = roundRobinSummary(matches, id);
   // Зритель круговой только смотрит: без «Закончить», «Сыграть следующую».
-  const writable = canWrite(useGroupRole(id, summary?.matches ?? []));
+  const role = useGroupRole(id, summary?.matches ?? []);
+  const writable = canWrite(role);
 
   if (!summary) {
     return (
@@ -58,6 +59,14 @@ export function RoundRobinScreen({ id }: { id: string }) {
         }
       : { icon: 'flag', label: tr('Закончить круговую'), hint: tr('таблица и расчёт останутся'), onClick: () => askCloseRoundRobin(summary.id) },
   );
+  // Удалить круговую целиком (все её партии) — только владелец.
+  if (role === 'owner') actions.push({
+    icon: 'trash',
+    label: tr('Удалить круговую'),
+    hint: tr('все партии круговой'),
+    danger: true,
+    onClick: () => askDeleteGroup('roundRobin', summary.id, summary.players.join(', '), summary.matches),
+  });
 
   const again = () => {
     startRoundRobinDraft(summary);

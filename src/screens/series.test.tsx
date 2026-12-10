@@ -631,3 +631,25 @@ describe('Настройки → Серии партий', () => {
     expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
   });
 });
+
+describe('удалить серию целиком', () => {
+  it('корзина вверху экрана серии: спрашивает, удаляет все партии серии, остальные — на месте; возврат в историю', async () => {
+    const { seriesId } = seedSeries([game(won), game(lost), game(won)]);
+    const other = seedMatch(game(won));
+    const user = renderApp({ name: 'history' }, { name: 'series', seriesId });
+    await user.click(button('Удалить серию'));
+    const dialog = screen.getByRole('alertdialog', { name: 'Удалить серию?' });
+    expect(dialog.textContent).toContain('Мы — Вы · партий: 3');
+    await user.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+    expect(store().matches.map((m) => m.id)).toEqual([other]);
+    expect(currentScreen()).toEqual({ name: 'history' });
+  });
+
+  it('«Отмена» — ничего не удаляется', async () => {
+    const { seriesId, ids } = seedSeries([game(won), game(lost)]);
+    const user = renderApp({ name: 'series', seriesId });
+    await user.click(button('Удалить серию'));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Отмена' }));
+    expect(store().matches).toHaveLength(ids.length);
+  });
+});

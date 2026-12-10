@@ -273,3 +273,17 @@ describe('главная и история', () => {
     expect(currentScreen()).toEqual({ name: 'roundRobin', id });
   });
 });
+
+describe('удалить круговую целиком', () => {
+  it('корзина вверху экрана круговой: спрашивает, удаляет все партии круговой, обычные партии — на месте; возврат на главную', async () => {
+    const solo = seedMatch({ rules: to301, hands: win('A'), finished: true });
+    const { id } = seedRoundRobin(PLAYERS, [{ layout: 0, hands: win('A'), finished: true }, { layout: 1, hands: win('B'), finished: true }], { rules: to301 });
+    const user = renderApp({ name: 'roundRobin', id });
+    await user.click(button('Удалить круговую'));
+    const dialog = screen.getByRole('alertdialog', { name: 'Удалить круговую?' });
+    expect(dialog.textContent).toContain('Вася, Петя, Дима, Коля · партий: 2');
+    await user.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+    expect(store().matches.map((m) => m.id)).toEqual([solo]);
+    expect(currentScreen()).toEqual({ name: 'home' });
+  });
+});
