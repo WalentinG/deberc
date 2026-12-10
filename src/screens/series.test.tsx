@@ -430,7 +430,7 @@ describe('экран серии', () => {
     expect(stat('Мы').querySelector('[data-stat="played"] .stat-value')!.textContent).toBe('6 из 7');
     expect(stat('Мы').querySelector('[data-stat="bait"]')!.getAttribute('aria-label')).toBe('Бэйты: ×1');
     expect(stat('Мы').querySelector('[data-stat="best"]')!.textContent).toBe('Лучшая сдача 162 партия 1, №1');
-    expect(stat('Мы').querySelector('[data-stat="worst"]')!.textContent).toBe('Худшая сдача −162 партия 2, №1');
+    expect(stat('Мы').querySelector('[data-stat="worst"]')).toBeNull(); // худшую сдачу не показываем
     // Лидер серии — зелёным, как победители в итогах.
     expect(stat('Мы').querySelector('.team-stats__name')!.className).toContain('success');
     expect(stat('Вы').querySelector('[data-stat="played"] .stat-value')!.textContent).toBe('2 из 2');

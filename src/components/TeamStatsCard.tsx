@@ -6,7 +6,7 @@ import type { MarkStyle } from './marks/icons';
 
 /**
  * Секция статистики пары: «Сыграли игр» с полоской, пометки как в записке («значок ×N»), «за слово»,
- * лучшая и худшая сдача, ачивки. Одна и та же на итогах партии и на экране серии (там — суммой по партиям).
+ * лучшая сдача, ачивки. Одна и та же на итогах партии и на экране серии (там — суммой по партиям).
  */
 export function TeamStatsCard({ team, markStyle }: { team: StatTeam; markStyle: MarkStyle }) {
   const share = team.played.of > 0 ? team.played.made / team.played.of : 0;
@@ -34,7 +34,6 @@ export function TeamStatsCard({ team, markStyle }: { team: StatTeam; markStyle: 
           {tr('За слово')} <b>{team.wordPoints}</b>
         </span>
         <HandLine label={tr('Лучшая сдача')} hand={team.best} stat="best" />
-        <HandLine label={tr('Худшая сдача')} hand={team.worst} sign="−" stat="worst" />
       </div>
       <AchievementBadges items={team.achievements} name={team.name} />
     </section>

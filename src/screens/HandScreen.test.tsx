@@ -44,6 +44,10 @@ const saveButton = () => (queryButton('Записать') ?? button('Сохра�
 /** Чипы «за слово» команды. */
 const word = (team: string) => within(screen.getByText(team, { selector: '.combo-team__name' }).closest('.combo-team') as HTMLElement);
 const chip = (name: string | RegExp) => button(name) as HTMLButtonElement;
+/** Тумблеры в панели штрафа. */
+const toggle = (name: string) => screen.getByRole('button', { name, pressed: toggleOn(name) }) as HTMLButtonElement;
+const toggleOn = (name: string) =>
+  (document.querySelector(`.toggle[aria-label="${name}"]`) as HTMLElement).getAttribute('aria-pressed') === 'true';
 /** Карточки «Очки за сдачу» только для чтения (бэйт, лыжа): кто сколько получит. */
 const readOnlyPoints = () => ({
   Мы: screen.getByLabelText('Мы получат').querySelector('.entry-card__value')!.textContent,
@@ -481,9 +485,9 @@ describe('«Похоже на лыжу»: все очки в картах у о�
   });
 
   it('«штраф + записать сдачу» с 162 — тоже спрашиваем, штраф сохраняется', async () => {
-    const { user, saved } = openHand(rulesWith({ penaltyWithScore: true }));
+    const { user, saved } = openHand();
     await user.click(chip('Штраф'));
-    await user.click(group('Что со сдачей').getByRole('button', { name: 'Записать сдачу' }));
+    await user.click(toggle('Записать сдачу'));
     await user.type(points(), '162');
     await user.click(saveButton());
     await user.click(skiDialog('Вы').getByRole('button', { name: 'Да, лыжа' }));
@@ -805,8 +809,9 @@ describe('режим «Штраф»', () => {
     const { user, saved } = openHand(rulesWith({ manualPenalty: 150 }));
     await user.click(chip('Штраф'));
     expect(group('Размер штрафа').getByText('−150')).toBeTruthy();
-    expect(screen.getByText('Сдача не записывается — пересдача.')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: 'Что со сдачей' })).toBeNull();
+    // Оба тумблера по умолчанию выключены: сдача не пишется, сдаёт следующий.
+    expect(toggleOn('Записать сдачу')).toBe(false);
+    expect(toggleOn('Пересдаёт тот же')).toBe(false);
     expect(screen.queryByLabelText('Очки команды Мы')).toBeNull();
 
     await user.click(group('Кому штраф').getByRole('button', { name: 'Штраф Вы' }));
@@ -814,7 +819,15 @@ describe('режим «Штраф»', () => {
     expect(title()).toBe('Штраф Вы −200 · пересдача');
     expect(line()).toBe('счёт 0 : -200');
     await user.click(saveButton());
-    expect(saved()[0]).toMatchObject({ penalty: { team: 'B', points: 200, withScore: false } });
+    expect(saved()[0]).toMatchObject({ penalty: { team: 'B', points: 200, withScore: false, redeal: false } });
+  });
+
+  it('«Пересдаёт тот же» сохраняется в сдачу', async () => {
+    const { user, saved } = openHand();
+    await user.click(chip('Штраф'));
+    await user.click(toggle('Пересдаёт тот же'));
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ penalty: { withScore: false, redeal: true } });
   });
 
   it('штраф-пересдача: лыжа не действует и не нажимается — штраф за лыжу не снимается', async () => {
@@ -832,10 +845,10 @@ describe('режим «Штраф»', () => {
   });
 
   it('«штраф + записать сдачу»: лыжа снова доступна и считается', async () => {
-    const { user, saved } = openHand(rulesWith({ penaltyWithScore: true }));
+    const { user, saved } = openHand();
     await user.click(chip('Штраф'));
     expect(chip('Лыжа').disabled).toBe(true);
-    await user.click(group('Что со сдачей').getByRole('button', { name: 'Записать сдачу' }));
+    await user.click(toggle('Записать сдачу'));
     expect(chip('Лыжа').disabled).toBe(false);
     await user.click(chip('Лыжа'));
     await user.click(chip('Лыжа у Мы'));
@@ -854,13 +867,12 @@ describe('режим «Штраф»', () => {
     expect((size.getByRole('button', { name: 'Меньше' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('правило «можно записать и сдачу»: появляется выбор, сдача считается как обычно плюс штраф', async () => {
-    const { user, saved } = openHand(rulesWith({ penaltyWithScore: true }));
+  it('«Записать сдачу» при штрафе — без настроек в правилах: сдача считается как обычно плюс штраф', async () => {
+    const { user, saved } = openHand();
     await user.click(chip('Штраф'));
-    expect(isOn(group('Что со сдачей').getByRole('button', { name: 'Пересдача' }))).toBe(true);
     expect(saveButton().disabled).toBe(false);
 
-    await user.click(group('Что со сдачей').getByRole('button', { name: 'Записать сдачу' }));
+    await user.click(toggle('Записать сдачу'));
     expect(saveButton().disabled).toBe(true);
     await user.type(points(), '100');
     expect(title()).toBe('Мы сыграли');

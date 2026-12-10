@@ -279,7 +279,7 @@ class RoundRobinPage {
 
 class RulesPage {
   constructor(private page: Page) {}
-  /** Тумблер по подписи: «Сотня — 5 подряд», «Можно записать и сдачу». */
+  /** Тумблер по подписи: «Сотня — 5 подряд». */
   toggle(label: string): Locator {
     return this.page.getByRole('button', { name: L(label), exact: true });
   }
@@ -295,10 +295,6 @@ class RulesPage {
   }
   async preset(name: 'Клабор' | 'Харьков') {
     await this.page.getByRole('group', { name: L('Пресет правил') }).getByRole('button', { name: L(name) }).click();
-  }
-  /** «После штрафа пересдаёт»: тот же / следующий. */
-  async redealBy(who: 'тот же' | 'следующий') {
-    await this.page.getByRole('group', { name: L('Кто пересдаёт после штрафа') }).getByRole('button', { name: L(who), exact: true }).click();
   }
   async save() {
     await this.page.getByRole('button', { name: L('Сохранить') }).click();
@@ -492,8 +488,14 @@ class HandPage {
   async penaltyTo(team: string) {
     await this.group('Кому штраф').getByRole('button', { name: L(`Штраф ${L(team)}`) }).click();
   }
-  async penaltyKind(kind: 'Пересдача' | 'Записать сдачу') {
-    await this.group('Что со сдачей').getByRole('button', { name: L(kind) }).click();
+  /** Тумблер в панели штрафа (оба по умолчанию выключены). */
+  penaltyToggle(name: 'Записать сдачу' | 'Пересдаёт тот же'): Locator {
+    return this.page.locator(`.panel .toggle[aria-label="${L(name)}"]`);
+  }
+  async penaltyOption(name: 'Записать сдачу' | 'Пересдаёт тот же', on = true) {
+    const t = this.penaltyToggle(name);
+    if ((await t.getAttribute('aria-pressed')) !== String(on)) await t.click();
+    await expect(t).toHaveAttribute('aria-pressed', String(on));
   }
   async key(digits: string) {
     for (const d of digits) await this.group('Цифры').getByRole('button', { name: d, exact: true }).click();

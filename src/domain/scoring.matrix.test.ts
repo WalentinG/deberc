@@ -233,8 +233,8 @@ describe('штраф (penalty)', () => {
 
   it.each([
     { rules: {}, withScore: false, errors: [] },
-    { rules: {}, withScore: true, errors: ['Штраф вместе со сдачей выключен в правилах'] },
-    { rules: { penaltyWithScore: false }, withScore: true, errors: ['Штраф вместе со сдачей выключен в правилах'] },
+    { rules: {}, withScore: true, errors: [] },
+    { rules: { penaltyWithScore: false }, withScore: true, errors: [] },
     { rules: { penaltyWithScore: true }, withScore: true, errors: [] },
     { rules: { penaltyWithScore: true }, withScore: false, errors: [] },
   ])('валидация: правила $rules, withScore=$withScore', ({ rules, withScore, errors }) => {

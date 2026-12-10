@@ -8,25 +8,25 @@ export function dealerOf(firstDealer: TeamId, handIndex: number): TeamId {
   return handIndex % 2 === 0 ? firstDealer : other(firstDealer);
 }
 
-/** Сдача — «только штраф» (пересдача, очки не пишутся). */
-const isRedeal = (input: HandInput) => Boolean(input.penalty && !input.penalty.withScore);
 
 /**
  * Кто сдавал каждую сдачу и кто сдаёт следующую.
- * После пересдачи из-за штрафа очередь зависит от правила `penaltyRedeal`:
- * 'same' — пересдаёт тот же (очередь не сдвигается), 'next' — сдаёт следующий.
+ * Штраф с пометкой «Пересдача» (`penalty.redeal`) — очередь не сдвигается, сдаёт тот же.
+ * Старые сдачи без пометки: «только штраф» + правило `penaltyRedeal: 'same'` (по умолчанию) — тот же.
  */
 export function dealers(
   firstDealer: TeamId,
   hands: readonly { input: HandInput }[],
   rules: Pick<Rules, 'penaltyRedeal'>,
 ): { perHand: TeamId[]; next: TeamId } {
-  const same = (rules.penaltyRedeal ?? RULE_DEFAULTS.penaltyRedeal) === 'same';
+  const legacySame = (rules.penaltyRedeal ?? RULE_DEFAULTS.penaltyRedeal) === 'same';
+  const sameDealer = (input: HandInput) =>
+    Boolean(input.penalty && (input.penalty.redeal ?? (legacySame && !input.penalty.withScore)));
   let current = firstDealer;
   const perHand: TeamId[] = [];
   for (const h of hands) {
     perHand.push(current);
-    if (!(same && isRedeal(h.input))) current = other(current);
+    if (!sameDealer(h.input)) current = other(current);
   }
   return { perHand, next: current };
 }

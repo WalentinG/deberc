@@ -1412,6 +1412,13 @@ html.keyboard-open .screen__footer .btn {
   gap: 10px;
   padding: 12px;
 }
+/* Строки с тумблерами внутри панели (штраф): без своих отступов по бокам, разделитель сверху. */
+.panel__rows {
+  border-top: 1px solid var(--dn-separator);
+}
+.panel__rows .list-row {
+  padding: 8px 0;
+}
 
 /* ---------- Пометки в записке (значки) ---------- */
 .mark {

@@ -9,7 +9,6 @@ import {
   type Match,
   type Rules,
   type TeamId,
-  RULE_DEFAULTS,
 } from './types';
 import { applyHanging } from './hanging';
 import { entryRange, gameNumberOf, validateCombos, wordPoints } from './combos';
@@ -45,9 +44,6 @@ export function validateHand(input: HandInput, rules: Rules): string[] {
   }
 
   if (input.penalty) {
-    if (input.penalty.withScore && !(rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore)) {
-      errors.push('Штраф вместе со сдачей выключен в правилах');
-    }
     if (!Number.isInteger(input.penalty.points) || input.penalty.points <= 0) errors.push('Штраф — больше нуля');
   }
   return [...new Set(errors)];

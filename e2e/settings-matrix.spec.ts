@@ -105,7 +105,8 @@ test.describe('матрица: ввод сдачи — правила × сво�
       await expect(app.hand.pointsInput).toHaveAttribute('inputmode', showKeypad ? 'none' : 'numeric');
 
       await app.hand.tap('Штраф');
-      await expect(app.page.getByRole('group', { name: 'Что со сдачей' })).toHaveCount(c.penaltyWithScore ? 1 : 0);
+      // «Записать сдачу» и «Пересдаёт тот же» — всегда в панели штрафа, правило penaltyWithScore больше ни на что не влияет.
+      await expect(app.page.locator('.panel .toggle')).toHaveCount(2);
       await expectFitsWidth(app.page);
       await shot(app.page, testInfo, 'hand', `${c.file}_keypad-${+showKeypad}_penalty`);
       await app.hand.tap('Штраф');
@@ -392,7 +393,7 @@ test.describe('матрица: язык × формат записки × зна
       await app.hand.tap('Лыжа');
 
       await app.hand.tap('Штраф');
-      await app.hand.penaltyKind('Записать сдачу');
+      await app.hand.penaltyOption('Записать сдачу');
       await check('penalty-score');
 
       await app.hand.tap('Штраф');

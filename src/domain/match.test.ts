@@ -30,4 +30,13 @@ describe('dealers', () => {
     const withScore = h({ penalty: { team: 'A', points: 100, withScore: true } });
     expect(dealers('A', [withScore], {}).next).toBe('B');
   });
+
+  it('пометка «Пересдаёт тот же» у штрафа важнее старого правила — и со сдачей, и без', () => {
+    const p = (withScore: boolean, redeal: boolean) =>
+      h({ penalty: { team: 'A', points: 100, withScore, redeal } } as Partial<HandInput>);
+    expect(dealers('A', [p(false, true)], { penaltyRedeal: 'next' }).next).toBe('A');
+    expect(dealers('A', [p(false, false)], {}).next).toBe('B');
+    expect(dealers('A', [p(true, true)], {}).next).toBe('A');
+    expect(dealers('A', [p(true, false)], {}).next).toBe('B');
+  });
 });

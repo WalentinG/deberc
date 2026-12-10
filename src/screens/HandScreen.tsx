@@ -3,7 +3,8 @@ import { tr } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
-import { Stepper } from '../components/Controls';
+import { Stepper, Toggle } from '../components/Controls';
+import { Row } from '../components/List';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { resolveLedgerView } from '../components/ledgerView';
@@ -92,6 +93,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     init?.penalty?.points ?? rules?.manualPenalty ?? RULE_DEFAULTS.manualPenalty,
   );
   const [penaltyWithScore, setPenaltyWithScore] = useState(init?.penalty?.withScore ?? false);
+  /** Пересдача после штрафа: следующую сдачу сдаёт тот же. Старые сдачи без пометки — по старому правилу. */
+  const [penaltyRedeal, setPenaltyRedeal] = useState(
+    init?.penalty?.redeal ??
+      (init?.penalty
+        ? !init.penalty.withScore && (rules?.penaltyRedeal ?? RULE_DEFAULTS.penaltyRedeal) === 'same'
+        : false),
+  );
   /** Чьи очки вводим (в обычной сдаче). Старая сдача с досрочным закрытием (наследие) — очки закрывших. */
   const [entryTeam, setEntryTeam] = useState<TeamId>(init?.closing?.team ?? init?.playing ?? hangingOwner ?? dealer ?? 'A');
   const [digits, setDigits] = useState(() => initialDigits(init));
@@ -112,7 +120,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 
   const { teams } = match;
   const handIndex = existing ? match.hands.indexOf(existing) : match.hands.length;
-  const allowWithScore = rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore;
 
   // --- Собираем ввод ---
   // Лыжа: при штрафе-пересдаче (сдача не пишется) не бывает; при бэйте — только у получивших бэйт.
@@ -133,7 +140,10 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     bella,
     ski: activeSki,
     forcedBait: mode === 'bait' || undefined,
-    penalty: mode === 'penalty' ? { team: penaltyTeam, points: penaltyPoints, withScore: penaltyWithScore } : null,
+    penalty:
+      mode === 'penalty'
+        ? { team: penaltyTeam, points: penaltyPoints, withScore: penaltyWithScore, redeal: penaltyRedeal }
+        : null,
   };
 
   const errors: string[] = [];
@@ -465,19 +475,18 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               onChange={setPenaltyPoints}
             />
           </div>
-          {allowWithScore ? (
-            <SegmentedControl<'only' | 'score'>
-              label={tr("Что со сдачей")}
-              value={penaltyWithScore ? 'score' : 'only'}
-              options={[
-                { value: 'only', label: tr('Пересдача') },
-                { value: 'score', label: tr('Записать сдачу') },
-              ]}
-              onChange={(v) => setPenaltyWithScore(v === 'score')}
+          <div className="panel__rows">
+            <Row
+              label={tr("Записать сдачу")}
+              hint={penaltyWithScore ? tr("очки как обычно, плюс штраф") : tr("сдача не пишется — только штраф")}
+              right={<Toggle label={tr("Записать сдачу")} on={penaltyWithScore} onChange={setPenaltyWithScore} />}
             />
-          ) : (
-            <div className="muted small">{tr("Сдача не записывается — пересдача.")}</div>
-          )}
+            <Row
+              label={tr("Пересдаёт тот же")}
+              hint={penaltyRedeal ? tr("следующую сдачу сдаёт тот же") : tr("нет — сдаёт следующий по кругу")}
+              right={<Toggle label={tr("Пересдаёт тот же")} on={penaltyRedeal} onChange={setPenaltyRedeal} />}
+            />
+          </div>
         </div>
       )}
 

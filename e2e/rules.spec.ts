@@ -53,25 +53,26 @@ test.describe('досрочного закрытия «Партия!» нет', 
   });
 });
 
-test.describe('правило «Штраф: можно записать и сдачу»', () => {
-  test('выключено (по умолчанию): штраф — всегда пересдача', async ({ app }) => {
+test.describe('штраф: «Записать сдачу» и «Пересдаёт тот же» — в самой сдаче', () => {
+  test('по умолчанию оба выключены: сдача не пишется, только штраф', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
     await app.hand.tap('Штраф');
-    await expect(app.page.getByText('Сдача не записывается — пересдача.')).toBeVisible();
-    await expect(app.page.getByRole('group', { name: 'Что со сдачей' })).toHaveCount(0);
+    await expect(app.hand.penaltyToggle('Записать сдачу')).toHaveAttribute('aria-pressed', 'false');
+    await expect(app.hand.penaltyToggle('Пересдаёт тот же')).toHaveAttribute('aria-pressed', 'false');
     await expect(app.hand.pointsInput).toBeHidden();
     await app.hand.save();
     await app.sheet.expectScore(-100, 0);
   });
 
-  test('включено: можно выбрать «Записать сдачу» — очки и штраф вместе', async ({ app }) => {
-    await matchWithRules(app, () => app.rules.set('Можно записать и сдачу', true));
+  test('«Записать сдачу»: очки и штраф вместе — без настроек в правилах', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
     await app.sheet.addHand();
     await app.hand.tap('Штраф');
     await app.hand.penaltyTo('Вы');
-    await app.hand.penaltyKind('Записать сдачу');
+    await app.hand.penaltyOption('Записать сдачу');
     await expect(app.hand.saveButton).toBeDisabled();
     await app.hand.points(100);
     await expect(app.hand.resultLine).toContainText('100 : 62 →');
@@ -79,38 +80,36 @@ test.describe('правило «Штраф: можно записать и сд�
     await app.hand.save();
     await app.sheet.expectScore(100, -38);
   });
-});
 
-test.describe('правило «После штрафа пересдаёт»', () => {
-  /** Сдача 1 (сдают Мы) → штраф-пересдача на сдаче 2 (сдают Вы) → кто сдаёт дальше? */
-  async function playUntilRedeal(app: App) {
+  /** Сдача 1 (сдают Мы) → штраф на сдаче 2 (сдают Вы) → кто сдаёт дальше? */
+  async function playUntilPenalty(app: App, sameDealer: boolean) {
     await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
     await app.playHand('Мы', 100);
     await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
     await app.sheet.addHand();
     await app.hand.tap('Штраф');
+    if (sameDealer) await app.hand.penaltyOption('Пересдаёт тот же');
     await app.hand.save();
   }
 
-  test('тот же (по умолчанию): после штрафа сдают те же', async ({ app }) => {
+  test('без пересдачи (по умолчанию): сдаёт следующий; отмена возвращает очередь', async ({ app }) => {
     await app.open();
     await app.startMatch();
-    await playUntilRedeal(app);
+    await playUntilPenalty(app, false);
+    await app.sheet.expectSubtitle('сдача 3 · сдают Мы');
+    await app.sheet.undoLastHand();
+    await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
+  });
+
+  test('«Пересдаёт тот же»: после штрафа сдают те же', async ({ app }) => {
+    await app.open();
+    await app.startMatch();
+    await playUntilPenalty(app, true);
     await app.sheet.expectSubtitle('сдача 3 · сдают Вы');
     await app.playHand('Мы', 100);
     await app.sheet.expectSubtitle('сдача 4 · сдают Мы');
-    // На главной очередь та же.
     await app.back();
     await expect(app.page.getByText('Сдача 4 · сдают Мы')).toBeVisible();
-  });
-
-  test('следующий: очередь идёт дальше, как после обычной сдачи', async ({ app }) => {
-    await matchWithRules(app, () => app.rules.redealBy('следующий'));
-    await playUntilRedeal(app);
-    await app.sheet.expectSubtitle('сдача 3 · сдают Мы');
-    // Отмена штрафа возвращает очередь.
-    await app.sheet.undoLastHand();
-    await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
   });
 });
 

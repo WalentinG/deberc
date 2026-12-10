@@ -585,7 +585,6 @@ describe('Правила', () => {
 
   it.each([
     ['Сотня — 5 подряд', 'hundred', false],
-    ['Можно записать и сдачу', 'penaltyWithScore', false],
   ] as const)('тумблер «%s» (%s) сохраняется в правила по умолчанию', async (label, key, initial) => {
     const user = openRules();
     expect(isOn(toggle(label))).toBe(initial);
@@ -686,14 +685,11 @@ describe('Правила', () => {
     expect(currentScreen()).toEqual({ name: 'newMatch' });
   });
 
-  it('«После штрафа пересдаёт»: по умолчанию тот же, можно выбрать следующего', async () => {
-    const user = openRules();
-    const redeal = group('Кто пересдаёт после штрафа');
-    expect(isOn(redeal.getByRole('button', { name: 'тот же' }))).toBe(true);
-    await user.click(redeal.getByRole('button', { name: 'следующий' }));
-    expect(isOn(redeal.getByRole('button', { name: 'следующий' }))).toBe(true);
-    await user.click(button('Сохранить'));
-    expect(store().defaultRules).toEqual({ ...klabor, penaltyRedeal: 'next' });
+  it('«Можно записать и сдачу» и «кто пересдаёт» — не в правилах, а в самой сдаче', () => {
+    openRules();
+    expect(screen.queryByText('Можно записать и сдачу')).toBeNull();
+    expect(screen.queryByText('После штрафа пересдаёт')).toBeNull();
+    expect(screen.getByText('По умолчанию')).toBeTruthy();
   });
 
   it('пункты «скоро» выключены', () => {

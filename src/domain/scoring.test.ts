@@ -172,10 +172,10 @@ describe('особые сдачи', () => {
     expect(r.penalties.B).toBe(100);
   });
 
-  it('валидация: штраф со сдачей — только если разрешён правилами', () => {
+  it('валидация: штраф со сдачей можно всегда — выбирается при вводе, а не в правилах', () => {
     const i = input({ penalty: { team: 'B', points: 100, withScore: true } });
-    expect(validateHand(i, klabor)).toContain('Штраф вместе со сдачей выключен в правилах');
-    expect(validateHand(i, { ...klabor, penaltyWithScore: true })).toEqual([]);
+    expect(validateHand(i, klabor)).toEqual([]);
+    expect(validateHand(i, { ...klabor, penaltyWithScore: false })).toEqual([]);
   });
 
   it('валидация: комбинации обеим командам нельзя', () => {

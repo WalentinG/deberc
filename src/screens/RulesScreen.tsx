@@ -198,31 +198,6 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
             />
           }
         />
-        <Row
-          label={tr("После штрафа пересдаёт")}
-          right={
-            <SegmentedControl<'same' | 'next'>
-              label={tr("Кто пересдаёт после штрафа")}
-              value={rules.penaltyRedeal ?? RULE_DEFAULTS.penaltyRedeal}
-              options={[
-                { value: 'same', label: tr('тот же') },
-                { value: 'next', label: tr('следующий') },
-              ]}
-              onChange={(penaltyRedeal) => setRules({ ...rules, penaltyRedeal })}
-            />
-          }
-        />
-        <Row
-          label={tr("Можно записать и сдачу")}
-          hint={tr("иначе штраф и пересдача")}
-          right={
-            <Toggle
-              label={tr("Можно записать и сдачу")}
-              on={rules.penaltyWithScore ?? RULE_DEFAULTS.penaltyWithScore}
-              onChange={(penaltyWithScore) => setRules({ ...rules, penaltyWithScore })}
-            />
-          }
-        />
       </ListSection>
     </Screen>
   );
