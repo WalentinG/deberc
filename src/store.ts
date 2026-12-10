@@ -44,7 +44,8 @@ export type Screen =
   | { name: 'helpRules' }
   | { name: 'helpDisputes' }
   /** Справка «Ачивки»: все ачивки со значками и условиями; focus — к какой прокрутить (нажали «Все ачивки» у значка). */
-  | { name: 'helpAchievements'; focus?: string };
+  | { name: 'helpAchievements'; focus?: string }
+  | { name: 'homeScreenGuide' };
 
 /** Куда ведёт нажатие на партию в списке: законченная — итоги, идущая — записка. */
 export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>

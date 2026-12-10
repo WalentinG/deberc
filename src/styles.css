@@ -3036,3 +3036,69 @@ html.theme-newyear .screen {
   padding: 10px 0 2px;
   text-align: center;
 }
+
+/* «На экран «Домой»»: кнопка вверху, шаги со скриншотами ниже. */
+.home-guide__top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  text-align: center;
+}
+.home-guide__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+}
+.home-guide__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-guide__done {
+  color: var(--dn-success);
+  font-weight: 600;
+}
+.home-guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-guide__step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.home-guide__step-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.home-guide__num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-guide__img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  align-self: center;
+  border-radius: 14px;
+  border: 1px solid var(--dn-separator);
+}

@@ -109,33 +109,36 @@ describe('полноэкранный режим (Telegram 8.0)', () => {
   });
 });
 
-describe('ярлык на главном экране (Telegram 8.0)', () => {
-  it('ярлыка нет — кнопка «Добавить» просит Telegram его создать; после добавления — «уже добавлен»', async () => {
+describe('значок на экране «Домой» (Telegram 8.0)', () => {
+  it('строка в настройках открывает экран: вверху «Добавить» просит Telegram создать значок; после — «уже на экране»', async () => {
     const user = renderApp({ name: 'settings' });
-    expect(screen.getByText('Ярлык на главном экране')).toBeTruthy();
+    await user.click(screen.getByText('Значок на экране «Домой»'));
+    expect(screen.getByText('Как добавить на iPhone')).toBeTruthy();
+    expect(document.querySelectorAll('.home-guide__step')).toHaveLength(5);
+    expect(document.querySelectorAll('.home-guide__img')).toHaveLength(4);
     await user.click(screen.getByRole('button', { name: 'Добавить' }));
     expect(tgStub.addToHomeScreen).toHaveBeenCalledTimes(1);
     tgStub.emit('homeScreenAdded');
-    expect(await screen.findByText('уже добавлен')).toBeTruthy();
+    expect(await screen.findByText('Значок уже на экране «Домой»')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull();
   });
 
-  it('ярлык уже есть — без кнопки', () => {
+  it('значок уже есть — без кнопки; в настройках — «уже добавлен»', () => {
     tgStub.homeStatus = 'added';
     renderApp({ name: 'settings' });
     expect(screen.getByText('уже добавлен')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull();
   });
 
   it('статус неизвестен — кнопка есть', () => {
     tgStub.homeStatus = 'unknown';
-    renderApp({ name: 'settings' });
+    renderApp({ name: 'homeScreenGuide' });
     expect(screen.getByRole('button', { name: 'Добавить' })).toBeTruthy();
   });
 
-  it('устройство не поддерживает — строки нет', () => {
+  it('Telegram не умеет — кнопки нет, но инструкция по шагам есть', () => {
     tgStub.homeStatus = 'unsupported';
-    renderApp({ name: 'settings' });
-    expect(screen.queryByText('Ярлык на главном экране')).toBeNull();
+    renderApp({ name: 'homeScreenGuide' });
+    expect(screen.queryByRole('button', { name: 'Добавить' })).toBeNull();
+    expect(document.querySelectorAll('.home-guide__step')).toHaveLength(5);
   });
 });
