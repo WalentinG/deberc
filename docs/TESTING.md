@@ -74,8 +74,17 @@ src/api/
                        (новее/старее/равно, в очереди или нет, удаления, «сироты»)
   sync.test.ts         очередь и обмен: два «телефона» с общим сервером в памяти — первая выгрузка, офлайн-запись
                        переживает перезапуск, правки с обеих сторон, удаление против правки, правка во время отправки, выход
-src/test/api.ts       fakeServer() — fetch-заглушка сервера по docs/API.md (с /v1/sync); profile(), session(), memoryStorage()
-src/test/syncServer.ts memorySyncServer() — /v1/sync в памяти (LWW, tombstone, курсор) для fakeServer и e2e ApiStub
+  shareModel.test.ts   общий доступ, чистая часть: роль в партии и группе (чужая без сведений — зритель), что убрать при
+                       отзыве доступа, аватарки участников
+src/test/api.ts       fakeServer() — fetch-заглушка сервера по docs/API.md (с /v1/sync и общим доступом); profile(), session(), memoryStorage()
+src/test/syncServer.ts memorySyncServer() — сервер в памяти: /v1/sync (LWW, tombstone, курсор, права owner/editor/viewer,
+                       группы), приглашения, участники, /v1/people, /v1/shared, ресинк — для fakeServer и e2e ApiStub
+src/share/qr.test.ts  свой QR-модуль: версия по длине, искатели, UTF-8, отпечаток (совместимость сверена с python qrcode и jsQR)
+src/invite.test.ts    код приглашения из start_param и из текста QR
+src/screens/sharing.test.tsx          общий доступ глазами игрока: без сервера — ничего; «Общий доступ» круговой (QR,
+                                      ссылка startapp), участники (роль, убрать), зритель / редактор в записке, отзыв
+                                      доступа, «Приглашение» (превью, присоединиться, истёк), «За столом», «С кем играл»,
+                                      без связи, по-украински, запуск по ссылке
 src/screens/sync.test.tsx             синхронизация глазами игрока: первая выгрузка, партия с другого телефона,
                                       «не синхронизировано (N)» → «Синхронизировать сейчас», без сервера — ничего
 src/screens/profile.test.tsx           без сервера — ни запросов, ни UI; вне Telegram; аватарка, профиль, «нет связи», выход
@@ -103,14 +112,16 @@ e2e/
                        недоступен → «нет связи» → снова «в сети»; вне Telegram — «откройте в Telegram», запросов нет
   sync.spec.ts         синхронизация (проект `backend`): два телефона одного игрока (два контекста браузера, общий
                        сервер-заглушка) — партия с одного появляется на другом и обратно; офлайн-сдачи уходят после связи
+  sharing.spec.ts      общий доступ (проект `backend`): Алиса делится круговой как зритель → Боб по ссылке видит все
+                       партии и не пишет; Боб-редактор пишет сдачу — она появляется у Алисы; Боб в «За столом» по аватарке
   support/account.ts   openInTelegram() — заглушка Telegram.WebApp с initData; ApiStub — сервер через page.route
-                       (с /v1/sync); secondPhone() — второй контекст; ProfilePage
+                       (с /v1/sync и общим доступом); secondPhone(…, user) — второй контекст; ProfilePage, SharingPage
 ```
 
 **Две сборки в e2e.** Основная (`chromium`, порт 4317) — без сервера (`VITE_API_URL` пуст), как прод без `API_URL`;
 в `settings.spec.ts` есть проверка «без сервера — ни аватарки, ни строки «Аккаунт», ни одного запроса наружу».
 Вторая (`backend`, порт 4318, папка `dist-e2e-api/`) собрана с `VITE_API_URL=https://api.klabor.test` — по ней идут
-только `account.spec.ts` и `sync.spec.ts`; хоста нет, все запросы ловит `ApiStub`. Обе собирает и поднимает сам `playwright test`.
+только `account.spec.ts`, `sync.spec.ts` и `sharing.spec.ts`; хоста нет, все запросы ловит `ApiStub`. Обе собирает и поднимает сам `playwright test`.
 
 ## Матрица настроек
 
@@ -199,7 +210,13 @@ E2E_VISUAL=1 npx playwright test settings-matrix                      # срав
 `app.playHand('Мы', 162, 'Нет, записать так')`. Победная сдача сама открывает итоги: жди `app.expectEnd('Победа «Мы»')`.
 
 **Сервер** (`server/`): свои тесты — `cd server && npm test` (в т.ч. `test/sync.test.ts`: два телефона одного
-игрока, офлайн-правки с обеих сторон, удаление против правки, повторная отправка, чужие данные, members/роли, страницы).
+игрока, офлайн-правки с обеих сторон, удаление против правки, повторная отправка, чужие данные, members/роли, страницы;
+`test/sharing.test.ts`: кто кого может звать, превью/принятие/срок/отзыв, зритель не пишет, редактор пишет, круговая
+даёт все партии (и будущие), ресинк старых записей новому участнику, участники и роли, /v1/shared, /v1/people,
+игроки за столом).
+
+**Общий доступ в e2e** — `e2e/sharing.spec.ts` (проект `backend`): два контекста разных игроков (`secondPhone(…, BOB)`)
+с общим `memorySyncServer`; page object `SharingPage` в `e2e/support/account.ts`.
 
 **Новое в аккаунте / работе с сервером:** логика — в `src/api/account.ts` и тест в `account.test.ts` с `fakeServer()`;
 экран — тест в `profile.test.tsx` (вне Telegram) или `profile.telegram.test.tsx` (в Telegram, заглушка `window.Telegram`
