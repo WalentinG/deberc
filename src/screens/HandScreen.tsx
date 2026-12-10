@@ -381,7 +381,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       )}
 
       {/* --- Кто играл + за слово: две колонки. Шапка колонки — выбор играющих и «+N за слово». --- */}
-      <div className="card word-board" role="group" aria-label={tr('Кто играл')}>
+      <div className="word-board" role="group" aria-label={tr('Кто играл')}>
         {TEAMS.map((t) => {
           const points = wordPoints(word, t);
           return (
@@ -394,7 +394,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               >
                 <span className="combo-team__name">{teams[t].name}</span>
                 {/* Место под «+N» есть всегда — шапка не прыгает. */}
-                <span className={points > 0 ? 'word-pill' : 'word-pill word-pill--none'} aria-hidden="true">
+                <span className="word-board__plus" aria-hidden="true">
                   {points > 0 ? `+${points}` : ''}
                 </span>
               </button>

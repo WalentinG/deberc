@@ -1077,22 +1077,22 @@ html.keyboard-open .screen__grow {
   font-weight: 700;
   white-space: nowrap;
 }
-/* Ввод сдачи: две колонки «пара — её комбинации». Шапка колонки — кто играл и «+N за слово». */
+/* Ввод сдачи: две колонки «пара — её комбинации», без карточки и рамок.
+   Шапка колонки — кто играл (подчёркнута) и «+N за слово»; комбинации — текст, подложка только у выбранной. */
 .word-board {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: 0;
+  gap: 16px;
 }
 .combo-team--col {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: 4px;
+  padding: 0;
   min-width: 0;
 }
 .combo-team--col + .combo-team--col {
   border-top: 0;
-  border-left: 1px solid var(--dn-separator);
 }
 .word-board__team {
   display: flex;
@@ -1100,38 +1100,52 @@ html.keyboard-open .screen__grow {
   justify-content: space-between;
   gap: 6px;
   min-height: 44px;
-  padding: 4px 6px 4px 12px;
+  margin-bottom: 4px;
+  padding: 0 4px;
   border: 0;
-  border-radius: 10px;
-  background: var(--dn-track);
+  border-bottom: 2px solid var(--dn-border);
+  background: transparent;
   color: var(--dn-hint);
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 700;
 }
 .word-board__team[aria-pressed='true'] {
-  background: var(--dn-accent-soft);
+  border-bottom-color: var(--dn-accent);
   color: var(--dn-text);
-  box-shadow: inset 0 0 0 1.5px var(--dn-accent);
 }
 .word-board__team .combo-team__name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 700;
 }
-.word-pill--none {
-  visibility: hidden;
-  min-width: 36px;
+.word-board__plus {
+  color: var(--dn-accent);
+  font-size: 14px;
+  font-weight: 600;
 }
 .combo-team--col .combo-team__chips {
   flex-direction: column;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 4px;
 }
 .combo-team--col .chip {
   display: flex;
   align-items: center;
+  gap: 8px;
   width: 100%;
+  height: 38px;
+  padding: 0 10px;
   justify-content: flex-start;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dn-hint);
+  font-size: 15px;
+}
+.combo-team--col .chip[aria-pressed='true'] {
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-weight: 600;
 }
 .chip-pair {
   display: flex;
@@ -1144,7 +1158,13 @@ html.keyboard-open .screen__grow {
 }
 .combo-team--col .chip-minus {
   flex: none;
+  width: 38px;
+  height: 38px;
   margin-left: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dn-hint);
 }
 .word-pill--empty {
   background: var(--dn-track);
