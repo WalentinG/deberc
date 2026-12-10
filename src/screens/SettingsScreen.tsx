@@ -16,6 +16,8 @@ import { AUTHOR_LINK } from '../links';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
 import { useSeriesPrefs } from '../components/SeriesBits';
+import { hasBackend, useAccount } from '../api';
+import { connectionText, fullName } from '../components/Avatar';
 import { DEALER_STYLES, HAND_ORDERS, handOrder, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
@@ -50,6 +52,8 @@ export function SettingsScreen() {
   return (
     <Screen>
       <TopBar title={tr("Настройки")} />
+
+      {hasBackend() && <AccountSection />}
 
       <ListSection title={tr("Игра")}>
         <Row label={tr("Правила по умолчанию")} value={presetName(defaultRules)} onClick={openRules} />
@@ -187,5 +191,21 @@ export function SettingsScreen() {
         {APP_COMMIT && ` (${APP_COMMIT})`}
       </div>
     </Screen>
+  );
+}
+
+/** Настройки → Аккаунт: строка «Профиль» (только когда сервер настроен). */
+function AccountSection() {
+  const go = useStore((s) => s.go);
+  const { profile, connection } = useAccount();
+  return (
+    <ListSection title={tr("Аккаунт")}>
+      <Row
+        label={tr("Профиль")}
+        hint={profile ? fullName(profile) : undefined}
+        value={profile ? connectionText(connection) : tr("не выполнен вход")}
+        onClick={() => go({ name: 'profile' })}
+      />
+    </ListSection>
   );
 }

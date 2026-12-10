@@ -509,3 +509,20 @@ test.describe('голосовой ввод', () => {
     await app.sheet.expectScore(112, 70);
   });
 });
+
+test.describe('без сервера (VITE_API_URL пуст)', () => {
+  test('нет аватарки и строки «Аккаунт», наружу ни одного запроса', async ({ app, page, baseURL }) => {
+    const outside: string[] = [];
+    page.on('request', (r) => {
+      // Скрипт Telegram и шрифты блокирует фикстура — это не запросы приложения к серверу.
+      if (!r.url().startsWith(baseURL!) && !/telegram\.org|fonts\.(googleapis|gstatic)/.test(r.url())) outside.push(r.url());
+    });
+    await app.open();
+    await expect(app.profile.brand).toBeVisible();
+    await expect(app.profile.avatar).toHaveCount(0);
+    await app.home.openSettings();
+    await expect(page.getByText(app.t('Аккаунт'), { exact: true })).toHaveCount(0);
+    await expect(app.profile.settingsRow).toHaveCount(0);
+    expect(outside).toEqual([]);
+  });
+});

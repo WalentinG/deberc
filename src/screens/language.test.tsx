@@ -210,6 +210,7 @@ describe('украинский интерфейс: ключевые экраны
     ['справка: как вести записку', { name: 'helpHowTo' }],
     ['справка: правила', { name: 'helpRules' }],
     ['справка: спорные сдачи', { name: 'helpDisputes' }],
+    ['профиль (не вошли)', { name: 'profile' }],
   ] as [string, Screen][])('%s', (_name, at) => {
     openUk(at);
     expect(untranslated()).toEqual([]);

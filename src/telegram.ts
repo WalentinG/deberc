@@ -28,7 +28,11 @@ export interface TelegramWebApp {
   expand(): void;
   colorScheme: 'light' | 'dark';
   themeParams: Record<string, string | undefined>;
-  initDataUnsafe?: { user?: { id: number; first_name: string; username?: string; language_code?: string } };
+  /** Подписанные данные запуска (для входа на сервер); '' или нет — открыто не из Telegram. */
+  initData?: string;
+  initDataUnsafe?: {
+    user?: { id: number; first_name: string; last_name?: string; username?: string; language_code?: string; photo_url?: string };
+  };
   BackButton: TelegramBackButton;
   HapticFeedback: TelegramHaptic;
   CloudStorage?: TelegramCloudStorage;
@@ -69,7 +73,7 @@ declare global {
 export const tg: TelegramWebApp | undefined = window.Telegram?.WebApp;
 
 /** true, если открыто внутри Telegram (есть initData). */
-export const isInTelegram = Boolean(tg && (tg as unknown as { initData?: string }).initData);
+export const isInTelegram = Boolean(tg?.initData);
 
 /** Облачное хранилище — только внутри Telegram 6.9+; в браузере и старых клиентах его нет (остаётся localStorage). */
 export const cloudStorage: TelegramCloudStorage | undefined =

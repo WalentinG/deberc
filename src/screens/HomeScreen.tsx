@@ -19,6 +19,8 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { PullIndicator } from '../components/PullIndicator';
 import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 import { RoundRobinChip } from '../components/RoundRobinBits';
+import { hasBackend, useAccount } from '../api';
+import { Avatar } from '../components/Avatar';
 
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
 export function HomeScreen() {
@@ -57,10 +59,7 @@ export function HomeScreen() {
       <Garland />
       <div className="topbar">
         <span className="home-head">
-          {/* Значок приложения — белла (король и дама козырей). */}
-          <span className="brand" aria-hidden="true">
-            <MarkIcon kind="bella" style="fill" size={24} />
-          </span>
+          <HomeBadge />
           <span className="home-head__text">
             <b className="home-head__title">{tr("Клабор")}</b>
             <span className="home-head__sub">{tr("записка для пары на пару")}</span>
@@ -118,6 +117,27 @@ export function HomeScreen() {
         </>
       )}
     </Screen>
+  );
+}
+
+/**
+ * Слева в шапке главной: вошли на сервер — аватарка (нажатие — «Профиль») на месте значка приложения,
+ * иначе — значок приложения (белла: король и дама козырей). Шапка не меняет размеров.
+ */
+function HomeBadge() {
+  const { profile, connection } = useAccount();
+  const go = useStore((s) => s.go);
+  if (hasBackend() && profile) {
+    return (
+      <button className="home-avatar" aria-label={tr('Профиль')} onClick={() => go({ name: 'profile' })}>
+        <Avatar profile={profile} size={40} status={connection} />
+      </button>
+    );
+  }
+  return (
+    <span className="brand" aria-hidden="true">
+      <MarkIcon kind="bella" style="fill" size={24} />
+    </span>
   );
 }
 

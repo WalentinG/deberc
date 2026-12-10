@@ -6,6 +6,7 @@ import type { Match, Rules } from '../../src/domain/types';
 import { DISPUTES } from '../../src/help/disputes';
 import { loc, setLang, t as L, type Lang } from '../../src/i18n';
 import type { AppSettings } from '../../src/store';
+import { ProfilePage } from './account';
 
 // Подписи в page objects написаны по-русски и переводятся тем же словарём, что и приложение (L = t из src/i18n).
 // Поэтому один и тот же сценарий можно прогнать на любом языке: app.useLang('uk').
@@ -734,6 +735,8 @@ export class App {
   readonly shareImage: ShareImagePage;
   readonly series: SeriesPage;
   readonly roundRobin: RoundRobinPage;
+  /** Аватарка на главной и экран «Профиль» (вход и режимы — e2e/account.spec.ts). */
+  readonly profile: ProfilePage;
 
   constructor(readonly page: Page) {
     this.dialogs = new Dialogs(page);
@@ -747,6 +750,7 @@ export class App {
     this.shareImage = new ShareImagePage(page);
     this.series = new SeriesPage(page, this.dialogs);
     this.roundRobin = new RoundRobinPage(page, this.dialogs);
+    this.profile = new ProfilePage(page);
   }
 
   /** Открывает приложение. saved — что «уже лежит» в памяти телефона (партии, настройки, тема). */

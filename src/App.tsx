@@ -25,6 +25,7 @@ import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
 import { HomeScreenGuide } from './screens/HomeScreenGuide';
 import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
+import { ProfileScreen } from './screens/ProfileScreen';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useWakeLock } from './hooks/useWakeLock';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
@@ -160,5 +161,7 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <AchievementsHelpScreen focus={screen.focus} />;
     case 'homeScreenGuide':
       return <HomeScreenGuide />;
+    case 'profile':
+      return <ProfileScreen />;
   }
 }

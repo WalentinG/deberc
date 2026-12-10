@@ -10,6 +10,10 @@ import { defineConfig } from '@playwright/test';
 //   E2E_VISUAL  — 1: сравнивать скриншоты матрицы настроек с эталонами (по умолчанию только сохраняем).
 
 const PORT = Number(process.env.E2E_PORT ?? 4317);
+// Вторая сборка — с настроенным сервером (вход, профиль, режимы): адрес выдуманный, запросы ловит page.route
+// (e2e/support/account.ts). Основная сборка — без сервера, как сейчас в проде без API_URL.
+const API_PORT = PORT + 1;
+const E2E_API_URL = 'https://api.klabor.test'; // то же — API_URL в e2e/support/account.ts
 const CI = Boolean(process.env.CI);
 
 export default defineConfig({
@@ -36,11 +40,24 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     launchOptions: { executablePath: process.env.PW_CHROME || undefined },
   },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
-  webServer: {
-    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !CI,
-    timeout: 120_000,
-  },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /account\.spec\.ts$/ },
+    // Аккаунт: та же вёрстка, но сборка с VITE_API_URL — свой preview на соседнем порту.
+    { name: 'backend', use: { browserName: 'chromium', baseURL: `http://localhost:${API_PORT}` }, testMatch: /account\.spec\.ts$/ },
+  ],
+  webServer: [
+    {
+      // VITE_API_URL пуст явно: основная сборка — «сервера нет», даже если он задан в окружении.
+      command: `VITE_API_URL= npm run build && npm run preview -- --port ${PORT} --strictPort`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+    },
+    {
+      command: `VITE_API_URL=${E2E_API_URL} npx vite build --outDir dist-e2e-api && npx vite preview --outDir dist-e2e-api --port ${API_PORT} --strictPort`,
+      url: `http://localhost:${API_PORT}`,
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+    },
+  ],
 });

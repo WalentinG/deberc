@@ -7,6 +7,7 @@ import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/type
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
 import { knownThemeId, TELEGRAM_THEME_ID, type SchemeMode } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
+import { SIGNED_OUT_VIEW, type AccountView } from './api/account';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
@@ -45,7 +46,9 @@ export type Screen =
   | { name: 'helpDisputes' }
   /** Справка «Ачивки»: все ачивки со значками и условиями; focus — к какой прокрутить (нажали «Все ачивки» у значка). */
   | { name: 'helpAchievements'; focus?: string }
-  | { name: 'homeScreenGuide' };
+  | { name: 'homeScreenGuide' }
+  /** Профиль: аватар, имя, режим онлайн/офлайн, «Выйти на этом телефоне». Только когда сервер настроен. */
+  | { name: 'profile' };
 
 /** Куда ведёт нажатие на партию в списке: законченная — итоги, идущая — записка. */
 export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>
@@ -170,6 +173,8 @@ interface State {
   settingsAt?: number;
   /** Где сейчас хранятся данные: только здесь, в облаке Telegram, или облако не отвечает. Не сохраняется. */
   cloud: CloudStatus;
+  /** Вход на сервер и режим соединения (см. api/account.ts). Не сохраняется: токен и профиль — в своих ключах localStorage. */
+  account: AccountView;
   themeId: string;
   settings: AppSettings;
   /** Правила, с которыми создаётся новая партия. */
@@ -260,6 +265,7 @@ export const useStore = create<State>()(
       matches: [],
       deleted: {},
       cloud: 'off',
+      account: SIGNED_OUT_VIEW,
       themeId: TELEGRAM_THEME_ID,
       settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },

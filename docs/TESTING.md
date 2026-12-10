@@ -66,6 +66,13 @@ src/share/
   roundRobinImage.test.ts  итог круговой картинкой: таблица игроков и «кто кому»
   seriesImage.test.ts  итог серии картинкой: серия → тексты и раскладка
   endImage.test.ts     картинка итогов (как экран итогов): кубок, пометки по «Значкам», график, без победителя, расчёт, серия, ачивки
+src/api/
+  client.test.ts       клиент API: адреса, Bearer, разбор ошибок {error:{code}}, 5xx без JSON, нет сети, таймаут
+  session.test.ts      сессия в localStorage: когда входить заново (7 дней, истёк, другой аккаунт), мусор, нет доступа
+  account.test.ts      вход и режимы: тихий вход, /me, 401 → один перевход, «нет связи» и /health с паузой, выход
+src/test/api.ts       fakeServer() — fetch-заглушка сервера по docs/API.md; profile(), session(), memoryStorage()
+src/screens/profile.test.tsx           без сервера — ни запросов, ни UI; вне Telegram; аватарка, профиль, «нет связи», выход
+src/screens/profile.telegram.test.tsx  в Telegram: тихий вход, «Войти через Telegram» после выхода, неудачный вход
 src/themes/themes.test.ts    темы: полные токены, порядок, контраст ≥ 4.5:1 (светлая и тёмная), тема × режим (Светлая/Тёмная/Авто) × схема Telegram, декор и его переменные, удалённая «felt» → «Как в Telegram»
 src/store.test.ts            стор: значения по умолчанию, навигация, сохранение и старые сохранения
 src/cloud/
@@ -84,7 +91,15 @@ e2e/
   achievements.spec.ts много ачивок у пары переносятся (экран и картинка, светлая/тёмная), «Все ачивки ›» → справка «Ачивки» с прокруткой
   series.spec.ts       серия партий: реванш за реваншем → чип серии → блок на итогах → экран серии → перезапуск → «Закончить серию»; закончили → возобновили → реванш продолжает её; серии выключены — реванш без серии
   settings-matrix.spec.ts   МАТРИЦА: все сочетания настроек + скриншоты
+  account.spec.ts      аккаунт (проект `backend`): тихий вход в Telegram → аватарка → профиль → выход; офлайн и сервер
+                       недоступен → «нет связи» → снова «в сети»; вне Telegram — «откройте в Telegram», запросов нет
+  support/account.ts   openInTelegram() — заглушка Telegram.WebApp с initData; ApiStub — сервер через page.route; ProfilePage
 ```
+
+**Две сборки в e2e.** Основная (`chromium`, порт 4317) — без сервера (`VITE_API_URL` пуст), как прод без `API_URL`;
+в `settings.spec.ts` есть проверка «без сервера — ни аватарки, ни строки «Аккаунт», ни одного запроса наружу».
+Вторая (`backend`, порт 4318, папка `dist-e2e-api/`) собрана с `VITE_API_URL=https://api.klabor.test` — по ней идёт
+только `account.spec.ts`; хоста нет, все запросы ловит `ApiStub`. Обе собирает и поднимает сам `playwright test`.
 
 ## Матрица настроек
 
@@ -171,6 +186,10 @@ E2E_VISUAL=1 npx playwright test settings-matrix                      # срав
 
 **В e2e сдача с 0 или 162 в картах** вызывает вопрос «Лыжа у …?» — передавай ответ третьим аргументом
 `app.playHand('Мы', 162, 'Нет, записать так')`. Победная сдача сама открывает итоги: жди `app.expectEnd('Победа «Мы»')`.
+
+**Новое в аккаунте / работе с сервером:** логика — в `src/api/account.ts` и тест в `account.test.ts` с `fakeServer()`;
+экран — тест в `profile.test.tsx` (вне Telegram) или `profile.telegram.test.tsx` (в Telegram, заглушка `window.Telegram`
+до импортов); путь игрока — в `e2e/account.spec.ts`. Каждый раз проверь, что без `VITE_API_URL` нет ни запросов, ни UI.
 
 **Новый экран или действие:**
 
