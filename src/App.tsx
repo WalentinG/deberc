@@ -81,7 +81,7 @@ export function App() {
 
   const screen = useStore((s) => s.stack[s.stack.length - 1]!);
   useFullscreen();
-  useKeyboardOpen();
+  useKeyboardOpen(useStore((s) => s.stack.length + ':' + s.stack[s.stack.length - 1]?.name));
   // Экран не гаснет (по настройке), пока открыта записка или ввод сдачи незаконченной партии.
   const keepAwake = useStore((s) => {
     if (!s.settings.keepAwake) return false;

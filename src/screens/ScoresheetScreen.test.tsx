@@ -354,7 +354,7 @@ describe('порядок сдач и «кто сдавал» из настрое
     [...document.querySelector('.paper__col, .ledger')!.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')!.match(/\d+/)![0]);
 
   it.each(
-    LEDGER_FORMATS.flatMap((f) =>
+    LEDGER_FORMATS.filter((f) => !f.strip).flatMap((f) =>
       [undefined, true, false].flatMap((newestFirst) => [undefined, ...DEALER_STYLES.map((d) => d.id)].map((dealerStyle) => ({ format: f.id, newestFirst, dealerStyle }))),
     ),
   )('формат $format, новые сверху: $newestFirst, кто сдавал: $dealerStyle', ({ format, newestFirst, dealerStyle }) => {
@@ -387,7 +387,7 @@ describe('порядок сдач и «кто сдавал» из настрое
     expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
   });
 
-  it.each(LEDGER_FORMATS.flatMap((f) => [undefined, ...LEDGER_ALIGNS.map((a) => a.id)].map((ledgerAlign) => ({ format: f.id, ledgerAlign }))))(
+  it.each(LEDGER_FORMATS.filter((f) => !f.strip).flatMap((f) => [undefined, ...LEDGER_ALIGNS.map((a) => a.id)].map((ledgerAlign) => ({ format: f.id, ledgerAlign }))))(
     'формат $format, расположение цифр: $ledgerAlign',
     ({ format, ledgerAlign }) => {
       setSettings({ ledgerFormat: format, ledgerAlign });
@@ -415,7 +415,7 @@ describe('порядок сдач и «кто сдавал» из настрое
 describe('вид записки из настроек: формат × значки × шрифт', () => {
   const sample: Partial<HandInput>[] = [hands.made({ combos: { A: ['terz'], B: [] } }), hands.bait(), hands.ski()];
 
-  it.each(LEDGER_FORMATS.flatMap((f) => MARK_STYLES.map((m) => ({ format: f.id, marks: m.id }))))(
+  it.each(LEDGER_FORMATS.filter((f) => !f.strip).flatMap((f) => MARK_STYLES.map((m) => ({ format: f.id, marks: m.id }))))(
     'формат $format, значки $marks',
     ({ format, marks }) => {
       setSettings({ ledgerFormat: format, markStyle: marks, ledgerFont: 'mono' });

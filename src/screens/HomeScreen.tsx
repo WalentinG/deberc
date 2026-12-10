@@ -62,7 +62,7 @@ export function HomeScreen() {
             <MarkIcon kind="bella" style="fill" size={24} />
           </span>
           <span className="home-head__text">
-            <b className="home-head__title">{tr("Деберц")}</b>
+            <b className="home-head__title">{tr("Клабор")}</b>
             <span className="home-head__sub">{tr("записка для пары на пару")}</span>
           </span>
         </span>
@@ -210,15 +210,16 @@ export function MatchRow({
     <button className="home-row" aria-label={`${teams.A.name} — ${teams.B.name} ${state.totals.A} : ${state.totals.B}`} onClick={() => go(matchScreen(match))}>
       {(['A', 'B'] as const).map((t) => (
         <span key={t} className={winner === t ? 'home-row__line home-row__line--win' : winner ? 'home-row__line home-row__line--lose' : 'home-row__line'}>
-          <span className="home-row__name">
+          <span className="home-row__name">{teams[t].name}</span>
+          {/* Кубок — справа, у счёта: имена стоят ровно, не сдвигаются. */}
+          <span className="home-row__pts">
             {winner === t && (
               <span className="home-row__cup" aria-label={tr('победа')} role="img">
                 <Icon name="trophy" size={14} />
               </span>
             )}
-            {teams[t].name}
+            {state.totals[t]}
           </span>
-          <span className="home-row__pts">{state.totals[t]}</span>
         </span>
       ))}
       {(marks.length > 0 || status) && (

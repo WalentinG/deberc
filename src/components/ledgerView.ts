@@ -21,6 +21,8 @@ export interface LedgerFormatInfo {
   description: string;
   /** «Бумажный» формат: значки и шрифт не настраиваются. */
   paper?: boolean;
+  /** Не строки сдач, а растущая строка знаков у каждой пары (как на бумаге). Порядок сдач, «кто сдавал» и расположение не действуют. */
+  strip?: boolean;
 }
 
 export const LEDGER_FORMATS: LedgerFormatInfo[] = [
@@ -36,8 +38,9 @@ export const LEDGER_FORMATS: LedgerFormatInfo[] = [
   {
     id: 'symbols',
     title: 'Символами',
-    description: 'Палка — 20, круг — 50, перечёркнутый круг — 100, остаток цифрой сверху или снизу.',
+    description: 'Как на бумаге: у пары одна строка знаков. Палка — 20, пять палок коробкой — 100, круг — 50, перечёркнутый круг — 100; остаток мелкой цифрой сверху или снизу, старая зачёркнута.',
     paper: true,
+    strip: true,
   },
 ];
 

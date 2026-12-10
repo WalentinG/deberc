@@ -1019,6 +1019,9 @@ html.keyboard-open .screen__footer .btn {
 }
 .home-row__pts {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-variant-numeric: tabular-nums;
 }
 .home-row__meta {
@@ -2935,4 +2938,101 @@ html.theme-newyear .screen {
 
 .settings-foot {
   padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
+}
+
+/* Записка «Символами» — как на бумаге: строка знаков у каждой пары. */
+.sym {
+  padding: 4px 12px;
+}
+.sym__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+}
+.sym__row + .sym__row {
+  border-top: 1px solid var(--dn-separator);
+}
+.sym__name {
+  flex: none;
+  width: 56px;
+  padding-top: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sym__strip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+.sym__glyph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--dn-text);
+  font: inherit;
+}
+.sym__glyph--new {
+  color: var(--dn-accent);
+}
+.sym__glyph--struck {
+  color: var(--dn-hint);
+  opacity: 0.55;
+}
+.sym__glyph--struck::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 10px;
+  top: 50%;
+  border-top: 2px solid var(--dn-danger);
+  transform: rotate(-35deg);
+}
+.sym__glyph--empty {
+  min-width: 24px;
+}
+.sym__notes {
+  position: absolute;
+  right: 0;
+  display: flex;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--dn-text);
+}
+.sym__notes--above {
+  top: 2px;
+}
+.sym__notes--below {
+  bottom: 2px;
+}
+.sym__note--crossed {
+  position: relative;
+  color: var(--dn-hint);
+  font-weight: 500;
+}
+.sym__note--crossed::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  border-top: 1.5px solid var(--dn-danger);
+  transform: rotate(-40deg);
+}
+
+.sym__empty {
+  padding: 10px 0 2px;
+  text-align: center;
 }

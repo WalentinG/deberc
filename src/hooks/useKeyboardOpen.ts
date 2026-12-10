@@ -26,7 +26,12 @@ const isInteractive = (el: EventTarget | null) =>
 /** Через сколько после ухода из поля нижние кнопки снова прилипают к низу. */
 export const CLOSE_DELAY = 350;
 
-export function useKeyboardOpen(): void {
+export function useKeyboardOpen(screenKey?: unknown): void {
+  // Сменили экран, пока было открыто поле (поле исчезло вместе с экраном — «ушёл фокус» браузер может и не прислать):
+  // клавиатуры больше нет — нижние кнопки снова внизу экрана.
+  useEffect(() => {
+    if (!opensKeyboard(document.activeElement)) document.documentElement.classList.remove('keyboard-open');
+  }, [screenKey]);
   useEffect(() => {
     const root = document.documentElement;
     let timer: ReturnType<typeof setTimeout> | undefined;

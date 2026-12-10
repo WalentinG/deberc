@@ -9,7 +9,8 @@ import { LANGS } from '../../src/i18n';
 import { hands, match, rulesWith } from '../../src/test/builders';
 import { PREVIEW_TOKENS, TELEGRAM_THEME_ID, THEMES, themeTokens, type SchemeMode } from '../../src/themes/themes';
 
-export const FORMATS = LEDGER_FORMATS.map((f) => ({ id: f.id, paper: f.paper === true }));
+// «Символами» — строка знаков, а не строки сдач: в матрицу записки не входит (свои тесты).
+export const FORMATS = LEDGER_FORMATS.filter((f) => !f.strip).map((f) => ({ id: f.id, paper: f.paper === true }));
 export const MARKS = MARK_STYLES.map((m) => m.id);
 export const DEALERS = DEALER_STYLES.map((d) => d.id);
 export const ALIGNS = LEDGER_ALIGNS.map((a) => a.id);

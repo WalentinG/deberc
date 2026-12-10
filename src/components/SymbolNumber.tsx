@@ -1,7 +1,7 @@
 import { toSymbols } from '../domain/symbols';
 
 /**
- * Число символами деберца: перечёркнутые круги (100), круг (50), палки (20),
+ * Число символами клабора: перечёркнутые круги (100), круг (50), палки (20),
  * мелкая цифра сверху (минус) или снизу (плюс). Расчёт — domain/symbols.ts.
  */
 export function SymbolNumber({ value, size = 22 }: { value: number; size?: number }) {

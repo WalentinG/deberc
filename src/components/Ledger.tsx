@@ -7,6 +7,7 @@ import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerF
 import { Mark } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
 import { SymbolNumber } from './SymbolNumber';
+import { SymbolsLedger } from './SymbolsLedger';
 
 export { DEFAULT_LEDGER_FORMAT, LEDGER_FORMATS, type LedgerFormat } from './ledgerView';
 
@@ -48,6 +49,10 @@ export function Ledger(props: LedgerProps) {
 
   if (state.rows.length > 0 && format === 'paper') {
     return <PaperLedger {...props} />;
+  }
+  // «Символами» — как на бумаге: у пары одна растущая строка знаков, а не строки сдач.
+  if (format === 'symbols') {
+    return <SymbolsLedger match={match} state={state} onRowClick={onRowClick} fontFamily={fontFamily} />;
   }
 
   return (

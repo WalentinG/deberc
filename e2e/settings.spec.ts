@@ -314,7 +314,8 @@ test.describe('вид записки', () => {
     await app.restart();
     await app.home.continueMatch();
     await expect(app.page.locator('.ledger--symbols')).toBeVisible();
-    await expect(app.sheet.ledger.getByRole('img', { name: '282' })).toBeVisible();
+    // Строка знаков пары подписана её итогом.
+    await expect(app.page.locator('.ledger--symbols').getByRole('group', { name: /^Мы: \d+$/ })).toBeVisible();
   });
 });
 

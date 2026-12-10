@@ -11,7 +11,8 @@ import { ICONS, MARK_STYLES, MARK_TONES, type IconStyle, type MarkStyle } from '
 
 // Записка во ВСЕХ форматах × ВСЕХ наборах значков. Списки берутся из настроек приложения,
 // поэтому новый формат или набор значков попадает в матрицу сам.
-const FORMATS = LEDGER_FORMATS.map((f) => f.id);
+// «Символами» — не строки сдач, а строка знаков; у неё свои тесты (SymbolsLedger.test.tsx).
+const FORMATS = LEDGER_FORMATS.filter((f) => !f.strip).map((f) => f.id);
 const MARKS = MARK_STYLES.map((m) => m.id);
 const MATRIX = FORMATS.flatMap((format) => MARKS.map((markStyle) => ({ format, markStyle })));
 const isPaper = (format: LedgerFormat) => LEDGER_FORMATS.find((f) => f.id === format)!.paper === true;
@@ -451,12 +452,20 @@ describe('записка: содержимое клеток по формата�
     expect(cellsOf('classic', [hands.hanging()])[0]).toEqual(['1', 'вис. 81= 0', '81= 81']);
   });
 
-  it('symbols: отрицательный итог — числом, старые строки бледнее последней', () => {
-    const { root } = renderLedger('symbols', 'playful');
-    const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
-    expect(rows[2]!.children[2]!.querySelector('b.danger')!.textContent).toBe('-38');
-    expect(rows[0]!.querySelectorAll('.lcell--old')).toHaveLength(2);
-    expect(rows[2]!.querySelectorAll('.lcell--old')).toHaveLength(0);
+  it('symbols: как на бумаге — у каждой пары одна строка знаков, нажатие на знак открывает его сдачу', () => {
+    const onRowClick = vi.fn();
+    const { root } = renderLedger('symbols', 'playful', SAMPLE, onRowClick);
+    const rows = [...root.querySelectorAll('.sym__row')];
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.querySelector('.sym__name')!.textContent).toBe('Мы');
+    expect(rows[0]!.querySelectorAll('.sym__glyph').length).toBeGreaterThan(0);
+    // Подпись строки — итог пары.
+    expect(rows[0]!.getAttribute('aria-label')).toMatch(/^Мы: \d+$/);
+    // Последняя сдача выделена.
+    expect(root.querySelector('.sym__glyph--new')).not.toBeNull();
+    (rows[0]!.querySelector('button.sym__glyph') as HTMLButtonElement).click();
+    expect(onRowClick).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('.ledger__row')).toBeNull();
   });
 
   it('paper: последний итог крупно, рядом прибавка с бэйтом', () => {

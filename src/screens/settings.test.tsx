@@ -251,7 +251,7 @@ describe('Вид записки: расположение цифр', () => {
     expect(row('Расположение цифр').textContent).toContain(title);
   });
 
-  it.each(LEDGER_FORMATS.map((f) => f.id))('расположение действует в формате %s', (ledgerFormat) => {
+  it.each(LEDGER_FORMATS.filter((f) => !f.strip).map((f) => f.id))('расположение действует в формате %s', (ledgerFormat) => {
     setSettings({ ledgerFormat, ledgerAlign: 'mirror' });
     renderApp({ name: 'ledgerFormat' });
     expect(document.querySelector('.preview-area')!.querySelector('.ledger, .paper')!.className).toContain('ledger--align-mirror');
@@ -421,7 +421,7 @@ describe('Вид записки: шрифт', () => {
     expect(option.disabled).toBe(true);
     await user.click(option);
     expect(store().settings.ledgerFont).toBe('rubik');
-    expect((document.querySelector('.preview-area .ledger') as HTMLElement).style.fontFamily).toContain('Caveat');
+    expect((document.querySelector('.preview-area .ledger, .preview-area .sym') as HTMLElement).style.fontFamily).toContain('Caveat');
   });
 });
 
