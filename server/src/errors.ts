@@ -1,0 +1,17 @@
+import type { Context } from 'hono'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
+
+/** Все коды ошибок API (docs/API.md → «Ошибки»). */
+export type ErrorCode =
+  | 'bad_request'
+  | 'invalid_init_data'
+  | 'init_data_expired'
+  | 'user_missing'
+  | 'unauthorized'
+  | 'token_expired'
+  | 'not_found'
+  | 'misconfigured'
+  | 'internal'
+
+export const fail = (c: Context, status: ContentfulStatusCode, code: ErrorCode, message: string) =>
+  c.json({ error: { code, message } }, status)

@@ -1,0 +1,15 @@
+# Cloudflare Workers: API Deberts Notes. Плейсхолдеры (<...>) заменить при первом деплое — см. README.md.
+name = "deberts-notes-api"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+# Несекретные настройки. Секреты BOT_TOKEN и JWT_SECRET — только через `wrangler secret put`.
+[vars]
+AUTH_MAX_AGE_SECONDS = "86400"
+ALLOWED_ORIGINS = "https://walenting.github.io,http://localhost:5173,http://127.0.0.1:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "deberts-notes"
+database_id = "<D1_DATABASE_ID>"   # выдаст `npx wrangler d1 create deberts-notes`
+migrations_dir = "migrations"

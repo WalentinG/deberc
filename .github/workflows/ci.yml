@@ -57,6 +57,23 @@ jobs:
         with:
           path: dist
 
+  # Сервер (server/): типы и тесты. На деплой фронтенда не влияет.
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   # Приёмочные тесты в настоящем браузере против собранного приложения.
   e2e:
     needs: plan
