@@ -1,7 +1,7 @@
 import { tr } from '../i18n';
 import { useEffect, useState } from 'react';
-import { LinkButton, PrimaryButton } from '../components/Button';
-import { Badge } from '../components/Chip';
+import { PrimaryButton } from '../components/Button';
+import { Icon } from '../components/Icon';
 import { Toggle } from '../components/Controls';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
@@ -82,20 +82,23 @@ export function NewMatchScreen() {
     <Screen footer={<PrimaryButton disabled={!ready} onClick={start}>{tr("Начать партию")}</PrimaryButton>}>
       <TopBar title={tr("Новая партия")} />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+      {/* Обе пары — в одной карточке, через тонкую черту. */}
+      <div className="card pair-names">
         {(['A', 'B'] as const).map((t) => (
-          <div key={t} className="card card--pad">
-            <label className="label field">
-              {tr("Команда ")}{t === 'A' ? 1 : 2}
-              <input
-                className="input input--strong"
-                type="text"
-                maxLength={12}
-                value={draft.names[t]}
-                onChange={(e) => patchDraft({ names: { ...draft.names, [t]: e.target.value } })}
-              />
-            </label>
-          </div>
+          <label key={t} className="pair-names__field">
+            <span className="pair-names__label">
+              {tr("Команда ")}
+              {t === 'A' ? 1 : 2}
+            </span>
+            <input
+              className="pair-names__input"
+              type="text"
+              maxLength={12}
+              placeholder={t === 'A' ? tr('Мы') : tr('Вы')}
+              value={draft.names[t]}
+              onChange={(e) => patchDraft({ names: { ...draft.names, [t]: e.target.value } })}
+            />
+          </label>
         ))}
       </div>
 
@@ -121,74 +124,76 @@ export function NewMatchScreen() {
         />
       )}
 
-      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span className="row-flex between">
-          <b>{tr("Правила: ")}{presetName(rules)}</b>
-          <LinkButton small onClick={() => go({ name: 'rules', scope: 'draft' })}>
-            {tr("Изменить ›")}
-          </LinkButton>
-        </span>
-        <div className="row-flex wrap" style={{ gap: 6 }}>
-          {ruleChips(rules).map((c) => (
-            <Badge key={c} tone="plain">
-              {c}
-            </Badge>
-          ))}
+      {/* Правила, кто сдаёт первым и начальный счёт — одним списком, как в настройках. */}
+      <div className="card form-list">
+        <button className="form-row form-row--button" aria-label={tr('Изменить правила')} onClick={() => go({ name: 'rules', scope: 'draft' })}>
+          <span className="form-row__text">
+            <span>{tr('Правила')}</span>
+            <span className="form-row__sub">{ruleChips(rules).join(' · ')}</span>
+          </span>
+          <span className="form-row__value">
+            {presetName(rules)}
+            <Icon name="chevron" size={16} />
+          </span>
+        </button>
+
+        <div className="form-row">
+          <span className="form-row__text">
+            <span>{tr('Первыми сдают')}</span>
+            <span className="form-row__sub">{tr('дальше по очереди')}</span>
+          </span>
+          <SegmentedControl<TeamId>
+            compact
+            label={tr("Первыми сдают")}
+            value={firstDealer}
+            options={[
+              { value: 'A', label: teamName('A') },
+              { value: 'B', label: teamName('B') },
+            ]}
+            onChange={(v) => patchDraft({ firstDealer: v })}
+          />
+        </div>
+
+        <div className="form-row form-row--stack">
+          <span className="row-flex between" style={{ gap: 12 }}>
+            <span className="form-row__text">
+              <span>{tr("Начальный счёт")}</span>
+              <span className="form-row__sub">{tr("Продолжить партию с бумаги")}</span>
+            </span>
+            <Toggle
+              label={tr("Начальный счёт")}
+              on={!!draft.start}
+              onChange={(on) => patchDraft({ start: on ? { A: 0, B: 0 } : null })}
+            />
+          </span>
+          {draft.start && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
+              {(['A', 'B'] as const).map((t) => (
+                <label key={t} className="label field">
+                  {teamName(t)}
+                  <input
+                    className={draft.start![t] >= rules.target ? 'input input--strong input--error' : 'input input--strong'}
+                    aria-invalid={draft.start![t] >= rules.target}
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={tr(`Начальный счёт «${teamName(t)}»`)}
+                    placeholder="0"
+                    value={draft.start![t] || ''}
+                    onChange={(e) =>
+                      patchDraft({ start: { ...draft.start!, [t]: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) } })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          {startErrors.length > 0 && (
+            <div className="small danger" role="alert">
+              {startErrors.map(tr).join('. ')}
+            </div>
+          )}
         </div>
       </div>
-
-      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <span className="row-flex between">
-          <span>
-            {tr("Начальный счёт")}
-            <span className="muted small" style={{ display: 'block' }}>
-              {tr("Продолжить партию с бумаги")}
-            </span>
-          </span>
-          <Toggle
-            label={tr("Начальный счёт")}
-            on={!!draft.start}
-            onChange={(on) => patchDraft({ start: on ? { A: 0, B: 0 } : null })}
-          />
-        </span>
-        {draft.start && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-            {(['A', 'B'] as const).map((t) => (
-              <label key={t} className="label field">
-                {teamName(t)}
-                <input
-                  className={draft.start![t] >= rules.target ? 'input input--strong input--error' : 'input input--strong'}
-                  aria-invalid={draft.start![t] >= rules.target}
-                  type="text"
-                  inputMode="numeric"
-                  aria-label={tr(`Начальный счёт «${teamName(t)}»`)}
-                  placeholder="0"
-                  value={draft.start![t] || ''}
-                  onChange={(e) =>
-                    patchDraft({ start: { ...draft.start!, [t]: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) } })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-        )}
-        {startErrors.length > 0 && (
-          <div className="small danger" role="alert">
-            {startErrors.map(tr).join('. ')}
-          </div>
-        )}
-      </div>
-
-      <div className="label">{tr("Первыми сдают")}</div>
-      <SegmentedControl<TeamId>
-        label={tr("Первыми сдают")}
-        value={firstDealer}
-        options={[
-          { value: 'A', label: teamName('A') },
-          { value: 'B', label: teamName('B') },
-        ]}
-        onChange={(v) => patchDraft({ firstDealer: v })}
-      />
 
       <StakeCard stake={stake} onChange={(next) => patchDraft({ stake: next })} initial={lastStake ?? DEFAULT_STAKE} target={rules.target} />
 

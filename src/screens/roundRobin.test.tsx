@@ -242,7 +242,7 @@ describe('главная и история', () => {
   it('идущая партия круговой на главной — карточка текущей партии и строка «Круговая · партия 2»', async () => {
     const { id } = seedRoundRobin(PLAYERS, [{ layout: 0, hands: win('A'), finished: true }, { layout: 1 }], { rules: to301 });
     const user = renderApp();
-    expect(screen.getByText('Текущая партия')).toBeTruthy();
+    expect(document.querySelector('.home-current')).toBeTruthy();
     // Вася и Петя выиграли поровну — без лидера.
     expect(screen.getByTestId('rr-line').textContent).toBe('Круговая · партия 2');
     await user.click(screen.getByTestId('rr-line'));

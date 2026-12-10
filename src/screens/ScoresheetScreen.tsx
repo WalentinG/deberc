@@ -19,6 +19,9 @@ import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/shareImage';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
+/** Сколько первых партий под запиской показываем подсказку по цветам. */
+export const LEGEND_MATCHES = 2;
+
 export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const matches = useStore((s) => s.matches);
@@ -27,6 +30,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const view = resolveLedgerView(settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const headerMode = resolveScoreHeader(settings);
+  // Подсказку «зелёный — сыграли» видят только в первых партиях: дальше она уже не нужна.
+  const beginner = useStore((s) => s.matches.length <= LEGEND_MATCHES);
   const showHeader = headerMode !== 'off';
   const collapsed = settings.ledgerCollapsed ?? false;
   useFont(view.font);
@@ -203,8 +208,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       />
       )}
 
-      {/* Подсказка по цветам нужна только рядом с историей сдач — сворачивается вместе с ней. */}
-      {!(collapsed && hands.length > 0) && (
+      {/* Подсказка по цветам — только новичкам (первые партии) и рядом с историей сдач. */}
+      {beginner && !(collapsed && hands.length > 0) && (
         <div className="legend">
           <span className="success">{tr("зелёный — сыграли")}</span>
           <span className="danger">{tr("0 (56) — бэйт")}</span>

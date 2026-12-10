@@ -52,7 +52,7 @@ export function SettingsScreen() {
       footer={
         <div className="muted small center">
           <div>{storageNote(cloud)}</div>
-          {tr("Deberts Notes · версия ")}{APP_VERSION}
+          {tr("Klabor · версия ")}{APP_VERSION}
           {APP_COMMIT && ` (${APP_COMMIT})`}
         </div>
       }

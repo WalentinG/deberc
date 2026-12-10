@@ -15,7 +15,7 @@ import type { ThemeTokens } from '../themes/themes';
 export const IMAGE_MAX_HANDS = 15;
 /** Ширина картинки в пикселях. Высота зависит от содержимого. */
 export const IMAGE_WIDTH = 1080;
-export const IMAGE_SIGNATURE = 'Deberts Notes';
+export const IMAGE_SIGNATURE = 'Klabor';
 
 // ---------------------------------------------------------------------------------------------
 // 1. Содержимое: какие слова и числа попадут на картинку.

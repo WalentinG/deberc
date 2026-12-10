@@ -52,7 +52,7 @@ export async function shareText(text: string): Promise<void> {
 
 /** «Поделиться приложением»: ссылка на мини-приложение в чат (в Telegram — выбор чата, по ссылке приложение открывается сразу). */
 export function shareApp(): Promise<void> {
-  const text = tr('Деберц — записка для счёта: очки, бэйты, кто ведёт и кто кому должен.');
+  const text = tr('Klabor — записка для счёта: очки, бэйты, кто ведёт и кто кому должен.');
   // В Telegram ссылка уходит отдельно (кнопкой-превью), в браузере — дописываем её в текст.
   if (shareViaTelegram(text, APP_LINK)) return Promise.resolve();
   return shareText(`${text}\n${APP_LINK}`);

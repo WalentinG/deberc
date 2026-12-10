@@ -280,14 +280,11 @@ html.keyboard-open .screen__grow {
 
 /* Действия вверху экрана — капсула значков, как в Telegram (ActionBar): максимум 3, остальное в «⋯». */
 .action-bar {
+  /* Просто значки, без подложки и тени: шапка лёгкая. */
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: 0 2px;
-  border-radius: 23px;
-  background: var(--dn-surface);
-  border: 1px solid var(--dn-border);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.06);
+  margin-right: -10px;
 }
 .action-bar__btn {
   width: 44px;
@@ -554,15 +551,21 @@ html.keyboard-open .screen__grow {
 .score-header {
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: 28px;
+  padding: 0 4px;
 }
+/* Счёт пары — без карточки и рамки. */
 .score-card {
   flex: 1;
   min-width: 0;
-  padding: 12px;
+  padding: 4px 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.score-card--trail .score-card__total,
+.score-card--trail b {
+  color: var(--dn-hint);
 }
 .score-card__total {
   font-size: 52px;
@@ -589,8 +592,8 @@ html.keyboard-open .screen__grow {
   background: var(--dn-danger);
 }
 .progress {
-  height: 6px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--dn-track);
   overflow: hidden;
 }
@@ -598,8 +601,12 @@ html.keyboard-open .screen__grow {
   height: 100%;
   background: var(--dn-team-a);
 }
-.progress__bar--b {
-  background: var(--dn-team-b);
+.progress__bar {
+  background: var(--dn-accent);
+}
+.progress__bar--trail {
+  background: var(--dn-hint);
+  opacity: 0.6;
 }
 
 /* ---------- Записка ---------- */
@@ -759,6 +766,90 @@ html.keyboard-open .screen__grow {
   font-weight: 800;
   font-size: 18px;
 }
+/* Новая партия: обе пары в одной карточке. */
+.pair-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pair-names__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.pair-names__field + .pair-names__field {
+  border-left: 1px solid var(--dn-separator);
+}
+.pair-names__label {
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.pair-names__input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+/* Список настроек в карточке: строка — подпись с пояснением слева, значение или переключатель справа. */
+.form-list {
+  padding: 0 16px;
+}
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--dn-separator);
+}
+.form-row:last-child {
+  border-bottom: 0;
+}
+.form-row--button {
+  width: 100%;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.form-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.form-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+}
+.form-row__sub {
+  font-size: 13px;
+  color: var(--dn-hint);
+  line-height: 1.35;
+}
+.form-row__value {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--dn-accent);
+  font-size: 16px;
+}
+.form-row__value svg {
+  color: var(--dn-hint);
+}
 /* Главная: шапка с названием. */
 .home-head {
   display: flex;
@@ -801,17 +892,32 @@ html.keyboard-open .screen__grow {
   /* Капсула действий (ActionBar) — 44px для пальца, но не раздувает шапку карточки. */
   margin: 0 -8px -8px 0;
 }
-.home-current__rules {
+.home-current__live {
   flex: 1;
   min-width: 0;
-  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dn-hint);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.live-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dn-success);
+}
 .home-current__teams {
   display: flex;
-  gap: 16px;
+  gap: 24px;
+}
+.home-current__team--trail .big-score,
+.home-current__team--trail .home-current__name {
+  color: var(--dn-hint);
 }
 .home-current__team {
   flex: 1;
@@ -819,9 +925,6 @@ html.keyboard-open .screen__grow {
   display: flex;
   flex-direction: column;
   gap: 4px;
-}
-.home-current__team + .home-current__team {
-  text-align: right;
 }
 .home-current__name {
   font-size: 14px;
@@ -857,6 +960,27 @@ html.keyboard-open .screen__grow {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.home-row__icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--dn-track);
+  color: var(--dn-hint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-row__icon--won {
+  background: var(--dn-warning-soft);
+  color: var(--dn-warning);
+}
+.home-row__chevron {
+  flex: none;
+  display: flex;
+  color: var(--dn-hint);
+  margin-right: -6px;
+}
 .home-row__score {
   flex: none;
   font-size: 16px;
@@ -891,9 +1015,10 @@ html.keyboard-open .screen__grow {
 /* Счёт на экране итогов: счёт победителей — зелёным. */
 .end-score {
   display: flex;
-  align-items: center;
-  justify-content: space-around;
-  padding: 14px 12px;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  padding: 2px 0 4px;
 }
 .end-score__team {
   display: flex;
@@ -903,7 +1028,7 @@ html.keyboard-open .screen__grow {
   min-width: 0;
 }
 .end-score__name {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--dn-hint);
   max-width: 140px;
@@ -912,7 +1037,7 @@ html.keyboard-open .screen__grow {
   white-space: nowrap;
 }
 .end-score__total {
-  font-size: 48px;
+  font-size: 44px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -923,7 +1048,8 @@ html.keyboard-open .screen__grow {
 }
 .end-score__colon {
   order: 1;
-  font-size: 24px;
+  font-size: 30px;
+  line-height: 44px;
   color: var(--dn-hint);
 }
 .stat {
@@ -996,9 +1122,6 @@ html.keyboard-open .screen__grow {
   font-size: 12px;
   font-weight: 600;
   min-height: 16px;
-}
-.score-card.card--active {
-  padding: 11px;
 }
 
 /* ---------- Ввод сдачи: комбинации, режимы, поле ввода ---------- */
@@ -2145,10 +2268,16 @@ html.keyboard-open .screen__grow {
 .score-header--fill {
   flex: 1;
 }
+.score-header--big {
+  gap: 0;
+}
 .score-header--big .score-card {
   justify-content: center;
   gap: 10px;
-  padding: 18px;
+  padding: 18px 0;
+}
+.score-header--big .score-card + .score-card {
+  border-top: 1px solid var(--dn-separator);
 }
 .score-header--big .score-card b {
   font-size: 20px;

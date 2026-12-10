@@ -47,7 +47,7 @@ class HomePage {
   }
   async expectNoCurrentMatch() {
     await this.expectOpen();
-    await expect(this.page.getByText(L('Текущая партия'))).toBeHidden();
+    await expect(this.page.locator('.home-current')).toHaveCount(0);
   }
   async expectCurrentScore(a: number, b: number) {
     await expect(this.page.locator('.big-score')).toHaveText([String(a), String(b)]);
@@ -101,7 +101,7 @@ class NewMatchPage {
     await this.group('Первыми сдают').getByRole('button', { name: L(team), exact: true }).click();
   }
   async openRules() {
-    await this.page.getByRole('button', { name: L('Изменить ›') }).click();
+    await this.page.getByRole('button', { name: L('Изменить правила') }).click();
   }
   /** «Начальный счёт»: продолжаем партию с бумаги. Команды — по их названиям. */
   async startScore(scores: Record<string, number>) {

@@ -48,12 +48,12 @@ describe('Главная', () => {
   it('текущая партия: команды, счёт, правила, «до победы», очередь сдачи и бэйты; «Продолжить» открывает записку', async () => {
     const matchId = seedMatch({ rules: rulesWith({ target: 501 }), hands: [hands.made(), hands.bait()] });
     const user = renderApp();
-    expect(screen.getByText('Клабор · до 501')).toBeTruthy();
+    expect(screen.getByText('Идёт · Клабор · до 501')).toBeTruthy();
     expect([...document.querySelectorAll('.home-current__name')].map((n) => n.textContent)).toEqual(['Мы', 'Вы']);
     expect([...document.querySelectorAll('.big-score')].map((n) => n.textContent)).toEqual(['100', '224']);
-    expect(screen.getByText('до победы 401')).toBeTruthy();
-    expect(screen.getByText('до победы 277')).toBeTruthy();
-    expect(screen.getByText('Сдача 3 · сдают Мы · у Мы Б1')).toBeTruthy();
+    expect(screen.getByText('ещё 401')).toBeTruthy();
+    expect(screen.getByText('ещё 277')).toBeTruthy();
+    expect(screen.getByText('Сдача 3 · сдают Мы')).toBeTruthy();
     // Когда партия уже идёт, «Новая партия» — второстепенная кнопка.
     expect(button('+ Новая партия').className).toContain('btn--secondary');
     // Недавних ещё нет — пустого блока тоже.
@@ -66,7 +66,7 @@ describe('Главная', () => {
     seedMatch({ rules: rulesWith({ target: 301 }), hands: won });
     renderApp();
     expect(screen.getByText('Победа «Мы» — осталось завершить партию')).toBeTruthy();
-    expect(screen.queryByText(/до победы/)).toBeNull();
+    expect(screen.queryByText(/^ещё \d/)).toBeNull();
   });
 
   it('удаление текущей партии — одним значком-корзиной на карточке (без «⋯»), через окно подтверждения', async () => {
@@ -212,9 +212,9 @@ describe('Новая партия', () => {
   };
   const created = () => store().matches[0]!;
 
-  it('порядок блоков: команды → Играем до → Правила → Начальный счёт → Первыми сдают → Расчёт', () => {
+  it('порядок блоков: команды → Играем до → Правила → Первыми сдают → Начальный счёт → Расчёт', () => {
     open();
-    const order = ['Играем до', 'Правила: Клабор', 'Начальный счёт', 'Первыми сдают', 'Расчёт'].map((text) => screen.getAllByText(text)[0]!);
+    const order = ['Играем до', 'Правила', 'Первыми сдают', 'Начальный счёт', 'Расчёт'].map((text) => screen.getAllByText(text)[0]!);
     for (let i = 1; i < order.length; i++) {
       expect(order[i - 1]!.compareDocumentPosition(order[i]!) & Node.DOCUMENT_POSITION_FOLLOWING, `${i}`).toBeTruthy();
     }
@@ -223,8 +223,8 @@ describe('Новая партия', () => {
 
   it('по умолчанию: «Мы» против «Вы», правила по умолчанию, сдают первые', async () => {
     const user = open();
-    expect(screen.getByText('Правила: Клабор')).toBeTruthy();
-    expect(screen.getByText('3-й бэйт −100')).toBeTruthy();
+    expect(button('Изменить правила').textContent).toContain('Клабор');
+    expect(button('Изменить правила').textContent).toContain('3-й бэйт −100');
     await user.click(button('Начать партию'));
     expect(created()).toMatchObject({ teams: { A: { name: 'Мы', players: ['', ''] }, B: { name: 'Вы' } }, rules: klabor, firstDealer: 'A', hands: [] });
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: created().id });
@@ -316,7 +316,7 @@ describe('Новая партия', () => {
       expect(created().start).toEqual({ A: 900, B: 400 });
       expect(currentScreen().name).toBe('scoresheet');
       expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['900', '400']);
-      expect(screen.getByText('до победы 101')).toBeTruthy();
+      expect(screen.getByText('ещё 101')).toBeTruthy();
       expect(document.querySelector('.ledger__row--start')!.textContent).toBe('начало900начало400');
     });
 
@@ -376,12 +376,12 @@ describe('Новая партия', () => {
     const [nameA] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
     await user.clear(nameA!);
     await user.type(nameA!, 'Одесса');
-    await user.click(button('Изменить ›'));
+    await user.click(button('Изменить правила'));
     expect(currentScreen()).toEqual({ name: 'rules', scope: 'draft' });
     await user.click(group('Пресет правил').getByRole('button', { name: 'Харьков' }));
     await user.click(button('Сохранить'));
-    expect(screen.getByText('Правила: Харьков')).toBeTruthy();
-    expect(screen.getByText('лыжа −50')).toBeTruthy();
+    expect(button('Изменить правила').textContent).toContain('Харьков');
+    expect(button('Изменить правила').textContent).toContain('лыжа −50');
     expect((screen.getAllByLabelText(/^Команда/)[0] as HTMLInputElement).value).toBe('Одесса');
     await user.click(button('Начать партию'));
     expect(created().rules.skiPenalty).toBe(50);

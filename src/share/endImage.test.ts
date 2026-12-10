@@ -53,7 +53,7 @@ describe('что написано на картинке итогов', () => {
     expect(c.totals).toEqual({ A: 324, B: 0 });
     expect(c.settlement).toBeNull();
     expect(c.series).toBeNull();
-    expect(c.signature).toBe('Deberts Notes');
+    expect(c.signature).toBe('Klabor');
     const m = model(finished(won));
     // Кубок — тот же, что на экране, золотым над «Победа «Мы»».
     const cup = svgs(m).find((s) => s.svg === TROPHY_SVG)!;
@@ -246,7 +246,7 @@ describe('где что стоит', () => {
     const m = model(realistic, [realistic], 'line');
     const title = find(m, 'График партии');
     expect(title.y).toBeGreaterThan(find(m, 'Статистика').y);
-    expect(title.y).toBeLessThan(find(m, 'Deberts Notes').y);
+    expect(title.y).toBeLessThan(find(m, 'Klabor').y);
     const [first, second] = polylines(m);
     // Главная линия рисуется последней — поверх.
     expect([first!.color, second!.color]).toEqual(['hint', 'success']);

@@ -257,7 +257,7 @@ describe('где видна серия', () => {
   it('главная: у текущей партии — тот же чип серии со счётом, нажатие открывает серию; недавние партии серии помечены', async () => {
     const { seriesId } = seedSeries([game(won), game(lost), { rules: to301, hands: [big] }]);
     const user = renderApp();
-    expect(screen.getByText('Текущая партия')).toBeTruthy();
+    expect(document.querySelector('.home-current')).toBeTruthy();
     expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
     expect([...document.querySelectorAll('.home-recent .series-mark')].map((m) => m.textContent)).toEqual(['серия · партия 2', 'серия · партия 1']);
     await user.click(seriesLine());

@@ -89,7 +89,7 @@ describe('что написано на картинке серии', () => {
 describe('раскладка картинки серии', () => {
   it('всё нужное нарисовано, внутри ширины и высоты; alt — счёт и расчёт словами', () => {
     const model = seriesImageModel(series([game('A', 100), game('B', 60)]));
-    expect(texts(model)).toEqual(expect.arrayContaining(['Мы', 'Вы', '1', ':', 'общий расчёт: Вы → Мы: 40 грн (по 20 грн с игрока)', 'победа Вы · 60 грн', 'Deberts Notes']));
+    expect(texts(model)).toEqual(expect.arrayContaining(['Мы', 'Вы', '1', ':', 'общий расчёт: Вы → Мы: 40 грн (по 20 грн с игрока)', 'победа Вы · 60 грн', 'Klabor']));
     for (const item of model.items) {
       if (item.kind === 'text') {
         expect(item.y).toBeLessThanOrEqual(model.height);

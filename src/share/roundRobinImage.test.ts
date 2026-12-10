@@ -42,7 +42,7 @@ describe('картинка круговой', () => {
   it('модель: ширина картинки и подпись', () => {
     const model = roundRobinImageModel(roundRobinSummary(games(), 'rr')!);
     expect(model.width).toBe(1080);
-    expect(model.items.some((i) => i.kind === 'text' && i.text === 'Deberts Notes')).toBe(true);
+    expect(model.items.some((i) => i.kind === 'text' && i.text === 'Klabor')).toBe(true);
     expect(model.items.some((i) => i.kind === 'text' && i.text === 'Коля → Вася: 100 грн')).toBe(true);
   });
 });

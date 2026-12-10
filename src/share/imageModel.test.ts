@@ -33,7 +33,7 @@ describe('что написано на картинке', () => {
     expect(c.baits).toEqual({ A: '0 бэйтов', B: '0 бэйтов' });
     expect(c.settlement).toBeNull();
     expect(c.hanging).toBeNull();
-    expect(c.signature).toBe('Deberts Notes');
+    expect(c.signature).toBe('Klabor');
   });
 
   it('сдачи: нарастающий счёт, прибавка со знаком, пометки и цвет игравших', () => {
@@ -162,7 +162,7 @@ describe('где что стоит', () => {
     const model = matchImageModel(long);
     const all = strings(model);
     const c = shareImageContent(long);
-    for (const s of ['Мы', 'Вы', String(c.totals.A), String(c.totals.B), 'Победа «Мы»', c.meta, c.settlement!, '… ещё 8', 'Ачивки', 'Deberts Notes']) {
+    for (const s of ['Мы', 'Вы', String(c.totals.A), String(c.totals.B), 'Победа «Мы»', c.meta, c.settlement!, '… ещё 8', 'Ачивки', 'Klabor']) {
       expect(all).toContain(s);
     }
     expect(all.some((s) => s.startsWith('Мы: '))).toBe(true);
@@ -199,7 +199,7 @@ describe('где что стоит', () => {
 
   it('пустая партия: счёт 0 : 0 и подпись, без таблицы сдач', () => {
     const model = matchImageModel(match());
-    expect(strings(model)).toEqual(['до 1001 · Клабор · 0 сдач', 'Мы', 'Вы', '0', '0', ':', '0 бэйтов', '0 бэйтов', 'Партия идёт', 'Deberts Notes']);
+    expect(strings(model)).toEqual(['до 1001 · Клабор · 0 сдач', 'Мы', 'Вы', '0', '0', ':', '0 бэйтов', '0 бэйтов', 'Партия идёт', 'Klabor']);
     expect(model.items.filter((i) => i.kind === 'rect')).toHaveLength(1);
   });
 });

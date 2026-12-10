@@ -256,8 +256,8 @@ test.describe('начальный счёт: продолжаем партию с
     await app.startMatch(() => app.newMatch.startScore({ Мы: 900, Вы: 400 }));
 
     await app.sheet.expectScore(900, 400);
-    await expect(app.sheet.scoreCard(0)).toContainText('до победы 101');
-    await expect(app.sheet.scoreCard(1)).toContainText('до победы 601');
+    await expect(app.sheet.scoreCard(0)).toContainText('ещё 101');
+    await expect(app.sheet.scoreCard(1)).toContainText('ещё 601');
     await expect(app.sheet.startRow).toHaveText('начало900начало400');
     await expect(app.page.getByText('Пока ни одной сдачи')).toBeHidden();
     await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
@@ -282,14 +282,14 @@ test.describe('начальный счёт: продолжаем партию с
       await app.sheet.expectScore(1020, 442);
       await expect(app.sheet.scoreCard(0)).toContainText('победа');
       await expect(app.sheet.scoreCard(1)).toContainText('проиграли');
-      await expect(app.page.getByText(/до победы/)).toHaveCount(0);
+      await expect(app.page.locator('.score-header')).not.toContainText(/ещё \d/);
       await expect(app.sheet.startRow).toBeVisible();
       await expect(app.sheet.column(0).last()).toContainText('+120');
       await expect(app.sheet.mark('победа')).toHaveCount(1);
-      // У проигравших в той же строке — «проиграли»; синяя обводка в шапке — у победителей.
+      // У проигравших в той же строке — «проиграли»; цветная полоса в шапке — у победителей.
       await expect(app.sheet.column(1).last().getByRole('img', { name: 'проиграли' })).toBeVisible();
-      await expect(app.page.locator('.score-card.card--active')).toHaveCount(1);
-      await expect(app.sheet.scoreCard(0)).toHaveClass(/card--active/);
+      await expect(app.page.locator('.score-card--lead')).toHaveCount(1);
+      await expect(app.sheet.scoreCard(0)).toHaveClass(/score-card--lead/);
     });
 
     await test.step('отмена сдачи возвращает к начальному счёту, реванш — с нуля', async () => {

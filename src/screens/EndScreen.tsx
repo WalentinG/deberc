@@ -101,19 +101,19 @@ export function EndScreen({ matchId }: { matchId: string }) {
           </span>
         )}
         <div className="hero__title">{sum.status}</div>
-        {sum.facts && <div className="muted">{sum.facts}</div>}
-      </div>
-
-      <div className="card end-score">
-        {(['A', 'B'] as const).map((t) => (
-          <span key={t} className={winner === t ? 'end-score__team end-score__team--win' : 'end-score__team'} style={{ order: t === 'A' ? 0 : 2 }}>
-            <span className="end-score__name">{sum.names[t]}</span>
-            <span className="end-score__total">{sum.totals[t]}</span>
+        {/* Счёт — сразу под победителем, без отдельной карточки: статистика и график поднимаются выше. */}
+        <div className="end-score">
+          {(['A', 'B'] as const).map((t) => (
+            <span key={t} className={winner === t ? 'end-score__team end-score__team--win' : 'end-score__team'} style={{ order: t === 'A' ? 0 : 2 }}>
+              <span className="end-score__name">{sum.names[t]}</span>
+              <span className="end-score__total">{sum.totals[t]}</span>
+            </span>
+          ))}
+          <span className="end-score__colon" aria-hidden="true">
+            :
           </span>
-        ))}
-        <span className="end-score__colon" aria-hidden="true">
-          :
-        </span>
+        </div>
+        {sum.facts && <div className="muted">{sum.facts}</div>}
       </div>
 
       {sum.settlement && (

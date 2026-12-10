@@ -2,6 +2,9 @@ import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
 import { Badge } from '../components/Chip';
+import { Icon } from '../components/Icon';
+import { MarkIcon } from '../components/marks/Mark';
+import { BaitDots, ProgressBar } from '../components/ScoreHeader';
 import { Screen } from '../components/Screen';
 import { Garland } from '../components/Decor';
 import { dealers } from '../domain/match';
@@ -9,7 +12,7 @@ import { computeMatch, pointsNeeded } from '../domain/scoring';
 import { lastActivity, matchSeries, type SeriesSummary } from '../domain/series';
 import { SeriesChip, useSeriesPrefs } from '../components/SeriesBits';
 import type { Match } from '../domain/types';
-import { presetName, shortDate, storageNote } from '../format';
+import { presetName, shortDate } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askDeleteMatch, shareApp } from '../actions';
 import { refreshData } from '../cloud';
@@ -21,7 +24,6 @@ import { RoundRobinChip } from '../components/RoundRobinBits';
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
 export function HomeScreen() {
   const matches = useStore((s) => s.matches);
-  const cloud = useStore((s) => s.cloud);
   const go = useStore((s) => s.go);
   const startDraft = useStore((s) => s.startDraft);
   // Потянули вниз в самом верху — перечитываем сохранённое и облако Telegram.
@@ -51,12 +53,15 @@ export function HomeScreen() {
   };
 
   return (
-    <Screen footer={<div className="muted small center">{storageNote(cloud)}</div>}>
+    <Screen>
       <PullIndicator {...pull} />
       <Garland />
       <div className="topbar">
         <span className="home-head">
-          <span className="brand">{tr("Д")}</span>
+          {/* Значок приложения — белла (король и дама козырей). */}
+          <span className="brand" aria-hidden="true">
+            <MarkIcon kind="bella" style="fill" size={24} />
+          </span>
           <span className="home-head__text">
             <b className="home-head__title">{tr("Деберц")}</b>
             <span className="home-head__sub">{tr("записка для пары на пару")}</span>
@@ -137,31 +142,32 @@ function CurrentMatchCard({
   const { teams, rules } = match;
   const needed = pointsNeeded(state, rules.target);
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
-  const baits = (['A', 'B'] as const)
-    .filter((t) => state.baits[t] > 0)
-    .map((t) => ` · у ${teams[t].name} Б${state.baits[t]}`)
-    .join('');
   // Одно действие — один значок (корзина), без меню «⋯». Подтверждение спросит askDeleteMatch.
   const actions: BarAction[] = [{ icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
+
+  const leader = state.totals.A === state.totals.B ? null : state.totals.A > state.totals.B ? 'A' : 'B';
 
   return (
     <div className="card home-current">
       <div className="home-current__head">
-        <span className="label">{tr("Текущая партия")}</span>
-        <span className="muted small home-current__rules">
-          {presetName(rules)} {tr("· до ")}{rules.target}
+        <span className="home-current__live">
+          <span className="live-dot" aria-hidden="true" />
+          {`${tr('Идёт')} · ${presetName(rules)} ${tr('· до ')}${rules.target}`}
         </span>
         <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />
       </div>
       <div className="home-current__teams">
         {(['A', 'B'] as const).map((t) => (
-          <div key={t} className="home-current__team">
-            <div className="home-current__name">{teams[t].name}</div>
+          <div key={t} className={leader !== null && leader !== t ? 'home-current__team home-current__team--trail' : 'home-current__team'}>
+            <div className="row-flex between">
+              <span className="home-current__name">{teams[t].name}</span>
+              <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
+            </div>
             <div className="big-score">{state.totals[t]}</div>
+            <ProgressBar value={state.totals[t]} target={rules.target} lead={leader === null || leader === t} />
             {needed && (
               <div className="muted small">
-                {tr("до победы ")}
-                {needed[t]}
+                {tr('ещё')} {needed[t]}
               </div>
             )}
           </div>
@@ -170,7 +176,7 @@ function CurrentMatchCard({
       <div className="home-current__status">
         {state.winner
           ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
-          : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}${baits}`)}
+          : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}`)}
       </div>
       {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
       {inRoundRobin && <RoundRobinChip summary={inRoundRobin.summary} no={inRoundRobin.no} />}
@@ -205,6 +211,10 @@ export function MatchRow({
         : `${tr("победа ")}${teams[state.winner].name}`;
   return (
     <button className="list-row home-row" onClick={() => go(matchScreen(match))}>
+      {/* Кубок — партия закончена (золотой, если есть победитель); записка — ещё идёт. */}
+      <span className={match.finishedAt !== null && state.winner !== null ? 'home-row__icon home-row__icon--won' : 'home-row__icon'} aria-hidden="true">
+        <Icon name={match.finishedAt === null ? 'sheet' : 'trophy'} size={18} />
+      </span>
       <span className="list-row__text">
         <span className="home-row__teams">
           {teams.A.name} — {teams.B.name}
@@ -218,6 +228,9 @@ export function MatchRow({
       <b className="home-row__score">
         {state.totals.A} : {state.totals.B}
       </b>
+      <span className="home-row__chevron" aria-hidden="true">
+        <Icon name="chevron" size={16} />
+      </span>
     </button>
   );
 }

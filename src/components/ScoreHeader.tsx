@@ -17,19 +17,20 @@ export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: n
   );
 }
 
-/** Полоса прогресса до цели партии. */
-export function ProgressBar({ value, target, team }: { value: number; target: number; team: TeamId }) {
+/** Полоса прогресса до цели партии. lead — пара впереди: полоса цвета акцента, у отстающей — серая. */
+export function ProgressBar({ value, target, lead }: { value: number; target: number; lead: boolean }) {
   const pct = Math.max(0, Math.min(100, (value / target) * 100));
   return (
     <div className="progress">
-      <div className={team === 'A' ? 'progress__bar' : 'progress__bar progress__bar--b'} style={{ width: `${pct}%` }} />
+      <div className={lead ? 'progress__bar' : 'progress__bar progress__bar--trail'} style={{ width: `${pct}%` }} />
     </div>
   );
 }
 
 /**
- * Шапка записки: две карточки со счётом, бэйтами и прогрессом. Лидер обведён акцентом.
- * showNeeded — писать ли под счётом «до победы N» (в оконченной партии не показываем).
+ * Шапка записки: счёт двух пар без рамок — имя и бэйты, крупный счёт, полоса прогресса, «ещё N».
+ * Кто впереди — видно по цветной полосе; у отстающей пары счёт приглушён.
+ * showNeeded — писать ли под счётом «ещё N» (в оконченной партии не показываем).
  * big — крупный счёт: карточки встают друг под другом. fill — ещё и растянуть их на всю свободную высоту
  * (режим «Авто» при свёрнутой истории); без fill высота постоянная.
  */
@@ -46,7 +47,7 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
         // а оставшиеся в старых сохранениях не показываем.
         const players = match.roundRobin ? joinPlayers(match.teams[t]) : '';
         return (
-          <div key={t} className={leader === t ? 'card card--active score-card' : 'card score-card'}>
+          <div key={t} className={leader === t ? 'score-card score-card--lead' : leader ? 'score-card score-card--trail' : 'score-card'}>
             <SantaHat className="decor-hat--card" />
             {winner === t && (
               <span className="score-card__trophy" aria-hidden="true">
@@ -58,7 +59,7 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
               {winner !== t && <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />}
             </div>
             <div className="score-card__total">{totals[t]}</div>
-            <ProgressBar value={totals[t]} target={match.rules.target} team={t} />
+            <ProgressBar value={totals[t]} target={match.rules.target} lead={leader !== null && leader !== t ? false : true} />
             {(winner !== null || needed || players) && (
               <div className={winner === t ? 'small score-card__won' : winner ? 'muted small score-card__lost' : 'muted small'}>
                 {winner === t ? (
@@ -72,8 +73,7 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
                 ) : (
                   needed && (
                     <>
-                      {tr("до победы ")}
-                      {needed[t]}
+                      {tr('ещё')} {needed[t]}
                     </>
                   )
                 )}

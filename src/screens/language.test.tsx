@@ -94,9 +94,9 @@ describe('украинский интерфейс: ключевые экраны
     seedUk({ hands: [hands.made(), hands.bait()] });
     openUk();
     expect(button('+ Нова партія')).toBeTruthy();
-    expect(screen.getByText('Поточна партія')).toBeTruthy();
+    expect(document.querySelector('.home-current')).toBeTruthy();
     expect(button('Продовжити')).toBeTruthy();
-    expect(screen.getByText('Роздача 3 · роздають Одеса · у Одеса Б1')).toBeTruthy();
+    expect(screen.getByText('Роздача 3 · роздають Одеса')).toBeTruthy();
     expect(untranslated()).toEqual([]);
   });
 

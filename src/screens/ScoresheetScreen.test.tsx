@@ -30,7 +30,7 @@ describe('записка: шапка и счёт', () => {
     expect(screen.getByText('До 501 · Харьков')).toBeTruthy();
     expect(screen.getByText('сдача 1 · сдают Вы')).toBeTruthy();
     expect(scoreCards()).toEqual(['0', '0']);
-    expect(screen.getAllByText('до победы 501')).toHaveLength(2);
+    expect(screen.getAllByText('ещё 501')).toHaveLength(2);
     expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
     await user.click(button('+ Сдача'));
     expect(currentScreen()).toEqual({ name: 'hand', matchId });
@@ -39,13 +39,14 @@ describe('записка: шапка и счёт', () => {
   it('счёт, остаток до победы, точки бэйтов и очередь сдачи', () => {
     openSheet({ hands: [hands.made(), hands.bait(), hands.bait()] });
     expect(scoreCards()).toEqual(['100', '386']);
-    expect(screen.getByText('до победы 901')).toBeTruthy();
-    expect(screen.getByText('до победы 615')).toBeTruthy();
+    expect(screen.getByText('ещё 901')).toBeTruthy();
+    expect(screen.getByText('ещё 615')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Бэйтов: 2 из 3' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Бэйтов: 0 из 3' })).toBeTruthy();
     expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
-    // Лидер обведён.
-    expect(document.querySelectorAll('.score-card.card--active')).toHaveLength(1);
+    // Лидер — с цветной полосой, отстающий приглушён.
+    expect(document.querySelectorAll('.score-card--lead')).toHaveLength(1);
+    expect(document.querySelectorAll('.score-card--trail')).toHaveLength(1);
   });
 
   it('точки бэйтов считаются от правила «с какого бэйта штраф»', () => {
@@ -73,8 +74,8 @@ describe('записка: шапка и счёт', () => {
   it('партия с начальным счётом: шапка и остаток до победы считаются от него', () => {
     openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 90 })] });
     expect(scoreCards()).toEqual(['990', '472']);
-    expect(screen.getByText('до победы 11')).toBeTruthy();
-    expect(screen.getByText('до победы 529')).toBeTruthy();
+    expect(screen.getByText('ещё 11')).toBeTruthy();
+    expect(screen.getByText('ещё 529')).toBeTruthy();
     expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
   });
 
@@ -85,16 +86,16 @@ describe('записка: шапка и счёт', () => {
     expect(cards[0]!.querySelector('.score-card__won svg')).not.toBeNull();
     expect(cards[1]!.querySelector('.score-card__lost')!.textContent).toContain('проиграли');
     expect(cards[1]!.querySelector('.score-card__lost svg')).not.toBeNull();
-    expect(document.body.textContent).not.toContain('до победы');
-    // Синяя обводка — у того, кто впереди; после победы — у победителей.
-    expect(document.querySelectorAll('.score-card.card--active')).toHaveLength(1);
-    expect(cards[0]!.classList.contains('card--active')).toBe(true);
+    expect(document.querySelector('.score-header')!.textContent).not.toMatch(/ещё \d/);
+    // Цветная полоса — у того, кто впереди; после победы — у победителей.
+    expect(document.querySelectorAll('.score-card--lead')).toHaveLength(1);
+    expect(cards[0]!.classList.contains('score-card--lead')).toBe(true);
   });
 
   it('«до победы» под счётом показано всегда, пока партия идёт', () => {
     openSheet({ start: { A: 757, B: 0 }, hands: [] });
     expect(scoreCards()).toEqual(['757', '0']);
-    expect(screen.queryAllByText('до победы 244')).toHaveLength(1);
+    expect(screen.queryAllByText('ещё 244')).toHaveLength(1);
   });
 
   it('история свёрнута — счёт крупно на весь экран; развернули — обычная шапка', async () => {
@@ -158,7 +159,7 @@ describe('записка: шапка и счёт', () => {
 
   it('партию завершили досрочно, без победителя: «до победы» не пишем', () => {
     openSheet({ hands: [hands.made()], finished: true });
-    expect(document.body.textContent).not.toContain('до победы');
+    expect(document.querySelector('.score-header')!.textContent).not.toMatch(/ещё \d/);
   });
 
   it('висяк виден под счётом, пока не решился', () => {
