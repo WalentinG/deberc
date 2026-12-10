@@ -72,16 +72,16 @@ class HomePage {
   }
   /** Строка партии в списках главной — «Ещё не закончены» и «Недавние» (по названиям команд). */
   unfinished(teams: string): Locator {
-    // Строка — мини-таблица из двух строк; название целиком («Мы — Вы») — в подписи кнопки.
+    // Строка партии: крупный счёт, под ним пары; название целиком («Мы — Вы») — в подписи кнопки.
     return this.page.locator(`.home-row[aria-label^="${teams}"]`);
   }
   /** Блок «Недавние партии». */
   get recent(): Locator {
     return this.page.locator('.home-recent');
   }
-  /** Победители в «Недавних» (строка с кубком), по порядку. */
+  /** Победители в «Недавних» (метка с кубком), по порядку. */
   get recentWinners(): Locator {
-    return this.recent.locator('.home-row__line--win .home-row__name');
+    return this.recent.locator('.match-chip[data-winner] .match-chip__name');
   }
   /** Счета в «Недавних» — из подписи строки («Мы — Вы 324 : 0»). */
   recentRow(score: string): Locator {

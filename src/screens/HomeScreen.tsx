@@ -1,7 +1,8 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton } from '../components/Button';
-import { Badge } from '../components/Chip';
+import { MatchCard } from '../components/MatchCard';
+import { handsCount } from '../format';
 import { Icon } from '../components/Icon';
 import { MarkIcon } from '../components/marks/Mark';
 import { BaitDots, ProgressBar } from '../components/ScoreHeader';
@@ -85,10 +86,10 @@ export function HomeScreen() {
 
       {otherUnfinished.length > 0 && (
         <>
-          <span className="label">{tr("Ещё не закончены")}</span>
-          <div className="card list">
+          <span className="label">{tr("На паузе")}</span>
+          <div className="card match-list home-paused">
             {otherUnfinished.map((m) => (
-              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} roundRobinNo={rrOf(m)?.no} />
+              <MatchRow key={m.id} match={m} />
             ))}
           </div>
         </>
@@ -110,9 +111,9 @@ export function HomeScreen() {
               {tr("Все")}
             </LinkButton>
           </div>
-          <div className="card list home-recent">
+          <div className="card match-list home-recent">
             {recent.map((m) => (
-              <MatchRow key={m.id} match={m} seriesNo={seriesOf(m)?.no} roundRobinNo={rrOf(m)?.no} />
+              <MatchRow key={m.id} match={m} />
             ))}
           </div>
         </>
@@ -210,62 +211,26 @@ function CurrentMatchCard({
  * Внизу мелко — только пометки (серия, круговая) и «идёт · сдача N» у незаконченной. Нажатие открывает записку,
  * а законченную партию — её итоги.
  */
-export function MatchRow({
-  match,
-  seriesNo,
-  roundRobinNo,
-}: {
-  match: Match;
-  /** Номер партии в серии — пометка «серия · партия 2». */
-  seriesNo?: number;
-  /** Номер партии в круговой — пометка «круговая · партия 2». */
-  roundRobinNo?: number;
-}) {
+/**
+ * Партия в «Недавних» и «На паузе» на главной — та же строка, что в истории, но без группировки и без даты:
+ * под счётом — пары и сдачи.
+ */
+export function MatchRow({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams } = match;
   const finished = match.finishedAt !== null;
-  const winner = finished ? state.winner : null;
-  const marks = [
-    seriesNo !== undefined ? tr(`серия · партия ${seriesNo}`) : null,
-    roundRobinNo !== undefined ? tr(`круговая · партия ${roundRobinNo}`) : null,
-  ].filter((m): m is string => m !== null);
-  const status = !finished ? tr(`идёт · сдача ${match.hands.length + 1}`) : winner === null ? tr('без победителя') : null;
+  const hands = finished ? handsCount(match.hands.length) : tr(`сдача ${match.hands.length + 1}`);
   const shared = useParticipants(match.id).length > 0;
   return (
-    <button className="home-row" aria-label={`${teams.A.name} — ${teams.B.name} ${state.totals.A} : ${state.totals.B}`} onClick={() => go(matchScreen(match))}>
-      {(['A', 'B'] as const).map((t) => (
-        <span key={t} className={winner === t ? 'home-row__line home-row__line--win' : winner ? 'home-row__line home-row__line--lose' : 'home-row__line'}>
-          <span className="home-row__name">{teams[t].name}</span>
-          {/* Кубок — справа, у счёта: имена стоят ровно, не сдвигаются. */}
-          <span className="home-row__pts">
-            {winner === t && (
-              <span className="home-row__cup" aria-label={tr('победа')} role="img">
-                <Icon name="trophy" size={14} />
-              </span>
-            )}
-            {state.totals[t]}
-          </span>
-        </span>
-      ))}
-      {(marks.length > 0 || status || shared) && (
-        <span className="home-row__meta">
-          {shared && <SharedAvatars matchId={match.id} />}
-          {marks.map((m) => (
-            <span key={m} className="series-mark">
-              {m}
-            </span>
-          ))}
-          {status && <span className="home-row__status">{status}</span>}
-        </span>
-      )}
-    </button>
+    <MatchCard
+      className="home-row"
+      match={match}
+      totals={state.totals}
+      winner={finished ? state.winner : null}
+      sub={`${teams.A.name} — ${teams.B.name} · ${hands}`}
+      extra={shared ? <SharedAvatars matchId={match.id} /> : undefined}
+      onClick={() => go(matchScreen(match))}
+    />
   );
-}
-
-/** Бэйдж итога партии: победа первой команды — акцентом, второй — нейтральным. */
-export function WinnerBadge({ match, winner }: { match: Match; winner: 'A' | 'B' | null }) {
-  if (match.finishedAt === null) return <Badge tone="warning">{tr("идёт")}</Badge>;
-  if (winner === null) return <Badge>{tr("без победителя")}</Badge>;
-  return <Badge tone={winner === 'A' ? 'accent' : undefined}>{tr("победа ")}{match.teams[winner].name}</Badge>;
 }

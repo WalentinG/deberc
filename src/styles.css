@@ -973,64 +973,6 @@ html.keyboard-open .screen__footer .btn {
   min-height: 32px;
 }
 /* Партия строкой — мини-таблица: «пара — счёт» в две строки, победитель жирным с кубком, проигравшие серым. */
-.home-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 16px;
-  border: 0;
-  border-bottom: 1px solid var(--dn-separator);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
-.home-row:last-child {
-  border-bottom: 0;
-}
-.home-row__line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 15px;
-}
-.home-row__line--win {
-  font-weight: 700;
-}
-.home-row__line--lose {
-  color: var(--dn-hint);
-}
-.home-row__name {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.home-row__cup {
-  flex: none;
-  display: flex;
-  color: var(--dn-warning);
-}
-.home-row__pts {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
-}
-.home-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 12px;
-  color: var(--dn-hint);
-}
 /* Текущая партия: вся карточка — кнопка «Продолжить». */
 .home-current__open {
   position: relative;
@@ -1136,8 +1078,19 @@ html.keyboard-open .screen__footer .btn {
   text-align: left;
 }
 .history-item__date {
-  width: 48px;
-  text-align: center;
+  flex: none;
+  width: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.history-item__date b {
+  font-size: 16px;
+}
+.history-item__date span {
+  font-size: 12px;
+  color: var(--dn-hint);
 }
 .theme-grid {
   display: grid;
@@ -1973,29 +1926,6 @@ html.keyboard-open .screen__footer .btn {
   color: var(--dn-danger);
 }
 /* Строка-партия с кнопкой удаления справа (две кнопки рядом, не вложенные). */
-.match-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding-right: 4px;
-}
-.match-row + .match-row {
-  border-top: 1px solid var(--dn-separator);
-}
-.match-row__main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 10px 0 10px 16px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-}
 
 /* Спокойная кнопка: «Продолжить» на главной. */
 .btn--soft {
@@ -2493,14 +2423,6 @@ html.keyboard-open .screen__footer .btn {
   background: var(--dn-accent);
 }
 /* Пометка «серия · партия 2» в строке партии на главной. */
-.series-mark {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--dn-track);
-  font-weight: 600;
-}
 
 /* Экран серии: шапка со счётом по партиям. */
 .series-hero {
@@ -2631,11 +2553,8 @@ html.keyboard-open .screen__footer .btn {
   border-radius: 14px;
   overflow: hidden;
 }
-.series-group > .card.match-row {
-  border: 0;
-  border-radius: 0;
+.series-group > .match-card {
   border-top: 1px solid var(--dn-separator);
-  background: none;
 }
 .series-head {
   display: flex;
@@ -3320,4 +3239,75 @@ html.theme-newyear .screen {
 .invite-card__what {
   font-size: 18px;
   font-weight: 700;
+}
+
+/* ---------- Строка партии (история, «Недавние» и «На паузе» на главной) ---------- */
+.match-list {
+  padding: 0;
+  overflow: hidden;
+}
+.match-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 10px 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--dn-text);
+  font: inherit;
+  text-align: left;
+}
+.match-card + .match-card {
+  border-top: 1px solid var(--dn-separator);
+}
+.match-card__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.match-card__score {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.match-card__sub {
+  font-size: 13px;
+  color: var(--dn-hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Метка итога: узкая, имя длиннее — многоточие; строка под счётом не переносится. */
+.match-chip {
+  flex: 0 1 auto;
+  max-width: 38%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--dn-surface-alt);
+  color: var(--dn-hint);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.match-chip__cup {
+  flex: none;
+  display: flex;
+  color: var(--dn-warning);
+}
+.match-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.match-chip--live {
+  background: var(--dn-success-soft);
+  color: var(--dn-success);
 }

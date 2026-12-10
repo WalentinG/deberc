@@ -254,12 +254,13 @@ describe('где видна серия', () => {
     expect(block.queryByText(/Партий с расчётом/)).toBeNull();
   });
 
-  it('главная: у текущей партии — тот же чип серии со счётом, нажатие открывает серию; недавние партии серии помечены', async () => {
+  it('главная: у текущей партии — тот же чип серии со счётом, нажатие открывает серию; недавние — без группировки и пометок серии', async () => {
     const { seriesId } = seedSeries([game(won), game(lost), { rules: to301, hands: [big] }]);
     const user = renderApp();
     expect(document.querySelector('.home-current')).toBeTruthy();
     expect(seriesLine().textContent).toBe('Серия · партия 3 · 1 : 1');
-    expect([...document.querySelectorAll('.home-recent .series-mark')].map((m) => m.textContent)).toEqual(['серия · партия 2', 'серия · партия 1']);
+    expect([...document.querySelectorAll('.home-recent .match-card__score')].map((m) => m.textContent)).toEqual(['0 : 324', '324 : 0']);
+    expect(document.querySelector('.home-recent')!.textContent).not.toContain('серия');
     await user.click(seriesLine());
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
   });
@@ -279,9 +280,9 @@ describe('где видна серия', () => {
     expect(groups).toHaveLength(1);
     const head = within(groups[0]!).getByTestId('series-head');
     expect(head.textContent).toBe('Серия · Мы — Вы2 партии · идёт1 : 1');
-    const items = [...groups[0]!.querySelectorAll('.match-row')].map((r) => r.textContent!);
+    const items = [...groups[0]!.querySelectorAll('.match-card')].map((r) => r.textContent!);
     expect(items).toEqual([expect.stringContaining('0 : 324партия 2 · '), expect.stringContaining('324 : 0партия 1 · ')]);
-    expect(document.querySelectorAll('.match-row').length).toBe(3);
+    expect(document.querySelectorAll('.match-card').length).toBe(3);
     expect(screen.queryByTestId('series-line')).toBeNull();
     await user.click(head);
     expect(currentScreen()).toEqual({ name: 'series', seriesId });
@@ -507,7 +508,6 @@ describe('Настройки → Серии партий', () => {
     unmount();
     const r2 = renderAppUnmountable({ name: 'home' });
     expect(screen.queryByTestId('series-line')).toBeNull();
-    expect(document.querySelector('.series-mark')).toBeNull();
     r2.unmount();
     // История — без группы серии.
     const r3 = renderAppUnmountable({ name: 'history' });

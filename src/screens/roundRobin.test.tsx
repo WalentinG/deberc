@@ -267,7 +267,7 @@ describe('главная и история', () => {
     expect(head.textContent).toContain('Круговая · Вася, Петя, Дима, Коля');
     expect(head.textContent).toContain('2 партии · идёт');
     const groupEl = screen.getByRole('group', { name: 'Круговая' });
-    expect(groupEl.querySelectorAll('.match-row')).toHaveLength(2);
+    expect(groupEl.querySelectorAll('.match-card')).toHaveLength(2);
     expect(groupEl.textContent).toContain('партия 1');
     await user.click(head);
     expect(currentScreen()).toEqual({ name: 'roundRobin', id });

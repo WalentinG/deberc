@@ -163,15 +163,15 @@ test.describe('партия от начала до конца', () => {
       await expect(app.home.recentRow('324 : 0').first()).toBeVisible();
       await expect(app.home.recentWinners.first()).toHaveText('Одесса');
       await app.home.openHistory();
-      await expect(app.page.locator('.match-row')).toHaveCount(1);
-      await expect(app.page.locator('.match-row')).toContainText('2 сдачи');
-      await expect(app.page.locator('.match-row')).not.toContainText('Клабор до');
+      await expect(app.page.locator('.match-card')).toHaveCount(1);
+      await expect(app.page.locator('.match-card')).toContainText('2 сдачи');
+      await expect(app.page.locator('.match-card')).not.toContainText('Клабор до');
       // Законченная партия открывается на итогах; «Закрыть» — обратно в историю.
-      await app.page.locator('.match-row__main').click();
+      await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Одесса»');
       await app.page.getByRole('button', { name: 'Закрыть' }).click();
-      await expect(app.page.locator('.match-row')).toHaveCount(1);
-      await app.page.locator('.match-row__main').click();
+      await expect(app.page.locator('.match-card')).toHaveCount(1);
+      await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Одесса»');
     });
 
@@ -299,7 +299,7 @@ test.describe('начальный счёт: продолжаем партию с
       await app.page.getByRole('button', { name: 'Закрыть' }).click();
       await expect(app.home.recentRow('1020 : 442')).toBeVisible();
       await app.home.openHistory();
-      await app.page.locator('.match-row__main').click();
+      await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Мы»');
       await app.page.getByRole('button', { name: 'Реванш' }).click();
       await app.newMatch.start();
@@ -341,7 +341,7 @@ test.describe('расчёт: игра на интерес', () => {
       await app.restart();
       await app.home.openHistory();
       // Законченная партия открывается на итогах; записка — по ссылке, «Итоги партии» возвращает обратно.
-      await app.page.locator('.match-row__main').click();
+      await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Мы»');
       await app.endOpenSheet();
       await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
@@ -390,7 +390,7 @@ test.describe('расчёт: за партию', () => {
       await app.restart();
       await app.home.openHistory();
       // Законченная партия открывается на итогах; записка — по ссылке, «Итоги партии» возвращает обратно.
-      await app.page.locator('.match-row__main').click();
+      await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Мы»');
       await app.endOpenSheet();
       await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
@@ -459,7 +459,7 @@ test.describe('главная: какая партия текущая', () => {
 
     await test.step('последней завершили «Быструю» — текущей нет, «Долгая» ждёт в списке', async () => {
       await app.home.expectNoCurrentMatch();
-      await expect(app.page.getByText('Ещё не закончены')).toBeVisible();
+      await expect(app.page.getByText('На паузе')).toBeVisible();
       await expect(app.home.unfinished('Долгая — Вы')).toBeVisible();
       await expect(app.home.recentWinners.first()).toHaveText('Быстрая');
       await app.restart();
@@ -471,7 +471,7 @@ test.describe('главная: какая партия текущая', () => {
       await app.playHand('Долгая', 100);
       await app.back();
       await app.home.expectCurrentScore(200, 124);
-      await expect(app.page.getByText('Ещё не закончены')).toBeHidden();
+      await expect(app.page.getByText('На паузе')).toBeHidden();
     });
   });
 });
@@ -589,18 +589,18 @@ test.describe('удаление партии', () => {
     await app.back();
 
     await app.home.expectCurrentScore(90, 72);
-    await expect(app.page.getByText('Ещё не закончены')).toBeVisible();
+    await expect(app.page.getByText('На паузе')).toBeVisible();
     await expect(app.home.unfinished('Первые — Вы')).toContainText('сдача 2');
 
     await app.home.deleteCurrentMatch();
     await app.home.expectCurrentScore(100, 62);
-    await expect(app.page.getByText('Ещё не закончены')).toBeHidden();
+    await expect(app.page.getByText('На паузе')).toBeHidden();
 
     await app.home.deleteCurrentMatch();
     await app.home.expectNoCurrentMatch();
   });
 
-  test('законченная партия удаляется из истории', async ({ app }) => {
+  test('законченная партия удаляется из истории: партия → записка → ⋯ → «Удалить партию»', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.playTo(301));
     await app.playHand('Мы', 162, 'Нет, записать так');
@@ -608,8 +608,11 @@ test.describe('удаление партии', () => {
     await app.expectEnd('Победа «Мы»');
     await app.page.getByRole('button', { name: 'Закрыть' }).click();
     await app.home.openHistory();
-    await app.page.getByRole('button', { name: 'Удалить партию' }).click();
-    await app.dialogs.accept('Удалить');
-    await expect(app.page.getByText('Партий пока нет')).toBeVisible();
+    await expect(app.page.getByRole('button', { name: 'Удалить партию' })).toHaveCount(0);
+    await app.page.locator('.match-card').first().click();
+    await app.page.getByRole('button', { name: 'Посмотреть записку' }).click();
+    await app.sheet.deleteMatch();
+    // Партий не осталось — на главной нет ни «Недавних», ни входа в историю.
+    await expect(app.page.getByText('Недавние партии')).toBeHidden();
   });
 });

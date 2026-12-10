@@ -115,7 +115,7 @@ test.describe('язык интерфейса', () => {
       await expect(app.home.recentWinners.first()).toHaveText('Ми');
       expect(await app.untranslated()).toEqual([]);
       await app.home.openHistory();
-      await expect(app.page.locator('.match-row')).toContainText('3 роздачі');
+      await expect(app.page.locator('.match-card')).toContainText('3 роздачі');
       expect(await app.untranslated()).toEqual([]);
     });
   });

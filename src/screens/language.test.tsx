@@ -387,7 +387,7 @@ describe('украинский интерфейс: ключевые экраны
     }
     store().goHome();
     expect((await screen.findByTestId('series-line')).textContent).toBe('Серія · партія 3 · 2 : 0');
-    expect(document.querySelector('.series-mark')!.textContent).toBe('серія · партія 2');
+    expect(screen.getByText('Нещодавні партії')).toBeTruthy();
 
     store().reset({ name: 'seriesSettings' });
     expect(await screen.findByRole('button', { name: 'Реванш продовжує серію' })).toBeTruthy();

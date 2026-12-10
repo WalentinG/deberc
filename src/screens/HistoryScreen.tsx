@@ -8,9 +8,7 @@ import { Icon } from '../components/Icon';
 import type { Match, TeamId } from '../domain/types';
 import { dayMonth, handsCount, matchesCount } from '../format';
 import { matchScreen, useStore } from '../store';
-import { askDeleteMatch } from '../actions';
-import { IconButton } from '../components/Button';
-import { WinnerBadge } from './HomeScreen';
+import { MatchCard } from '../components/MatchCard';
 import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 
 /** 08 · История: все партии — группами серий и круговых, у каждой дата, счёт и итог. */
@@ -48,7 +46,11 @@ export function HistoryScreen() {
             ))}
           </section>
         ) : (
-          group.items.map(({ match, state }) => <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} />)
+          <div key={group.items[0]!.match.id} className="card match-list">
+            {group.items.map(({ match, state }) => (
+              <HistoryItem key={match.id} match={match} totals={state.totals} winner={state.winner} />
+            ))}
+          </div>
         ),
       )}
     </Screen>
@@ -146,32 +148,23 @@ interface ItemProps {
 function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
   const go = useStore((s) => s.go);
   const { day, month } = dayMonth(match.createdAt);
-  const time = new Date(match.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  const details =
-    match.finishedAt === null
-      ? `${time} · ${tr(`сдача ${match.hands.length + 1}`)}`
-      : `${time} · ${handsCount(match.hands.length)}`;
-  const prefix = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ` : '';
-
+  // Дата — слева колонкой, поэтому под счётом без времени и «сегодня/вчера»: только номер партии и сдачи.
+  const hands = match.finishedAt === null ? tr(`сдача ${match.hands.length + 1}`) : handsCount(match.hands.length);
+  const sub = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ${hands}` : hands;
   return (
-    <div className="card match-row">
-      <button className="match-row__main" onClick={() => go(matchScreen(match))}>
-      <span className="history-item__date">
-        <b style={{ display: 'block' }}>{day}</b>
-        <span className="muted small">{month}</span>
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <b style={{ fontSize: 18 }}>
-          {totals.A} : {totals.B}
-        </b>
-        <span className="muted small" style={{ display: 'block' }}>
-          {prefix}
-          {details}
+    <MatchCard
+      className="history-item"
+      match={match}
+      totals={totals}
+      winner={winner}
+      sub={sub}
+      lead={
+        <span className="history-item__date">
+          <b>{day}</b>
+          <span>{month}</span>
         </span>
-      </span>
-      <WinnerBadge match={match} winner={winner} />
-      </button>
-      <IconButton icon="trash" muted label={tr("Удалить партию")} onClick={() => askDeleteMatch(match)} />
-    </div>
+      }
+      onClick={() => go(matchScreen(match))}
+    />
   );
 }
