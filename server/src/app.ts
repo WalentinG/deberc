@@ -10,6 +10,8 @@ import { MAX_BODY_BYTES, MAX_PUSH_CHANGES, parseCursor } from './sync.ts'
 import type { Context } from 'hono'
 import { INVITE_ROLES, SHARE_ENTITIES, ShareFailure, type InviteRole, type ShareEntity } from './sharing.ts'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
+import { clientIp, createRateLimiter, type RateBucket, type RateLimiter } from './ratelimit.ts'
+import { schemaVersion } from './schema.ts'
 
 /**
  * Окружение запроса: настройки (env / .env на своём сервере, wrangler.toml и секреты в Workers)
@@ -35,6 +37,22 @@ export interface AppOptions {
   now?: () => number
   /** Как получить хранилище из окружения. По умолчанию — SQL поверх env.DB. */
   storage?: (env: Bindings) => Storage
+  /** Ограничение частоты (src/ratelimit.ts). По умолчанию — своё в памяти; false — выключить. */
+  rateLimiter?: RateLimiter | false
+  /** Журнал запросов: одна строка на запрос, без персональных данных (redactPath). Нет — не пишем. */
+  log?: (line: string) => void
+}
+
+/**
+ * Путь запроса для журнала — без персональных данных: коды приглашений, id сущностей и пользователей
+ * заменяются заглушками. Query-строку не пишем вовсе.
+ */
+export function redactPath(path: string): string {
+  const p = path.split('?')[0] ?? ''
+  return p
+    .replace(/^(\/v1\/invites\/)[^/]+/, '$1:code')
+    .replace(/^(\/v1\/access\/[^/]+\/)[^/]+/, '$1:id')
+    .replace(/^(\/v1\/members\/[^/]+\/)[^/]+\/[^/]+/, '$1:id/:userId')
 }
 
 export function createApp(opts: AppOptions = {}) {
@@ -42,7 +60,21 @@ export function createApp(opts: AppOptions = {}) {
   const nowSec = () => Math.floor(nowMs() / 1000)
   const getStorage = opts.storage ?? ((env: Bindings) => sqlStorage(env.DB))
 
+  const limiter = opts.rateLimiter === false ? null : (opts.rateLimiter ?? createRateLimiter())
+  const log = opts.log
+
   const app = new Hono<{ Bindings: Bindings }>().basePath('/v1')
+
+  // Журнал: метод, путь без id и кодов, статус, время. Ни IP, ни токенов, ни тел запросов. /health не пишем —
+  // его каждые 30 с дёргает healthcheck Docker.
+  if (log) {
+    app.use('*', async (c, next) => {
+      const started = Date.now()
+      await next()
+      if (c.req.path === '/v1/health' && c.res.status === 200) return
+      log(`${new Date(nowMs()).toISOString()} ${c.req.method} ${redactPath(c.req.path)} ${c.res.status} ${Date.now() - started}ms`)
+    })
+  }
 
   app.use('*', (c, next) => {
     const allowed = c.env.ALLOWED_ORIGINS
@@ -56,9 +88,20 @@ export function createApp(opts: AppOptions = {}) {
     })(c, next)
   })
 
-  app.get('/health', (c) => c.json({ ok: true, version: VERSION }))
+  app.get('/health', async (c) => c.json({ ok: true, version: VERSION, schema: await schemaVersion(c.env.DB) }))
+
+  /** Лимит исчерпан — готовый ответ 429 с Retry-After; иначе null. */
+  const limited = (c: Context, bucket: RateBucket, key: string): Response | null => {
+    if (!limiter) return null
+    const r = limiter.hit(bucket, key, nowMs())
+    if (r.ok) return null
+    c.header('Retry-After', String(r.retryAfterSec))
+    return fail(c, 429, 'rate_limited', `Too many requests, retry in ${r.retryAfterSec} s`)
+  }
 
   app.post('/auth/telegram', async (c) => {
+    const tooMany = limited(c, 'auth', clientIp((n) => c.req.header(n)))
+    if (tooMany) return tooMany
     const { BOT_TOKEN, JWT_SECRET } = c.env
     if (!BOT_TOKEN || !JWT_SECRET) return fail(c, 500, 'misconfigured', 'Server secrets are not configured')
 
@@ -123,6 +166,8 @@ export function createApp(opts: AppOptions = {}) {
   app.post('/sync', async (c) => {
     const auth = await requireUser(c)
     if ('error' in auth) return auth.error
+    const tooMany = limited(c, 'sync', String(auth.userId))
+    if (tooMany) return tooMany
     const storage = getStorage(c.env)
     if (!(await storage.users.findById(auth.userId))) return fail(c, 401, 'unauthorized', 'User not found, sign in again')
 
@@ -173,10 +218,12 @@ export function createApp(opts: AppOptions = {}) {
 
   /** Обработчик общего доступа: вход, затем fn; ShareFailure → ошибка с кодом. */
   const share =
-    (fn: (c: Ctx, userId: number, storage: Storage) => Promise<Response>) =>
+    (fn: (c: Ctx, userId: number, storage: Storage) => Promise<Response>, bucket?: RateBucket) =>
     async (c: Ctx): Promise<Response> => {
       const who = await signedIn(c)
       if ('error' in who) return who.error
+      const tooMany = bucket ? limited(c, bucket, String(who.userId)) : null
+      if (tooMany) return tooMany
       try {
         return await fn(c, who.userId, who.storage)
       } catch (e) {
@@ -220,22 +267,22 @@ export function createApp(opts: AppOptions = {}) {
       if (!isEntity(b.entity) || typeof b.id !== 'string' || !ID_RE.test(b.id) || !isRole(b.role)) throw new ShareFailure('bad_request')
       const inv = await storage.sharing.createInvite(userId, b.entity, b.id, b.role, nowMs())
       return c.json({ ...inv, url: inviteUrl(c, inv.code) }, 201)
-    }),
+    }, 'invites'),
   )
 
   app.get(
     '/invites/:code',
-    share(async (c, userId, storage) => c.json(await storage.sharing.preview(userId, c.req.param('code') ?? '', nowMs()))),
+    share(async (c, userId, storage) => c.json(await storage.sharing.preview(userId, c.req.param('code') ?? '', nowMs())), 'invites'),
   )
 
   app.post(
     '/invites/:code/accept',
-    share(async (c, userId, storage) => c.json(await storage.sharing.accept(userId, c.req.param('code') ?? '', nowMs()))),
+    share(async (c, userId, storage) => c.json(await storage.sharing.accept(userId, c.req.param('code') ?? '', nowMs())), 'invites'),
   )
 
   app.delete(
     '/invites/:code',
-    share(async (c, userId, storage) => c.json(await storage.sharing.revoke(userId, c.req.param('code') ?? '', nowMs()))),
+    share(async (c, userId, storage) => c.json(await storage.sharing.revoke(userId, c.req.param('code') ?? '', nowMs())), 'invites'),
   )
 
   app.get(

@@ -57,6 +57,15 @@ describe('клиент API', () => {
     expect(isConnectivityError(err)).toBe(true);
   });
 
+  it('429 rate_limited — «нет связи», повторить позже (не выход из аккаунта)', async () => {
+    const server = fakeServer();
+    server.reply.me = () => replies.error(429, 'rate_limited');
+    const err = await createApi({ baseUrl: BASE, fetch: server.fetch }).me('t').catch((e: unknown) => e);
+    expect(err).toMatchObject({ kind: 'http', status: 429, code: 'rate_limited' });
+    expect(isConnectivityError(err)).toBe(true);
+    expect(isAuthError(err)).toBe(false);
+  });
+
   it('нет сети — kind network', async () => {
     const server = fakeServer();
     server.down = true;

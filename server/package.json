@@ -1,6 +1,6 @@
 {
   "name": "deberts-notes-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Deberts Notes backend: Telegram auth + (later) match sync. Hono on Node + SQLite (also runs on Cloudflare Workers + D1).",

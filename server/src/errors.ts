@@ -18,6 +18,7 @@ export type ErrorCode =
   | 'payload_too_large'
   | 'too_many_changes'
   | 'misconfigured'
+  | 'rate_limited'
   | 'internal'
 
 export const fail = (c: Context, status: ContentfulStatusCode, code: ErrorCode, message: string) =>

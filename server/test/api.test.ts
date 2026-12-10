@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { sign } from 'hono/jwt'
 import { DEFAULT_AUTH_MAX_AGE_SECONDS } from '../src/app.ts'
 import { TOKEN_TTL_SECONDS } from '../src/token.ts'
+import { SCHEMA_VERSION } from '../src/schema.ts'
 import { JWT_SECRET, T0, alice, harness, makeInitData, postAuth, sec } from './helpers.ts'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -17,7 +18,7 @@ describe('GET /v1/health', () => {
   it('отвечает ok и версией', async () => {
     const res = await harness().request('/v1/health')
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ ok: true, version: '0.1.0' })
+    expect(await res.json()).toEqual({ ok: true, version: '0.2.0', schema: SCHEMA_VERSION })
   })
 })
 

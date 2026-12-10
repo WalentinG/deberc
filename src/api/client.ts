@@ -48,9 +48,9 @@ export class ApiError extends Error {
 export const isAuthError = (e: unknown): e is ApiError =>
   e instanceof ApiError && e.status === 401 && (e.code === 'unauthorized' || e.code === 'token_expired');
 
-/** Сервер недоступен: нет сети, не дождались ответа или 5xx — «нет связи», повторить позже. */
+/** Сервер недоступен: нет сети, не дождались ответа, 5xx или 429 (слишком часто) — «нет связи», повторить позже. */
 export const isConnectivityError = (e: unknown): e is ApiError =>
-  e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.status >= 500);
+  e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.status >= 500 || e.status === 429);
 
 /** Изменение одной записи в обмене /v1/sync (docs/API.md → «Синхронизация»). */
 export interface SyncChange {

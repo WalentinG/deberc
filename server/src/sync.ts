@@ -6,7 +6,7 @@
 // Каждое изменение на сервере получает номер seq из общего счётчика; клиент забирает всё, что после его курсора.
 // Счёт сервер не считает и не хранит.
 
-import { addOwner, canWrite, grantRole, READABLE_GROUP, READABLE_MATCH, shareSomething, type Entity } from './access.ts'
+import { addOwner, canWrite, grantRole, roleFor, READABLE_GROUP, READABLE_MATCH, shareSomething, type Entity } from './access.ts'
 import type { Db } from './db.ts'
 
 export type ChangeType = 'group' | 'match' | 'hand'
@@ -219,7 +219,10 @@ export function createSync(db: Db) {
       await insertGroup(userId, c, kind, nowIso)
       return null
     }
-    if (!(await canWrite(db, userId, { type: 'group', id: g.id, ownerId: Number(g.owner_id) }))) return 'forbidden'
+    const groupEntity: Entity = { type: 'group', id: g.id, ownerId: Number(g.owner_id) }
+    if (!(await canWrite(db, userId, groupEntity))) return 'forbidden'
+    // Удалить серию / круговую целиком может только владелец (редактор правит, но не удаляет).
+    if (c.deleted && g.deleted_at === null && (await roleFor(db, userId, groupEntity)) !== 'owner') return 'forbidden'
     if (c.data && c.data.kind !== g.kind) return 'invalid'
     if (isStaleOrSame(g, c, dataJson)) return null
     await db
@@ -233,6 +236,10 @@ export function createSync(db: Db) {
     const dataJson = c.data ? JSON.stringify(c.data) : null
     const existing = await getMatch(c.id)
     if (existing && !(await canWrite(db, userId, matchEntity(existing)))) return 'forbidden'
+    // Удалить партию целиком может только владелец: редактор пишет сдачи, но не удаляет чужую партию.
+    if (existing && c.deleted && existing.deleted_at === null && (await roleFor(db, userId, matchEntity(existing))) !== 'owner') {
+      return 'forbidden'
+    }
 
     const groups = c.data
       ? matchGroups(c.data)

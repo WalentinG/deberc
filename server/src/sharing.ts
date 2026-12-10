@@ -17,6 +17,8 @@ export const INVITE_ROLES: readonly InviteRole[] = ['editor', 'viewer']
 
 /** Срок приглашения по умолчанию — 7 дней. */
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000
+/** Сколько хранить просроченное или отозванное приглашение до чистки (purgeInvites). */
+export const INVITE_PURGE_GRACE_MS = 30 * 24 * 60 * 60 * 1000
 /** Длина кода: 12 знаков [A-Za-z0-9] ≈ 71 бит — не угадать и не перебрать. */
 export const CODE_LENGTH = 12
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -252,6 +254,20 @@ export function createSharing(db: Db, sync: SyncRepo) {
         const changes: Change[] = await sync.snapshot(target)
         return { entity: inv.kind, id: inv.entity_id, role, changes }
       })
+    },
+
+    /**
+     * Чистка: стереть приглашения, которые просрочены или отозваны больше `graceMs` назад (по умолчанию 30 дней).
+     * Пока срок не вышел, открывший старую ссылку видит понятное «приглашение истекло/отозвано», а не «не найдено».
+     * Возвращает, сколько стёрто. Вызывается сервером при старте и раз в час (server.ts).
+     */
+    async purgeInvites(nowMs: number, graceMs = INVITE_PURGE_GRACE_MS): Promise<number> {
+      const before = new Date(nowMs - graceMs).toISOString()
+      const res = await db
+        .prepare('DELETE FROM invites WHERE expires_at < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)')
+        .bind(before, before)
+        .run()
+      return Number((res as { changes?: number; meta?: { changes?: number } }).changes ?? (res as { meta?: { changes?: number } }).meta?.changes ?? 0)
     },
 
     /** Отозвать приглашение: владелец сущности или тот, кто его создал. */
