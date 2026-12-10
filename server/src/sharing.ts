@@ -55,8 +55,11 @@ export type ShareError =
   | 'bad_request'
 
 export class ShareFailure extends Error {
-  constructor(readonly code: ShareError) {
+  // Без parameter property (`constructor(readonly code)`): Node запускает .ts в strip-only режиме, такое не умеет.
+  readonly code: ShareError
+  constructor(code: ShareError) {
     super(code)
+    this.code = code
   }
 }
 
