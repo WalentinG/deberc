@@ -316,13 +316,21 @@ class SheetPage {
   async expectTitle(text: string) {
     await expect(this.page.locator('.topbar__title')).toHaveText(text);
   }
-  /** Сдачи в записке (кнопки строк). */
+  /** Сдачи в записке (кнопки строк; без строки следующей сдачи). */
   get rows(): Locator {
-    return this.ledger.getByRole('button');
+    return this.ledger.locator('button:not(.ledger__row--next)');
+  }
+  /** Строка следующей сдачи (колода у сдающих) — «Кто сдаёт следующим», включено по умолчанию. */
+  get nextRow(): Locator {
+    return this.ledger.locator('.ledger__row--next');
   }
   /** Число записанных сдач: в «Как на бумаге» строка сдачи есть в обоих столбиках. */
   async expectHands(count: number) {
-    if (count === 0) return expect(this.page.getByText(L('Пока ни одной сдачи'))).toBeVisible();
+    // Пустая записка: «Пока ни одной сдачи» или (по умолчанию) строка первой сдачи с колодой.
+    if (count === 0) {
+      await expect(this.page.getByText(L('Пока ни одной сдачи')).or(this.page.locator('.ledger__row--next'))).toBeVisible();
+      return expect(this.page.getByRole('button', { name: L('Сдача 1, исправить') })).toHaveCount(0);
+    }
     await expect(this.page.getByRole('button', { name: L(`Сдача ${count}, исправить`) }).first()).toBeVisible();
     await expect(this.page.getByRole('button', { name: L(`Сдача ${count + 1}, исправить`) })).toHaveCount(0);
   }
@@ -335,7 +343,7 @@ class SheetPage {
     const labels = await this.page
       .locator('.paper__col, .ledger')
       .first()
-      .locator('button[aria-label]')
+      .locator('button[aria-label]:not(.ledger__row--next)')
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
     return labels.map((l) => Number(/\d+/.exec(l)![0]));
   }
@@ -355,7 +363,8 @@ class SheetPage {
       ].join(', '),
     );
     // «Номером сбоку»: номер сдачи стоит только со стороны сдававших (класс — на самой записке).
-    const sideNumbers = this.page.locator('.ledger--num-side .ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num:not(:empty)');
+    // («Картами у номера» — тоже колонки номеров, но отмечает значок карт: он уже в первом селекторе.)
+    const sideNumbers = this.page.locator('.ledger--num-side:not(:has(.ledger__deck--num)) .ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num:not(:empty)');
     return inLedger.or(sideNumbers);
   }
   /** Колонка пары в строке сдачи №n (0 — первая пара, 1 — вторая). */

@@ -80,15 +80,19 @@ export interface Transfer {
   currency: string;
 }
 
+/** Сумма до копеек (без хвостов плавающей точки): 63.900000001 → 63.9. */
+export const roundMoney = (n: number): number => Math.round(n * 100 + Number.EPSILON) / 100;
+
 /** Сумма по расчёту: разница итоговых счётов и был ли марс. */
 export function stakeSum(stake: Stake, points: number, mars: boolean): StakeSum {
-  // Разница не кратна perPoints — считаем пропорционально и округляем сумму до целого (половина — вверх).
-  // Округляем ДО марса: тогда base, marsExtra и total — целые и сходятся между собой.
+  // Разница не кратна perPoints — считаем пропорционально и округляем (половина — вверх): ставка целая — до целого,
+  // как всегда; ставка с копейками (0,15 грн за очко) — до копеек. Округляем ДО марса: тогда base, marsExtra и total сходятся.
   // «За партию» — цена фиксированная, разница нужна только для справки.
   const mode = stakeMode(stake);
-  const base = mode === 'match' ? matchPrice(stake) : Math.round((Math.max(0, points) * stake.amount) / stake.perPoints);
+  const raw = (Math.max(0, points) * stake.amount) / stake.perPoints;
+  const base = mode === 'match' ? matchPrice(stake) : Number.isInteger(stake.amount) ? Math.round(raw) : roundMoney(raw);
   const marsExtra = !mars ? 0 : stake.mars === 'double' ? base : stake.mars === 'bonus' ? stake.marsBonus : 0;
-  const total = base + marsExtra;
+  const total = roundMoney(base + marsExtra);
   return { mode, points: Math.max(0, points), base, mars, marsExtra, total, perPlayer: total / 2 };
 }
 

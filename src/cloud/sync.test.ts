@@ -8,7 +8,7 @@ import { telegramCloud } from './telegramCloud';
 import { storeHost } from './index';
 import { useStore } from '../store';
 
-const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1 }, defaultRules: klabor };
+const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, nextDealerReset: 1 }, defaultRules: klabor };
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({ matches: [], deleted: {}, prefs, prefsAt: 0, ...over });
 const m = (id: string, over: Partial<Match> = {}) => match([{}], { id, ...over });
 
@@ -330,6 +330,15 @@ describe('стор приложения ↔ облако', () => {
     const sync = createCloudSync(c.cloud, storeHost);
     await sync.pull();
     expect(useStore.getState().themeId).toBe('newyear');
+    sync.stop();
+  });
+
+  it('облако от версии до включения «Кто сдаёт следующим» (без nextDealerReset) не выключает его обратно', async () => {
+    const old = { ...prefs, settings: { haptics: false, confirmUndo: false, themeReset: 1, showNextDealer: false } };
+    const c = fakeCloud(encode(snap({ prefs: old, prefsAt: Date.now() + 1000 })));
+    const sync = createCloudSync(c.cloud, storeHost);
+    await sync.pull();
+    expect(useStore.getState().settings.showNextDealer).toBe(true);
     sync.stop();
   });
 

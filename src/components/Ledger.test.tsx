@@ -232,6 +232,13 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
         })
         .sort();
     }
+    if (style === 'deck') {
+      expect(root.className).toContain('ledger--num-side');
+      // Значок карт у номера: слева — сдавали «Мы», в правой колонке — «Вы». Номер всегда слева.
+      return [...root.querySelectorAll('.ledger__deck--num')]
+        .map((d) => `${handNo(d.closest('.ledger__row')!)}${d.closest('.ledger__num--right') ? 'B' : 'A'}`)
+        .sort();
+    }
     if (style === 'arrow') {
       return [...root.querySelectorAll('.ledger__num .dealer-arrow')]
         .map((a) => {
@@ -250,13 +257,14 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     tint: root.querySelectorAll('.lcol--dealer').length,
     outline: root.querySelectorAll('.lcol--outline').length,
     arrow: root.querySelectorAll('.dealer-arrow').length,
-    number: root.querySelectorAll('.ledger__num--right').length,
+    number: root.querySelector('.ledger__deck--num') ? 0 : root.querySelectorAll('.ledger__num--right').length,
+    deck: root.querySelectorAll('.ledger__deck--num').length,
     icon: root.querySelectorAll('.mark[aria-label="сдавали"]').length + [...root.querySelectorAll('.tag, .lcell__word.muted')].filter((n) => ['сдавали', 'С'].includes(n.textContent!)).length,
   });
 
   it.each([undefined, 'off'] as const)('«кто сдавал» = %s — пометок нет', (dealerStyle) => {
     const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { dealerStyle });
-    expect(traces(root)).toEqual({ tint: 0, outline: 0, arrow: 0, number: 0, icon: 0 });
+    expect(traces(root)).toEqual({ tint: 0, outline: 0, arrow: 0, number: 0, deck: 0, icon: 0 });
     expect(root.className).not.toContain('ledger--num-side');
     expect(root.textContent).not.toContain('сдавали');
     if (format === 'paper') expect(dealerMarks(root, 'icon')).toEqual([]);
@@ -267,7 +275,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
       const { root, unmount } = renderLedger(format, markStyle, SAMPLE, undefined, { dealerStyle, newestFirst });
       expect(dealerMarks(root, dealerStyle)).toEqual(['1A', '2B', '3A']);
       if (format !== 'paper') {
-        expect(traces(root)).toEqual({ tint: 0, outline: 0, arrow: 0, number: 0, icon: 0, [dealerStyle]: 3 });
+        expect(traces(root)).toEqual({ tint: 0, outline: 0, arrow: 0, number: 0, deck: 0, icon: 0, [dealerStyle]: 3 });
       }
       // Итоги от пометок не меняются.
       expect(shownTotals(root, format)).toEqual(newestFirst ? reversed : straight);

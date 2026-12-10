@@ -81,7 +81,7 @@ export function resolveScoreHeader(s: { scoreHeader?: ScoreHeaderMode; showScore
 }
 
 /** Как показывать, кто сдавал: не показывать, значком, фоном ячейки, стрелкой у номера сдачи. */
-export type DealerStyle = 'off' | 'icon' | 'tint' | 'outline' | 'arrow' | 'number';
+export type DealerStyle = 'off' | 'icon' | 'tint' | 'outline' | 'arrow' | 'number' | 'deck';
 export const DEALER_STYLES: { id: DealerStyle; title: string; description: string }[] = [
   { id: 'off', title: 'Не показывать', description: 'Только подзаголовок «сдают …» для следующей сдачи.' },
   { id: 'icon', title: 'Значком', description: 'Значок колоды у сдававшей пары (в бумажных форматах — буква «с»).' },
@@ -93,6 +93,7 @@ export const DEALER_STYLES: { id: DealerStyle; title: string; description: strin
   },
   { id: 'arrow', title: 'Стрелкой у номера', description: 'Маленькая стрелка у номера сдачи — в сторону сдававших. Ячейки остаются чистыми.' },
   { id: 'number', title: 'Номером сбоку', description: 'Номер сдачи пишется с той стороны, где сдававшие: слева от «Мы» или справа от «Вы».' },
+  { id: 'deck', title: 'Картами у номера', description: 'Значок карт у номера сдачи — с той стороны, где сдававшие: слева у «Мы» или справа у «Вы». Тот же значок — в строке следующей сдачи.' },
 ];
 
 export type LedgerFontId = 'system' | 'manrope' | 'rubik' | 'oswald' | 'mono' | 'neucha' | 'caveat';
@@ -153,7 +154,7 @@ export interface LedgerViewSettings {
   /** Старое значение (до 0.14): true = значком. */
   showDealer?: boolean;
   dealerStyle?: DealerStyle;
-  /** Строка следующей сдачи с колодой у сдающих. Не задано — нет. */
+  /** Строка следующей сдачи с колодой у сдающих. Не задано — да (включено по умолчанию с 0.71.0). */
   showNextDealer?: boolean;
   ledgerAlign?: LedgerAlign;
   hiddenMarks?: HideableMark[];
@@ -168,7 +169,7 @@ export interface LedgerView {
   newestFirst: boolean;
   /** Как показывать, кто сдавал (по умолчанию не показывать). */
   dealerStyle: DealerStyle;
-  /** Кто сдаёт следующим: внизу записки пустая строка следующей сдачи с колодой у сдающих (по умолчанию выкл.). */
+  /** Кто сдаёт следующим: внизу записки пустая строка следующей сдачи с колодой у сдающих (по умолчанию вкл.). */
   nextDealer: boolean;
   /** Расположение цифр в колонках. */
   align: LedgerAlign;
@@ -188,7 +189,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     paper,
     newestFirst: s.newestFirst ?? false,
     dealerStyle: DEALER_STYLES.some((d) => d.id === s.dealerStyle) ? s.dealerStyle! : s.showDealer ? 'icon' : 'off',
-    nextDealer: s.showNextDealer === true,
+    nextDealer: s.showNextDealer !== false,
     align: LEDGER_ALIGNS.some((a) => a.id === s.ledgerAlign) ? s.ledgerAlign! : 'left',
     hiddenMarks: paper || !Array.isArray(s.hiddenMarks) ? [] : HIDEABLE_MARKS.filter((k) => s.hiddenMarks!.includes(k)),
   };

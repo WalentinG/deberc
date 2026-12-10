@@ -268,7 +268,9 @@ describe('Вид записки: кто сдавал', () => {
     arrow: preview().querySelectorAll('.dealer-arrow').length,
     outline: preview().querySelectorAll('.lcol--outline').length,
     // «Номером сбоку»: номер сдачи стоит со стороны сдававших — слева или в правой колонке.
-    number: preview().querySelector('.ledger--num-side') ? [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+    number: preview().querySelector('.ledger--num-side') && !preview().querySelector('.ledger__deck--num') ? [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+    // «Картами у номера»: значок карт у номера со стороны сдававших.
+    deck: preview().querySelectorAll('.ledger__deck--num').length,
   });
 
   it.each(DEALER_STYLES.map((d) => ({ id: d.id, title: d.title })))('выбор «$title» сохраняется, виден в превью и в строке настроек', async ({ id, title }) => {
@@ -279,7 +281,7 @@ describe('Вид записки: кто сдавал', () => {
     expect(store().settings.dealerStyle).toBe(id);
     expect(isOn(button(new RegExp(`^${title}`)))).toBe(true);
     // В превью три сдачи — три пометки выбранным способом и никаких других.
-    expect(shown()).toEqual({ icon: 0, tint: 0, arrow: 0, outline: 0, number: 0, ...(id === 'off' ? {} : { [id]: 3 }) });
+    expect(shown()).toEqual({ icon: 0, tint: 0, arrow: 0, outline: 0, number: 0, deck: 0, ...(id === 'off' ? {} : { [id]: 3 }) });
     await user.click(button('Назад'));
     expect(row('Кто сдавал').textContent).toContain(title);
   });
@@ -876,13 +878,13 @@ describe('QR-код приложения', () => {
 });
 
 describe('Кто сдавал → «Кто сдаёт следующим»', () => {
-  it('по умолчанию выключено; тумблер включает строку следующей сдачи — сразу видно в примере', async () => {
+  it('по умолчанию включено; тумблер выключает строку следующей сдачи — сразу видно в примере', async () => {
     const user = renderApp({ name: 'dealerStyle' });
     const toggle = document.querySelector('.toggle[aria-label="Кто сдаёт следующим"]') as HTMLElement;
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
-    expect(document.querySelector('.preview-area .ledger__row--next')).toBeNull();
-    await user.click(toggle);
-    expect(store().settings.showNextDealer).toBe(true);
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(document.querySelector('.preview-area .ledger__row--next .ledger__deck')).toBeTruthy();
+    await user.click(toggle);
+    expect(store().settings.showNextDealer).toBe(false);
+    expect(document.querySelector('.preview-area .ledger__row--next')).toBeNull();
   });
 });

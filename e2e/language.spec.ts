@@ -50,7 +50,7 @@ test.describe('язык интерфейса', () => {
 
     await app.sheet.expectTitle('До 501 · Клабор');
     await app.sheet.expectSubtitle('роздача 1 · роздають Ми');
-    await expect(app.page.getByText('Поки жодної роздачі')).toBeVisible();
+    await app.sheet.expectHands(0);
     await expect(app.page.getByRole('button', { name: '+ Роздача' })).toBeVisible();
     expect(await app.untranslated()).toEqual([]);
 

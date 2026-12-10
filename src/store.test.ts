@@ -34,6 +34,8 @@ describe('значения по умолчанию', () => {
       fullscreen: true,
       colorScheme: 'auto',
       themeReset: 1,
+      showNextDealer: true,
+      nextDealerReset: 1,
     });
     // Тема по умолчанию — «Новогодняя».
     expect(s.themeId).toBe('newyear');
@@ -338,9 +340,17 @@ describe('сохранение (localStorage)', () => {
   });
 
   it('сброс темы — один раз: после него выбранная игроком тема сохраняется', async () => {
-    await loadSaved({ themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1 }, settingsAt: 5 });
+    await loadSaved({ themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, nextDealerReset: 1 }, settingsAt: 5 });
     expect(store().themeId).toBe('telegram');
     expect(store().settingsAt).toBe(5);
+  });
+
+  it('разовое включение «Кто сдаёт следующим»: у всех, кто выключал или не трогал, — включено; потом выбор сохраняется', async () => {
+    await loadSaved({ themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, showNextDealer: false }, settingsAt: 5 });
+    expect(store().settings).toMatchObject({ showNextDealer: true, nextDealerReset: 1 });
+    expect(store().settingsAt).toBeGreaterThan(5);
+    await loadSaved({ themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, showNextDealer: false, nextDealerReset: 1 }, settingsAt: 5 });
+    expect(store().settings.showNextDealer).toBe(false);
   });
 
   it('сохранение без части разделов: недостающее — по умолчанию', async () => {

@@ -48,7 +48,8 @@ export function Ledger(props: LedgerProps) {
   const { match, state, markStyle, format = DEFAULT_LEDGER_FORMAT, fontFamily, onRowClick, highlightLast = true } = props;
   const rows = props.onlyLast ? state.rows.slice(-1) : props.newestFirst ? [...state.rows].reverse() : state.rows;
   // «Номером сбоку»: номер сдачи — в колонке со стороны сдававших (слева от «Мы» или справа от «Вы»).
-  const numSide = props.dealerStyle === 'number' && props.dealers !== undefined;
+  const numSide = (props.dealerStyle === 'number' || props.dealerStyle === 'deck') && props.dealers !== undefined;
+  const deckSide = props.dealerStyle === 'deck' && props.dealers !== undefined;
   const { teams, hands } = match;
   const style: CSSProperties | undefined = fontFamily ? { fontFamily } : undefined;
 
@@ -77,7 +78,7 @@ export function Ledger(props: LedgerProps) {
         </div>
       )}
       {!props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
-      {props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} />}
+      {props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} deckSide={deckSide} />}
       {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
@@ -92,7 +93,8 @@ export function Ledger(props: LedgerProps) {
           <>
             <span className="muted small ledger__num">
               {style === 'arrow' && dealer === 'A' && <span className="dealer-arrow" aria-label={tr('сдавали')}>‹</span>}
-              {!numSide || dealer === 'A' ? row.index + 1 : ''}
+              {deckSide ? row.index + 1 : !numSide || dealer === 'A' ? row.index + 1 : ''}
+              {deckSide && dealer === 'A' && <DeckMark markStyle={markStyle} />}
               {style === 'arrow' && dealer === 'B' && <span className="dealer-arrow" aria-label={tr('сдавали')}>›</span>}
             </span>
             <span className={`lcol lcol--A${tint('A')}`}>
@@ -101,7 +103,11 @@ export function Ledger(props: LedgerProps) {
             <span className={`lcol lcol--B${tint('B')}`}>
               <Cell {...cellProps} team="B" />
             </span>
-            {numSide && <span className="muted small ledger__num ledger__num--right">{dealer === 'B' ? row.index + 1 : ''}</span>}
+            {numSide && (
+              <span className="muted small ledger__num ledger__num--right">
+                {deckSide ? dealer === 'B' && <DeckMark markStyle={markStyle} /> : dealer === 'B' ? row.index + 1 : ''}
+              </span>
+            )}
           </>
         );
         return onRowClick ? (
@@ -119,14 +125,24 @@ export function Ledger(props: LedgerProps) {
           </div>
         );
       })}
-      {!props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} />}
+      {!props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} deckSide={deckSide} />}
       {props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
     </div>
   );
 }
 
+/** «Картами у номера»: маленький значок карт у номера сдачи (тот же, что в строке следующей сдачи). */
+function DeckMark({ markStyle }: { markStyle: MarkStyle }) {
+  const icon = markStyle === 'line' || markStyle === 'fill' || markStyle === 'playful' ? markStyle : 'line';
+  return (
+    <span className="ledger__deck ledger__deck--num" role="img" aria-label={tr('сдавали')}>
+      <MarkIcon kind="dealer" style={icon} size={16} />
+    </span>
+  );
+}
+
 /** Строка следующей сдачи: номер и колода на стороне пары, которая сдаёт (без имени). Нажатие — записать сдачу. */
-function NextRow({ next, number, markStyle, numSide }: { next: NonNullable<LedgerProps['next']>; number: number; markStyle: MarkStyle; numSide: boolean }) {
+function NextRow({ next, number, markStyle, numSide, deckSide }: { next: NonNullable<LedgerProps['next']>; number: number; markStyle: MarkStyle; numSide: boolean; deckSide: boolean }) {
   const icon = markStyle === 'line' || markStyle === 'fill' || markStyle === 'playful' ? markStyle : 'line';
   const deck = (team: TeamId) =>
     next.dealer === team ? (
@@ -138,10 +154,10 @@ function NextRow({ next, number, markStyle, numSide }: { next: NonNullable<Ledge
     ) : null;
   const cells = (
     <>
-      <span className="muted small ledger__num">{!numSide || next.dealer === 'A' ? number : ''}</span>
+      <span className="muted small ledger__num">{deckSide || !numSide || next.dealer === 'A' ? number : ''}</span>
       <span className="lcol lcol--A">{deck('A')}</span>
       <span className="lcol lcol--B">{deck('B')}</span>
-      {numSide && <span className="muted small ledger__num ledger__num--right">{next.dealer === 'B' ? number : ''}</span>}
+      {numSide && <span className="muted small ledger__num ledger__num--right">{!deckSide && next.dealer === 'B' ? number : ''}</span>}
     </>
   );
   return next.onClick ? (

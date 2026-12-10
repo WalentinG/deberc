@@ -339,7 +339,7 @@ describe('Новая партия', () => {
       await user.click(startToggle());
       await user.click(button('Начать партию'));
       expect(created().start).toBeUndefined();
-      expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
+      expect(document.querySelector('.ledger__row--start')).toBeNull();
     });
 
     it('выключили обратно — введённое не применяется', async () => {

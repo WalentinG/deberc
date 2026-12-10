@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { tr } from '../i18n';
 import { isStakeValid, matchPrice, matchStakeExample, STAKE_MODES, STAKE_PER_POINTS, stakeExamples, stakeMode } from '../domain/stake';
 import type { Stake, StakeMode } from '../domain/types';
@@ -16,6 +17,40 @@ interface Props {
 }
 
 const digits = (text: string, max: number) => Number(text.replace(/\D/g, '').slice(0, max));
+
+/** Ставка с копейками: «0,15» или «0.15» → 0.15; не больше 2 знаков после запятой и 5 цифр до. */
+export function parseMoney(text: string): { text: string; value: number } {
+  const clean = text.replace('.', ',').replace(/[^\d,]/g, '');
+  const [int = '', ...rest] = clean.split(',');
+  const frac = rest.join('').slice(0, 2);
+  const shown = `${int.slice(0, 5)}${clean.includes(',') ? `,${frac}` : ''}`;
+  return { text: shown, value: Number(`${int.slice(0, 5) || '0'}.${frac || '0'}`) };
+}
+
+/** Поле ставки: держит то, что набирают («0,» на полпути), а в расчёт отдаёт число. */
+function MoneyInput({ value, onChange, className, invalid }: { value: number; onChange: (v: number) => void; className: string; invalid: boolean }) {
+  const [text, setText] = useState(() => (value ? String(value).replace('.', ',') : ''));
+  // Значение поменяли снаружи (сброс, другой расчёт) — показываем его.
+  useEffect(() => {
+    if (parseMoney(text).value !== value) setText(value ? String(value).replace('.', ',') : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <input
+      className={className}
+      aria-invalid={invalid}
+      type="text"
+      inputMode="decimal"
+      placeholder="1"
+      value={text}
+      onChange={(e) => {
+        const next = parseMoney(e.target.value);
+        setText(next.text);
+        onChange(next.value);
+      }}
+    />
+  );
+}
 
 /** «Расчёт» — игра на интерес: способ (за очки / за партию), ставка или цена партии, марс. Суммы считает domain/stake.ts. */
 export function StakeCard({ stake, onChange, initial, target }: Props) {
@@ -65,14 +100,12 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
             ) : (
               <label className="label field">
                 {tr('Ставка')}
-                <input
+                {/* Можно с копейками: 0,15 грн за очко. */}
+                <MoneyInput
                   className={stake.amount > 0 ? 'input input--strong' : 'input input--strong input--error'}
-                  aria-invalid={!(stake.amount > 0)}
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="1"
-                  value={stake.amount || ''}
-                  onChange={(e) => patch({ amount: digits(e.target.value, 5) })}
+                  invalid={!(stake.amount > 0)}
+                  value={stake.amount}
+                  onChange={(amount) => patch({ amount })}
                 />
               </label>
             )}
