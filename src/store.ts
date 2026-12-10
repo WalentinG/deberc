@@ -6,6 +6,14 @@ import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraf
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
 import { DEFAULT_THEME_ID, knownThemeId, THEME_RESET, withThemeReset, type SchemeMode } from './themes/themes';
+
+/** Номер разового включения «Кто сдаёт следующим» всем. Поднять — включить всем ещё раз. */
+export const NEXT_DEALER_RESET = 1;
+/** Сохранение без отметки (или со старой) — «Кто сдаёт следующим» включается и ставится отметка. */
+export function withNextDealerOn<S extends { showNextDealer?: boolean; nextDealerReset?: number }>(settings: S): S {
+  if ((settings.nextDealerReset ?? 0) >= NEXT_DEALER_RESET) return settings;
+  return { ...settings, showNextDealer: true, nextDealerReset: NEXT_DEALER_RESET };
+}
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { stakeMode } from './domain/stake';
 import { SIGNED_OUT_VIEW, type AccountView } from './api/account';
@@ -125,8 +133,10 @@ export interface AppSettings {
   showDealer?: boolean;
   /** Как показывать, кто сдавал. Не задано — не показывать. */
   dealerStyle?: DealerStyle;
-  /** Показывать, кто сдаёт следующим: строка следующей сдачи с колодой у сдающих. Не задано — нет. */
+  /** Показывать, кто сдаёт следующим: строка следующей сдачи с колодой у сдающих. Не задано — да. */
   showNextDealer?: boolean;
+  /** Разовое включение «Кто сдаёт следующим» всем (0.71.0) уже применено. */
+  nextDealerReset?: number;
   /** Расположение цифр в записке. Не задано — слева. */
   ledgerAlign?: LedgerAlign;
   /** Последний расчёт, с которым играли, — его предлагаем, когда расчёт включают в новой партии. */
@@ -296,6 +306,8 @@ const defaultSettings = (): AppSettings => ({
   fullscreen: true,
   colorScheme: 'auto',
   themeReset: THEME_RESET,
+  showNextDealer: true,
+  nextDealerReset: NEXT_DEALER_RESET,
 });
 
 export const useStore = create<State>()(
@@ -537,7 +549,9 @@ export const useStore = create<State>()(
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<State>;
         const loaded = { ...current, ...saved, themeId: knownThemeId(saved.themeId ?? current.themeId) };
-        const reset = withThemeReset({ themeId: loaded.themeId, settings: loaded.settings });
+        const themed = withThemeReset({ themeId: loaded.themeId, settings: loaded.settings });
+        // Разовое включение «Кто сдаёт следующим» всем (NEXT_DEALER_RESET); дальше выбор игрока сохраняется.
+        const reset = { ...themed, settings: withNextDealerOn(themed.settings) };
         return reset.settings === loaded.settings ? loaded : { ...loaded, ...reset, settingsAt: Date.now() };
       },
       // Навигацию не сохраняем — после перезапуска открываемся на главной.

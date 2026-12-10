@@ -258,3 +258,4 @@ describe('матрица: способ × марс × был ли марс', () 
     expect(matchTransfer(m)).toEqual({ from: 'B', to: 'A', amount: total, currency: 'грн' });
   });
 });
+

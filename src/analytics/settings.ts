@@ -11,7 +11,7 @@ import type { AppSettings } from '../store';
 import type { PropValue, Props } from './core';
 
 /** Служебные поля настроек: не настройки игрока — не отслеживаем. */
-export const INTERNAL_SETTINGS = ['lastStake', 'themeReset', 'seenVersion', 'showScoreHeader', 'showDealer'] as const;
+export const INTERNAL_SETTINGS = ['lastStake', 'themeReset', 'nextDealerReset', 'seenVersion', 'showScoreHeader', 'showDealer'] as const;
 type InternalKey = (typeof INTERNAL_SETTINGS)[number];
 export type TrackedSettingKey = Exclude<keyof AppSettings, InternalKey>;
 
@@ -31,7 +31,7 @@ export const SETTING_VALUES: Record<TrackedSettingKey, (s: AppSettings) => PropV
   ledgerFont: (s) => resolveLedgerView(s).font.id,
   newestFirst: (s) => resolveLedgerView(s).newestFirst,
   dealerStyle: (s) => resolveLedgerView(s).dealerStyle,
-  showNextDealer: (s) => s.showNextDealer === true,
+  showNextDealer: (s) => resolveLedgerView(s).nextDealer,
   ledgerAlign: (s) => resolveLedgerView(s).align,
   scoreHeader: (s) => resolveScoreHeader(s),
   ledgerCollapsed: (s) => s.ledgerCollapsed ?? false,

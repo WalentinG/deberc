@@ -339,7 +339,7 @@ describe('Новая партия', () => {
       await user.click(startToggle());
       await user.click(button('Начать партию'));
       expect(created().start).toBeUndefined();
-      expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
+      expect(document.querySelector('.ledger__row--start')).toBeNull();
     });
 
     it('выключили обратно — введённое не применяется', async () => {
@@ -417,7 +417,7 @@ describe('Новая партия', () => {
       const user = open();
       await user.click(stakeToggle());
       expect(field('Ставка').value).toBe('1');
-      expect(field('Валюта').value).toBe('грн');
+      expect(pressed('Валюта')).toBe('грн');
       expect(pressed('Способ расчёта')).toBe('За очки');
       expect(group('Способ расчёта').getAllByRole('button').map((b) => b.textContent)).toEqual(['За очки', 'За партию']);
       expect(pressed('За сколько очков')).toBe('за 10 очков');
@@ -444,7 +444,7 @@ describe('Новая партия', () => {
       // Поле доплаты — только для «+ сумма».
       await retype(user, field('Доплата за марс'), '150');
       expect(example()).toBe('Например: 1001 : 700 → 15 грн · 1001 : 400 → 180 грн (марс +150 грн)');
-      await retype(user, field('Валюта'), '$');
+      await user.click(group('Валюта').getByRole('button', { name: '$' }));
       expect(example()).toBe('Например: 1001 : 700 → 15 $ · 1001 : 400 → 180 $ (марс +150 $)');
       await user.click(button('Начать партию'));
       expect(created().stake).toEqual({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150, currency: '$' });
@@ -459,7 +459,7 @@ describe('Новая партия', () => {
       expect(screen.queryByLabelText('Ставка')).toBeNull();
       expect(screen.queryByRole('group', { name: 'За сколько очков' })).toBeNull();
       expect(field('Цена партии').value).toBe('100');
-      expect(field('Валюта').value).toBe('грн');
+      expect(pressed('Валюта')).toBe('грн');
       expect(pressed('Марс')).toBe('марс ×2');
       expect(example()).toBe('Проиграли — 100 грн, с марсом — 200 грн');
       // От цели партии пример не зависит.

@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { isStakeValid, matchPrice, matchStakeExample, STAKE_MODES, STAKE_PER_POINTS, stakeExamples, stakeMode } from '../domain/stake';
+import { isStakeValid, matchPrice, STAKE_CURRENCIES, matchStakeExample, STAKE_MODES, STAKE_PER_POINTS, stakeExamples, stakeMode } from '../domain/stake';
 import type { Stake, StakeMode } from '../domain/types';
 import { money, pointsCount, stakeMars } from '../format';
 import { Toggle } from './Controls';
@@ -16,6 +16,7 @@ interface Props {
 }
 
 const digits = (text: string, max: number) => Number(text.replace(/\D/g, '').slice(0, max));
+
 
 /** «Расчёт» — игра на интерес: способ (за очки / за партию), ставка или цена партии, марс. Суммы считает domain/stake.ts. */
 export function StakeCard({ stake, onChange, initial, target }: Props) {
@@ -76,17 +77,16 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
                 />
               </label>
             )}
-            <label className="label field">
+            {/* Валюта — выбор из трёх (гривны по умолчанию); своё слово больше не вписываем. */}
+            <div className="label field">
               {tr('Валюта')}
-              <input
-                className="input"
-                type="text"
-                maxLength={6}
+              <SegmentedControl<string>
+                label={tr('Валюта')}
                 value={stake.currency}
-                onChange={(e) => patch({ currency: e.target.value })}
-                onBlur={() => patch({ currency: stake.currency.trim() })}
+                options={STAKE_CURRENCIES.map((c) => ({ value: c, label: c }))}
+                onChange={(currency) => patch({ currency })}
               />
-            </label>
+            </div>
           </div>
           {!byMatch && (
             <SegmentedControl<number>

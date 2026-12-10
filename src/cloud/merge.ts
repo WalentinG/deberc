@@ -39,7 +39,9 @@ export function merge(local: Snapshot, cloud: CloudSnapshot, now: number): Snaps
 
   // Настройки — целиком, одной записью. Поля, которых в облаке нет (писала старая версия), остаются местными.
   // Облако от версии до разового сброса темы (themeReset меньше местного) не перебивает местные настройки.
-  const cloudBehind = (cloud.prefs?.settings.themeReset ?? 0) < (local.prefs.settings.themeReset ?? 0);
+  // То же для разового включения «Кто сдаёт следующим» (nextDealerReset).
+  const behind = (k: 'themeReset' | 'nextDealerReset') => (cloud.prefs?.settings[k] ?? 0) < (local.prefs.settings[k] ?? 0);
+  const cloudBehind = behind('themeReset') || behind('nextDealerReset');
   const cloudWins = cloud.prefs !== undefined && cloud.prefsAt > local.prefsAt && !cloudBehind;
   return {
     matches,

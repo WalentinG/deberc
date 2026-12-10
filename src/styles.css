@@ -672,6 +672,9 @@ html.keyboard-open .screen__footer .btn {
   vertical-align: middle;
   color: var(--dn-warning);
 }
+.ledger__deck--num {
+  margin: 0 2px;
+}
 .ledger__deck-name {
   font-size: 14px;
   font-weight: 700;

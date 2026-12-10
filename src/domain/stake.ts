@@ -80,6 +80,9 @@ export interface Transfer {
   currency: string;
 }
 
+/** Валюта расчёта — выбор из трёх; по умолчанию гривны. */
+export const STAKE_CURRENCIES = ['грн', 'коп', '$'];
+
 /** Сумма по расчёту: разница итоговых счётов и был ли марс. */
 export function stakeSum(stake: Stake, points: number, mars: boolean): StakeSum {
   // Разница не кратна perPoints — считаем пропорционально и округляем сумму до целого (половина — вверх).

@@ -153,13 +153,13 @@ test.describe('матрица: порядок сдач × «кто сдавал�
         await count('.paper__line--tint', 'tint');
         await count('.paper__line--outline', 'outline');
         await expect(app.sheet.ledger.locator('.paper__delta').filter({ hasText: / с$/ })).toHaveCount(
-          ['icon', 'arrow', 'number'].includes(dealerStyle) ? SAMPLE_HANDS : 0,
+          ['icon', 'arrow', 'number', 'deck'].includes(dealerStyle) ? SAMPLE_HANDS : 0,
         );
       } else {
         await count('.lcol--dealer', 'tint');
         await count('.lcol--outline', 'outline');
         await count('.dealer-arrow', 'arrow');
-        await expect(app.sheet.ledger).toHaveClass(dealerStyle === 'number' ? /ledger--num-side/ : /^(?!.*ledger--num-side)/);
+        await expect(app.sheet.ledger).toHaveClass(dealerStyle === 'number' || dealerStyle === 'deck' ? /ledger--num-side/ : /^(?!.*ledger--num-side)/);
       }
       if (dealerStyle === 'number' && format.id !== 'paper') {
         // Номер сдачи — со стороны сдававших: 1, 3, 5 слева (первая пара), 2, 4 справа.

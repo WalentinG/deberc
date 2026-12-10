@@ -6,7 +6,7 @@ import type { HandInput } from '../domain/types';
 import { DEFAULT_STAKE } from '../domain/stake';
 import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
-import { button, currentScreen, freshApp, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
+import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 beforeEach(freshApp);
 
@@ -31,9 +31,9 @@ describe('записка: шапка и счёт', () => {
     expect(screen.getByText('сдача 1 · сдают Вы')).toBeTruthy();
     expect(scoreCards()).toEqual(['0', '0']);
     expect(screen.getAllByText('ещё 501')).toHaveLength(2);
-    expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
-    // «Кто сдаёт следующим» по умолчанию выключено — строки следующей сдачи нет.
-    expect(document.querySelector('.ledger__row--next')).toBeNull();
+    // «Кто сдаёт следующим» по умолчанию включено: вместо «Пока ни одной сдачи» — строка первой сдачи с колодой у «Вы».
+    expect(screen.queryByText('Пока ни одной сдачи')).toBeNull();
+    expect(document.querySelector('.ledger__row--next .lcol--B .ledger__deck')).toBeTruthy();
     await user.click(button('+ Сдача'));
     expect(currentScreen()).toEqual({ name: 'hand', matchId });
   });
@@ -353,7 +353,7 @@ describe('порядок сдач и «кто сдавал» из настрое
   const sample: Partial<HandInput>[] = [hands.made(), hands.bait(), hands.ski()];
   /** Номера сдач сверху вниз, как их видит игрок (в «Как на бумаге» — по первому столбику). */
   const order = () =>
-    [...document.querySelector('.paper__col, .ledger')!.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label')!.match(/\d+/)![0]);
+    [...document.querySelector('.paper__col, .ledger')!.querySelectorAll('button[aria-label]:not(.ledger__row--next)')].map((b) => b.getAttribute('aria-label')!.match(/\d+/)![0]);
 
   it.each(
     LEDGER_FORMATS.filter((f) => !f.strip).flatMap((f) =>
@@ -373,7 +373,7 @@ describe('порядок сдач и «кто сдавал» из настрое
       expect({ tint: count('.paper__line--tint'), outline: count('.paper__line--outline'), letters }).toEqual({
         tint: style === 'tint' ? 3 : 0,
         outline: style === 'outline' ? 3 : 0,
-        letters: ['icon', 'arrow', 'number'].includes(style) ? 3 : 0,
+        letters: ['icon', 'arrow', 'number', 'deck'].includes(style) ? 3 : 0,
       });
     } else {
       const shown = {
@@ -381,9 +381,10 @@ describe('порядок сдач и «кто сдавал» из настрое
         tint: count('.lcol--dealer'),
         outline: count('.lcol--outline'),
         arrow: count('.dealer-arrow'),
-        number: ledger.classList.contains('ledger--num-side') ? [...ledger.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+        number: ledger.classList.contains('ledger--num-side') && style !== 'deck' ? [...ledger.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+        deck: ledger.querySelectorAll('.ledger__deck--num').length,
       };
-      expect(shown).toEqual({ icon: 0, tint: 0, outline: 0, arrow: 0, number: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
+      expect(shown).toEqual({ icon: 0, tint: 0, outline: 0, arrow: 0, number: 0, deck: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
     }
     expect(scoreCards()).toEqual(['262', '124']);
     expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
@@ -543,6 +544,18 @@ describe('записка: расчёт (игра на интерес)', () => {
     await user.click(button('Назад'));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
     expect(matchById(matchId).stake).toEqual(stakeWith());
+  });
+
+  it('валюта — выбор из трёх: грн (по умолчанию), коп, $; выбранная — в строке расчёта', async () => {
+    const { user, matchId } = openSheet({ stake: stakeWith() });
+    await user.click(await openStakeMenu(user));
+    const cur = group('Валюта');
+    expect(cur.getAllByRole('button').map((b) => b.textContent)).toEqual(['грн', 'коп', '$']);
+    expect(isOn(cur.getByRole('button', { name: 'грн' }))).toBe(true);
+    await user.click(cur.getByRole('button', { name: 'коп' }));
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).stake).toMatchObject({ currency: 'коп' });
+    expect(line()).toContain('1 коп за 10 очков');
   });
 
   it('в оконченной партии расчёт уже не поменять', async () => {
