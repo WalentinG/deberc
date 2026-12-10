@@ -22,6 +22,8 @@ import {
   countCombo,
   entryRange,
   gameNumberOf,
+  gameOptions,
+  wordForGame,
   opponentTotal,
   totalFromCardsA,
   wordPoints,
@@ -61,6 +63,8 @@ const TEAMS = ['A', 'B'] as const;
 export function HandScreen({ matchId, handId }: { matchId: string; handId?: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
   const showKeypad = useStore((s) => s.settings.showKeypad ?? false);
+  /** «За слово — номером игры» (настройка): вместо терцев/полтин/беллы — выбор «Игра 182 / 202 …». */
+  const gameInput = useStore((s) => s.settings.wordInput === 'game');
   const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
@@ -137,6 +141,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const redealOnly = mode === 'penalty' && !penaltyWithScore;
   const effectiveSki = redealOnly ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
   const word = { combos, bella, ski: effectiveSki };
+  // Чьё «за слово» (для ввода номером игры): у кого комбинации или белла; пока ничего — играющие.
+  const wordOwner: TeamId = combos.A.length > 0 || bella === 'A' ? 'A' : combos.B.length > 0 || bella === 'B' ? 'B' : playing;
   const gameNumber = gameNumberOf(word);
   const activeSki = word.ski;
   const pointsTeam = entryTeam;
@@ -448,6 +454,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   {points > 0 ? `+${points}` : ''}
                 </span>
               </button>
+              {!gameInput && (
               <div className="combo-team__chips">
                 {availableCombos(rules).map((k) => (
                   <ComboChip
@@ -470,10 +477,24 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   {tr("Белла")}
                 </Chip>
               </div>
+              )}
             </div>
           );
         })}
       </div>
+
+      {gameInput && (
+        <GamePicker
+          games={gameOptions(rules)}
+          game={gameNumberOf({ combos, bella, ski: null })}
+          owner={wordOwner}
+          teams={teams}
+          onChange={(game, owner) => {
+            const w = wordForGame(game, owner, rules);
+            if (w) changeWord({ combos: w.combos, bella: w.bella, ski });
+          }}
+        />
+      )}
 
       {/* --- Особые случаи --- */}
       <div className="row-flex wrap" style={{ gap: 8 }}>
@@ -834,4 +855,48 @@ function resultLines(props: {
         ),
       };
   }
+}
+
+/**
+ * «За слово — номером игры»: сетка «Игра 162 / 182 / 202 …» и чьё слово. Комбинации подбираются сами
+ * (поменьше, белла — только если иначе не набрать).
+ */
+function GamePicker({
+  games,
+  game,
+  owner,
+  teams,
+  onChange,
+}: {
+  games: number[];
+  game: number;
+  owner: TeamId;
+  teams: Match['teams'];
+  onChange: (game: number, owner: TeamId) => void;
+}) {
+  return (
+    <div className="game-picker" data-testid="game-picker">
+      <div className="game-picker__grid" role="group" aria-label={tr('Игра')}>
+        {games.map((g) => (
+          <button key={g} type="button" className="chip game-picker__chip" aria-pressed={g === game} onClick={() => onChange(g, owner)}>
+            {g}
+          </button>
+        ))}
+      </div>
+      {game > games[0]! && (
+        <div className="row-flex" style={{ gap: 10, alignItems: 'center' }}>
+          <span className="muted small">{tr('Слово у')}</span>
+          <div style={{ flex: 1 }}>
+            <SegmentedControl<TeamId>
+              label={tr('Слово у')}
+              compact
+              value={owner}
+              options={TEAMS.map((t) => ({ value: t, label: teams[t].name }))}
+              onChange={(t) => onChange(game, t)}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

@@ -9,7 +9,11 @@ import {
   opponentTotal,
   totalFromCardsA,
   validateCombos,
+  gameOptions,
+  wordForBonus,
+  wordForGame,
 } from './combos';
+import { rulesWith } from '../test/builders';
 import { RULE_PRESETS } from './rules';
 import type { CombinationKind, TeamId } from './types';
 
@@ -81,5 +85,37 @@ describe('авто-пересчёт итога при изменении «за 
   it('итог не выходит за допустимые границы', () => {
     const before = { ...none, combos: { A: ['fifty' as const], B: [] } };
     expect(adjustTotalForWord(before, none, 'A', 30)).toBe(0);
+  });
+});
+
+describe('«за слово — номером игры»', () => {
+  it('игры на выбор: 162, 182, 202, 212 … 382 — только те, что можно набрать', () => {
+    const all = gameOptions(rulesWith({ hundred: true }));
+    expect(all.slice(0, 5)).toEqual([162, 182, 202, 212, 222]);
+    expect(all).not.toContain(172);
+    expect(all).not.toContain(192);
+    expect(all[all.length - 1]).toBe(382);
+    expect(all).toHaveLength(21); // 162, 182 и 202…382 через 10
+  });
+
+  it('комбинации подбираются сами: поменьше и без беллы, если можно', () => {
+    const r = rulesWith({ hundred: true });
+    expect(wordForBonus(20, r)).toEqual({ combos: ['terz'], bella: false });
+    expect(wordForBonus(50, r)).toEqual({ combos: ['fifty'], bella: false });
+    expect(wordForBonus(70, r)).toEqual({ combos: ['fifty', 'terz'], bella: false });
+    expect(wordForBonus(100, r)).toEqual({ combos: ['hundred'], bella: false });
+    expect(wordForBonus(30, r)).toBeNull();
+    // Без сотни в правилах: 100 = две полтины.
+    expect(wordForBonus(100, rulesWith({ hundred: false }))).toEqual({ combos: ['fifty', 'fifty'], bella: false });
+  });
+
+  it('выбранная игра — номер игры сходится, комбинации только у одной пары и проходят проверку', () => {
+    const r = rulesWith({ hundred: true });
+    for (const g of gameOptions(r)) {
+      const w = wordForGame(g, 'B', r)!;
+      expect(gameNumberOf({ ...w, ski: null })).toBe(g);
+      expect(w.combos.A).toEqual([]);
+      expect(validateCombos(w.combos, r)).toEqual([]);
+    }
   });
 });

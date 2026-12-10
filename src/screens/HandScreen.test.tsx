@@ -1099,3 +1099,28 @@ describe('значки как в записке', () => {
     expect(title()).toBe('Висяк · Мы зависнет 81');
   });
 });
+
+describe('«За слово — номером игры» (настройка)', () => {
+  it('по умолчанию — терцы, полтины и белла по отдельности; сетки игр нет', () => {
+    openHand();
+    expect(screen.queryByTestId('game-picker')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Терц/ }).length).toBeGreaterThan(0);
+  });
+
+  it('включено: вместо комбинаций — «Игра 162 / 182 / 202 …»; выбрали 212 — полтина играющим, очки пересчитаны; «Слово у» переносит', async () => {
+    setSettings({ wordInput: 'game' });
+    const { user, saved } = openHand();
+    expect(screen.queryAllByRole('button', { name: /^Терц/ })).toHaveLength(0);
+    const games = within(screen.getByRole('group', { name: 'Игра' }));
+    expect(games.getAllByRole('button').slice(0, 4).map((b) => b.textContent)).toEqual(['162', '182', '202', '212']);
+    expect(isOn(games.getByRole('button', { name: '162' }))).toBe(true);
+    await user.click(games.getByRole('button', { name: '212' }));
+    expect(screen.getByText('Игра 212')).toBeTruthy();
+    // Слово — у играющих («Мы»); можно отдать соперникам.
+    expect(isOn(group('Слово у').getByRole('button', { name: 'Мы' }))).toBe(true);
+    await user.click(group('Слово у').getByRole('button', { name: 'Вы' }));
+    await user.type(points('Мы'), '112');
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ combos: { A: [], B: ['fifty'] }, bella: null });
+  });
+});

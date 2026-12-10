@@ -91,6 +91,18 @@ export function SettingsScreen() {
           label={tr("Вибрация при записи")}
           right={<Toggle label={tr("Вибрация при записи")} on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
         />
+        {/* «За слово» при вводе сдачи: терцы по отдельности или сразу номер игры (182, 202 …). */}
+        <Row
+          label={tr("За слово — номером игры")}
+          hint={tr("вместо терцев и беллы выбираете «Игра 182 / 202 / 212…»")}
+          right={
+            <Toggle
+              label={tr("За слово — номером игры")}
+              on={settings.wordInput === 'game'}
+              onChange={(on) => patchSettings({ wordInput: on ? 'game' : 'combos' })}
+            />
+          }
+        />
         <Row
           label={tr("Своя цифровая клавиатура")}
           hint={tr("иначе — цифровая клавиатура телефона")}

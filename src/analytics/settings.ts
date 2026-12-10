@@ -23,6 +23,7 @@ export const SETTING_VALUES: Record<TrackedSettingKey, (s: AppSettings) => PropV
   confirmUndo: (s) => s.confirmUndo === true,
   showKeypad: (s) => s.showKeypad ?? false,
   voiceInput: (s) => s.voiceInput ?? false,
+  wordInput: (s) => s.wordInput ?? 'combos',
   fullscreen: (s) => s.fullscreen ?? false,
   keepAwake: (s) => s.keepAwake ?? false,
   markStyle: (s) => resolveLedgerView(s).markStyle,

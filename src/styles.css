@@ -3489,3 +3489,27 @@ html.theme-newyear .screen {
 .seating__order b {
   color: var(--dn-warning);
 }
+
+/* ---------- Ввод сдачи: «за слово — номером игры» ---------- */
+.game-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.game-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.game-picker__chip {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.game-picker__chip[aria-pressed='true'] {
+  border-color: var(--dn-accent);
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+}

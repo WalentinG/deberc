@@ -125,3 +125,58 @@ export function adjustTotalForWord(
   const next = total + wordPoints(after, team) - wordPoints(before, team);
   return Math.min(max, Math.max(min, next));
 }
+
+// ---------------------------------------------------------------------------------------------
+// «За слово — номером игры»: выбираем «Игра 182 / 202 / 212…», комбинации подбираются сами
+// ---------------------------------------------------------------------------------------------
+
+/** Самая большая игра для выбора: 162 + 220 (две сотни и терц и т.п.). */
+export const MAX_GAME = 382;
+
+/**
+ * Как набрать «за слово» bonus очков одной паре: поменьше комбинаций, без беллы, если можно.
+ * Белла добавляется, только если без неё не набрать в пределах 4 комбинаций (130 = полтина + 3 терца + белла).
+ * Нельзя набрать (30, 10…) — null.
+ */
+export function wordForBonus(bonus: number, rules: Rules): { combos: CombinationKind[]; bella: boolean } | null {
+  if (bonus === 0) return { combos: [], bella: false };
+  const maxHundreds = availableCombos(rules).includes('hundred') ? MAX_HUNDREDS_PER_TEAM : 0;
+  let best: { combos: CombinationKind[]; bella: boolean } | null = null;
+  const size = (w: { combos: CombinationKind[]; bella: boolean }) => w.combos.length + (w.bella ? 1 : 0) + (w.bella ? 0.5 : 0);
+  for (let b = 0; b <= 1; b++)
+    for (let h = 0; h <= maxHundreds; h++)
+      for (let f = 0; f <= MAX_COMBOS_PER_TEAM; f++)
+        for (let t = 0; t <= MAX_COMBOS_PER_TEAM; t++) {
+          if (h + f + t > MAX_COMBOS_PER_TEAM) continue;
+          const sum = h * COMBINATION_POINTS.hundred + f * COMBINATION_POINTS.fifty + t * COMBINATION_POINTS.terz + b * BELLA_POINTS;
+          if (sum !== bonus) continue;
+          const w = {
+            combos: [
+              ...Array<CombinationKind>(h).fill('hundred'),
+              ...Array<CombinationKind>(f).fill('fifty'),
+              ...Array<CombinationKind>(t).fill('terz'),
+            ],
+            bella: b === 1,
+          };
+          if (!best || size(w) < size(best)) best = w;
+        }
+  return best;
+}
+
+/** Какие игры можно выбрать при этих правилах: 162, 182, 202, 212 … 382 (только те, что можно набрать). */
+export function gameOptions(rules: Rules): number[] {
+  const out: number[] = [];
+  for (let g = BASE_GAME_POINTS; g <= MAX_GAME; g += 10) if (wordForBonus(g - BASE_GAME_POINTS, rules)) out.push(g);
+  return out;
+}
+
+/** «За слово» для выбранной игры: всё — паре team (комбинации и, если нужна, белла). */
+export function wordForGame(
+  game: number,
+  team: TeamId,
+  rules: Rules,
+): { combos: Record<TeamId, CombinationKind[]>; bella: TeamId | null } | null {
+  const w = wordForBonus(game - BASE_GAME_POINTS, rules);
+  if (!w) return null;
+  return { combos: { A: team === 'A' ? w.combos : [], B: team === 'B' ? w.combos : [] }, bella: w.bella ? team : null };
+}
