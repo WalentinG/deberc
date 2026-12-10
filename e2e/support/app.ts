@@ -460,9 +460,19 @@ class HandPage {
   playingButton(team: string): Locator {
     return this.group('Кто играл').getByRole('button', { name: L(team), exact: true });
   }
+  /**
+   * «Кто играл» — и ввод очков этой пары. (Само приложение после выбора ставит ввод на соперников играющих —
+   * их очки записывают чаще; сценарии тестов пишут очки играющих, поэтому переключаемся на них.)
+   */
   async playing(team: string) {
+    this.manualEntry = false;
     await this.playingButton(team).click();
+    // Приложение поставило ввод на соперников — сценарии пишут очки играющих (и с цифровым блоком тоже).
+    const field = this.page.getByLabel(L(`Вводить очки команды ${L(team)}`), { exact: true });
+    if (await field.count()) await field.click();
   }
+  /** Ввод переключали на другую пару вручную (enterFor) — тогда points() пишет туда, а не играющим. */
+  private manualEntry = false;
   /** Добавляет комбинацию команде: «Терц», «Полтина», «Сотня» (повторный вызов — ещё одна). */
   async combo(team: string, kind: 'Терц' | 'Полтина' | 'Сотня') {
     await this.comboChip(team, kind).click();
@@ -488,11 +498,26 @@ class HandPage {
   get pointsInput(): Locator {
     return this.page.locator('.entry-input:not(.entry-input--auto)');
   }
+  /**
+   * Очки играющих (как в сценариях тестов). Само приложение открывает ввод на соперниках играющих — их очки
+   * записывают чаще; поэтому, если ввод не переключали вручную, сначала ставим его на играющих.
+   */
   async points(value: number | string) {
+    if (!this.manualEntry) {
+      const playing = this.page.locator('.word-board__team[aria-pressed="true"]');
+      if (await playing.count()) {
+        const name = await playing.getAttribute('aria-label');
+        const field = this.page.getByLabel(L(`Вводить очки команды ${name}`), { exact: true });
+        if (await field.count()) await field.click();
+      }
+    }
     await this.pointsInput.fill(String(value));
   }
+  /** Ввод очков этой пары (если уже на ней — ничего не делаем). */
   async enterFor(team: string) {
-    await this.page.getByLabel(L(`Вводить очки команды ${L(team)}`), { exact: true }).click();
+    this.manualEntry = true;
+    const field = this.page.getByLabel(L(`Вводить очки команды ${L(team)}`), { exact: true });
+    if (await field.count()) await field.click();
   }
   async penaltyTo(team: string) {
     await this.group('Кому штраф').getByRole('button', { name: L(`Штраф ${L(team)}`) }).click();
@@ -547,6 +572,7 @@ class HandPage {
     return this.page.getByRole('button', { name: new RegExp(`^(${esc(L('Записать'))}|${esc(L('Сохранить'))})$`) });
   }
   async save() {
+    this.manualEntry = false;
     await this.saveButton.click();
   }
   /** Окно «Лыжа у «…»?»: «Да, лыжа» или «Нет, записать так». */
@@ -561,6 +587,7 @@ class HandPage {
     await this.page.getByRole('button', { name: L('Удалить сдачу') }).click();
   }
   async cancel() {
+    this.manualEntry = false;
     await this.page.getByRole('button', { name: L('Отмена'), exact: true }).click();
   }
   /** Карточки «Очки за сдачу» только для чтения (бэйт, лыжа): сколько получит команда. */

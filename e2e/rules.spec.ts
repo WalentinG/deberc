@@ -332,6 +332,8 @@ test.describe('ограничения ввода', () => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
+    // Новая сдача открыта на очках соперников играющих — пишем за играющих «Мы».
+    await app.hand.enterFor('Мы');
 
     await app.hand.pointsInput.pressSequentially('163');
     await expect(app.hand.pointsInput).toHaveValue('16');
@@ -356,10 +358,12 @@ test.describe('ограничения ввода', () => {
     await app.sheet.expectScore(180, 62);
   });
 
-  test('можно ввести очки соперников — свои посчитаются сами', async ({ app }) => {
+  test('новая сдача открыта на очках соперников играющих — свои посчитаются сами', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
+    // Играют «Мы» (сдающие) — поле уже на «Вы».
+    await expect(app.page.getByLabel('Очки команды Вы', { exact: true })).toBeVisible();
     await app.hand.enterFor('Вы');
     await app.hand.points(62);
     await expect(app.hand.resultLine).toContainText('100 : 62 →');

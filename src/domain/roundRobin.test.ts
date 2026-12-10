@@ -24,12 +24,13 @@ import {
   playerDealers,
   usesTable,
   nextFirstDealer,
+  shortTeamName,
 } from './roundRobin';
 import { dealers } from './match';
 import { seriesToContinue } from './series';
 import { decode, encode } from '../cloud/codec';
 import { merge } from '../cloud/merge';
-import type { HandInput, Match, Stake, TeamId } from './types';
+import type { HandInput, Match, Stake, Team, TeamId } from './types';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 
 // «Круговая»: 4 игрока, пары меняются. Правило — docs/RULES.md («Круговая»).
@@ -715,5 +716,18 @@ describe('«Порядок за столом»', () => {
     const next = nextRoundRobinMatch(summary, 1, { table: defaultTable(1), dealer: 3 });
     expect(next.firstDealer).toBe('B');
     expect(next.roundRobin).toMatchObject({ dealer: 3, table: defaultTable(1) });
+  });
+});
+
+describe('короткое название пары (шапка ввода сдачи)', () => {
+  const team = (name: string, players?: [string, string]): Team => ({ name, players: players ?? ['', ''] });
+  it('помещается — как есть; пара из игроков — первые буквы (столько, чтобы различались); иначе — обрезано без многоточия', () => {
+    const all = ['Валик', 'Петя', 'Дима', 'Кирилл'];
+    expect(shortTeamName(team('Мы'), all)).toBe('Мы');
+    expect(shortTeamName(team('Валик·Дима', ['Валик', 'Дима']), all)).toBe('В·Д');
+    expect(shortTeamName(team('Петя·Кирилл', ['Петя', 'Кирилл']), all)).toBe('П·К');
+    // Две «С» — по две буквы.
+    expect(shortTeamName(team('Саша·Дима', ['Саша', 'Дима']), ['Саша', 'Сергей', 'Дима', 'Коля'])).toBe('Са·Ди');
+    expect(shortTeamName(team('Одесса-Мама'), [])).toBe('Одесса');
   });
 });

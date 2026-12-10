@@ -137,6 +137,28 @@ export function pairName(players: readonly string[], seat: Seat): string {
   return `${cut(a)}·${cut(b)}`;
 }
 
+/** Сколько знаков ставить в шапке команды на экране ввода сдачи (место под «+N за слово»). */
+export const SHORT_TEAM_MAX = 6;
+
+/**
+ * Короткое название пары для тесной шапки (ввод сдачи), без многоточия. Помещается — как есть. Пара из игроков — первые буквы имён
+ * (столько, чтобы все четыре игрока различались): «В·Д», «Ва·Ди». Иначе — название, обрезанное до SHORT_TEAM_MAX знаков.
+ */
+export function shortTeamName(team: Team, allPlayers: readonly string[]): string {
+  if (graphemes(team.name.trim()).length <= SHORT_TEAM_MAX) return team.name.trim();
+  const [a, b] = (team.players ?? []).map(cleanName);
+  if (a && b) {
+    const names = allPlayers.map(cleanName).filter(Boolean);
+    const clean = [...new Set(names.map((n) => n.toLowerCase()))];
+    let k = 1;
+    while (k < 6 && new Set(clean.map((n) => prefix(n, k))).size < clean.length) k++;
+    const cut = (n: string) => graphemes(n).slice(0, k).join('');
+    return `${cut(a)}·${cut(b)}`;
+  }
+  const g = graphemes(team.name.trim());
+  return g.slice(0, SHORT_TEAM_MAX).join('').trim();
+}
+
 /** Команды партии из игроков и раскладки: названия — pairName, игроки — полными именами. */
 export function seatTeams(players: readonly string[], seats: Seats, userIds?: readonly (number | null)[]): Record<TeamId, Team> {
   const team = (t: TeamId): Team => {

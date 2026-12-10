@@ -1316,7 +1316,7 @@ html.keyboard-open .screen__footer .btn {
 }
 .word-board__team .combo-team__name {
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
 }
 .word-board__plus {

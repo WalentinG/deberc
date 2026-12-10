@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react';
 // Аналитика глазами экранов: какие события уходят при действиях игрока, тумблер «Отправлять анонимную статистику»,
 // без ключей — ни скриптов, ни запросов; ни одного имени команды или игрока в событиях.
 
@@ -15,7 +16,11 @@ import { hashUserId } from '../analytics/ids';
 import { profile } from '../test/api';
 import { useStore } from '../store';
 
-const points = (team = 'Мы') => screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
+/** Поле очков команды; новая сдача открыта на очках соперников играющих — переключаемся, как игрок нажатием. */
+const points = (team = 'Мы') => {
+  if (!screen.queryByLabelText(`Очки команды ${team}`)) fireEvent.focus(screen.getByLabelText(`Вводить очки команды ${team}`));
+  return screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
+};
 
 describe('настройки → setting_changed', () => {
   it('тумблер в настройках: событие с ключом, новым и прежним значением, и свойство пользователя', async () => {

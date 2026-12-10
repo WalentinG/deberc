@@ -459,6 +459,7 @@ test.describe('настройки приложения', () => {
     await app.back();
     await app.home.continueMatch();
     await app.sheet.addHand();
+    await app.hand.enterFor('Мы');
     await expect(app.hand.pointsInput).toHaveAttribute('inputmode', 'none');
     await app.hand.key('163');
     await expect(app.hand.pointsInput).toHaveValue('16');

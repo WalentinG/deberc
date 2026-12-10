@@ -1,3 +1,4 @@
+import { shortTeamName } from '../domain/roundRobin';
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -33,6 +34,7 @@ import {
 } from '../domain/scoring';
 import {
   COMBINATION_POINTS,
+  other,
   RULE_DEFAULTS,
   type CombinationKind,
   type HandInput,
@@ -102,8 +104,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         ? !init.penalty.withScore && (rules?.penaltyRedeal ?? RULE_DEFAULTS.penaltyRedeal) === 'same'
         : false),
   );
-  /** Чьи очки вводим (в обычной сдаче). Старая сдача с досрочным закрытием (наследие) — очки закрывших. */
-  const [entryTeam, setEntryTeam] = useState<TeamId>(init?.closing?.team ?? init?.playing ?? hangingOwner ?? dealer ?? 'A');
+  /**
+   * Чьи очки вводим (в обычной сдаче). Новая сдача — очки НЕ игравших: записывают обычно меньшее число, играющие чаще
+   * набирают больше (остальное посчитается). Правка — как было записано; старая сдача с досрочным закрытием — очки закрывших.
+   */
+  const [entryTeam, setEntryTeam] = useState<TeamId>(
+    init ? (init.closing?.team ?? init.playing) : other(hangingOwner ?? dealer ?? 'A'),
+  );
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
@@ -178,7 +185,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   };
   const choosePlaying = (t: TeamId) => {
     setPlaying(t);
-    if (mode === 'normal' || mode === 'penalty') switchEntry(t);
+    // Сменили играющих — вводим очки их соперников (обычно меньшее число).
+    if (mode === 'normal' || mode === 'penalty') switchEntry(other(t));
     // При бэйте лыжа следует за играющими.
     if (mode === 'bait' && ski !== null) setSki(t);
   };
@@ -433,7 +441,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                 aria-label={teams[t].name}
                 onClick={() => choosePlaying(t)}
               >
-                <span className="combo-team__name">{teams[t].name}</span>
+                {/* Тесно: без многоточия — пара из игроков первыми буквами («В·Д»), иначе обрезано по длине. */}
+                <span className="combo-team__name">{shortTeamName(teams[t], [...(teams.A.players ?? []), ...(teams.B.players ?? [])])}</span>
                 {/* Место под «+N» есть всегда — шапка не прыгает. */}
                 <span className="word-board__plus" aria-hidden="true">
                   {points > 0 ? `+${points}` : ''}

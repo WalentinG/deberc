@@ -1,3 +1,4 @@
+import { fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { HandInput, Rules } from '../domain/types';
 import { hands, klabor, rulesWith } from '../test/builders';
@@ -33,7 +34,15 @@ function openEdit(played: Partial<HandInput>[], n: number, rules: Rules = klabor
   return { user, matchId, saved: () => matchById(matchId).hands.map((h) => h.input) };
 }
 
-const points = (team = 'Мы') => screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
+/**
+ * Поле очков команды. Новая сдача открывается на очках НЕ игравших (их записывают чаще); тесты, которым нужны очки
+ * другой пары, сначала переключаются на неё — как игрок нажатием на её карточку.
+ */
+const points = (team = 'Мы') => {
+  const field = screen.queryByLabelText(`Очки команды ${team}`);
+  if (!field) fireEvent.focus(screen.getByLabelText(`Вводить очки команды ${team}`));
+  return screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
+};
 /** Окно результата — всегда две строки: что произошло (или предупреждение) и что запишется / счёт после. */
 const title = () => document.querySelector('.result__title')!.textContent!.trim();
 const line = () => document.querySelector('.result__line')!.textContent!.trim();
@@ -66,12 +75,21 @@ describe('обычная сдача', () => {
     expect(points().placeholder).toBe('0–162');
   });
 
+  it('новая сдача открывается на очках НЕ игравших (их записывают чаще); сменили играющих — ввод переходит к соперникам', async () => {
+    const { user } = openHand();
+    // Играют «Мы» (сдающие) — вводим очки «Вы».
+    expect(screen.getByLabelText('Очки команды Вы')).toBeTruthy();
+    expect(screen.getByLabelText('Вводить очки команды Мы')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Вы' }));
+    expect(screen.getByLabelText('Очки команды Мы')).toBeTruthy();
+  });
+
   it('нажатие на карточку другой пары сразу ставит курсор в её поле — клавиатура с первого нажатия', async () => {
     const { user } = openHand();
-    const other = screen.getByLabelText('Вводить очки команды Вы');
+    const other = screen.getByLabelText('Вводить очки команды Мы');
     await user.click(other);
     // Тот же элемент поля — фокус не теряется, клавиатура не закрывается, экран не прокручивается.
-    expect(points('Вы')).toBe(other);
+    expect(points('Мы')).toBe(other);
     expect(document.activeElement).toBe(other);
   });
 
