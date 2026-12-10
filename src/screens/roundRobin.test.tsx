@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act } from '@testing-library/react';
 import { roundRobinSummary } from '../domain/roundRobin';
 import type { HandInput, TeamId } from '../domain/types';
-import { hands, rulesWith, stakeByMatch } from '../test/builders';
-import { seedMatch, seedRoundRobin } from '../test/store';
+import { hands, input, rulesWith, stakeByMatch } from '../test/builders';
+import { seedMatch, seedRoundRobin, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 // «Круговая» на экранах: вход с главной, «Новая круговая», правила только для чтения в партиях круговой,
@@ -285,5 +286,77 @@ describe('удалить круговую целиком', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Удалить' }));
     expect(store().matches.map((m) => m.id)).toEqual([solo]);
     expect(currentScreen()).toEqual({ name: 'home' });
+  });
+});
+
+describe('«Порядок за столом» (только круговая)', () => {
+  const seats = () => [...document.querySelectorAll('.seating__seat')].map((b) => b.querySelector('.seating__name')!.textContent);
+  const seat = (name: string) => screen.getByRole('button', { name: `${name}: сдаёт первым` });
+
+  it('по умолчанию выключен — как раньше: только «Первыми сдают», стола нет, в партии стола нет', async () => {
+    const user = renderApp();
+    await user.click(button('Круговая'));
+    for (const [i, name] of PLAYERS.entries()) await typeName(user, i + 1, name);
+    expect(document.querySelector('.toggle[aria-label="Порядок за столом"]')!.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByTestId('seating')).toBeNull();
+    expect(group('Первыми сдают')).toBeTruthy();
+    await user.click(button('Начать круговую'));
+    expect(latest().roundRobin!.table).toBeUndefined();
+    expect(screen.getByText('сдача 1 · сдают Вася·Петя')).toBeTruthy();
+  });
+
+  it('включили: стол на 4 места (партнёры напротив), «Поменять местами», нажали на игрока — он сдаёт; в записке — имя сдающего, дальше по часовой', async () => {
+    const user = renderApp();
+    await user.click(button('Круговая'));
+    for (const [i, name] of PLAYERS.entries()) await typeName(user, i + 1, name);
+    await user.click(document.querySelector('.toggle[aria-label="Порядок за столом"]') as HTMLElement);
+    // Вася·Петя — Дима·Коля: по часовой Вася, Дима, Петя, Коля; сдаёт первым Вася. «Первыми сдают» — не нужно.
+    expect(seats()).toEqual(['Вася', 'Дима', 'Петя', 'Коля']);
+    expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();
+    expect(isOn(seat('Вася'))).toBe(true);
+    expect(screen.getByTestId('seating').textContent).toContain('Сдаёт Вася, дальше: Дима → Петя → Коля');
+    await user.click(button('⇄ Поменять местами'));
+    expect(seats()).toEqual(['Вася', 'Коля', 'Петя', 'Дима']);
+    await user.click(seat('Дима'));
+    expect(screen.getByTestId('seating').textContent).toContain('Сдаёт Дима, дальше: Вася → Коля → Петя');
+    await user.click(button('Начать круговую'));
+    const m = latest();
+    expect(m.roundRobin).toMatchObject({ table: [0, 3, 1, 2], dealer: 2 });
+    expect(m.firstDealer).toBe('B');
+    expect(screen.getByText('сдача 1 · сдаёт Дима')).toBeTruthy();
+    // Записали сдачу — сдаёт следующий по часовой.
+    act(() => store().addHand(m.id, input(hands.made())));
+    expect(screen.getByText('сдача 2 · сдаёт Вася')).toBeTruthy();
+  });
+
+  it('строка следующей сдачи (если включена) — колода и имя сдающего', () => {
+    setSettings({ showNextDealer: true });
+    const { ids } = seedRoundRobin(PLAYERS, [{ layout: 0, hands: [hands.made()], seating: { table: [0, 2, 1, 3], dealer: 2 } }], { rules: to301 });
+    renderApp({ name: 'scoresheet', matchId: ids[0]! });
+    const next = document.querySelector('.ledger__row--next')!;
+    // Сдавал Дима (B), теперь Петя (A).
+    expect(next.querySelector('.lcol--A .ledger__deck')!.textContent).toBe('Петя');
+    expect(screen.getByText('сдача 2 · сдаёт Петя')).toBeTruthy();
+  });
+
+  it('следующая партия круговой со столом: выбор пары открывает стол с новыми парами; сдаёт по умолчанию следующий по очереди', async () => {
+    const { ids } = seedRoundRobin(PLAYERS, [{ layout: 0, hands: win('A'), finished: true, seating: { table: [0, 2, 1, 3], dealer: 0 } }], { rules: to301 });
+    const user = renderApp({ name: 'end', matchId: ids[0]! });
+    await user.click(screen.getAllByRole('button', { name: /^Вася·Дима — Петя·Коля/ })[0]!);
+    expect(currentScreen()).toMatchObject({ name: 'roundRobinSeating', layout: 1 });
+    // Вася·Дима — Петя·Коля: по часовой Вася, Петя, Дима, Коля; прошлую начинал Вася (0) — теперь Петя (1).
+    expect(seats()).toEqual(['Вася', 'Петя', 'Дима', 'Коля']);
+    expect(isOn(seat('Петя'))).toBe(true);
+    await user.click(button('Начать партию'));
+    const m = latest();
+    expect(m.roundRobin).toMatchObject({ seats: { A: [0, 2], B: [1, 3] }, table: [0, 1, 2, 3], dealer: 1 });
+    expect(screen.getByText('сдача 1 · сдаёт Петя')).toBeTruthy();
+  });
+
+  it('обычная партия (не круговая) — стола нет нигде', async () => {
+    const user = renderApp();
+    await user.click(button('+ Новая партия'));
+    expect(currentScreen()).toEqual({ name: 'newMatch' });
+    expect(screen.queryByText('Порядок за столом')).toBeNull();
   });
 });

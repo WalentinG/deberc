@@ -8,7 +8,7 @@ import { MarkIcon } from '../components/marks/Mark';
 import { BaitDots, ProgressBar } from '../components/ScoreHeader';
 import { Screen } from '../components/Screen';
 import { Garland } from '../components/Decor';
-import { dealers } from '../domain/match';
+import { matchDealers } from '../domain/dealer';
 import { computeMatch, pointsNeeded } from '../domain/scoring';
 import { lastActivity, matchSeries, type SeriesSummary } from '../domain/series';
 import { SeriesChip, useSeriesPrefs } from '../components/SeriesBits';
@@ -156,7 +156,9 @@ function CurrentMatchCard({
   const state = computeMatch(match);
   const { teams, rules } = match;
   const needed = pointsNeeded(state, rules.target);
-  const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
+  const who = matchDealers(match);
+  const dealer = teams[who.next].name;
+  const dealerPlayer = who.players?.next ?? null;
   // Одно действие — один значок (корзина), без меню «⋯». Подтверждение спросит askDeleteMatch.
   // Чужую общую партию удалить нельзя — корзины нет.
   const owner = useMatchRole(match) === 'owner';
@@ -172,7 +174,7 @@ function CurrentMatchCard({
           <span className="live-dot" aria-hidden="true" />
           {state.winner
             ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
-            : `${tr('Идёт')} · ${tr(`сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
+            : `${tr('Идёт')} · ${tr(dealerPlayer ? `сдача ${match.hands.length + 1} · сдаёт ${dealerPlayer}` : `сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
         </span>
         {others.length > 0 && <SharedAvatars matchId={match.id} />}
         <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />

@@ -6,11 +6,17 @@ import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StakeCard } from '../components/StakeCard';
+import { SeatingTable } from '../components/SeatingTable';
+import { Row } from '../components/List';
+import { Toggle } from '../components/Controls';
 import {
   defaultPlayerName,
   firstRoundRobinMatch,
+  defaultTable,
   LAYOUT_INDEXES,
+  LAYOUTS,
   layoutNames,
+  tableValid,
   playersValid,
   ROUND_ROBIN_PLAYERS,
   type LayoutIndex,
@@ -65,9 +71,22 @@ export function NewRoundRobinScreen() {
     setRr({ players: players.map((n, i) => (i === slot ? playerName(p) : n)), userIds: userIds.map((id, i) => (i === slot ? p.id : (id ?? null))) });
   };
 
+  // «Порядок за столом»: стол должен подходить выбранной паре (после смены пары — посадка по умолчанию).
+  const seatingDraft = draft.roundRobin.seating;
+  const seating =
+    seatingDraft && tableValid(LAYOUTS[layout]!, seatingDraft.table)
+      ? seatingDraft
+      : seatingDraft
+        ? { table: defaultTable(layout), dealer: LAYOUTS[layout]![firstDealer][0] }
+        : undefined;
+  const toggleSeating = (on: boolean) => {
+    haptic.tap();
+    setRr({ seating: on ? { table: defaultTable(layout), dealer: LAYOUTS[layout]![firstDealer][0] } : undefined });
+  };
+
   const start = () => {
     if (!ready) return;
-    const id = createRoundRobinMatch(firstRoundRobinMatch(uid(), names, layout, firstDealer, rules, stake, userIds));
+    const id = createRoundRobinMatch(firstRoundRobinMatch(uid(), names, layout, firstDealer, rules, stake, userIds, seating));
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
   };
@@ -169,16 +188,30 @@ export function NewRoundRobinScreen() {
         })}
       </div>
 
-      <div className="label">{tr('Первыми сдают')}</div>
-      <SegmentedControl<TeamId>
-        label={tr('Первыми сдают')}
-        value={firstDealer}
-        options={[
-          { value: 'A', label: pairs.A },
-          { value: 'B', label: pairs.B },
-        ]}
-        onChange={(v) => patchDraft({ firstDealer: v })}
-      />
+      {/* Без стола — как раньше: только пара, которая сдаёт первой. Со столом — первый сдающий выбирается на столе. */}
+      {!seating && (
+        <>
+          <div className="label">{tr('Первыми сдают')}</div>
+          <SegmentedControl<TeamId>
+            label={tr('Первыми сдают')}
+            value={firstDealer}
+            options={[
+              { value: 'A', label: pairs.A },
+              { value: 'B', label: pairs.B },
+            ]}
+            onChange={(v) => patchDraft({ firstDealer: v })}
+          />
+        </>
+      )}
+
+      <div className="card list">
+        <Row
+          label="Порядок за столом"
+          hint="кто где сидит и кто сдаёт первым — в записке будет имя сдающего"
+          right={<Toggle label={tr('Порядок за столом')} on={seating !== undefined} onChange={toggleSeating} />}
+        />
+        {seating && <SeatingTable players={names} layout={layout} seating={seating} onChange={(next) => setRr({ seating: next })} />}
+      </div>
 
       <StakeCard stake={stake} onChange={(next) => patchDraft({ stake: next })} initial={lastStake ?? DEFAULT_STAKE} target={rules.target} />
       {stake && (

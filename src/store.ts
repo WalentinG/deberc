@@ -30,6 +30,7 @@ export type Screen =
   | { name: 'newRoundRobin' }
   /** Круговая: таблица игроков, кто кому, партии. */
   | { name: 'roundRobin'; id: string }
+  | { name: 'roundRobinSeating'; id: string; layout: LayoutIndex }
   | { name: 'history' }
   | { name: 'settings' }
   /** Настройки → Серии партий. */
@@ -79,7 +80,13 @@ export interface MatchDraft {
   /** С какой партии уже подставили правила и расчёт продолжаемой серии — чтобы не подставлять поверх правок ещё раз. */
   prefilledFrom?: string;
   /** Черновик «Новой круговой»: имена четырёх игроков и первая пара (правила, расчёт, кто сдаёт — общие поля выше). */
-  roundRobin?: { players: string[]; layout: LayoutIndex; userIds?: (number | null)[] };
+  roundRobin?: {
+    players: string[];
+    layout: LayoutIndex;
+    userIds?: (number | null)[];
+    /** «Порядок за столом» включён: кто где сидит (индексы игроков по часовой) и кто сдаёт первым. Нет — выключен. */
+    seating?: { table: number[]; dealer: number };
+  };
   /**
    * Игроки за столом обычной партии (только когда сервер настроен): 4 места — A1, A2, B1, B2 — с именем и,
    * если выбран по аватарке из «С кем играл», Telegram id. Нет — поле не показывали.

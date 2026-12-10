@@ -1,6 +1,6 @@
 // Помощники для тестов, которым нужен стор приложения.
 
-import { firstRoundRobinMatch, nextRoundRobinMatch, roundRobinSummary, type LayoutIndex } from '../domain/roundRobin';
+import { firstRoundRobinMatch, nextRoundRobinMatch, roundRobinSummary, type LayoutIndex, type Seating } from '../domain/roundRobin';
 import type { SeriesLink, SeriesOptions, SeriesStart } from '../domain/series';
 import type { HandInput, Rules, Stake, TeamId } from '../domain/types';
 import { useStore, type AppSettings, type Screen } from '../store';
@@ -76,7 +76,7 @@ export function setSettings(patch: Partial<AppSettings>): void {
  */
 export function seedRoundRobin(
   players: string[],
-  games: { layout: LayoutIndex; hands?: Partial<HandInput>[]; finished?: boolean }[],
+  games: { layout: LayoutIndex; hands?: Partial<HandInput>[]; finished?: boolean; seating?: Seating }[],
   options: { rules?: Rules; stake?: Stake | null; firstDealer?: TeamId } = {},
 ): { ids: string[]; id: string } {
   const s = useStore.getState();
@@ -85,8 +85,8 @@ export function seedRoundRobin(
   games.forEach((game, i) => {
     const setup =
       i === 0
-        ? firstRoundRobinMatch(id, players, game.layout, options.firstDealer ?? 'A', options.rules ?? klabor, options.stake ?? null)
-        : nextRoundRobinMatch(roundRobinSummary(useStore.getState().matches, id)!, game.layout);
+        ? firstRoundRobinMatch(id, players, game.layout, options.firstDealer ?? 'A', options.rules ?? klabor, options.stake ?? null, undefined, game.seating)
+        : nextRoundRobinMatch(roundRobinSummary(useStore.getState().matches, id)!, game.layout, game.seating);
     const matchId = s.createRoundRobinMatch(setup);
     for (const h of game.hands ?? []) s.addHand(matchId, input(h));
     if (game.finished) s.finishMatch(matchId);

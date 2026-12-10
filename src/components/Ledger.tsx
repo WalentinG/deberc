@@ -40,7 +40,7 @@ interface LedgerProps {
    * Следующая сдача (партия идёт): пустая строка «N+1» с колодой на стороне пары, которая сдаёт, — как на бумаге.
    * С onClick строка — кнопка «записать сдачу».
    */
-  next?: { dealer: TeamId; onClick?: () => void };
+  next?: { dealer: TeamId; player?: string; onClick?: () => void };
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
@@ -132,6 +132,8 @@ function NextRow({ next, number, markStyle, numSide }: { next: NonNullable<Ledge
     next.dealer === team ? (
       <span className="ledger__deck">
         <MarkIcon kind="dealer" style={icon} size={22} />
+        {/* Круговая с «Порядком за столом» — рядом с колодой имя того, кто сдаёт. */}
+        {next.player && <span className="ledger__deck-name">{next.player}</span>}
       </span>
     ) : null;
   const cells = (

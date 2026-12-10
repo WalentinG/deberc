@@ -4,6 +4,7 @@ import { ScoreHeader } from '../components/ScoreHeader';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { Screen, TopBar } from '../components/Screen';
 import { dealers } from '../domain/match';
+import { matchDealers } from '../domain/dealer';
 import { computeMatch } from '../domain/scoring';
 import { matchSeries, resolveSeriesPrefs } from '../domain/series';
 import { SeriesChip } from '../components/SeriesBits';
@@ -72,8 +73,11 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const inSeries = seriesPrefs.enabled && seriesPrefs.ledgerLine ? matchSeries(matches, match, Date.now(), seriesPrefs.idleMs) : null;
   const inRoundRobin = matchRoundRobin(matches, match);
   const lastHand = hands[hands.length - 1];
-  const nextDealer = dealers(match.firstDealer, match.hands, match.rules).next;
+  // Кто сдаёт: пара, а в круговой с «Порядком за столом» — конкретный игрок.
+  const who = matchDealers(match);
+  const nextDealer = who.next;
   const dealer = teams[nextDealer].name;
+  const dealerPlayer = who.players?.next ?? null;
 
   const undoLast = () => {
     if (!lastHand) return;
@@ -103,7 +107,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     ? 'партия окончена'
     : state.winner
       ? `победа «${teams[state.winner].name}»`
-      : `сдача ${hands.length + 1} · сдают ${dealer}`;
+      : dealerPlayer
+        ? `сдача ${hands.length + 1} · сдаёт ${dealerPlayer}`
+        : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
   // Значками — «Отменить последнюю сдачу» и «Настройки»; «Поделиться» и остальное — в «⋯».
   // Зрителю — только «Настройки», «Поделиться» и «Общий доступ»; удалить партию может только владелец.
@@ -236,7 +242,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         onRowClick={finished || !writable ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
         // «Кто сдаёт следующим» (настройка, по умолчанию выкл.): партия идёт — внизу строка следующей сдачи
         // с колодой у пары, которая сдаёт (как на бумаге).
-        next={finished || !view.nextDealer ? undefined : { dealer: nextDealer, onClick: writable ? () => go({ name: 'hand', matchId }) : undefined }}
+        next={finished || !view.nextDealer ? undefined : { dealer: nextDealer, player: dealerPlayer ?? undefined, onClick: writable ? () => go({ name: 'hand', matchId }) : undefined }}
       />
       )}
 

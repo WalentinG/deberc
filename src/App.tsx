@@ -24,6 +24,7 @@ import { DealerStyleScreen, HandOrderScreen, ScoreHeaderScreen, LedgerFontScreen
 import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
 import { HomeScreenGuide } from './screens/HomeScreenGuide';
+import { RoundRobinSeatingScreen } from './screens/RoundRobinSeatingScreen';
 import { AppQrScreen } from './screens/AppQrScreen';
 import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -144,6 +145,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <NewRoundRobinScreen />;
     case 'roundRobin':
       return <RoundRobinScreen id={screen.id} />;
+    case 'roundRobinSeating':
+      return <RoundRobinSeatingScreen id={screen.id} layout={screen.layout} />;
     case 'history':
       return <HistoryScreen />;
     case 'settings':

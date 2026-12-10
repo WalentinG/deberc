@@ -18,7 +18,14 @@ import {
   suggestLayout,
   type LayoutIndex,
   type RoundRobinLink,
+  defaultTable,
+  swapTable,
+  tableValid,
+  playerDealers,
+  usesTable,
+  nextFirstDealer,
 } from './roundRobin';
+import { dealers } from './match';
 import { seriesToContinue } from './series';
 import { decode, encode } from '../cloud/codec';
 import { merge } from '../cloud/merge';
@@ -653,5 +660,60 @@ describe('удалённая партия и облако', () => {
     // Удаление на другом телефоне доходит: партии нет — итоги без неё.
     const removed = merge({ ...phoneA, matches: [...phoneA.matches, second] }, { matches: [], deleted: { [second.id]: clock + 10_000 }, prefsAt: 0 }, clock + 20_000).matches;
     expect(roundRobinSummary(removed, 'rr')!.matches).toHaveLength(1);
+  });
+});
+
+describe('«Порядок за столом»', () => {
+  it('посадка по умолчанию: пара A — места 0 и 2, пара B — 1 и 3; «Поменять местами» — второй вариант, партнёры всё так же напротив', () => {
+    expect(defaultTable(0)).toEqual([0, 2, 1, 3]);
+    expect(swapTable(defaultTable(0))).toEqual([0, 3, 1, 2]);
+    expect(defaultTable(0, true)).toEqual([0, 3, 1, 2]);
+    for (const l of [0, 1, 2] as LayoutIndex[]) {
+      expect(tableValid(LAYOUTS[l]!, defaultTable(l))).toBe(true);
+      expect(tableValid(LAYOUTS[l]!, swapTable(defaultTable(l)))).toBe(true);
+      expect(swapTable(swapTable(defaultTable(l)))).toEqual(defaultTable(l));
+    }
+    // Партнёры рядом — не подходит; повторы — не подходит.
+    expect(tableValid(LAYOUTS[0]!, [0, 1, 2, 3])).toBe(false);
+    expect(tableValid(LAYOUTS[0]!, [0, 2, 0, 3])).toBe(false);
+  });
+
+  it('первая партия со столом: сдаёт выбранный игрок, первой сдаёт его пара; стол сохраняется в партии', () => {
+    // Расклад 0: Вася·Петя — Дима·Коля. Стол по часовой: Вася, Дима, Петя, Коля. Сдаёт Дима.
+    const setup = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null, undefined, { table: [0, 2, 1, 3], dealer: 2 });
+    expect(setup.firstDealer).toBe('B');
+    expect(setup.roundRobin).toMatchObject({ dealer: 2, table: [0, 2, 1, 3] });
+    // Без стола — как раньше: стола нет, сдаёт первый игрок пары.
+    const plain = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null);
+    expect(plain.roundRobin.table).toBeUndefined();
+    expect(plain.roundRobin.dealer).toBe(0);
+    // Стол не подходит раскладу — игнорируется.
+    expect(firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null, undefined, { table: [0, 1, 2, 3], dealer: 0 }).roundRobin.table).toBeUndefined();
+  });
+
+  it('кто сдаёт по сдачам: по часовой; пересдача после штрафа — тот же игрок', () => {
+    const rr = { players: PLAYERS, seats: LAYOUTS[0]!, table: [0, 2, 1, 3], dealer: 2 };
+    const ins = [hands.made(), { penalty: { team: 'A' as TeamId, points: 100, withScore: false, redeal: true } }, hands.made(), hands.made()].map(
+      (i) => ({ input: { ...hands.made(), ...i } as HandInput }),
+    );
+    const teams = dealers('B', ins, to301);
+    const who = playerDealers(rr, teams)!;
+    // Дима → Петя (штраф, пересдаёт тот же) → Петя → Коля → дальше Вася.
+    expect(who.perHand).toEqual(['Дима', 'Петя', 'Петя', 'Коля']);
+    expect(who.next).toBe('Вася');
+    expect(teams.perHand).toEqual(['B', 'A', 'A', 'B']);
+    // Без стола — null (знаем только пару).
+    expect(playerDealers({ players: PLAYERS, seats: LAYOUTS[0]!, dealer: 2 }, teams)).toBeNull();
+  });
+
+  it('следующая партия: со столом — тот, кого выбрали; по умолчанию — следующий по очереди', () => {
+    const first = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null, undefined, { table: [0, 2, 1, 3], dealer: 2 });
+    const summary = sum([match(crush('A'), { id: 'a', createdAt: 1, finishedAt: 2, ...first })]);
+    expect(usesTable(summary)).toBe(true);
+    expect(nextFirstDealer(summary)).toBe(3);
+    // Расклад 1: Вася·Дима — Петя·Коля. Сел Коля (3) — первой сдаёт пара B.
+    const next = nextRoundRobinMatch(summary, 1, { table: defaultTable(1), dealer: 3 });
+    expect(next.firstDealer).toBe('B');
+    expect(next.roundRobin).toMatchObject({ dealer: 3, table: defaultTable(1) });
   });
 });

@@ -50,6 +50,11 @@ export interface RoundRobinLink {
   userIds?: (number | null)[];
   /** Кто из игроков сдаёт первым в этой партии; нет — первый игрок пары, которая сдаёт первой. */
   dealer?: number;
+  /**
+   * «Порядок за столом» (необязательно): индексы игроков по местам по часовой стрелке, партнёры — напротив
+   * (места 0 и 2 — одна пара, 1 и 3 — другая). Есть — сдаёт конкретный игрок, дальше по часовой. Нет — знаем только пару.
+   */
+  table?: number[];
   /** «Закончить круговую»: когда нажали (пишется во все партии). */
   closedAt?: number;
   /** «Возобновить»: когда нажали (пишется во все партии). Закрыта, если closedAt новее reopenedAt. */
@@ -458,37 +463,120 @@ export function firstRoundRobinMatch(
   stake: Stake | null,
   /** Telegram id игроков по местам (выбраны по аватарке); нет — только имена. */
   userIds?: readonly (number | null)[],
+  /** «Порядок за столом»: кто где сидит (по часовой) и кто сдаёт первым. Нет — сдаёт первый игрок пары firstDealer. */
+  seating?: Seating,
 ): RoundRobinMatchSetup {
   const names = Array.from({ length: ROUND_ROBIN_PLAYERS }, (_, i) => cleanName(players[i] ?? '') || defaultPlayerName(i));
   const seats = LAYOUTS[layout]!;
   const ids = cleanUserIds(userIds);
+  const table = seating && tableValid(seats, seating.table) && seating.table.includes(seating.dealer) ? seating : undefined;
   return {
     teams: seatTeams(names, seats, ids),
     rules: { ...rules },
     stake: stake ? { ...stake } : null,
-    firstDealer,
-    roundRobin: { id, players: names, seats: { A: [...seats.A], B: [...seats.B] }, dealer: seats[firstDealer][0], ...(ids ? { userIds: ids } : {}) },
+    firstDealer: table ? teamOf(seats, table.dealer) : firstDealer,
+    roundRobin: {
+      id,
+      players: names,
+      seats: { A: [...seats.A], B: [...seats.B] },
+      dealer: table ? table.dealer : seats[firstDealer][0],
+      ...(table ? { table: [...table.table] } : {}),
+      ...(ids ? { userIds: ids } : {}),
+    },
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Порядок за столом
+// ---------------------------------------------------------------------------------------------
+
+/** Кто где сидит (индексы игроков по часовой) и кто сдаёт первым (индекс игрока). */
+export interface Seating {
+  table: number[];
+  dealer: number;
+}
+
+/** Стол подходит раскладу: 4 разных игрока, партнёры напротив (места 0/2 — одна пара, 1/3 — другая). */
+export function tableValid(seats: Seats, table: readonly number[]): boolean {
+  if (table.length !== ROUND_ROBIN_PLAYERS || new Set(table).size !== ROUND_ROBIN_PLAYERS) return false;
+  const team = (seat: number) => teamOf(seats, table[seat]!);
+  return team(0) === team(2) && team(1) === team(3) && team(0) !== team(1);
+}
+
+/**
+ * Посадка по умолчанию для расклада: пара A — места 0 и 2, пара B — 1 и 3. swapped — второй вариант
+ * (игроки пары B меняются местами). Других посадок с партнёрами напротив нет (с точностью до поворота стола).
+ */
+export function defaultTable(layout: LayoutIndex, swapped = false): number[] {
+  const { A, B } = LAYOUTS[layout]!;
+  return swapped ? [A[0], B[1], A[1], B[0]] : [A[0], B[0], A[1], B[1]];
+}
+
+/** Второй вариант посадки: игроки на местах 1 и 3 меняются стульями. */
+export function swapTable(table: readonly number[]): number[] {
+  return [table[0]!, table[3]!, table[2]!, table[1]!];
+}
+
+/**
+ * Кто из игроков сдавал каждую сдачу и кто сдаёт следующую — если в партии задан «Порядок за столом».
+ * Очередь пар (с пересдачей после штрафа) — teamDealers из domain/match.ts; каждый раз, когда сдача переходит
+ * к другой паре, колода уходит следующему по часовой. Нет стола — null (знаем только пару).
+ */
+export function playerDealers(
+  rr: Pick<RoundRobinLink, 'table' | 'dealer' | 'seats' | 'players'> | undefined,
+  teamDealers: { perHand: readonly TeamId[]; next: TeamId },
+): { perHand: string[]; next: string } | null {
+  if (!rr?.table || rr.dealer === undefined || !tableValid(rr.seats, rr.table)) return null;
+  let seat = rr.table.indexOf(rr.dealer);
+  if (seat < 0) return null;
+  const seq = [...teamDealers.perHand, teamDealers.next];
+  const names: string[] = [];
+  for (let i = 0; i < seq.length; i++) {
+    if (i > 0 && seq[i] !== seq[i - 1]) seat = (seat + 1) % ROUND_ROBIN_PLAYERS;
+    names.push(rr.players[rr.table[seat]!]!);
+  }
+  return { perHand: names.slice(0, -1), next: names[names.length - 1]! };
 }
 
 /**
  * Следующая партия круговой с выбранным раскладом: те же игроки, правила, цель и расчёт (заданы для всей круговой);
  * сдаёт следующий игрок по очереди (после того, кто сдавал первым в прошлой партии) — первой сдаёт его пара.
  */
-export function nextRoundRobinMatch(summary: RoundRobinSummary, layout: LayoutIndex): RoundRobinMatchSetup {
+export function nextRoundRobinMatch(summary: RoundRobinSummary, layout: LayoutIndex, seating?: Seating): RoundRobinMatchSetup {
   const last = summary.matches[summary.matches.length - 1]!;
   const rr = last.roundRobin!;
   const prevDealer = rr.dealer ?? rr.seats[last.firstDealer][0];
   const dealer = (prevDealer + 1) % ROUND_ROBIN_PLAYERS;
   const seats = LAYOUTS[layout]!;
   const ids = cleanUserIds(rr.userIds);
+  const table = seating && tableValid(seats, seating.table) && seating.table.includes(seating.dealer) ? seating : undefined;
+  const first = table ? table.dealer : dealer;
   return {
     teams: seatTeams(summary.players, seats, ids),
     rules: { ...summary.rules },
     stake: summary.stake ? { ...summary.stake } : null,
-    firstDealer: teamOf(seats, dealer),
-    roundRobin: { id: summary.id, players: [...summary.players], seats: { A: [...seats.A], B: [...seats.B] }, dealer, ...(ids ? { userIds: ids } : {}) },
+    firstDealer: teamOf(seats, first),
+    roundRobin: {
+      id: summary.id,
+      players: [...summary.players],
+      seats: { A: [...seats.A], B: [...seats.B] },
+      dealer: first,
+      ...(table ? { table: [...table.table] } : {}),
+      ...(ids ? { userIds: ids } : {}),
+    },
   };
+}
+
+/** В круговой включён «Порядок за столом» (у последней партии есть стол) — следующую партию тоже рассаживаем. */
+export function usesTable(summary: Pick<RoundRobinSummary, 'matches'>): boolean {
+  return summary.matches[summary.matches.length - 1]?.roundRobin?.table !== undefined;
+}
+
+/** Кто сдаёт первым в следующей партии по очереди (после того, кто сдавал первым в прошлой). */
+export function nextFirstDealer(summary: Pick<RoundRobinSummary, 'matches'>): number {
+  const last = summary.matches[summary.matches.length - 1]!;
+  const rr = last.roundRobin!;
+  return ((rr.dealer ?? rr.seats[last.firstDealer][0]) + 1) % ROUND_ROBIN_PLAYERS;
 }
 
 /** Названия пар расклада: «Вася·Петя» и «Дима·Коля». */

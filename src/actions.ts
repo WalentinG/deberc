@@ -1,6 +1,6 @@
 // Действия с подтверждением, общие для нескольких экранов.
 
-import { nextRoundRobinMatch, type LayoutIndex, type RoundRobinSummary } from './domain/roundRobin';
+import { nextRoundRobinMatch, usesTable, type LayoutIndex, type RoundRobinSummary } from './domain/roundRobin';
 import { computeMatch } from './domain/scoring';
 import type { Match } from './domain/types';
 import { reopenConflicts, resolveSeriesPrefs, seriesMatches } from './domain/series';
@@ -137,6 +137,11 @@ export function askReopenSeries(seriesId: string): void {
 /** Следующая партия круговой с выбранной парой: сразу открывается её записка (правила и расчёт — те же). */
 export function playNextRoundRobin(summary: RoundRobinSummary, layout: LayoutIndex): void {
   const s = useStore.getState();
+  // «Порядок за столом» в круговой включён — сначала рассаживаемся (пары новые) и выбираем, кто сдаёт.
+  if (usesTable(summary)) {
+    s.go({ name: 'roundRobinSeating', id: summary.id, layout });
+    return;
+  }
   const id = s.createRoundRobinMatch(nextRoundRobinMatch(summary, layout));
   haptic.success();
   s.reset({ name: 'scoresheet', matchId: id });

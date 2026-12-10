@@ -72,6 +72,8 @@ function PreviewLayout(props: {
   extra?: ReactNode | ((match: Match, state: MatchState) => ReactNode);
   /** Записка в превью: вся (по умолчанию), только последняя сдача крупно или без записки. */
   ledger?: 'all' | 'last' | 'none';
+  /** Отдельный блок между превью и списком вариантов (своя карточка). */
+  before?: ReactNode;
   /** Дополнительный блок под списком вариантов. */
   after?: ReactNode;
   /** Выделить последнюю записанную сдачу (экран «Порядок сдач»: видно, куда встаёт новая). */
@@ -120,6 +122,7 @@ function PreviewLayout(props: {
           )}
         </div>
       </div>
+      {props.before}
       <div className="muted small">{props.hint}</div>
       <div className="card list">{props.children}</div>
       {props.after}
@@ -317,22 +320,30 @@ export function DealerStyleScreen() {
   const patchSettings = useStore((s) => s.patchSettings);
   // В превью показываем выбранный способ; «не показывать» — превью без пометок.
   return (
-    <PreviewLayout title="Кто сдавал" hint="Как отмечать в записке пару, которая сдавала." view={view}>
-      {/* Отдельно от стиля: строка следующей сдачи с колодой — в превью видно сразу. */}
-      <Row
-        label="Кто сдаёт следующим"
-        hint="внизу записки — строка следующей сдачи с колодой у пары, которая сдаёт"
-        right={
-          <Toggle
-            label={tr('Кто сдаёт следующим')}
-            on={view.nextDealer}
-            onChange={(on) => {
-              haptic.tap();
-              patchSettings({ showNextDealer: on });
-            }}
+    <PreviewLayout
+      title="Кто сдавал"
+      hint="Как отмечать в записке пару, которая сдавала."
+      view={view}
+      before={
+        // Отдельная секция — не путать со способом отметки ниже. В превью строка следующей сдачи видна сразу.
+        <ListSection title={tr('Следующая сдача')}>
+          <Row
+            label="Кто сдаёт следующим"
+            hint="внизу записки — строка следующей сдачи с колодой у пары, которая сдаёт"
+            right={
+              <Toggle
+                label={tr('Кто сдаёт следующим')}
+                on={view.nextDealer}
+                onChange={(on) => {
+                  haptic.tap();
+                  patchSettings({ showNextDealer: on });
+                }}
+              />
+            }
           />
-        }
-      />
+        </ListSection>
+      }
+    >
       {DEALER_STYLES.map((d) => (
         <OptionRow
           key={d.id}
