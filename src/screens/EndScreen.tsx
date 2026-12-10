@@ -185,7 +185,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
 }
 
 /** Размер имени в венке: длинное — мельче, чтобы поместилось между ветками. */
-function nameSize(name: string): 'l' | 'm' | 's' {
+function nameSize(name: string): 'l' | 'm' | 's' | 'xs' {
   const n = [...name].length;
-  return n <= 6 ? 'l' : n <= 10 ? 'm' : 's';
+  return n <= 5 ? 'l' : n <= 8 ? 'm' : n <= 11 ? 's' : 'xs';
 }

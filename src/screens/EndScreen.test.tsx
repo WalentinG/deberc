@@ -184,7 +184,7 @@ describe('Конец партии: венок и график', () => {
   });
 
   it('длинное имя в венке — мельче, чтобы поместилось', () => {
-    openEnd({ hands: realistic, names: { A: 'Одесса-Мама', B: 'Киев' } });
+    openEnd({ hands: realistic, names: { A: 'Вова·Петя', B: 'Киев' } });
     expect(document.querySelector('.end-wreath__name')!.className).toContain('end-wreath__name--s');
   });
 

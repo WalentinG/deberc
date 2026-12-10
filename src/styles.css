@@ -1024,7 +1024,7 @@ html.keyboard-open .screen__footer .btn {
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 128px;
+  max-width: 142px;
   line-height: 1.1;
 }
 .end-wreath__kicker {
@@ -1037,17 +1037,21 @@ html.keyboard-open .screen__footer .btn {
 .end-wreath__name {
   font-weight: 800;
   letter-spacing: -0.5px;
-  overflow-wrap: anywhere;
+  /* Переносим только по пробелам; слово режется, лишь если само не влезает. */
+  overflow-wrap: break-word;
   text-align: center;
 }
 .end-wreath__name--l {
   font-size: 34px;
 }
 .end-wreath__name--m {
-  font-size: 24px;
+  font-size: 26px;
 }
 .end-wreath__name--s {
-  font-size: 18px;
+  font-size: 20px;
+}
+.end-wreath__name--xs {
+  font-size: 16px;
 }
 .hero__title {
   font-size: 30px;
