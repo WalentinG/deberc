@@ -129,7 +129,8 @@ export const ICONS: Record<IconStyle, Record<MarkKind, string>> = {
     bella: `<g ${L}><path d="M5 12 4 5.5 8.5 8.5 12 3.5l3.5 5L20 5.5 19 12z"/><path d="M12 21c-2.9-2-4.4-3.4-4.4-5a2.2 2.2 0 0 1 4.4-.6 2.2 2.2 0 0 1 4.4.6c0 1.6-1.5 3-4.4 5z"/></g>`,
     penalty: `<g ${L}><circle cx="12" cy="12" r="8.5"/><path d="M8 12h8"/></g>`,
     hanging: `<g ${L}><path d="M5 4h14M12 4l3.6 10.2"/><circle cx="16.6" cy="17" r="3"/><path d="M6.5 17.5c1.2 1.6 2.6 2.4 4.3 2.7" stroke-dasharray="1.5 2.6"/></g>`,
-    dealer: `<g ${L}><rect x="7" y="3.5" width="11" height="15" rx="2"/><path d="M5 7v11.5A2 2 0 0 0 7 20.5h9"/><path d="M10.5 8.5h4M10.5 11.5h4"/></g>`,
+    // Две карты: задняя чуть повёрнута (видны верх и правый край), на передней — черва.
+    dealer: `<g ${L}><path d="M8.9 5.5L9.4 2.7L20.2 4.6L17.6 19.4L16 19.1"/><rect x="5" y="5.5" width="11" height="15" rx="2"/></g><path d="M10.5 11.4c.9-1.5 3.2-.3 0 2.9-3.2-3.2-.9-4.4 0-2.9z" fill="currentColor"/>`,
     win: `<g ${L}><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5"/><path d="M12 14v4M8.5 20.5h7"/></g>`,
     lose: `<g ${L}><circle cx="12" cy="12" r="8.5"/><path d="M8.5 16.2c1.9-1.9 5.1-1.9 7 0"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.6"/></g>`,
   },
@@ -144,7 +145,7 @@ export const ICONS: Record<IconStyle, Record<MarkKind, string>> = {
     penalty: '<path fill="currentColor" fill-rule="evenodd" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM7.5 10.75h9v2.5h-9z"/>',
     hanging:
       '<g fill="currentColor"><rect x="4" y="3" width="16" height="2.6" rx="1.3"/><path d="M11.2 5.2l1.7-.6 3.4 9.6-1.7.6z"/><circle cx="16.6" cy="17.3" r="3.7"/></g>',
-    dealer: '<g fill="currentColor"><rect x="7" y="3" width="12" height="16" rx="2.2"/><path d="M4.5 7h1.8v12.2a1 1 0 0 0 1 1H17v1.8H7.3a2.8 2.8 0 0 1-2.8-2.8z"/></g>',
+    dealer: '<path d="M8.9 5.5L9.4 2.7L20.2 4.6L17.6 19.4L16 19.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path fill="currentColor" fill-rule="evenodd" d="M7 4.6h7a2.9 2.9 0 0 1 2.9 2.9v11A2.9 2.9 0 0 1 14 21.4H7a2.9 2.9 0 0 1-2.9-2.9v-11A2.9 2.9 0 0 1 7 4.6zM10.5 11.4c.9-1.5 3.2-.3 0 2.9-3.2-3.2-.9-4.4 0-2.9z"/>',
     win: '<g fill="currentColor"><path d="M6.5 3.5h11V9a5.5 5.5 0 0 1-11 0z"/><path d="M11 14h2v4.5h-2zM8 19.5h8v2H8z"/></g><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6.5 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17.5 6H20v1.5a3.5 3.5 0 0 1-3.5 3.5"/></g>',
     lose: '<path fill="currentColor" fill-rule="evenodd" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm-3 5.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm6 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zM7.8 16.4l1.3 1.1c1.6-1.6 4.2-1.6 5.8 0l1.3-1.1c-2.3-2.3-6.1-2.3-8.4 0z"/>',
   },
@@ -170,7 +171,7 @@ export const ICONS: Record<IconStyle, Record<MarkKind, string>> = {
       '</g>',
     penalty: `<g ${P}><rect x="4" y="4" width="16" height="16" rx="5" transform="rotate(-8 12 12)"/><path d="M8 12h8" stroke-width="2.4" fill="none"/></g>`,
     hanging: `<g ${P}><path d="M5 4h14M12 4l3.6 10" fill="none"/><circle cx="16.6" cy="17" r="3.2" fill-opacity=".5"/><path d="M5 15.5c.8 2 2.3 3.6 4.5 4.6" fill="none" stroke-dasharray="1.5 2.6"/></g>`,
-    dealer: `<g ${P}><rect x="8" y="3" width="10" height="14" rx="2" transform="rotate(10 13 10)"/><rect x="5" y="5.5" width="10" height="14" rx="2" transform="rotate(-8 10 12)"/><path d="M8.6 10.6l1.4 1.7 1.4-1.7-1.4-1.7z" ${PS}/></g>`,
+    dealer: `<g ${L}><path d="M8.9 5.5L9.4 2.7L20.2 4.6L17.6 19.4L16 19.1"/></g><g ${P}><rect x="5" y="5.5" width="11" height="15" rx="2"/><path d="M10.5 11.4c.9-1.5 3.2-.3 0 2.9-3.2-3.2-.9-4.4 0-2.9z" ${PS}/></g>`,
     win: `<g ${P}><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5" fill="none"/><path d="M12 14v4M8.5 20.5h7" fill="none"/></g><path d="M12 5.6l.95 1.9 2.05.3-1.5 1.45.35 2.05L12 10.3l-1.85.95.35-2.05L9 7.8l2.05-.3z" ${PS}/>`,
     lose: `<g ${P}><circle cx="12" cy="12" r="8.5"/><path d="M8.5 16.2c1.9-1.9 5.1-1.9 7 0" fill="none"/><path d="M9 9.8h.01M15 9.8h.01" stroke-width="2.6"/></g><path d="M16.6 10.8c.7 1 .9 1.8.5 2.4-.4.5-1.1.5-1.5 0-.4-.6-.2-1.4.5-2.4z" ${PS}/>`,
   },
