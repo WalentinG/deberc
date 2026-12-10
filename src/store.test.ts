@@ -33,8 +33,10 @@ describe('значения по умолчанию', () => {
       dealerStyle: 'number',
       fullscreen: true,
       colorScheme: 'auto',
+      themeReset: 1,
     });
-    expect(s.themeId).toBe('telegram');
+    // Тема по умолчанию — «Новогодняя».
+    expect(s.themeId).toBe('newyear');
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
     expect(s.defaultRules).not.toBe(DEFAULT_PRESET.rules);
     expect(s.matches).toEqual([]);
@@ -326,6 +328,21 @@ describe('сохранение (localStorage)', () => {
     expect(view.markStyle).toBe('fill');
   });
 
+  it('разовый сброс темы: старое сохранение (без themeReset) получает «Новогоднюю», остальные настройки — как были', async () => {
+    const before = Date.now();
+    await loadSaved({ themeId: 'telegram', settings: { haptics: false, confirmUndo: true, ledgerFormat: 'paper' }, settingsAt: 5 });
+    expect(store().themeId).toBe('newyear');
+    expect(store().settings).toMatchObject({ haptics: false, confirmUndo: true, ledgerFormat: 'paper', themeReset: 1 });
+    // Время настроек — сейчас: старые настройки из облака тему не перебьют.
+    expect(store().settingsAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it('сброс темы — один раз: после него выбранная игроком тема сохраняется', async () => {
+    await loadSaved({ themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1 }, settingsAt: 5 });
+    expect(store().themeId).toBe('telegram');
+    expect(store().settingsAt).toBe(5);
+  });
+
   it('сохранение без части разделов: недостающее — по умолчанию', async () => {
     await loadSaved({ themeId: 'newyear' });
     expect(store().themeId).toBe('newyear');
@@ -336,7 +353,7 @@ describe('сохранение (localStorage)', () => {
   });
 
   it('удалённая тема «Зелёное сукно» (felt) и неизвестная тема читаются как «Как в Telegram»', async () => {
-    await loadSaved({ themeId: 'felt', settings: { haptics: false, confirmUndo: true } });
+    await loadSaved({ themeId: 'felt', settings: { haptics: false, confirmUndo: true, themeReset: 1 } });
     expect(store().themeId).toBe('telegram');
     expect(store().settings.haptics).toBe(false);
     await loadSaved({ themeId: 'neon' });

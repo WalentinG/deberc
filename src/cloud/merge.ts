@@ -38,7 +38,9 @@ export function merge(local: Snapshot, cloud: CloudSnapshot, now: number): Snaps
   matches.sort((a, b) => b.createdAt - a.createdAt);
 
   // Настройки — целиком, одной записью. Поля, которых в облаке нет (писала старая версия), остаются местными.
-  const cloudWins = cloud.prefs !== undefined && cloud.prefsAt > local.prefsAt;
+  // Облако от версии до разового сброса темы (themeReset меньше местного) не перебивает местные настройки.
+  const cloudBehind = (cloud.prefs?.settings.themeReset ?? 0) < (local.prefs.settings.themeReset ?? 0);
+  const cloudWins = cloud.prefs !== undefined && cloud.prefsAt > local.prefsAt && !cloudBehind;
   return {
     matches,
     deleted,

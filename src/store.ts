@@ -5,7 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
-import { knownThemeId, TELEGRAM_THEME_ID, type SchemeMode } from './themes/themes';
+import { DEFAULT_THEME_ID, knownThemeId, THEME_RESET, withThemeReset, type SchemeMode } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { SIGNED_OUT_VIEW, type AccountView } from './api/account';
 import { SYNC_OFF_VIEW, type SyncView } from './api/syncView';
@@ -117,6 +117,8 @@ export interface AppSettings {
   ledgerAlign?: LedgerAlign;
   /** Последний расчёт, с которым играли, — его предлагаем, когда расчёт включают в новой партии. */
   lastStake?: Stake;
+  /** Какой разовый сброс темы уже применён (см. THEME_RESET в themes.ts). */
+  themeReset?: number;
   /** Счёт вверху записки: не показывать / обычный / авто / крупный. Не задано — авто. */
   scoreHeader?: ScoreHeaderMode;
   /** Старый тумблер «Счёт вверху» (до 0.30): false читается как «не показывать». */
@@ -277,6 +279,7 @@ const defaultSettings = (): AppSettings => ({
   dealerStyle: 'number',
   fullscreen: true,
   colorScheme: 'auto',
+  themeReset: THEME_RESET,
 });
 
 export const useStore = create<State>()(
@@ -290,7 +293,7 @@ export const useStore = create<State>()(
       shared: EMPTY_SHARED,
       people: { userId: null, list: [] },
       liveHints: {},
-      themeId: TELEGRAM_THEME_ID,
+      themeId: DEFAULT_THEME_ID,
       settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
@@ -352,7 +355,7 @@ export const useStore = create<State>()(
         set((s) => ({
           // Язык, «Что нового» и последний расчёт — не настройки вида: их не трогаем. Партии тоже.
           settings: { ...defaultSettings(), language: s.settings.language, seenVersion: s.settings.seenVersion, lastStake: s.settings.lastStake },
-          themeId: TELEGRAM_THEME_ID,
+          themeId: DEFAULT_THEME_ID,
           defaultRules: { ...DEFAULT_PRESET.rules },
           settingsAt: Date.now(),
         })),
@@ -455,9 +458,13 @@ export const useStore = create<State>()(
       // 1 → 2: у сдач появился updatedAt (синхронизация сдач по отдельности) — старым ставим время записи.
       migrate: (persisted, version) => migratePersisted(persisted, version) as never,
       // Удалённая или неизвестная тема из старого сохранения (например, «Зелёное сукно») — тема по умолчанию.
+      // Разовый сброс темы (THEME_RESET): старое сохранение получает тему по умолчанию; время настроек — сейчас,
+      // чтобы старые настройки из облака её не перебили.
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<State>;
-        return { ...current, ...saved, themeId: knownThemeId(saved.themeId ?? current.themeId) };
+        const loaded = { ...current, ...saved, themeId: knownThemeId(saved.themeId ?? current.themeId) };
+        const reset = withThemeReset({ themeId: loaded.themeId, settings: loaded.settings });
+        return reset.settings === loaded.settings ? loaded : { ...loaded, ...reset, settingsAt: Date.now() };
       },
       // Навигацию не сохраняем — после перезапуска открываемся на главной.
       partialize: (s) => ({

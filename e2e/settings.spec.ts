@@ -320,13 +320,16 @@ test.describe('вид записки', () => {
 });
 
 test.describe('оформление', () => {
-  test('«Новогодняя» применяется сразу, сохраняется и видна: шапочки, снег, гирлянда', async ({ app }) => {
+  test('«Новогодняя» — по умолчанию; применяется сразу, сохраняется и видна: шапочки, снег, гирлянда', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'light' });
     await app.open({ matches: [sample()] });
-    const telegramBg = await app.token('--dn-bg');
-    const telegramAccent = await app.token('--dn-accent');
+    await expect(app.page.locator('html')).toHaveClass(/theme-newyear/);
     await app.home.openSettings();
     await app.settings.open('Оформление');
+    await expect(app.settings.theme('Новогодняя')).toHaveAttribute('aria-pressed', 'true');
+    await app.settings.chooseTheme('Как в Telegram');
+    const telegramBg = await app.token('--dn-bg');
+    const telegramAccent = await app.token('--dn-accent');
     await app.settings.chooseTheme('Новогодняя');
     // Фон — как в Telegram, акцент — свой.
     expect(await app.token('--dn-bg')).toBe(telegramBg);
@@ -362,7 +365,7 @@ test.describe('оформление', () => {
 
   test('«Как в Telegram» следует за светлой/тёмной схемой устройства', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'light' });
-    await app.open();
+    await app.open({ themeId: 'telegram' });
     const light = await app.token('--dn-bg');
     await app.page.emulateMedia({ colorScheme: 'dark' });
     await app.restart();

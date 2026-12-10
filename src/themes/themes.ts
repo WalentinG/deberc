@@ -123,8 +123,15 @@ export function deriveTokens(base: BaseTokens): ThemeTokens {
   };
 }
 
-/** Тема по умолчанию: следует за темой Telegram, с фолбэком для браузера. */
+/** «Как в Telegram»: следует за темой Telegram, с фолбэком для браузера. */
 export const TELEGRAM_THEME_ID = 'telegram';
+/** Тема по умолчанию (новая установка и «Сбросить настройки»): «Новогодняя». */
+export const DEFAULT_THEME_ID = 'newyear';
+/**
+ * Номер разового сброса темы на тему по умолчанию. Сохранения и облако с меньшим номером (`settings.themeReset`)
+ * получают тему по умолчанию один раз; дальше выбор игрока сохраняется. Поднять — сбросить тему всем ещё раз.
+ */
+export const THEME_RESET = 1;
 
 /** Заготовка темы из макета: пока только превью. TODO: подобрать полные токены и убрать comingSoon. */
 /** «Новогодняя»: цвета Telegram, акценты — мягкие красный, зелёный, золотой. */
@@ -181,6 +188,12 @@ export const THEMES: Theme[] = [
 /** Тема, которую можно показать: готовая и известная. Иначе (старая «felt», «скоро», мусор) — «Как в Telegram». */
 export function activeTheme(themeId: string | undefined | null): Theme {
   return THEMES.find((t) => t.id === themeId && !t.comingSoon) ?? THEMES[0]!;
+}
+
+/** Разовый сброс темы: сохранение без отметки `themeReset` (или со старой) — тема по умолчанию и отметка. */
+export function withThemeReset<P extends { themeId: string; settings: { themeReset?: number } }>(prefs: P): P {
+  if ((prefs.settings.themeReset ?? 0) >= THEME_RESET) return prefs;
+  return { ...prefs, themeId: DEFAULT_THEME_ID, settings: { ...prefs.settings, themeReset: THEME_RESET } };
 }
 
 /** id для сохранения: удалённые и неготовые темы (например, «Зелёное сукно» — 'felt') читаются как тема по умолчанию. */

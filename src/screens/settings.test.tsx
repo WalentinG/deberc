@@ -42,7 +42,7 @@ describe('Настройки: меню', () => {
     expect(row('Шрифт').textContent).toContain('Системный');
     expect(row('Расположение цифр').textContent).toContain('По центру');
     expect(row('Кто сдавал').textContent).toContain('Номером сбоку');
-    expect(row('Оформление').textContent).toContain('Как в Telegram');
+    expect(row('Оформление').textContent).toContain('Новогодняя');
     // В CI к версии дописывается коммит: «версия 0.19.4 (cd1f055)».
     expect(screen.getByText((text) => text.startsWith(`Klabor · версия ${APP_VERSION}`))).toBeTruthy();
   });
@@ -229,7 +229,7 @@ describe('Вид записки: формат', () => {
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
     await user.click(group('Тема превью').getByRole('button', { name: 'Тёмная' }));
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
-    expect(store().themeId).toBe('telegram');
+    expect(store().themeId).toBe('newyear');
   });
 
   it('превью открывается в текущей схеме приложения: выбрана «Тёмная» — и превью тёмное', () => {
@@ -561,6 +561,7 @@ describe('Оформление: Светлая / Тёмная / Авто', () =>
 
   it('сохранённый режим применяется при запуске; картинка «Поделиться» берёт цвета выбранной схемы', () => {
     setSettings({ colorScheme: 'dark' });
+    useStore.getState().setTheme('telegram');
     renderApp();
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
     expect(currentTokens()).toEqual(PREVIEW_TOKENS.dark);
@@ -827,7 +828,7 @@ describe('Настройки: сбросить к исходным', () => {
   it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчёт', async () => {
     setSettings({ colorScheme: 'dark', ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
     act(() => {
-      useStore.getState().setTheme(THEMES[1]!.id);
+      useStore.getState().setTheme('telegram');
       useStore.getState().setDefaultRules(rulesWith({ target: 501 }));
     });
     const user = renderApp({ name: 'settings' });
@@ -843,7 +844,7 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.scoreHeader).toBeUndefined();
     expect(s.settings.hiddenMarks).toBeUndefined();
     expect(s.settings.haptics).toBe(true);
-    expect(s.themeId).toBe(THEMES[0]!.id);
+    expect(s.themeId).toBe('newyear'); // тема по умолчанию — «Новогодняя»
     expect(s.settings.colorScheme).toBe('auto');
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);

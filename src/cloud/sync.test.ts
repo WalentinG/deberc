@@ -8,7 +8,7 @@ import { telegramCloud } from './telegramCloud';
 import { storeHost } from './index';
 import { useStore } from '../store';
 
-const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false }, defaultRules: klabor };
+const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1 }, defaultRules: klabor };
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({ matches: [], deleted: {}, prefs, prefsAt: 0, ...over });
 const m = (id: string, over: Partial<Match> = {}) => match([{}], { id, ...over });
 
@@ -322,6 +322,15 @@ describe('стор приложения ↔ облако', () => {
     await sync2.pull();
     expect(useStore.getState().settings.colorScheme).toBe('light');
     sync2.stop();
+  });
+
+  it('облако от версии до сброса темы (без themeReset) не возвращает старую тему — остаётся «Новогодняя»', async () => {
+    const old = { ...prefs, settings: { haptics: false, confirmUndo: false } };
+    const c = fakeCloud(encode(snap({ prefs: old, prefsAt: Date.now() + 1000 })));
+    const sync = createCloudSync(c.cloud, storeHost);
+    await sync.pull();
+    expect(useStore.getState().themeId).toBe('newyear');
+    sync.stop();
   });
 
   it('из облака пришла удалённая тема «Зелёное сукно» (felt) — в сторе «Как в Telegram», без ошибок', async () => {
