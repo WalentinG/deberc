@@ -72,7 +72,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const inSeries = seriesPrefs.enabled && seriesPrefs.ledgerLine ? matchSeries(matches, match, Date.now(), seriesPrefs.idleMs) : null;
   const inRoundRobin = matchRoundRobin(matches, match);
   const lastHand = hands[hands.length - 1];
-  const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
+  const nextDealer = dealers(match.firstDealer, match.hands, match.rules).next;
+  const dealer = teams[nextDealer].name;
 
   const undoLast = () => {
     if (!lastHand) return;
@@ -233,6 +234,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         dealers={view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
         dealerStyle={view.dealerStyle}
         onRowClick={finished || !writable ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
+        // «Кто сдаёт следующим» (настройка, по умолчанию выкл.): партия идёт — внизу строка следующей сдачи
+        // с колодой у пары, которая сдаёт (как на бумаге).
+        next={finished || !view.nextDealer ? undefined : { dealer: nextDealer, onClick: writable ? () => go({ name: 'hand', matchId }) : undefined }}
       />
       )}
 

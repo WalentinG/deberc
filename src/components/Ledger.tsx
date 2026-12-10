@@ -4,7 +4,7 @@ import type { MatchState, ScoresheetRow } from '../domain/scoring';
 import { countCombo } from '../domain/combos';
 import type { HandInput, Match, TeamId } from '../domain/types';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFormat } from './ledgerView';
-import { Mark } from './marks/Mark';
+import { Mark, MarkIcon } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
 import { SymbolNumber } from './SymbolNumber';
 import { SymbolsLedger } from './SymbolsLedger';
@@ -36,6 +36,11 @@ interface LedgerProps {
   onlyLast?: boolean;
   /** Последняя сдача — крупно: счёта вверху нет, её итог и есть текущий счёт. */
   bigLast?: boolean;
+  /**
+   * Следующая сдача (партия идёт): пустая строка «N+1» с колодой на стороне пары, которая сдаёт, — как на бумаге.
+   * С onClick строка — кнопка «записать сдачу».
+   */
+  next?: { dealer: TeamId; onClick?: () => void };
 }
 
 /** Записка: строка на сдачу (или столбики итогов в формате «Как на бумаге»). Все числа — из computeMatch. */
@@ -66,12 +71,13 @@ export function Ledger(props: LedgerProps) {
         <span className="lcol lcol--B">{teams.B.name}</span>
         {numSide && <span />}
       </div>
-      {state.rows.length === 0 && !hasStart(state) && (
+      {state.rows.length === 0 && !hasStart(state) && !props.next && (
         <div className="list-row muted" style={{ borderTop: '1px solid var(--dn-separator)' }}>
           {tr("Пока ни одной сдачи")}
         </div>
       )}
       {!props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
+      {props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} />}
       {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
@@ -113,7 +119,36 @@ export function Ledger(props: LedgerProps) {
           </div>
         );
       })}
+      {!props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} />}
       {props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
+    </div>
+  );
+}
+
+/** Строка следующей сдачи: номер и колода на стороне пары, которая сдаёт (без имени). Нажатие — записать сдачу. */
+function NextRow({ next, number, markStyle, numSide }: { next: NonNullable<LedgerProps['next']>; number: number; markStyle: MarkStyle; numSide: boolean }) {
+  const icon = markStyle === 'line' || markStyle === 'fill' || markStyle === 'playful' ? markStyle : 'line';
+  const deck = (team: TeamId) =>
+    next.dealer === team ? (
+      <span className="ledger__deck">
+        <MarkIcon kind="dealer" style={icon} size={22} />
+      </span>
+    ) : null;
+  const cells = (
+    <>
+      <span className="muted small ledger__num">{!numSide || next.dealer === 'A' ? number : ''}</span>
+      <span className="lcol lcol--A">{deck('A')}</span>
+      <span className="lcol lcol--B">{deck('B')}</span>
+      {numSide && <span className="muted small ledger__num ledger__num--right">{next.dealer === 'B' ? number : ''}</span>}
+    </>
+  );
+  return next.onClick ? (
+    <button className="ledger__row ledger__row--next" data-dealer={next.dealer} aria-label={tr(`Сдача ${number} — записать`)} onClick={next.onClick}>
+      {cells}
+    </button>
+  ) : (
+    <div className="ledger__row ledger__row--next" data-dealer={next.dealer}>
+      {cells}
     </div>
   );
 }

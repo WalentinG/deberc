@@ -355,7 +355,7 @@ class SheetPage {
       ].join(', '),
     );
     // «Номером сбоку»: номер сдачи стоит только со стороны сдававших (класс — на самой записке).
-    const sideNumbers = this.page.locator('.ledger--num-side .ledger__row:not(.ledger__row--head) .ledger__num:not(:empty)');
+    const sideNumbers = this.page.locator('.ledger--num-side .ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num:not(:empty)');
     return inLedger.or(sideNumbers);
   }
   /** Колонка пары в строке сдачи №n (0 — первая пара, 1 — вторая). */

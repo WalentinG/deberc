@@ -659,6 +659,18 @@ html.keyboard-open .screen__footer .btn {
 .ledger__row--last {
   background: var(--dn-surface-alt);
 }
+/* Следующая сдача: пустая строка, колода на стороне сдающих — мягким золотом (как колода в итогах). */
+.ledger__row--next {
+  min-height: 44px;
+  background: color-mix(in srgb, var(--dn-warning-soft) 60%, transparent);
+  cursor: pointer;
+}
+.ledger__deck {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--dn-warning);
+}
+
 .ledger__points {
   display: flex;
   align-items: center;

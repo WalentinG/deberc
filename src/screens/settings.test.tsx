@@ -268,7 +268,7 @@ describe('Вид записки: кто сдавал', () => {
     arrow: preview().querySelectorAll('.dealer-arrow').length,
     outline: preview().querySelectorAll('.lcol--outline').length,
     // «Номером сбоку»: номер сдачи стоит со стороны сдававших — слева или в правой колонке.
-    number: preview().querySelector('.ledger--num-side') ? [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+    number: preview().querySelector('.ledger--num-side') ? [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
   });
 
   it.each(DEALER_STYLES.map((d) => ({ id: d.id, title: d.title })))('выбор «$title» сохраняется, виден в превью и в строке настроек', async ({ id, title }) => {
@@ -296,7 +296,7 @@ describe('Вид записки: порядок сдач', () => {
   const preview = () => document.querySelector('.preview-area')!;
   /** Номера сдач в превью сверху вниз («Номером сбоку» — номер в левой или правой колонке). */
   const previewOrder = () =>
-    [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head)')].map((r) =>
+    [...preview().querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')].map((r) =>
       [...r.querySelectorAll('.ledger__num')].map((n) => n.textContent).join('').replace(/[‹›]/g, ''),
     );
   const newest = () => [...preview().querySelectorAll('.ledger__row--last')].map((r) => [...r.querySelectorAll('.ledger__num')].map((n) => n.textContent).join('').replace(/[‹›]/g, ''));
@@ -338,7 +338,7 @@ describe('Вид записки: порядок сдач', () => {
     expect(previewOrder()).toEqual(['3', '2', '1']);
     expect(newest()).toEqual(['3']);
     // Выделена сразу верхняя строка — туда встаёт новая сдача.
-    expect(preview().querySelector('.ledger__row:not(.ledger__row--head)')!.classList).toContain('ledger__row--last');
+    expect(preview().querySelector('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')!.classList).toContain('ledger__row--last');
 
     await user.click(button('Назад'));
     expect(row('Порядок сдач').textContent).toContain('Новые сверху');
@@ -872,5 +872,17 @@ describe('QR-код приложения', () => {
     } finally {
       delete (navigator as { share?: unknown }).share;
     }
+  });
+});
+
+describe('Кто сдавал → «Кто сдаёт следующим»', () => {
+  it('по умолчанию выключено; тумблер включает строку следующей сдачи — сразу видно в примере', async () => {
+    const user = renderApp({ name: 'dealerStyle' });
+    const toggle = document.querySelector('.toggle[aria-label="Кто сдаёт следующим"]') as HTMLElement;
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(document.querySelector('.preview-area .ledger__row--next')).toBeNull();
+    await user.click(toggle);
+    expect(store().settings.showNextDealer).toBe(true);
+    expect(document.querySelector('.preview-area .ledger__row--next .ledger__deck')).toBeTruthy();
   });
 });

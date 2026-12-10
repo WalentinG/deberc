@@ -63,7 +63,7 @@ function shownTotals(root: HTMLElement, format: LedgerFormat): { A: string[]; B:
     const [a, b] = [...root.querySelectorAll('.paper__col')];
     return { A: texts(a!.querySelectorAll('.paper__total')), B: texts(b!.querySelectorAll('.paper__total')) };
   }
-  const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--start)')];
+  const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next):not(.ledger__row--start)')];
   const cell = (row: Element, i: number): string => {
     const c = row.children[i]!;
     if (format === 'symbols') return c.querySelector('svg[role="img"]')?.getAttribute('aria-label') ?? c.querySelector('b')!.textContent!;
@@ -159,7 +159,7 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
   it('пустая партия: шапка и «Пока ни одной сдачи»', () => {
     const { getByText, root } = renderLedger(format, markStyle, []);
     expect(getByText('Пока ни одной сдачи')).toBeTruthy();
-    expect(root.querySelectorAll('.ledger__row:not(.ledger__row--head)')).toHaveLength(0);
+    expect(root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')).toHaveLength(0);
   });
 });
 
@@ -180,7 +180,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
       expect([...root.querySelectorAll('.paper__total--last')].map((n) => n.textContent)).toEqual(['534', '-38']);
     } else {
       expect(handNo(root.querySelector('.ledger__row--last')!)).toBe('3');
-      const numbers = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')].map(handNo);
+      const numbers = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')].map(handNo);
       expect(numbers).toEqual(newestFirst ? ['3', '2', '1'] : ['1', '2', '3']);
     }
   });
@@ -221,7 +221,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     if (style === 'outline') return [...root.querySelectorAll('.lcol--outline')].map(at).sort();
     if (style === 'number') {
       expect(root.className).toContain('ledger--num-side');
-      return [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')]
+      return [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')]
         .map((row) => {
           const left = row.firstElementChild!.textContent!;
           const right = row.querySelector('.ledger__num--right')!.textContent!;
@@ -306,7 +306,7 @@ describe.each(MATRIX)('начальный счёт: формат $format × зн
       const all = [...col.querySelectorAll('.paper__line')];
       return { kinds: all.map((l) => (l.querySelector('.paper__delta') ? 'сдача' : 'начало')), totalsA: all.map((l) => l.querySelector('.paper__total')!.textContent) };
     }
-    const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+    const rows = [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')];
     const total = (row: Element) =>
       row.classList.contains('ledger__row--start')
         ? row.querySelector('.lcol--A .lcell__total')!.textContent
@@ -339,7 +339,7 @@ describe.each(MATRIX)('начальный счёт: формат $format × зн
     if (format === 'paper') {
       expect([...root.querySelector('.paper__col')!.querySelectorAll('.paper__delta')].map((d) => d.textContent)).toEqual(['+90', '+100']);
     } else if (format === 'stacked' || format === 'side') {
-      const first = root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--start)')[0]!;
+      const first = root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next):not(.ledger__row--start)')[0]!;
       expect(first.querySelector('.lcol--A .lcell__delta')!.textContent).toContain('+90');
       expect(first.querySelector('.lcol--B .lcell__delta')!.textContent).toContain('+72');
     }
@@ -417,7 +417,7 @@ describe.each(MATRIX)('пометка победы: формат $format × зн
 describe('записка: содержимое клеток по форматам', () => {
   const cellsOf = (format: LedgerFormat, list: Partial<HandInput>[], markStyle: MarkStyle = 'words') => {
     const { root } = renderLedger(format, markStyle, list);
-    return [...root.querySelectorAll('.ledger__row:not(.ledger__row--head)')].map((r) => [...r.children].map((c) => c.textContent));
+    return [...root.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')].map((r) => [...r.children].map((c) => c.textContent));
   };
 
   it('stacked: прибавка над итогом', () => {

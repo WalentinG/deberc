@@ -115,6 +115,7 @@ function PreviewLayout(props: {
             dealers={props.view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
             dealerStyle={props.view.dealerStyle}
             highlightLast={props.highlightNew ?? false}
+            next={props.view.nextDealer ? { dealer: dealers(match.firstDealer, match.hands, match.rules).next } : undefined}
           />
           )}
         </div>
@@ -317,6 +318,21 @@ export function DealerStyleScreen() {
   // В превью показываем выбранный способ; «не показывать» — превью без пометок.
   return (
     <PreviewLayout title="Кто сдавал" hint="Как отмечать в записке пару, которая сдавала." view={view}>
+      {/* Отдельно от стиля: строка следующей сдачи с колодой — в превью видно сразу. */}
+      <Row
+        label="Кто сдаёт следующим"
+        hint="внизу записки — строка следующей сдачи с колодой у пары, которая сдаёт"
+        right={
+          <Toggle
+            label={tr('Кто сдаёт следующим')}
+            on={view.nextDealer}
+            onChange={(on) => {
+              haptic.tap();
+              patchSettings({ showNextDealer: on });
+            }}
+          />
+        }
+      />
       {DEALER_STYLES.map((d) => (
         <OptionRow
           key={d.id}

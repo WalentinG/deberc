@@ -163,7 +163,7 @@ test.describe('матрица: порядок сдач × «кто сдавал�
       }
       if (dealerStyle === 'number' && format.id !== 'paper') {
         // Номер сдачи — со стороны сдававших: 1, 3, 5 слева (первая пара), 2, 4 справа.
-        const rows = app.sheet.ledger.locator('.ledger__row:not(.ledger__row--head)');
+        const rows = app.sheet.ledger.locator('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)');
         const left = await rows.locator('.ledger__num:not(.ledger__num--right)').allTextContents();
         const right = await rows.locator('.ledger__num--right').allTextContents();
         const byHand = (list: string[]) => (newestFirst ? [...list].reverse() : list);
@@ -259,7 +259,7 @@ test.describe('матрица: начальный счёт × формат × п
         await expect(app.sheet.startRow).toHaveCount(1);
         await expect(app.sheet.startRow).toContainText(`начало${START.A}начало${START.B}`);
         // Строка «начало» — перед первой сдачей: сверху или, если новые сверху, в самом низу.
-        const rows = app.sheet.ledger.locator('.ledger__row:not(.ledger__row--head)');
+        const rows = app.sheet.ledger.locator('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)');
         await expect(rows).toHaveCount(SAMPLE_HANDS + 1);
         await expect(newestFirst ? rows.last() : rows.first()).toHaveClass(/ledger__row--start/);
       }

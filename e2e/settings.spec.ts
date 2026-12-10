@@ -190,7 +190,7 @@ test.describe('вид записки', () => {
 
     await choose('Номером сбоку');
     // Номер сдачи стоит со стороны сдававших: слева — Мы, справа — Вы.
-    const rows = ledger.locator('.ledger__row:not(.ledger__row--head)');
+    const rows = ledger.locator('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)');
     await expect(rows.locator('.ledger__num:not(.ledger__num--right)')).toHaveText(['1', '', '3']);
     await expect(rows.locator('.ledger__num--right')).toHaveText(['', '2', '']);
     await expect(ledger.locator('.dealer-arrow')).toHaveCount(0);

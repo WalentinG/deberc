@@ -32,6 +32,8 @@ describe('записка: шапка и счёт', () => {
     expect(scoreCards()).toEqual(['0', '0']);
     expect(screen.getAllByText('ещё 501')).toHaveLength(2);
     expect(screen.getByText('Пока ни одной сдачи')).toBeTruthy();
+    // «Кто сдаёт следующим» по умолчанию выключено — строки следующей сдачи нет.
+    expect(document.querySelector('.ledger__row--next')).toBeNull();
     await user.click(button('+ Сдача'));
     expect(currentScreen()).toEqual({ name: 'hand', matchId });
   });
@@ -144,7 +146,7 @@ describe('записка: шапка и счёт', () => {
     const { user } = openSheet({ hands: [hands.made(), hands.made()] });
     // Счёта вверху нет — последняя сдача крупно и в развёрнутой истории: её итог и есть текущий счёт.
     const bigRows = () => [...document.querySelectorAll('.ledger__row--big')];
-    expect(document.querySelectorAll('.ledger__row:not(.ledger__row--head)')).toHaveLength(2);
+    expect(document.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')).toHaveLength(2);
     expect(bigRows()).toHaveLength(1);
     expect(bigRows()[0]!.classList.contains('ledger__row--last')).toBe(true);
     await user.click(button('Свернуть'));
@@ -379,7 +381,7 @@ describe('порядок сдач и «кто сдавал» из настрое
         tint: count('.lcol--dealer'),
         outline: count('.lcol--outline'),
         arrow: count('.dealer-arrow'),
-        number: ledger.classList.contains('ledger--num-side') ? [...ledger.querySelectorAll('.ledger__row:not(.ledger__row--head) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
+        number: ledger.classList.contains('ledger--num-side') ? [...ledger.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next) .ledger__num')].filter((n) => n.textContent !== '').length : 0,
       };
       expect(shown).toEqual({ icon: 0, tint: 0, outline: 0, arrow: 0, number: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
     }
@@ -404,7 +406,7 @@ describe('порядок сдач и «кто сдавал» из настрое
   ])('новая сдача появляется $at и подсвечена', ({ newestFirst }) => {
     setSettings({ newestFirst });
     openSheet({ hands: sample });
-    const rows = [...document.querySelectorAll('.ledger__row:not(.ledger__row--head)')];
+    const rows = [...document.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')];
     const newest = newestFirst ? rows[0]! : rows[rows.length - 1]!;
     expect(newest.className).toContain('ledger__row--last');
     expect(newest.firstElementChild!.textContent).toBe('3');
@@ -553,7 +555,7 @@ describe('записка: расчёт (игра на интерес)', () => {
 });
 
 describe('записка: свернуть историю и скрыть счёт вверху', () => {
-  const rows = () => document.querySelectorAll('.ledger__row:not(.ledger__row--head)').length;
+  const rows = () => document.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)').length;
   const three = () => [hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 }), hands.made({ cardsA: 90 })];
 
   it('по умолчанию: счёт вверху и все сдачи; «Свернуть» прячет записку и запоминается', async () => {
@@ -603,5 +605,47 @@ describe('записка: скрытые пометки', () => {
     expect(marks().some((m) => m?.includes('белла') || m?.includes('терц'))).toBe(false);
     expect(marks().some((m) => m?.includes('бэйт'))).toBe(true);
     expect(scoreCards()).toEqual(score);
+  });
+});
+
+describe('«Кто сдаёт следующим» (строка следующей сдачи с колодой)', () => {
+  const sample: Partial<HandInput>[] = [hands.made(), hands.bait(), hands.made()];
+  it('включено: внизу записки — строка «4» с колодой на стороне сдающих, без имени; нажатие — ввод новой сдачи', async () => {
+    setSettings({ showNextDealer: true });
+    const { user, matchId } = openSheet({ hands: sample });
+    const next = document.querySelector('.ledger__row--next')!;
+    expect(next.textContent).toBe('4');
+    const dealer = next.getAttribute('data-dealer') as 'A' | 'B';
+    expect(next.querySelector(`.lcol--${dealer} .ledger__deck`)).toBeTruthy();
+    expect(next.querySelector(`.lcol--${dealer === 'A' ? 'B' : 'A'} .ledger__deck`)).toBeNull();
+    // Сторона — та же, что «сдают …» в подзаголовке.
+    expect(screen.getByText(`сдача 4 · сдают ${dealer === 'A' ? 'Мы' : 'Вы'}`)).toBeTruthy();
+    // Последняя записанная сдача — над ней.
+    expect(next.previousElementSibling!.className).toContain('ledger__row--last');
+    await user.click(button('Сдача 4 — записать'));
+    expect(currentScreen()).toEqual({ name: 'hand', matchId });
+  });
+
+  it('новые сверху — строка следующей сдачи первой, над последней', () => {
+    setSettings({ showNextDealer: true, newestFirst: true });
+    openSheet({ hands: sample });
+    const rows = document.querySelectorAll('.ledger__row:not(.ledger__row--head)');
+    expect(rows[0]!.className).toContain('ledger__row--next');
+    expect(rows[1]!.className).toContain('ledger__row--last');
+  });
+
+  it('пустая партия: вместо «Пока ни одной сдачи» — строка «1» с колодой у первых сдающих', () => {
+    setSettings({ showNextDealer: true });
+    openSheet({ firstDealer: 'B' });
+    expect(screen.queryByText('Пока ни одной сдачи')).toBeNull();
+    const next = document.querySelector('.ledger__row--next')!;
+    expect(next.textContent).toBe('1');
+    expect(next.querySelector('.lcol--B .ledger__deck')).toBeTruthy();
+  });
+
+  it('законченная партия — строки нет', () => {
+    setSettings({ showNextDealer: true });
+    openSheet({ hands: sample, finished: true });
+    expect(document.querySelector('.ledger__row--next')).toBeNull();
   });
 });

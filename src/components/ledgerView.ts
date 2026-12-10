@@ -153,6 +153,8 @@ export interface LedgerViewSettings {
   /** Старое значение (до 0.14): true = значком. */
   showDealer?: boolean;
   dealerStyle?: DealerStyle;
+  /** Строка следующей сдачи с колодой у сдающих. Не задано — нет. */
+  showNextDealer?: boolean;
   ledgerAlign?: LedgerAlign;
   hiddenMarks?: HideableMark[];
 }
@@ -166,6 +168,8 @@ export interface LedgerView {
   newestFirst: boolean;
   /** Как показывать, кто сдавал (по умолчанию не показывать). */
   dealerStyle: DealerStyle;
+  /** Кто сдаёт следующим: внизу записки пустая строка следующей сдачи с колодой у сдающих (по умолчанию выкл.). */
+  nextDealer: boolean;
   /** Расположение цифр в колонках. */
   align: LedgerAlign;
   /** Пометки, которые игрок скрыл (в бумажных форматах не действует — там пометок-значков нет). */
@@ -184,6 +188,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
     paper,
     newestFirst: s.newestFirst ?? false,
     dealerStyle: DEALER_STYLES.some((d) => d.id === s.dealerStyle) ? s.dealerStyle! : s.showDealer ? 'icon' : 'off',
+    nextDealer: s.showNextDealer === true,
     align: LEDGER_ALIGNS.some((a) => a.id === s.ledgerAlign) ? s.ledgerAlign! : 'left',
     hiddenMarks: paper || !Array.isArray(s.hiddenMarks) ? [] : HIDEABLE_MARKS.filter((k) => s.hiddenMarks!.includes(k)),
   };
