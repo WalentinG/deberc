@@ -380,20 +380,24 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </form>
       )}
 
-      <SegmentedControl<TeamId>
-        label={tr("Кто играл")}
-        value={playing}
-        options={TEAMS.map((t) => ({ value: t, label: teams[t].name }))}
-        onChange={choosePlaying}
-      />
-
-      {/* --- За слово: по строке на пару — имя, короткие теги, сумма справа --- */}
-      <div className="card" role="group" aria-label={tr('За слово')}>
+      {/* --- Кто играл + за слово: две колонки. Шапка колонки — выбор играющих и «+N за слово». --- */}
+      <div className="card word-board" role="group" aria-label={tr('Кто играл')}>
         {TEAMS.map((t) => {
           const points = wordPoints(word, t);
           return (
-            <div key={t} className="combo-team combo-team--row">
-              <b className="combo-team__name">{teams[t].name}</b>
+            <div key={t} className="combo-team combo-team--col">
+              <button
+                className="word-board__team"
+                aria-pressed={playing === t}
+                aria-label={teams[t].name}
+                onClick={() => choosePlaying(t)}
+              >
+                <span className="combo-team__name">{teams[t].name}</span>
+                {/* Место под «+N» есть всегда — шапка не прыгает. */}
+                <span className={points > 0 ? 'word-pill' : 'word-pill word-pill--none'} aria-hidden="true">
+                  {points > 0 ? `+${points}` : ''}
+                </span>
+              </button>
               <div className="combo-team__chips">
                 {availableCombos(rules).map((k) => (
                   <ComboChip
@@ -416,7 +420,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   {tr("Белла")}
                 </Chip>
               </div>
-              {points > 0 && <span className="word-pill">+{points}</span>}
             </div>
           );
         })}
@@ -603,7 +606,7 @@ function ComboChip(props: {
     );
   }
   return (
-    <span className="row-flex" style={{ gap: 4 }}>
+    <span className="chip-pair">
       <Chip on icon={icon} label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
         {tr(COMBO_TITLES[kind])}
         {count > 1 && ` ×${count}`}
