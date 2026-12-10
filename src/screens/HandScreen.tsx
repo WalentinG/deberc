@@ -1,7 +1,7 @@
 import { shortTeamName } from '../domain/roundRobin';
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
 import { Stepper, Toggle } from '../components/Controls';
@@ -36,6 +36,7 @@ import {
 } from '../domain/scoring';
 import {
   COMBINATION_POINTS,
+  BASE_GAME_POINTS,
   other,
   RULE_DEFAULTS,
   type CombinationKind,
@@ -94,6 +95,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [playing, setPlaying] = useState<TeamId>(init?.playing ?? hangingOwner ?? dealer ?? 'A');
   const [combos, setCombos] = useState<Record<TeamId, CombinationKind[]>>(init?.combos ?? { A: [], B: [] });
   const [bella, setBella] = useState<TeamId | null>(init?.bella ?? null);
+  /** «За слово — номером игры»: выбранная игра (162, 182 …). Правка — игра той сдачи. */
+  const [game, setGame] = useState(() => (init ? gameNumberOf({ combos: init.combos, bella: init.bella, ski: null }) : BASE_GAME_POINTS));
   const [ski, setSki] = useState<TeamId | null>(init?.ski ?? null);
   const [mode, setMode] = useState<Mode>(() => initialMode(init));
   const [penaltyTeam, setPenaltyTeam] = useState<TeamId>(init?.penalty?.team ?? 'A');
@@ -140,21 +143,30 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   // Лыжа: при штрафе-пересдаче (сдача не пишется) не бывает; при бэйте — только у получивших бэйт.
   const redealOnly = mode === 'penalty' && !penaltyWithScore;
   const effectiveSki = redealOnly ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
-  const word = { combos, bella, ski: effectiveSki };
-  // Чьё «за слово» (для ввода номером игры): у кого комбинации или белла; пока ничего — играющие.
-  const wordOwner: TeamId = combos.A.length > 0 || bella === 'A' ? 'A' : combos.B.length > 0 || bella === 'B' ? 'B' : playing;
+  const entered = digits === '' ? null : Number(digits);
+  // «За слово — номером игры»: знаем только игру. Слово отдаём играющим, если их итог его вмещает, иначе соперникам;
+  // комбинации подбираются сами. У кого сколько за слово — не показываем (неоткуда).
+  const gameWord = gameInput
+    ? (() => {
+        const bonus = game - BASE_GAME_POINTS;
+        const playingTotal = entered === null ? null : entryTeam === playing ? entered : game - entered;
+        const owner = playingTotal === null || playingTotal >= bonus ? playing : other(playing);
+        return wordForGame(game, owner, rules) ?? { combos: { A: [], B: [] }, bella: null };
+      })()
+    : null;
+  const word = { combos: gameWord?.combos ?? combos, bella: gameWord ? gameWord.bella : bella, ski: effectiveSki };
   const gameNumber = gameNumberOf(word);
   const activeSki = word.ski;
   const pointsTeam = entryTeam;
   const needsPoints = (mode === 'normal' || (mode === 'penalty' && penaltyWithScore)) && activeSki === null;
-  const range = entryRange(word, pointsTeam);
-  const entered = digits === '' ? null : Number(digits);
+  // Номером игры: у обеих пар от 0 до самой игры (чьё слово — решится по очкам).
+  const range = gameInput ? { min: 0, max: game } : entryRange(word, pointsTeam);
 
   const draft: HandInput = {
     playing,
     cardsA: needsPoints && entered !== null ? cardsAFromTotal(word, entryTeam, entered) : 0,
-    combos,
-    bella,
+    combos: word.combos,
+    bella: word.bella,
     ski: activeSki,
     forcedBait: mode === 'bait' || undefined,
     penalty:
@@ -178,7 +190,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const setEntered = (next: string) => {
     const clean = next.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 3);
     if (clean !== '' && Number(clean) > range.max) {
-      setHint(`Больше ${range.max} не бывает: 162 в картах + ${range.min} за слово`);
+      setHint(gameInput ? tr(`Больше ${range.max} не бывает — игра ${range.max}`) : `Больше ${range.max} не бывает: 162 в картах + ${range.min} за слово`);
       return;
     }
     setHint('');
@@ -449,9 +461,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               >
                 {/* Тесно: без многоточия — пара из игроков первыми буквами («В·Д»), иначе обрезано по длине. */}
                 <span className="combo-team__name">{shortTeamName(teams[t], [...(teams.A.players ?? []), ...(teams.B.players ?? [])])}</span>
-                {/* Место под «+N» есть всегда — шапка не прыгает. */}
+                {/* Место под «+N» есть всегда — шапка не прыгает. Номером игры — у кого слово, не знаем: не показываем. */}
                 <span className="word-board__plus" aria-hidden="true">
-                  {points > 0 ? `+${points}` : ''}
+                  {!gameInput && points > 0 ? `+${points}` : ''}
                 </span>
               </button>
               {!gameInput && (
@@ -486,12 +498,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
       {gameInput && (
         <GamePicker
           games={gameOptions(rules)}
-          game={gameNumberOf({ combos, bella, ski: null })}
-          owner={wordOwner}
-          teams={teams}
-          onChange={(game, owner) => {
-            const w = wordForGame(game, owner, rules);
-            if (w) changeWord({ combos: w.combos, bella: w.bella, ski });
+          game={game}
+          onChange={(g) => {
+            haptic.tap();
+            setGame(g);
+            // Введённое больше новой игры — уже не подходит.
+            if (entered !== null && entered > g) setDigits('');
           }}
         />
       )}
@@ -858,45 +870,23 @@ function resultLines(props: {
 }
 
 /**
- * «За слово — номером игры»: сетка «Игра 162 / 182 / 202 …» и чьё слово. Комбинации подбираются сами
- * (поменьше, белла — только если иначе не набрать).
+ * «За слово — номером игры»: одна строка «162 · 182 · 202 …», листается влево-вправо; выбранная — по центру.
  */
-function GamePicker({
-  games,
-  game,
-  owner,
-  teams,
-  onChange,
-}: {
-  games: number[];
-  game: number;
-  owner: TeamId;
-  teams: Match['teams'];
-  onChange: (game: number, owner: TeamId) => void;
-}) {
+function GamePicker({ games, game, onChange }: { games: number[]; game: number; onChange: (game: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [game]);
   return (
     <div className="game-picker" data-testid="game-picker">
-      <div className="game-picker__grid" role="group" aria-label={tr('Игра')}>
+      <div ref={ref} className="game-picker__row" role="group" aria-label={tr('Игра')}>
         {games.map((g) => (
-          <button key={g} type="button" className="chip game-picker__chip" aria-pressed={g === game} onClick={() => onChange(g, owner)}>
+          <button key={g} type="button" className="chip game-picker__chip" aria-pressed={g === game} onClick={() => onChange(g)}>
             {g}
           </button>
         ))}
       </div>
-      {game > games[0]! && (
-        <div className="row-flex" style={{ gap: 10, alignItems: 'center' }}>
-          <span className="muted small">{tr('Слово у')}</span>
-          <div style={{ flex: 1 }}>
-            <SegmentedControl<TeamId>
-              label={tr('Слово у')}
-              compact
-              value={owner}
-              options={TEAMS.map((t) => ({ value: t, label: teams[t].name }))}
-              onChange={(t) => onChange(game, t)}
-            />
-          </div>
-        </div>
-      )}
     </div>
   );
 }

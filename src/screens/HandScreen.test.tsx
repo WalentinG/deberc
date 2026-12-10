@@ -1107,20 +1107,36 @@ describe('«За слово — номером игры» (настройка)',
     expect(screen.getAllByRole('button', { name: /^Терц/ }).length).toBeGreaterThan(0);
   });
 
-  it('включено: вместо комбинаций — «Игра 162 / 182 / 202 …»; выбрали 212 — полтина играющим, очки пересчитаны; «Слово у» переносит', async () => {
+  it('включено: вместо комбинаций — одна строка «Игра 162 · 182 · 202 …»; «+N» у пар не показываем; слово — играющим', async () => {
     setSettings({ wordInput: 'game' });
     const { user, saved } = openHand();
     expect(screen.queryAllByRole('button', { name: /^Терц/ })).toHaveLength(0);
+    expect(screen.queryByRole('group', { name: 'Слово у' })).toBeNull();
     const games = within(screen.getByRole('group', { name: 'Игра' }));
     expect(games.getAllByRole('button').slice(0, 4).map((b) => b.textContent)).toEqual(['162', '182', '202', '212']);
     expect(isOn(games.getByRole('button', { name: '162' }))).toBe(true);
     await user.click(games.getByRole('button', { name: '212' }));
     expect(screen.getByText('Игра 212')).toBeTruthy();
-    // Слово — у играющих («Мы»); можно отдать соперникам.
-    expect(isOn(group('Слово у').getByRole('button', { name: 'Мы' }))).toBe(true);
-    await user.click(group('Слово у').getByRole('button', { name: 'Вы' }));
     await user.type(points('Мы'), '112');
+    expect([...document.querySelectorAll('.word-board__plus')].map((e) => e.textContent)).toEqual(['', '']);
     await user.click(saveButton());
-    expect(saved()[0]).toMatchObject({ combos: { A: [], B: ['fifty'] }, bella: null });
+    // Играли «Мы», 112 вмещают 50 за слово — полтина у них; у «Вы» 100.
+    expect(saved()[0]).toMatchObject({ playing: 'A', combos: { A: ['fifty'], B: [] }, bella: null, cardsA: 62 });
   });
+
+  it('номером игры у обеих пар — от 0 до самой игры; итог играющих меньше слова — слово у соперников', async () => {
+    setSettings({ wordInput: 'game' });
+    const { user, saved } = openHand();
+    await user.click(within(screen.getByRole('group', { name: 'Игра' })).getByRole('button', { name: '262' }));
+    // Новая сдача открыта на «Вы» (не играли): можно до 262.
+    await user.type(points('Вы'), '263');
+    expect(points('Вы').value).toBe('26');
+    expect(screen.getByText('Больше 262 не бывает — игра 262')).toBeTruthy();
+    await user.clear(points('Вы'));
+    await user.type(points('Вы'), '200');
+    await user.click(saveButton());
+    // У «Мы» 62 — 100 за слово им не влезает: оно у «Вы» (сотня в клаборе выключена — две полтины).
+    expect(saved()[0]).toMatchObject({ combos: { A: [], B: ['fifty', 'fifty'] } });
+  });
+
 });

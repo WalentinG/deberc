@@ -3496,15 +3496,27 @@ html.theme-newyear .screen {
   flex-direction: column;
   gap: 10px;
 }
-.game-picker__grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+/* Одна строка, листается пальцем; края — с запасом, чтобы крайние не прилипали. */
+.game-picker__row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 2px 16px;
+}
+.game-picker__row::-webkit-scrollbar {
+  display: none;
 }
 .game-picker__chip {
+  flex: none;
+  scroll-snap-align: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 4px;
+  min-width: 58px;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
