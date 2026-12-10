@@ -25,6 +25,9 @@ export interface TelegramCloudStorage {
 
 export interface TelegramWebApp {
   ready(): void;
+  /** Версия Bot API клиента («8.0») и платформа («ios», «android», «tdesktop»…) — для аналитики. */
+  version?: string;
+  platform?: string;
   expand(): void;
   colorScheme: 'light' | 'dark';
   themeParams: Record<string, string | undefined>;

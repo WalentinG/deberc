@@ -7,11 +7,15 @@ import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/type
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
 import { DEFAULT_THEME_ID, knownThemeId, THEME_RESET, withThemeReset, type SchemeMode } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
+import { stakeMode } from './domain/stake';
 import { SIGNED_OUT_VIEW, type AccountView } from './api/account';
 import { SYNC_OFF_VIEW, type SyncView } from './api/syncView';
 import { EMPTY_SHARED, type SharedState } from './api/shareModel';
 import type { PlayedWith, ShareEntity } from './api/client';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
+import { track, setEnabled, setUserProps } from './analytics/core';
+import { matchCreatedProps, matchFinishedProps, roundRobinProps } from './analytics/matchProps';
+import { rulesDiff, settingsDiff, snake } from './analytics/settings';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
 export type Screen =
@@ -153,6 +157,8 @@ export interface AppSettings {
   seriesAutoClose?: SeriesAutoClose;
   /** Чип серии в записке. Не задано — да. */
   seriesLedgerLine?: boolean;
+  /** «Отправлять анонимную статистику» (docs/ANALYTICS.md). Не задано — включено. */
+  analytics?: boolean;
 }
 
 /** off — облака нет (браузер, старый Telegram); ok — синхронизируется; error — облако не ответило. */
@@ -294,7 +300,7 @@ const defaultSettings = (): AppSettings => ({
 
 export const useStore = create<State>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       matches: [],
       deleted: {},
       cloud: 'off',
@@ -321,7 +327,9 @@ export const useStore = create<State>()(
       reset: (screen) => set({ stack: [{ name: 'home' }, screen] }),
       goHome: () => set({ stack: [{ name: 'home' }] }),
 
-      startDraft: (rematchOf) =>
+      startDraft: (rematchOf) => {
+        track('match_draft_opened', { kind: rematchOf ? 'rematch' : 'new' });
+        if (rematchOf) track('rematch', { series_continues: Boolean(rematchOf.seriesId) });
         set((s) => ({
           draft: rematchOf
             ? {
@@ -342,8 +350,10 @@ export const useStore = create<State>()(
                   : {}),
               }
             : { names: { A: t('Мы'), B: t('Вы') }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
-        })),
-      startRoundRobinDraft: (from) =>
+        }));
+      },
+      startRoundRobinDraft: (from) => {
+        track('match_draft_opened', { kind: from ? 'round_robin_again' : 'round_robin' });
         set((s) => {
           const tpl: ReturnType<typeof roundRobinTemplate> = from
             ? roundRobinTemplate(from)
@@ -357,18 +367,43 @@ export const useStore = create<State>()(
               roundRobin: { players: tpl.players, layout: 0, ...(tpl.userIds ? { userIds: tpl.userIds } : {}) },
             },
           };
-        }),
+        });
+      },
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
-      setDefaultRules: (defaultRules) => set({ defaultRules, settingsAt: Date.now() }),
-      patchSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, settingsAt: Date.now() })),
-      resetSettings: () =>
+      setDefaultRules: (defaultRules) => {
+        const changes = rulesDiff(get().defaultRules, defaultRules);
+        set({ defaultRules, settingsAt: Date.now() });
+        for (const c of changes) track('default_rule_changed', c);
+        if (changes.length) setUserProps(Object.fromEntries(changes.map((c) => ['rules_' + c.key, c.value])));
+      },
+      // Любая настройка — событие setting_changed и свойство пользователя (новые настройки считаются сами, см. analytics/settings.ts).
+      patchSettings: (patch) => {
+        const prev = get().settings;
+        const next = { ...prev, ...patch };
+        // Выключили статистику — отправка останавливается до записи в стор (последнего события не будет).
+        if (next.analytics === false) setEnabled(false);
+        set({ settings: next, settingsAt: Date.now() });
+        if (next.analytics !== false) setEnabled(true);
+        const changes = settingsDiff(prev, next, Object.keys(patch));
+        for (const c of changes) track('setting_changed', { key: snake(c.key), value: c.value, from: c.from });
+        if (changes.length) setUserProps(Object.fromEntries(changes.map((c) => ['s_' + snake(c.key), c.value])));
+      },
+      resetSettings: () => {
+        track('settings_reset');
         set((s) => ({
-          // Язык, «Что нового» и последний расчёт — не настройки вида: их не трогаем. Партии тоже.
-          settings: { ...defaultSettings(), language: s.settings.language, seenVersion: s.settings.seenVersion, lastStake: s.settings.lastStake },
+          // Язык, «Что нового», последний расчёт и выбор про статистику — не настройки вида: их не трогаем. Партии тоже.
+          settings: {
+            ...defaultSettings(),
+            language: s.settings.language,
+            seenVersion: s.settings.seenVersion,
+            lastStake: s.settings.lastStake,
+            ...(s.settings.analytics !== undefined ? { analytics: s.settings.analytics } : {}),
+          },
           themeId: DEFAULT_THEME_ID,
           defaultRules: { ...DEFAULT_PRESET.rules },
           settingsAt: Date.now(),
-        })),
+        }));
+      },
 
       createMatch: (teams, rules, firstDealer, start, stake, series) => {
         const id = uid();
@@ -389,6 +424,7 @@ export const useStore = create<State>()(
           }
           return { matches: [match, ...matches], ...rememberStake(s, stake) };
         });
+        track('match_created', matchCreatedProps(match, get().draft, series));
         return id;
       },
       createRoundRobinMatch: (setup) => {
@@ -406,23 +442,38 @@ export const useStore = create<State>()(
           roundRobin: { ...setup.roundRobin },
         };
         if (setup.stake) match.stake = { ...setup.stake };
+        const before = get().matches.filter((m) => m.roundRobin?.id === setup.roundRobin.id).length;
         set((s) => ({ matches: [match, ...s.matches], ...rememberStake(s, setup.stake) }));
+        if (before === 0) track('round_robin_created', roundRobinProps(match));
+        track('round_robin_match_created', { match_no: before + 1, seating: Array.isArray(setup.roundRobin.table) });
         return id;
       },
-      closeRoundRobin: (id) => set((s) => ({ matches: stampRoundRobin(s.matches, id, 'closedAt') })),
-      reopenRoundRobin: (id) => set((s) => ({ matches: stampRoundRobin(s.matches, id, 'reopenedAt') })),
-      closeSeries: (seriesId) =>
+      closeRoundRobin: (id) => {
+        track('round_robin_closed');
+        set((s) => ({ matches: stampRoundRobin(s.matches, id, 'closedAt') }));
+      },
+      reopenRoundRobin: (id) => {
+        track('round_robin_reopened');
+        set((s) => ({ matches: stampRoundRobin(s.matches, id, 'reopenedAt') }));
+      },
+      closeSeries: (seriesId) => {
+        track('series_closed');
         set((s) => {
           const now = Date.now();
           return { matches: s.matches.map((m) => (m.seriesId === seriesId ? { ...m, seriesClosedAt: now, updatedAt: now } : m)) };
-        }),
-      reopenSeries: (seriesId) =>
-        set((s) => ({ matches: reopenSeries(s.matches, seriesId, Date.now(), resolveSeriesPrefs(s.settings).idleMs) })),
-      setStake: (matchId, stake) =>
+        });
+      },
+      reopenSeries: (seriesId) => {
+        track('series_reopened');
+        set((s) => ({ matches: reopenSeries(s.matches, seriesId, Date.now(), resolveSeriesPrefs(s.settings).idleMs) }));
+      },
+      setStake: (matchId, stake) => {
+        track('stake_changed', { on: Boolean(stake), mode: stake ? stakeMode(stake) : 'none' });
         set((s) => ({
           matches: patchMatch(s.matches, matchId, (m) => ({ ...m, stake: stake ? { ...stake } : null })),
           ...rememberStake(s, stake),
-        })),
+        }));
+      },
       addHand: (matchId, input) =>
         set((s) => {
           const now = Date.now();
@@ -449,9 +500,14 @@ export const useStore = create<State>()(
             finishedAt: null,
           })),
         })),
-      finishMatch: (matchId) =>
-        set((s) => ({ matches: patchMatch(s.matches, matchId, (m) => ({ ...m, finishedAt: Date.now() })) })),
-      deleteMatch: (matchId) =>
+      finishMatch: (matchId) => {
+        const match = get().matches.find((m) => m.id === matchId);
+        set((s) => ({ matches: patchMatch(s.matches, matchId, (m) => ({ ...m, finishedAt: Date.now() })) }));
+        if (match && match.finishedAt === null) track('match_finished', matchFinishedProps(match, Date.now()));
+      },
+      deleteMatch: (matchId) => {
+        const match = get().matches.find((m) => m.id === matchId);
+        if (match) track('match_deleted', { hands: match.hands.length, finished: match.finishedAt !== null });
         set((s) => ({
           matches: s.matches.filter((m) => m.id !== matchId),
           // Совсем старые отметки стираем, чтобы список не рос бесконечно.
@@ -459,8 +515,16 @@ export const useStore = create<State>()(
             ...Object.fromEntries(Object.entries(s.deleted).filter(([, at]) => Date.now() - at < TOMBSTONE_TTL)),
             [matchId]: Date.now(),
           },
-        })),
-      setTheme: (themeId) => set({ themeId, settingsAt: Date.now() }),
+        }));
+      },
+      setTheme: (themeId) => {
+        const from = get().themeId;
+        set({ themeId, settingsAt: Date.now() });
+        if (from !== themeId) {
+          track('setting_changed', { key: 'theme', value: themeId, from });
+          setUserProps({ s_theme: themeId });
+        }
+      },
     }),
     {
       name: 'deberts-notes',

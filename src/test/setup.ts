@@ -2,9 +2,14 @@
 
 import { afterEach, vi } from 'vitest';
 import { setLang } from '../i18n';
+import { resetAnalytics } from '../analytics/core';
 
 // Язык — глобальное состояние модуля i18n: каждый тест начинается с русского.
-afterEach(() => setLang('ru'));
+// Аналитика — тоже глобальная: после теста адаптеры-заглушки снимаются.
+afterEach(() => {
+  setLang('ru');
+  resetAnalytics();
+});
 
 if (typeof window !== 'undefined') {
   // jsdom не умеет matchMedia / scrollTo / alert — приложению они нужны.

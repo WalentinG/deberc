@@ -13,6 +13,7 @@ import { presetName, storageNote } from '../format';
 import { useStore } from '../store';
 import { openExternal } from '../telegram';
 import { AUTHOR_LINK } from '../links';
+import { track } from '../analytics';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
 import { useSeriesPrefs } from '../components/SeriesBits';
@@ -160,6 +161,17 @@ export function SettingsScreen() {
             />
           }
         />
+        <Row
+          label={tr('Отправлять анонимную статистику')}
+          hint={tr('без имён и ников — помогает улучшать приложение')}
+          right={
+            <Toggle
+              label={tr('Отправлять анонимную статистику')}
+              on={settings.analytics !== false}
+              onChange={(analytics) => patchSettings({ analytics })}
+            />
+          }
+        />
       </ListSection>
 
       <ListSection title={tr("О приложении")}>
@@ -180,7 +192,13 @@ export function SettingsScreen() {
           onClick={() => go({ name: 'helpDisputes' })}
         />
         <Row label={tr("Ачивки")} hint={tr("за что дают значки в итогах партии")} onClick={() => go({ name: 'helpAchievements' })} />
-        <Row label={tr("Написать автору")} onClick={() => openExternal(AUTHOR_LINK)} />
+        <Row
+          label={tr("Написать автору")}
+          onClick={() => {
+            track('external_link', { target: 'author' });
+            openExternal(AUTHOR_LINK);
+          }}
+        />
       </ListSection>
 
       <SecondaryButton plain onClick={askReset}>

@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { t, tr } from '../i18n';
 import { ActionSheet } from './ActionSheet';
 import { Icon, type IconName } from './Icon';
+import { trackAction } from '../analytics/ui';
 
 export interface BarAction {
   icon: IconName;
@@ -60,7 +61,10 @@ function BarButton({ action: a }: { action: BarAction }) {
       aria-describedby={hint ? hintId : undefined}
       title={hint ? `${label} — ${hint}` : label}
       disabled={a.disabled}
-      onClick={a.onClick}
+      onClick={() => {
+        trackAction(a.label, 'bar');
+        a.onClick();
+      }}
     >
       <Icon name={a.icon} size={22} />
       {hint && (

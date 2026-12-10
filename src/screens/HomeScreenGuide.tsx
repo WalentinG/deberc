@@ -3,6 +3,7 @@ import { PrimaryButton } from '../components/Button';
 import { MarkIcon } from '../components/marks/Mark';
 import { Screen, TopBar } from '../components/Screen';
 import { tr } from '../i18n';
+import { track } from '../analytics';
 import { addToHomeScreen, checkHomeScreen, haptic, onTelegramEvent, type HomeScreenStatus } from '../telegram';
 
 /** Шаги со скриншотами (iPhone, Safari). Картинки — public/help/, личное на них замазано. */
@@ -40,7 +41,12 @@ export function HomeScreenGuide() {
         {status === 'added' ? (
           <div className="home-guide__done">{tr('Значок уже на экране «Домой»')}</div>
         ) : canAdd ? (
-          <PrimaryButton onClick={addToHomeScreen}>{tr('Добавить')}</PrimaryButton>
+          <PrimaryButton
+            onClick={() => {
+              track('home_screen_add');
+              addToHomeScreen();
+            }}
+          >{tr('Добавить')}</PrimaryButton>
         ) : (
           <div className="muted small">{tr('Откройте приложение в Telegram — там появится кнопка «Добавить». Или сделайте по шагам ниже.')}</div>
         )}

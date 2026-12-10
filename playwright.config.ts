@@ -48,13 +48,13 @@ export default defineConfig({
   webServer: [
     {
       // VITE_API_URL пуст явно: основная сборка — «сервера нет», даже если он задан в окружении.
-      command: `VITE_API_URL= npm run build && npm run preview -- --port ${PORT} --strictPort`,
+      command: `VITE_API_URL= VITE_POSTHOG_KEY= VITE_GA_ID= npm run build && npm run preview -- --port ${PORT} --strictPort`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !CI,
       timeout: 120_000,
     },
     {
-      command: `VITE_API_URL=${E2E_API_URL} npx vite build --outDir dist-e2e-api && npx vite preview --outDir dist-e2e-api --port ${API_PORT} --strictPort`,
+      command: `VITE_API_URL=${E2E_API_URL} VITE_POSTHOG_KEY= VITE_GA_ID= npx vite build --outDir dist-e2e-api && npx vite preview --outDir dist-e2e-api --port ${API_PORT} --strictPort`,
       url: `http://localhost:${API_PORT}`,
       reuseExistingServer: !CI,
       timeout: 120_000,

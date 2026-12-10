@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { Icon } from './Icon';
+import { trackAction } from '../analytics/ui';
 export interface SheetAction {
   label: string;
   hint?: string;
@@ -25,6 +26,7 @@ export function ActionSheet({ title, actions, onClose }: { title?: string; actio
               aria-pressed={a.checked}
               onClick={() => {
                 onClose();
+                trackAction(a.label, 'menu');
                 a.onClick();
               }}
             >

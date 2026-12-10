@@ -14,6 +14,24 @@ import { createShare, ShareError, type Share } from './share';
 import { roleOf, groupRoleOf, otherParticipants, type SharedState } from './shareModel';
 import type { Match } from '../domain/types';
 import type { Person, Role } from './client';
+import { track } from '../analytics/core';
+
+/** Код ошибки общего доступа для аналитики (без текста). */
+const errCode = (e: unknown): string => (e instanceof ShareError ? e.code : 'internal');
+
+/** Отмечает результат операции событием аналитики и возвращает его как есть. */
+function measured<T>(p: Promise<T>, onDone: (ok: boolean, error: string, value?: T) => void): Promise<T> {
+  return p.then(
+    (v) => {
+      onDone(true, '', v);
+      return v;
+    },
+    (e: unknown) => {
+      onDone(false, errCode(e));
+      throw e;
+    },
+  );
+}
 
 export { hasBackend } from './config';
 export type { AccountView, Connection } from './account';
@@ -149,6 +167,7 @@ export const signIn = (): Promise<boolean> => active?.signIn(true) ?? Promise.re
 
 /** «Выйти на этом телефоне»: заодно забываем очередь и курсор синхронизации (следующий вход выгрузит всё заново). */
 export const signOut = (): void => {
+  track('sign_out');
   active?.signOut();
   sync?.reset();
   share?.reset();
@@ -157,6 +176,7 @@ export const signOut = (): void => {
 /** «Синхронизировать сейчас» и «потянуть, чтобы обновить». false — не получилось или синхронизации нет. */
 export const syncNow = async (): Promise<boolean> => {
   const ok = (await sync?.syncNow(true)) ?? false;
+  if (sync) track('sync_result', { ok, manual: true });
   // По кнопке — и сведения об общем доступе свежие (участники, «С кем играл»), без паузы.
   if (ok) await share?.refresh(true);
   return ok;
@@ -182,17 +202,25 @@ const need = (): Share => {
 
 export const sharing = {
   createInvite: async (...a: Parameters<Share['createInvite']>) => {
-    const inv = await need().createInvite(...a);
+    const inv = await measured(
+      Promise.resolve().then(() => need().createInvite(...a)),
+      (ok, error) => track('invite_created', { entity: a[0], role: a[2], ok, error }),
+    );
     // Позвали — по этой ссылке вот-вот присоединятся: открытая записка сверяется часто, не дожидаясь /v1/shared.
     useStore.setState((s) => ({ liveHints: { ...s.liveHints, [a[1]]: true } }));
     return inv;
   },
-  preview: (code: string) => need().preview(code),
-  accept: (code: string) => need().accept(code),
-  revoke: (code: string) => need().revoke(code),
+  preview: (code: string) => measured(Promise.resolve().then(() => need().preview(code)), (ok, error) => track('invite_opened', { ok, error })),
+  accept: (code: string) =>
+    measured(Promise.resolve().then(() => need().accept(code)), (ok, error, r) => track('invite_accepted', { ok, error, entity: r?.entity ?? '' })),
+  revoke: (code: string) => measured(Promise.resolve().then(() => need().revoke(code)), (ok) => track('invite_revoked', { ok })),
   access: (...a: Parameters<Share['access']>) => need().access(...a),
-  setRole: (...a: Parameters<Share['setRole']>) => need().setRole(...a),
-  remove: (...a: Parameters<Share['remove']>) => need().remove(...a),
+  setRole: (...a: Parameters<Share['setRole']>) =>
+    measured(Promise.resolve().then(() => need().setRole(...a)), (ok) => track('member_role_changed', { role: a[3], ok })),
+  remove: (...a: Parameters<Share['remove']>) =>
+    measured(Promise.resolve().then(() => need().remove(...a)), (ok) =>
+      track('member_removed', { self: a[2] === useStore.getState().account.profile?.id, ok }),
+    ),
   refresh: (force = true) => share?.refresh(force) ?? Promise.resolve(false),
 };
 

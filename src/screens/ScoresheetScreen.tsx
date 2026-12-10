@@ -22,6 +22,7 @@ import { useEffect } from 'react';
 import { Badge } from '../components/Chip';
 import { canWrite, hasBackend, setLiveSync, useLiveMatch, useMatchRole } from '../api';
 import { shareAction } from '../components/ShareBits';
+import { track } from '../analytics';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 /** Сколько первых партий под запиской показываем подсказку по цветам. */
@@ -82,6 +83,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const undoLast = () => {
     if (!lastHand) return;
     const undo = () => {
+      track('hand_undone', { hand_no: hands.length, confirm_on: confirmUndo });
+      if (finished) track('match_reopened', { via: 'undo' });
       removeHand(matchId, lastHand.id);
       haptic.warning();
     };

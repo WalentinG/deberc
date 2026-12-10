@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { useStore } from '../store';
+import { trackDialog } from '../analytics/ui';
 
 /**
  * Своё окно подтверждения (вместо window.confirm / tg.showConfirm):
@@ -12,7 +13,14 @@ export function ConfirmDialog() {
   if (!request) return null;
 
   return (
-    <div className="sheet-backdrop" role="presentation" onClick={close}>
+    <div
+      className="sheet-backdrop"
+      role="presentation"
+      onClick={() => {
+        trackDialog(request.title, 'dismiss');
+        close();
+      }}
+    >
       <div
         className="sheet"
         role="alertdialog"
@@ -28,6 +36,7 @@ export function ConfirmDialog() {
           className={request.danger ? 'btn btn--danger' : 'btn'}
           autoFocus
           onClick={() => {
+            trackDialog(request.title, 'ok');
             close();
             request.onOk();
           }}
@@ -37,6 +46,7 @@ export function ConfirmDialog() {
         <button
           className="btn btn--secondary btn--plain"
           onClick={() => {
+            trackDialog(request.title, 'cancel');
             close();
             request.onCancel?.();
           }}

@@ -12,6 +12,7 @@ import { formatDate } from '../format';
 import { useStore } from '../store';
 import { haptic, shareViaTelegram } from '../telegram';
 import { inviteErrorText } from './InviteScreen';
+import { track } from '../analytics';
 
 const ENTITY_TITLE: Record<ShareEntity, string> = { match: 'Партия', series: 'Серия', roundRobin: 'Круговая' };
 
@@ -88,11 +89,16 @@ export function ShareScreen({ entity, id }: { entity: ShareEntity; id: string })
     if (!inv) return;
     haptic.tap();
     // Вне Telegram — показываем QR и ссылку: её можно скопировать.
-    if (!shareViaTelegram(shareText(entity, inviteRole), linkOf(inv))) setQr(inv);
+    const sent = shareViaTelegram(shareText(entity, inviteRole), linkOf(inv));
+    track('invite_sent', { entity, via: sent ? 'telegram' : 'qr' });
+    if (!sent) setQr(inv);
   };
   const showQr = async () => {
     const inv = await ensureInvite();
-    if (inv) setQr(inv);
+    if (inv) {
+      track('invite_sent', { entity, via: 'qr' });
+      setQr(inv);
+    }
   };
 
   const run = (fn: () => Promise<unknown>) => {

@@ -9,6 +9,8 @@ import { APP_LINK } from './links';
 import { tr } from './i18n';
 import { matchShareText, type ShareOptions } from './shareText';
 import { haptic, notify, shareViaTelegram } from './telegram';
+import { track } from './analytics';
+import type { ShareWhat } from './analytics/events';
 
 /** Спрашивает подтверждение и удаляет партию. onDeleted — например, вернуться на главную. */
 export function askDeleteMatch(match: Match, onDeleted?: () => void): void {
@@ -56,6 +58,7 @@ export function askDeleteGroup(kind: 'series' | 'roundRobin', groupId: string, t
       const ids = matches.map((m) => m.id);
       for (const id of ids) useStore.getState().deleteMatch(id);
       haptic.warning();
+      track('group_deleted', { kind: kind === 'series' ? 'series' : 'round_robin', matches: count });
       leaveDeleted(ids, groupId);
     },
   });
@@ -65,21 +68,30 @@ export function askDeleteGroup(kind: 'series' | 'roundRobin', groupId: string, t
  * Отправляет текст наружу: в Telegram — выбор чата; в браузере — системное «Поделиться»;
  * если нет ни того, ни другого — копирует в буфер и говорит «Скопировано».
  */
-export async function shareText(text: string): Promise<void> {
-  if (shareViaTelegram(text, APP_LINK)) return;
+export async function shareText(text: string, what: ShareWhat = 'text'): Promise<void> {
+  if (shareViaTelegram(text, APP_LINK)) {
+    track('share', { what, method: 'telegram' });
+    return;
+  }
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ text });
+      track('share', { what, method: 'system' });
       return;
     } catch (e) {
       // Человек сам закрыл окно «Поделиться» — это не ошибка.
-      if ((e as { name?: string } | null)?.name === 'AbortError') return;
+      if ((e as { name?: string } | null)?.name === 'AbortError') {
+        track('share', { what, method: 'cancelled' });
+        return;
+      }
     }
   }
   try {
     await navigator.clipboard.writeText(text);
+    track('share', { what, method: 'clipboard' });
     notify('Скопировано');
   } catch {
+    track('share', { what, method: 'failed' });
     notify('Не получилось скопировать');
   }
 }
@@ -88,13 +100,16 @@ export async function shareText(text: string): Promise<void> {
 export function shareApp(): Promise<void> {
   const text = tr('Klabor — записка для счёта: очки, бэйты, кто ведёт и кто кому должен.');
   // В Telegram ссылка уходит отдельно (кнопкой-превью), в браузере — дописываем её в текст.
-  if (shareViaTelegram(text, APP_LINK)) return Promise.resolve();
-  return shareText(`${text}\n${APP_LINK}`);
+  if (shareViaTelegram(text, APP_LINK)) {
+    track('share', { what: 'app', method: 'telegram' });
+    return Promise.resolve();
+  }
+  return shareText(`${text}\n${APP_LINK}`, 'app');
 }
 
 /** «Поделиться запиской» (со сдачами) и «Поделиться в чат» (только итог). */
 export function shareMatch(match: Match, options: ShareOptions = {}): Promise<void> {
-  return shareText(matchShareText(match, options));
+  return shareText(matchShareText(match, options), 'match');
 }
 
 /** «Закончить серию»: спрашивает подтверждение. Партии и расчёт остаются, новые партии в серию больше не попадут. */

@@ -35,6 +35,7 @@ src/
   help/        тексты справки: content.ts (как вести записку, правила), disputes.ts (помощник для спорных сдач)
   shareText.ts текст для «Поделиться» (чистая функция); отправка — shareMatch в actions.ts
   share/       «Поделиться картинкой»: imageModel (записка: партия → что и где рисовать, чистая), endImage (то же для итогов партии), seriesImage (для серии), paintImage (canvas → PNG), shareImage (отдать)
+  analytics/   анонимная статистика: track/screen/identify, адаптеры PostHog и GA4, каталог событий (docs/ANALYTICS.md)
   links.ts     ссылки наружу: «Написать автору», ссылка на приложение
   cloud/       Telegram CloudStorage: codec (ключи и куски), merge (слияние), sync (фоновая синхронизация)
   components/  общие компоненты; Ledger — записка, marks/ — значки пометок

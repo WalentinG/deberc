@@ -42,6 +42,8 @@ import {
 import { isEmptyParse, parseVoice } from '../domain/voice';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
+import { track } from '../analytics';
+import type { HandInputMethod } from '../analytics/events';
 
 /** Как записываем сдачу: обычно, «Бэйт» без подсчёта или штраф. */
 type Mode = 'normal' | 'bait' | 'penalty';
@@ -108,6 +110,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const [hint, setHint] = useState('');
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [voiceText, setVoiceText] = useState('');
+  /** Сдачу заполнили голосом — для аналитики (способ ввода). */
+  const [voiceUsed, setVoiceUsed] = useState(false);
 
   if (!match || !rules) {
     return (
@@ -151,6 +155,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     errors.push(`У ${teams[pointsTeam].name} не меньше ${range.min} — столько сказали за слово`);
   }
   const ready = !needsPoints || entered !== null;
+  /** Как ввели очки (аналитика): голосом, своей клавиатурой, системной; без очков — бэйт, лыжа, штраф-пересдача. */
+  const inputMethod: HandInputMethod = voiceUsed ? 'voice' : !needsPoints ? 'none' : showKeypad ? 'keypad' : 'system';
   if (ready) errors.push(...validateHand(draft, rules));
   const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
   const canSave = row !== null && errors.length === 0;
@@ -224,6 +230,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     const p = parseVoice(voiceText, { A: teams.A.name, B: teams.B.name });
     setVoiceOpen(false);
     if (isEmptyParse(p)) {
+      track('voice_input_used', { result: 'empty' });
       setHint(tr('Не разобрал фразу. Скажите, например: «мы сто двенадцать терц»'));
       haptic.warning();
       return;
@@ -269,19 +276,35 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     }
 
     const problems = [digitsHint, ...rejected, p.unknown.length ? tr(`не понял: ${p.unknown.join(' ')}`) : ''].filter(Boolean);
+    setVoiceUsed(true);
+    track('voice_input_used', { result: problems.length ? 'partial' : 'ok' });
     setHint(problems.join('. '));
     if (problems.length) haptic.warning();
     else haptic.tap();
   };
 
-  const commit = (input: HandInput, r: ScoresheetRow) => {
+  const commit = (input: HandInput, r: ScoresheetRow, method: HandInputMethod = inputMethod) => {
     if (existing) updateHand(matchId, existing.id, input);
     else addHand(matchId, input);
     // Сдача принесла победу — партия заканчивается сама, открываем итоги.
     const hands = existing
       ? match.hands.map((h) => (h.id === existing.id ? { ...h, input } : h))
       : [...match.hands, { id: 'new', input, createdAt: 0 }];
-    if (computeMatch({ ...match, hands }).winner) {
+    const won = computeMatch({ ...match, hands }).winner !== null;
+    if (existing) track('hand_edited', { mode, outcome: r.result.outcome, hand_no: handIndex + 1, won_match: won });
+    else
+      track('hand_recorded', {
+        mode,
+        outcome: r.result.outcome,
+        ski: input.ski !== null,
+        combos: input.combos.A.length + input.combos.B.length,
+        bella: input.bella !== null,
+        input: method,
+        hand_no: handIndex + 1,
+        penalty_with_score: Boolean(input.penalty?.withScore),
+        won_match: won,
+      });
+    if (won) {
       finishMatch(matchId);
       haptic.success();
       reset({ name: 'end', matchId });
@@ -304,9 +327,15 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
           title: tr(`Лыжа у «${teams[skiTeam].name}»?`),
           text: tr('У них 0 в картах — все взятки у соперников.'),
           okLabel: tr('Да, лыжа'),
-          onOk: () => commit(withSki, skiRow),
+          onOk: () => {
+            track('ski_prompt_answered', { answer: 'yes' });
+            commit(withSki, skiRow, 'ski_prompt');
+          },
           cancelLabel: tr('Нет, записать так'),
-          onCancel: () => commit(draft, row),
+          onCancel: () => {
+            track('ski_prompt_answered', { answer: 'no' });
+            commit(draft, row);
+          },
         });
         return;
       }
@@ -324,6 +353,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               tone="danger"
               style={{ alignSelf: 'center' }}
               onClick={() => {
+                track('hand_deleted', { hand_no: handIndex + 1 });
+                if (match.finishedAt !== null) track('match_reopened', { via: 'delete_hand' });
                 removeHand(matchId, existing.id);
                 back();
               }}
