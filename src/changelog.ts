@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.68.0',
+    date: '2026-12-10',
+    title: 'QR-код приложения',
+    items: ['Настройки → «QR-код приложения»: покажите QR другу — он наведёт камеру и сразу откроет Klabor. Внизу — «Поделиться ссылкой».'],
+  },
+  {
     version: '0.67.1',
     date: '2026-12-10',
     title: 'Венок и на картинке',

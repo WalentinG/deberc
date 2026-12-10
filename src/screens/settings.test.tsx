@@ -10,7 +10,7 @@ import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
 import { currentTokens, PREVIEW_TOKENS, THEMES, themeTokens, themeVars } from '../themes/themes';
 import { APP_VERSION } from '../version';
-import { AUTHOR_LINK } from '../links';
+import { APP_LINK, AUTHOR_LINK } from '../links';
 import { DISPUTES } from '../help/disputes';
 import { HOUSE_RULES_NOTE, HOW_TO, RULES_REFERENCE } from '../help/content';
 
@@ -852,5 +852,25 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.lastStake?.amount).toBe(5);
     expect(s.matches).toBe(matchesBefore);
     expect(row('Счёт вверху').textContent).toContain('Авто');
+  });
+});
+
+describe('QR-код приложения', () => {
+  it('Настройки → «QR-код приложения»: QR со ссылкой на мини-приложение; «Поделиться ссылкой» — как «Поделиться приложением»', async () => {
+    const share = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    try {
+      const user = renderApp({ name: 'settings' });
+      await user.click(screen.getByText('QR-код приложения'));
+      expect(currentScreen()).toEqual({ name: 'appQr' });
+      const qr = screen.getByRole('img', { name: 'QR-код ссылки на приложение' });
+      expect(qr.getAttribute('data-qr-text')).toBe(APP_LINK);
+      expect(screen.getByText(APP_LINK)).toBeTruthy();
+      await user.click(button('Поделиться ссылкой'));
+      expect(share).toHaveBeenCalledTimes(1);
+      expect((share.mock.calls[0] as unknown as [{ text: string }])[0].text).toContain(APP_LINK);
+    } finally {
+      delete (navigator as { share?: unknown }).share;
+    }
   });
 });

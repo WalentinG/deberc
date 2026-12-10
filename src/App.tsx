@@ -24,6 +24,7 @@ import { DealerStyleScreen, HandOrderScreen, ScoreHeaderScreen, LedgerFontScreen
 import { ChangelogScreen } from './screens/ChangelogScreen';
 import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
 import { HomeScreenGuide } from './screens/HomeScreenGuide';
+import { AppQrScreen } from './screens/AppQrScreen';
 import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { InviteScreen } from './screens/InviteScreen';
@@ -175,6 +176,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <AchievementsHelpScreen focus={screen.focus} />;
     case 'homeScreenGuide':
       return <HomeScreenGuide />;
+    case 'appQr':
+      return <AppQrScreen />;
     case 'profile':
       return <ProfileScreen />;
     case 'invite':

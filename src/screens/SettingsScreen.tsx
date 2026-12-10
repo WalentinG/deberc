@@ -168,6 +168,7 @@ export function SettingsScreen() {
           value={settings.seenVersion === APP_VERSION ? APP_VERSION : <Badge tone="accent">{tr("новое")}</Badge>}
           onClick={() => go({ name: 'changelog' })}
         />
+        <Row label={tr('QR-код приложения')} hint={tr('показать другу — откроет Klabor сразу')} onClick={() => go({ name: 'appQr' })} />
       </ListSection>
 
       <ListSection title={tr("Справка")}>
