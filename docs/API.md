@@ -1,10 +1,11 @@
 # API Deberts Notes (v1)
 
-Контракт между Mini App (фронтенд) и сервером `server/`. Сервер — Hono на Cloudflare Workers + D1.
+Контракт между Mini App (фронтенд) и сервером `server/`. Сервер — Hono на Node + SQLite (Docker на сервере владельца).
 Как запустить и задеплоить — [server/README.md](../server/README.md).
 
-- Базовый адрес: `https://<имя-воркера>.<аккаунт>.workers.dev` (прод), `http://localhost:8787` (локально).
-  Все пути — с префиксом `/v1`.
+- Базовый адрес: переменная репозитория GitHub `API_URL` → при сборке фронтенда `import.meta.env.VITE_API_URL`
+  (например `https://api.example.com`, без `/v1` и слэша в конце; пусто — сервера нет, приложение работает локально).
+  Локально — `http://localhost:8787`. Все пути — с префиксом `/v1`.
 - Тела запросов и ответов — JSON (`Content-Type: application/json`). Поля ответов — camelCase.
 - Время — строки ISO 8601 в UTC (`2026-12-10T12:00:00.000Z`).
 - CORS: разрешены `https://walenting.github.io`, `http://localhost:5173`, `http://127.0.0.1:5173`

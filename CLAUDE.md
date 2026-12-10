@@ -40,7 +40,7 @@ src/
   components/  общие компоненты; Ledger — записка, marks/ — значки пометок
   test/        помощники тестов: строители данных, подготовка стора, рендер экранов
 e2e/           приёмочные тесты (Playwright): page objects в support/, матрица настроек
-server/        API-сервер (Hono, Cloudflare Workers + D1): свой package.json и тесты — см. server/README.md
+server/        API-сервер (Hono + Node + SQLite, Docker; опция — Cloudflare Workers): свой package.json и тесты — см. server/README.md
 docs/
   FEATURES.md  что умеет приложение — для людей; обновлять в каждом релизе
   TESTING.md   как устроены тесты и чек-лист «добавил настройку — добавь тесты»

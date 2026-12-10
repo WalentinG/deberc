@@ -1,13 +1,16 @@
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import type { Db } from './db.ts'
+import { sqlStorage, type Storage } from './storage.ts'
 import { fail } from './errors.ts'
 import { validateInitData } from './telegram.ts'
 import { issueToken, verifyToken } from './token.ts'
-import { findUser, upsertUser } from './users.ts'
 import { VERSION } from './version.ts'
 
-/** Окружение воркера: binding D1, секреты и переменные из wrangler.toml / .dev.vars. */
+/**
+ * Окружение запроса: настройки (env / .env на своём сервере, wrangler.toml и секреты в Workers)
+ * и база. На своём сервере DB — файл SQLite (node:sqlite), в Workers — binding D1.
+ */
 export interface Bindings {
   DB: Db
   BOT_TOKEN: string
@@ -24,11 +27,14 @@ export const DEFAULT_AUTH_MAX_AGE_SECONDS = 24 * 60 * 60
 export interface AppOptions {
   /** Часы, unix-миллисекунды. В тестах подменяются. */
   now?: () => number
+  /** Как получить хранилище из окружения. По умолчанию — SQL поверх env.DB. */
+  storage?: (env: Bindings) => Storage
 }
 
 export function createApp(opts: AppOptions = {}) {
   const nowMs = opts.now ?? Date.now
   const nowSec = () => Math.floor(nowMs() / 1000)
+  const getStorage = opts.storage ?? ((env: Bindings) => sqlStorage(env.DB))
 
   const app = new Hono<{ Bindings: Bindings }>().basePath('/v1')
 
@@ -75,7 +81,7 @@ export function createApp(opts: AppOptions = {}) {
       }
     }
 
-    const user = await upsertUser(c.env.DB, result.user, new Date(nowMs()).toISOString())
+    const user = await getStorage(c.env).users.upsertFromTelegram(result.user, new Date(nowMs()).toISOString())
     const { token, expiresAt } = await issueToken(user.id, JWT_SECRET, now)
     return c.json({ token, expiresAt: new Date(expiresAt * 1000).toISOString(), user })
   })
@@ -92,7 +98,7 @@ export function createApp(opts: AppOptions = {}) {
         ? fail(c, 401, 'token_expired', 'Session token expired, sign in again')
         : fail(c, 401, 'unauthorized', 'Invalid session token')
     }
-    const user = await findUser(c.env.DB, t.userId)
+    const user = await getStorage(c.env).users.findById(t.userId)
     if (!user) return fail(c, 401, 'unauthorized', 'User not found, sign in again')
     return c.json({ user })
   })

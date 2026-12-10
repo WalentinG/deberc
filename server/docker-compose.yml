@@ -1,0 +1,37 @@
+# Запуск на своём сервере:  cp .env.example .env  →  вписать BOT_TOKEN и DOMAIN  →  docker compose up -d
+# Без домена (Cloudflare Tunnel и т.п.):  docker compose up -d api  — API на http://127.0.0.1:8787
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # База всегда в томе, что бы ни было написано в .env.
+      DB_PATH: /data/deberts.sqlite
+    volumes:
+      - data:/data
+    ports:
+      # Только для этой машины: снаружи API доступен через Caddy (HTTPS) или туннель.
+      - "127.0.0.1:${PORT:-8787}:${PORT:-8787}"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+      PORT: ${PORT:-8787}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

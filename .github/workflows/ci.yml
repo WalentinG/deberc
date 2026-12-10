@@ -52,6 +52,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          # Адрес API (Settings → Secrets and variables → Actions → Variables → API_URL). Пусто — без сервера.
+          VITE_API_URL: ${{ vars.API_URL }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
@@ -73,6 +76,12 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Образ собирается и отвечает на /v1/health с базой в томе (как `docker compose up` у владельца).
+      - run: docker build -t deberts-api .
+      - run: |
+          docker run -d --name api -p 127.0.0.1:8787:8787 -e BOT_TOKEN=123:ci-not-real deberts-api
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8787/v1/health && exit 0; sleep 1; done
+          docker logs api; exit 1
 
   # Приёмочные тесты в настоящем браузере против собранного приложения.
   e2e:

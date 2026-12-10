@@ -3,12 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Deberts Notes backend: Telegram auth + (later) match sync. Hono on Cloudflare Workers + D1.",
+  "description": "Deberts Notes backend: Telegram auth + (later) match sync. Hono on Node + SQLite (also runs on Cloudflare Workers + D1).",
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "dev": "node src/dev.ts",
+    "start": "node src/main.ts",
+    "dev": "node --watch src/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
