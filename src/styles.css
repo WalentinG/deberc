@@ -83,9 +83,35 @@ html.keyboard-open .screen__grow {
   bottom: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  background: var(--dn-bg);
   padding: 4px 0 calc(16px + env(safe-area-inset-bottom));
+  /* Нижние кнопки — пилюли над содержимым: подложки у полосы нет, содержимое видно под ними. */
+  pointer-events: none;
+}
+.screen__footer > * {
+  pointer-events: auto;
+}
+/* Главная кнопка экрана — пилюля по центру, по ширине текста, с мягкой тенью. */
+.screen__footer .btn {
+  width: auto;
+  min-width: 220px;
+  min-height: 52px;
+  padding: 0 28px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+/* Две кнопки внизу (удалить сдачу + сохранить) — пилюлями в ряд. */
+.screen__footer:has(> .btn + .btn) {
+  flex-direction: row;
+  justify-content: center;
+}
+.screen__footer:has(> .btn + .btn) .btn {
+  min-width: 0;
+  flex: 1;
+  max-width: 220px;
+}
+html.keyboard-open .screen__footer .btn {
+  box-shadow: none;
 }
 
 /* Прилипающая шапка (ввод сдачи): фон экрана под ней, чтобы прокрученное не просвечивало. */
@@ -228,8 +254,9 @@ html.keyboard-open .screen__grow {
   gap: 8px;
   width: 100%;
   min-height: 50px;
-  border: 0;
-  border-radius: 12px;
+  /* Мягкая пилюля: подложка акцента и тонкий ободок того же цвета. */
+  border: 1px solid color-mix(in srgb, var(--dn-accent) 22%, transparent);
+  border-radius: 999px;
   background: var(--dn-accent-soft);
   color: var(--dn-accent);
   font-size: 17px;
@@ -945,47 +972,83 @@ html.keyboard-open .screen__grow {
 .home-section-head .link {
   min-height: 32px;
 }
-/* Партия строкой: команды и состояние слева, счёт справа. */
+/* Партия строкой — мини-таблица: «пара — счёт» в две строки, победитель жирным с кубком, проигравшие серым. */
 .home-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
   min-height: 56px;
-  padding: 8px 16px;
-  gap: 12px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--dn-separator);
+  background: none;
   color: inherit;
   font: inherit;
+  text-align: left;
 }
-.home-row__teams {
-  display: block;
-  font-weight: 600;
+.home-row:last-child {
+  border-bottom: 0;
+}
+.home-row__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.home-row__line--win {
+  font-weight: 700;
+}
+.home-row__line--lose {
+  color: var(--dn-hint);
+}
+.home-row__name {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.home-row__icon {
+.home-row__cup {
   flex: none;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--dn-track);
-  color: var(--dn-hint);
   display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.home-row__icon--won {
-  background: var(--dn-warning-soft);
   color: var(--dn-warning);
 }
-.home-row__chevron {
+.home-row__pts {
   flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.home-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+/* Текущая партия: вся карточка — кнопка «Продолжить». */
+.home-current__open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0 24px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.home-current__chevron {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   color: var(--dn-hint);
-  margin-right: -6px;
-}
-.home-row__score {
-  flex: none;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 .hero {
   display: flex;
@@ -1930,6 +1993,7 @@ html.keyboard-open .screen__grow {
 }
 .btn--danger {
   background: var(--dn-danger-soft);
+  border-color: color-mix(in srgb, var(--dn-danger) 22%, transparent);
   color: var(--dn-danger);
 }
 .icon-btn--muted {
@@ -2032,6 +2096,7 @@ html.keyboard-open .screen__grow {
 
 .btn--plain {
   background: var(--dn-track);
+  border-color: transparent;
   color: var(--dn-text);
 }
 .sheet__action:disabled {
@@ -2866,4 +2931,8 @@ html.theme-newyear .screen {
   position: absolute;
   left: -10px;
   top: -19px;
+}
+
+.settings-foot {
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
 }

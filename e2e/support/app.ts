@@ -71,11 +71,20 @@ class HomePage {
   }
   /** Строка партии в списках главной — «Ещё не закончены» и «Недавние» (по названиям команд). */
   unfinished(teams: string): Locator {
-    return this.page.locator('.home-row').filter({ hasText: teams });
+    // Строка — мини-таблица из двух строк; название целиком («Мы — Вы») — в подписи кнопки.
+    return this.page.locator(`.home-row[aria-label^="${teams}"]`);
   }
   /** Блок «Недавние партии». */
   get recent(): Locator {
     return this.page.locator('.home-recent');
+  }
+  /** Победители в «Недавних» (строка с кубком), по порядку. */
+  get recentWinners(): Locator {
+    return this.recent.locator('.home-row__line--win .home-row__name');
+  }
+  /** Счета в «Недавних» — из подписи строки («Мы — Вы 324 : 0»). */
+  recentRow(score: string): Locator {
+    return this.recent.locator(`.home-row[aria-label$="${score}"]`);
   }
   async openHelp() {
     await this.page.getByRole('button', { name: L('Как вести записку') }).click();

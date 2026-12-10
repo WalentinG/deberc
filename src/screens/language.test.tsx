@@ -96,7 +96,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(button('+ Нова партія')).toBeTruthy();
     expect(document.querySelector('.home-current')).toBeTruthy();
     expect(button('Продовжити')).toBeTruthy();
-    expect(screen.getByText('Роздача 3 · роздають Одеса')).toBeTruthy();
+    expect(screen.getByText('Триває · роздача 3 · роздають Одеса')).toBeTruthy();
     expect(untranslated()).toEqual([]);
   });
 

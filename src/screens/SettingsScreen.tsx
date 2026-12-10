@@ -48,15 +48,7 @@ export function SettingsScreen() {
     });
 
   return (
-    <Screen
-      footer={
-        <div className="muted small center">
-          <div>{storageNote(cloud)}</div>
-          {tr("Klabor · версия ")}{APP_VERSION}
-          {APP_COMMIT && ` (${APP_COMMIT})`}
-        </div>
-      }
-    >
+    <Screen>
       <TopBar title={tr("Настройки")} />
 
       <ListSection title={tr("Игра")}>
@@ -188,6 +180,12 @@ export function SettingsScreen() {
       <SecondaryButton plain onClick={askReset}>
         {tr("Сбросить настройки")}
       </SecondaryButton>
+      {/* Где хранится и версия — мелко в самом низу списка. */}
+      <div className="muted small center settings-foot">
+        <div>{storageNote(cloud)}</div>
+        {tr("Klabor · версия ")}{APP_VERSION}
+        {APP_COMMIT && ` (${APP_COMMIT})`}
+      </div>
     </Screen>
   );
 }

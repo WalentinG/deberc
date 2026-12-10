@@ -229,6 +229,13 @@ describe('Вид записки: формат', () => {
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
     expect(store().themeId).toBe('telegram');
   });
+
+  it('превью открывается в текущей схеме приложения: выбрана «Тёмная» — и превью тёмное', () => {
+    setSettings({ colorScheme: 'dark' });
+    renderApp({ name: 'ledgerFormat' });
+    expect(isOn(group('Тема превью').getByRole('button', { name: 'Тёмная' }))).toBe(true);
+    expect((document.querySelector('.preview-area') as HTMLElement).style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
+  });
 });
 
 describe('Вид записки: расположение цифр', () => {

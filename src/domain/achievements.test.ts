@@ -11,12 +11,10 @@ import {
   isMars,
   LUCKY_MARGIN,
   MARATHON_HANDS,
-  NO_BAITS_MIN_PLAYED,
   SKI_INSTRUCTOR_MIN,
   SNIPER_MARGIN,
   TALKER_HANDS,
   TERZ_VOLLEY_MIN,
-  TRUMP_ACE_HANDS,
   UNSTOPPABLE_WINS,
   WAVE_HANDS,
   WORD_POINTS_MIN,
@@ -123,23 +121,6 @@ describe('achievements', () => {
     expect(lucky(LUCKY_MARGIN + 1).A).toEqual([]);
   });
 
-  it('«Без бэйтов» — ни одного бэйта минимум за 4 свои игры', () => {
-    const played = (n: number, start: number) => achievements(finished({ A: start, B: 600 }, Array.from({ length: n }, () => all())));
-    expect(NO_BAITS_MIN_PLAYED).toBe(4);
-    expect(played(4, 400).A).toContain('noBaits');
-    expect(played(4, 400).B).toEqual([]); // «Вы» не играли ни разу — им не даём
-    expect(played(3, 600).A).not.toContain('noBaits');
-    // Четыре игры, но один бэйт.
-    const withBait = achievements(finished({ A: 400, B: 300 }, [hands.bait(), all(), all(), all(), all()]));
-    expect(withBait.A).not.toContain('noBaits');
-  });
-
-  it('«Без бэйтов» может получить и проигравшая пара', () => {
-    const theirs = (over: Partial<HandInput> = {}) => hands.made({ playing: 'B', cardsA: 60, ...over });
-    const m = finished({ A: 800, B: 100 }, [theirs(), theirs(), theirs(), theirs(), all()]);
-    expect(achievements(m).B).toContain('noBaits');
-  });
-
   it('«Снайпер» — победили, перебрав цель не больше чем на 10', () => {
     // 1001 − 162 + перебор: начали с 839 + перебор, взяли 162.
     const over = (by: number) => achievements(finished({ A: 839 + by, B: 600 })).A;
@@ -151,7 +132,7 @@ describe('achievements', () => {
     expect(achievements(finished({ A: 849, B: 600 })).B).not.toContain('sniper');
   });
 
-  it('«Быстрая партия» — победа меньше чем за 8 сдач с 0 : 0; цель меньше — порог меньше', () => {
+  it('«Скорострел» — победа меньше чем за 8 сдач с 0 : 0; цель меньше — порог меньше', () => {
     expect(FAST_HANDS).toBe(8);
     expect([fastHands(1001), fastHands(501), fastHands(301)]).toEqual([8, 5, 3]);
     const zero = { A: 0, B: 0 };
@@ -168,26 +149,16 @@ describe('achievements', () => {
     expect(achievements(finished(zero, [hands.made({ playing: 'B', cardsA: 0 }), all(), all(), all(), all()], to501)).A).not.toContain('fast');
   });
 
-  it('«На волне» — 5 сдач подряд больше соперников', () => {
-    expect(WAVE_HANDS).toBe(5);
-    expect(achievements(finished({ A: 200, B: 600 }, Array.from({ length: 5 }, () => all()))).A).toContain('wave');
-    expect(achievements(finished({ A: 400, B: 600 }, Array.from({ length: 4 }, () => all()))).A).not.toContain('wave');
+  it('«На волне» — 4 сдачи подряд больше соперников', () => {
+    expect(WAVE_HANDS).toBe(4);
+    expect(achievements(finished({ A: 400, B: 600 }, Array.from({ length: 4 }, () => all()))).A).toContain('wave');
+    expect(achievements(finished({ A: 500, B: 600 }, Array.from({ length: 3 }, () => all()))).A).not.toContain('wave');
     // Поровну за сдачу (висяк 81 : 81 — «Мы» пишут 0) серию обрывает.
     const broken = [all(), all(), hands.hanging(), all(), all(), all()];
     expect(achievements(finished({ A: 200, B: 600 }, broken)).A).not.toContain('wave');
   });
 
-  it('«Козырной туз» — 3 сдачи подряд играли и не попали в бэйт', () => {
-    expect(TRUMP_ACE_HANDS).toBe(3);
-    expect(achievements(finished({ A: 600, B: 0 }, [all(), all(), all()])).A).toContain('trumpAce');
-    // Висяк — не бэйт.
-    expect(achievements(finished({ A: 700, B: 0 }, [all(), hands.hanging(), all()])).A).toContain('trumpAce');
-    // Между играми сыграли соперники — серия обрывается.
-    expect(achievements(finished({ A: 500, B: 0 }, [all(), all(), theirBait(), all()])).A).not.toContain('trumpAce');
-    expect(achievements(finished({ A: 700, B: 0 }, [all(), hands.bait(), all(), all()])).A).not.toContain('trumpAce');
-  });
-
-  it('«Инструктор по лыжам» — соперникам 2 лыжи и больше; одна лыжа — не ачивка', () => {
+  it('«Инструктор» — соперникам 2 лыжи и больше; одна лыжа — не ачивка', () => {
     expect(SKI_INSTRUCTOR_MIN).toBe(2);
     expect(achievements(finished({ A: 700, B: 300 }, [hands.ski(), hands.ski()])).A).toContain('skiInstructor');
     expect(achievements(finished({ A: 900, B: 300 }, [hands.ski()])).A).not.toContain('skiInstructor');
@@ -220,7 +191,7 @@ describe('achievements', () => {
     ...Array.from({ length: rest }, () => all()),
   ];
 
-  it('«Полтинник-коллекционер» — 3 полтины и больше', () => {
+  it('«Коллекционер» — 3 полтины и больше', () => {
     expect(FIFTY_COLLECTOR_MIN).toBe(3);
     expect(achievements(finished({ A: 0, B: 300 }, withCombos(3, 'fifty'))).A).toContain('fiftyCollector');
     expect(achievements(finished({ A: 0, B: 300 }, withCombos(2, 'fifty', 4))).A).not.toContain('fiftyCollector');
@@ -300,7 +271,7 @@ describe('achievements', () => {
   it('несколько ачивок идут в порядке списка: сильные раньше, мягкие в конце', () => {
     const order = ACHIEVEMENTS.map((a) => a.id);
     const got = achievements(finished({ A: 300, B: 0 }, [hands.ski(), hands.ski(), all(), all(), all()])).A;
-    expect(got).toEqual(['dry', 'noBaits', 'wave', 'trumpAce', 'skiInstructor']);
+    expect(got).toEqual(['dry', 'wave', 'skiInstructor']);
     expect([...got].sort((a, b) => order.indexOf(a) - order.indexOf(b))).toEqual(got);
     // Мягкие — в самом конце списка.
     const soft = ACHIEVEMENTS.map((a) => ('tone' in a && a.tone === 'soft' ? 1 : 0) as number);

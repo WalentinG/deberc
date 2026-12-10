@@ -112,10 +112,10 @@ test.describe('язык интерфейса', () => {
 
     await test.step('главная и история', async () => {
       await app.page.getByRole('button', { name: 'Закрити' }).click();
-      await expect(app.home.recent).toContainText('перемога Ми');
+      await expect(app.home.recentWinners.first()).toHaveText('Ми');
       expect(await app.untranslated()).toEqual([]);
       await app.home.openHistory();
-      await expect(app.page.locator('.match-row')).toContainText('3 роздачі · Клабор до 501');
+      await expect(app.page.locator('.match-row')).toContainText('3 роздачі');
       expect(await app.untranslated()).toEqual([]);
     });
   });

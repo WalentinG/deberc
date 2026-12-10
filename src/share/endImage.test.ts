@@ -155,13 +155,13 @@ describe('что написано на картинке итогов', () => {
   });
 
   it('ачивки — значками-«таблетками» в секции своей пары', () => {
-    // 324 : −200 за две сдачи — «Всухую», «Быстрая партия» и «Инструктор по лыжам» у «Мы».
+    // 324 : −200 за две сдачи — «Всухую», «Скорострел» и «Инструктор» у «Мы».
     const m = finished([hands.ski(), hands.ski()]);
     const c = content(m);
     expect(c.teams[0]!.achievements.map((a) => [a.title, a.icon, a.soft])).toEqual([
       ['Всухую', 'dry', false],
-      ['Быстрая партия', 'fast', false],
-      ['Инструктор по лыжам', 'skiInstructor', false],
+      ['Скорострел', 'fast', false],
+      ['Инструктор', 'skiInstructor', false],
     ]);
     expect(c.teams[1]!.achievements).toEqual([]);
     const img = model(m);
@@ -305,7 +305,9 @@ describe('где что стоит', () => {
     const plain = layoutEndImage(content(finished(won)));
     const staked = layoutEndImage(content(finished(won, { stake: stakeWith() })));
     expect(staked.height).toBeGreaterThan(plain.height);
-    // Три сдачи вместо двух (ачивка тоже одна — «Марс» вместо «Всухую») — та же высота.
-    expect(model(finished([hands.made(), big, big])).height).toBe(plain.height);
+    // Строк сдач на картинке итогов нет: ни прибавок, ни промежуточных счетов.
+    const m90 = hands.made({ cardsA: 90 });
+    const four = strings(model(finished([m90, m90, m90, big])));
+    expect(four.filter((t) => /^\+\d+$/.test(t) || t === '90' || t === '180')).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
-import { LinkButton, PrimaryButton, SecondaryButton, SoftButton } from '../components/Button';
+import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { MarkIcon } from '../components/marks/Mark';
@@ -12,7 +12,6 @@ import { computeMatch, pointsNeeded } from '../domain/scoring';
 import { lastActivity, matchSeries, type SeriesSummary } from '../domain/series';
 import { SeriesChip, useSeriesPrefs } from '../components/SeriesBits';
 import type { Match } from '../domain/types';
-import { presetName, shortDate } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askDeleteMatch, shareApp } from '../actions';
 import { refreshData } from '../cloud';
@@ -53,7 +52,7 @@ export function HomeScreen() {
   };
 
   return (
-    <Screen>
+    <Screen footer={<PrimaryButton onClick={newMatch}>{tr("+ Новая партия")}</PrimaryButton>}>
       <PullIndicator {...pull} />
       <Garland />
       <div className="topbar">
@@ -93,12 +92,6 @@ export function HomeScreen() {
             ))}
           </div>
         </>
-      )}
-
-      {current ? (
-        <SecondaryButton onClick={newMatch}>{tr("+ Новая партия")}</SecondaryButton>
-      ) : (
-        <PrimaryButton onClick={newMatch}>{tr("+ Новая партия")}</PrimaryButton>
       )}
 
       {firstLaunch && (
@@ -152,42 +145,45 @@ function CurrentMatchCard({
       <div className="home-current__head">
         <span className="home-current__live">
           <span className="live-dot" aria-hidden="true" />
-          {`${tr('Идёт')} · ${presetName(rules)} ${tr('· до ')}${rules.target}`}
+          {state.winner
+            ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
+            : `${tr('Идёт')} · ${tr(`сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
         </span>
         <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />
       </div>
+      {/* Вся карточка открывает записку — отдельной «Продолжить» нет. */}
+      <button className="home-current__open" aria-label={tr('Продолжить')} onClick={() => go({ name: 'scoresheet', matchId: match.id })}>
       <div className="home-current__teams">
-        {(['A', 'B'] as const).map((t) => (
-          <div key={t} className={leader !== null && leader !== t ? 'home-current__team home-current__team--trail' : 'home-current__team'}>
-            <div className="row-flex between">
-              <span className="home-current__name">{teams[t].name}</span>
-              <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
-            </div>
-            <div className="big-score">{state.totals[t]}</div>
-            <ProgressBar value={state.totals[t]} target={rules.target} lead={leader === null || leader === t} />
-            {needed && (
-              <div className="muted small">
-                {tr('ещё')} {needed[t]}
+          {(['A', 'B'] as const).map((t) => (
+            <div key={t} className={leader !== null && leader !== t ? 'home-current__team home-current__team--trail' : 'home-current__team'}>
+              <div className="row-flex between">
+                <span className="home-current__name">{teams[t].name}</span>
+                <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
               </div>
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="home-current__status">
-        {state.winner
-          ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
-          : tr(`Сдача ${match.hands.length + 1} · сдают ${dealer}`)}
-      </div>
+              <div className="big-score">{state.totals[t]}</div>
+              <ProgressBar value={state.totals[t]} target={rules.target} lead={leader === null || leader === t} />
+              {needed && (
+                <div className="muted small">
+                  {tr('ещё')} {needed[t]}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <span className="home-current__chevron" aria-hidden="true">
+          <Icon name="chevron" size={20} />
+        </span>
+      </button>
       {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
       {inRoundRobin && <RoundRobinChip summary={inRoundRobin.summary} no={inRoundRobin.no} />}
-      <SoftButton onClick={() => go({ name: 'scoresheet', matchId: match.id })}>{tr("Продолжить")}</SoftButton>
     </div>
   );
 }
 
 /**
- * Партия строкой — одна раскладка и для незаконченных, и для недавних:
- * команды, под ними дата и состояние (какая сдача или кто победил), справа счёт. Нажатие открывает записку, а законченную партию — её итоги.
+ * Партия строкой — мини-таблица: две строки «пара — счёт». У победителя — кубок и жирный шрифт, проигравшие — серым.
+ * Внизу мелко — только пометки (серия, круговая) и «идёт · сдача N» у незаконченной. Нажатие открывает записку,
+ * а законченную партию — её итоги.
  */
 export function MatchRow({
   match,
@@ -203,34 +199,38 @@ export function MatchRow({
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
   const { teams } = match;
-  const status =
-    match.finishedAt === null
-      ? tr(`сдача ${match.hands.length + 1}`)
-      : state.winner === null
-        ? tr("без победителя")
-        : `${tr("победа ")}${teams[state.winner].name}`;
+  const finished = match.finishedAt !== null;
+  const winner = finished ? state.winner : null;
+  const marks = [
+    seriesNo !== undefined ? tr(`серия · партия ${seriesNo}`) : null,
+    roundRobinNo !== undefined ? tr(`круговая · партия ${roundRobinNo}`) : null,
+  ].filter((m): m is string => m !== null);
+  const status = !finished ? tr(`идёт · сдача ${match.hands.length + 1}`) : winner === null ? tr('без победителя') : null;
   return (
-    <button className="list-row home-row" onClick={() => go(matchScreen(match))}>
-      {/* Кубок — партия закончена (золотой, если есть победитель); записка — ещё идёт. */}
-      <span className={match.finishedAt !== null && state.winner !== null ? 'home-row__icon home-row__icon--won' : 'home-row__icon'} aria-hidden="true">
-        <Icon name={match.finishedAt === null ? 'sheet' : 'trophy'} size={18} />
-      </span>
-      <span className="list-row__text">
-        <span className="home-row__teams">
-          {teams.A.name} — {teams.B.name}
+    <button className="home-row" aria-label={`${teams.A.name} — ${teams.B.name} ${state.totals.A} : ${state.totals.B}`} onClick={() => go(matchScreen(match))}>
+      {(['A', 'B'] as const).map((t) => (
+        <span key={t} className={winner === t ? 'home-row__line home-row__line--win' : winner ? 'home-row__line home-row__line--lose' : 'home-row__line'}>
+          <span className="home-row__name">
+            {winner === t && (
+              <span className="home-row__cup" aria-label={tr('победа')} role="img">
+                <Icon name="trophy" size={14} />
+              </span>
+            )}
+            {teams[t].name}
+          </span>
+          <span className="home-row__pts">{state.totals[t]}</span>
         </span>
-        <span className="list-row__hint">
-          {seriesNo !== undefined && <span className="series-mark">{tr(`серия · партия ${seriesNo}`)}</span>}
-          {roundRobinNo !== undefined && <span className="series-mark">{tr(`круговая · партия ${roundRobinNo}`)}</span>}
-          {shortDate(match.createdAt)} · {status}
+      ))}
+      {(marks.length > 0 || status) && (
+        <span className="home-row__meta">
+          {marks.map((m) => (
+            <span key={m} className="series-mark">
+              {m}
+            </span>
+          ))}
+          {status && <span className="home-row__status">{status}</span>}
         </span>
-      </span>
-      <b className="home-row__score">
-        {state.totals.A} : {state.totals.B}
-      </b>
-      <span className="home-row__chevron" aria-hidden="true">
-        <Icon name="chevron" size={16} />
-      </span>
+      )}
     </button>
   );
 }

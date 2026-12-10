@@ -1,77 +1,31 @@
 import { tr } from '../i18n';
-import { useState } from 'react';
-import { Chip } from '../components/Chip';
 import { Screen, TopBar } from '../components/Screen';
 import { computeMatch } from '../domain/scoring';
 import { matchSeries, type SeriesSummary } from '../domain/series';
 import type { MatchState } from '../domain/scoring';
-import { historyTotals } from '../domain/stats';
 import { useSeriesPrefs } from '../components/SeriesBits';
 import { Icon } from '../components/Icon';
 import type { Match, TeamId } from '../domain/types';
-import { dayMonth, handsCount, matchesCount, presetName, shortDate } from '../format';
+import { dayMonth, handsCount, matchesCount, shortDate } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { IconButton } from '../components/Button';
 import { WinnerBadge } from './HomeScreen';
 import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 
-type Filter = 'all' | TeamId;
-
-/** 08 · История: все партии, фильтр по победителю, итог по партиям. */
+/** 08 · История: все партии — группами серий и круговых, у каждой дата, счёт и итог. */
 export function HistoryScreen() {
   const matches = useStore((s) => s.matches);
-  const [filter, setFilter] = useState<Filter>('all');
   const now = Date.now();
   const seriesPrefs = useSeriesPrefs();
 
-  // Записку каждой партии считает домен; экран только фильтрует по победителю.
-  const items = matches.map((match) => ({ match, state: computeMatch(match) }));
-  // Итоги (счёт по партиям, бэйты) — тоже из домена и по всем партиям, без учёта фильтра.
-  const totals = historyTotals(
-    matches,
-    items.map((item) => item.state),
-  );
-  const shown = items.filter(
-    ({ match, state }) => filter === 'all' || (match.finishedAt !== null && state.winner === filter),
-  );
-  // Команды в разных партиях могут называться по-разному — берём имена из последней.
-  const names = matches[0]?.teams ?? { A: { name: tr('Мы') }, B: { name: tr('Вы') } };
+  // Записку каждой партии считает домен. Фильтра по победителю и общего счёта нет: пары в разных партиях разные,
+  // и «победы Мы» по всем партиям ничего не значат.
+  const shown = matches.map((match) => ({ match, state: computeMatch(match) }));
 
   return (
     <Screen>
       <TopBar title={tr("История")} />
-
-      <div className="row-flex">
-        <Chip on={filter === 'all'} onClick={() => setFilter('all')}>
-          {tr("Все")}
-        </Chip>
-        <Chip on={filter === 'A'} onClick={() => setFilter('A')}>
-          {tr("Победы ")}{names.A.name}
-        </Chip>
-        <Chip on={filter === 'B'} onClick={() => setFilter('B')}>
-          {tr("Победы ")}{names.B.name}
-        </Chip>
-      </div>
-
-      <div className="card card--pad row-flex">
-        <span className="stat">
-          <b className="stat__value">
-            {totals.wins.A} : {totals.wins.B}
-          </b>
-          <span className="muted small">
-            {names.A.name} : {names.B.name} {tr("по партиям")}
-          </span>
-        </span>
-        <span className="stat">
-          <b className="stat__value">{matches.length}</b>
-          <span className="muted small">{tr("партий")}</span>
-        </span>
-        <span className="stat">
-          <b className="stat__value">{totals.baits}</b>
-          <span className="muted small">{tr("бэйтов всего")}</span>
-        </span>
-      </div>
 
       {shown.length === 0 && <div className="muted center">{tr("Партий пока нет")}</div>}
       {groupBySeries(
@@ -196,7 +150,7 @@ function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
   const details =
     match.finishedAt === null
       ? `${shortDate(match.createdAt)}, ${time} · ${tr('идёт')} · ${tr(`сдача ${match.hands.length + 1}`)}`
-      : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)} · ${presetName(match.rules)} до ${match.rules.target}`;
+      : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)}`;
   const prefix = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ` : '';
 
   return (

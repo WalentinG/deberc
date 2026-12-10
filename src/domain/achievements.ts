@@ -16,8 +16,6 @@ import { other, type Match, type Rules, type TeamId } from './types';
 
 // «Марс» (порог MARS_SHARE и проверка isMars) живёт в mars.ts — от него зависит ещё и расчёт (stake.ts).
 export { isMars, MARS_SHARE };
-/** «Без бэйтов»: минимум сдач, где пара играла, — чтобы не давать значок за пару сдач. */
-export const NO_BAITS_MIN_PLAYED = 4;
 /** «Камбэк»: победители отставали не меньше чем на эту долю цели (1001 → 301 очко и больше). */
 export const COMEBACK_SHARE = 0.3;
 /** «Счастливчики»: победили с разницей не больше стольких очков. */
@@ -26,19 +24,17 @@ export const LUCKY_MARGIN = 20;
 export const UNSTOPPABLE_WINS = 3;
 /** «Снайпер»: победили, перебрав цель не больше чем на столько очков. */
 export const SNIPER_MARGIN = 10;
-/** «Быстрая партия»: победили меньше чем за столько сдач (партия до 1001 с 0 : 0; при другой цели — см. fastHands). */
+/** «Скорострел»: победили меньше чем за столько сдач (партия до 1001 с 0 : 0; при другой цели — см. fastHands). */
 export const FAST_HANDS = 8;
-/** Порог «Быстрой партии» для цели: пропорционально цели (до 1001 — 8, до 501 — 5, до 301 — 3), с округлением вверх. */
+/** Порог «Скорострела» для цели: пропорционально цели (до 1001 — 8, до 501 — 5, до 301 — 3), с округлением вверх. */
 export const fastHands = (target: number): number => Math.ceil((FAST_HANDS * target) / 1001);
 /** «На волне»: столько сдач подряд пара записала больше соперников. */
-export const WAVE_HANDS = 5;
-/** «Козырной туз»: столько сдач подряд пара играла и не получила бэйт. */
-export const TRUMP_ACE_HANDS = 3;
-/** «Инструктор по лыжам»: столько лыж (и больше) пара поставила соперникам. */
+export const WAVE_HANDS = 4;
+/** «Инструктор»: столько лыж (и больше) пара поставила соперникам. */
 export const SKI_INSTRUCTOR_MIN = 2;
 /** «Беллиссимо»: минимум белл у пары. */
 export const BELLISSIMO_MIN = 3;
-/** «Полтинник-коллекционер»: минимум полтин у пары. */
+/** «Коллекционер»: минимум полтин у пары. */
 export const FIFTY_COLLECTOR_MIN = 3;
 /** «Терцовый залп»: столько терцев у пары в одной сдаче. */
 export const TERZ_VOLLEY_MIN = 3;
@@ -183,7 +179,7 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'fast',
-    title: 'Быстрая партия',
+    title: 'Скорострел',
     description: 'Победили всего за несколько сдач.',
     condition: `Победили меньше чем за ${FAST_HANDS} сдач до 1001 (до 501 — за ${fastHands(501)}), с 0 : 0`,
     icon: 'fast',
@@ -199,14 +195,6 @@ export const ACHIEVEMENTS = [
     test: (c) => isWinner(c) && c.state.totals[c.winner] - loserScore(c) <= LUCKY_MARGIN,
   },
   {
-    id: 'noBaits',
-    title: 'Без бэйтов',
-    description: 'Ни одного бэйта за всю партию.',
-    condition: `0 бэйтов, играли ${NO_BAITS_MIN_PLAYED} раза и больше`,
-    icon: 'shield',
-    test: (c) => mine(c).baits === 0 && mine(c).handsPlayed >= NO_BAITS_MIN_PLAYED,
-  },
-  {
     id: 'wave',
     title: 'На волне',
     description: 'Несколько сдач подряд набирали больше соперников.',
@@ -215,16 +203,8 @@ export const ACHIEVEMENTS = [
     test: (c) => mine(c).streaks.lead >= WAVE_HANDS,
   },
   {
-    id: 'trumpAce',
-    title: 'Козырной туз',
-    description: 'Несколько сдач подряд играли и ни разу не попали в бэйт.',
-    condition: `${TRUMP_ACE_HANDS} раза подряд играли и не в бэйт`,
-    icon: 'trumpAce',
-    test: (c) => mine(c).streaks.playedClean >= TRUMP_ACE_HANDS,
-  },
-  {
     id: 'skiInstructor',
-    title: 'Инструктор по лыжам',
+    title: 'Инструктор',
     description: 'Не раз отправили соперников на лыжу.',
     condition: `Соперникам ${SKI_INSTRUCTOR_MIN} лыжи и больше`,
     icon: 'skiInstructor',
@@ -240,7 +220,7 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'fiftyCollector',
-    title: 'Полтинник-коллекционер',
+    title: 'Коллекционер',
     description: 'Собрали целую коллекцию полтин.',
     condition: `${FIFTY_COLLECTOR_MIN} полтины и больше`,
     icon: 'fifty',

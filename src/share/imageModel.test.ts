@@ -108,7 +108,7 @@ describe('что написано на картинке', () => {
     const skiA = () => hands.ski({ playing: 'B', ski: 'A' });
     const c = shareImageContent(finished([skiA(), skiA()], { rules: rulesWith({ target: 301 }) }));
     expect(c.winner).toBe('B');
-    expect(c.achievements).toEqual([{ team: 'Вы', titles: ['Всухую', 'Быстрая партия', 'Инструктор по лыжам'] }]);
+    expect(c.achievements).toEqual([{ team: 'Вы', titles: ['Всухую', 'Скорострел', 'Инструктор'] }]);
   });
 
   it('начальный счёт: строка «начало», пока все сдачи помещаются', () => {

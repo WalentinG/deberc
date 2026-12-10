@@ -27,8 +27,8 @@ import { ScoreHeader } from '../components/ScoreHeader';
 import { handOrder, HAND_ORDERS, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
-import { haptic } from '../telegram';
-import { PREVIEW_TOKENS, tokensStyle } from '../themes/themes';
+import { haptic, systemScheme } from '../telegram';
+import { PREVIEW_TOKENS, resolveScheme, tokensStyle } from '../themes/themes';
 
 // Настройки → Вид записки: «Формат счёта», «Значки», «Шрифт».
 // Устройство одинаковое: сверху одно компактное превью (светлая/тёмная), ниже список вариантов.
@@ -78,7 +78,9 @@ function PreviewLayout(props: {
   highlightNew?: boolean;
   children: ReactNode;
 }) {
-  const [scheme, setScheme] = useState<'light' | 'dark'>('light');
+  // Превью открывается в той схеме, что сейчас у приложения (светлая или тёмная); дальше её можно переключить.
+  const colorScheme = useStore((s) => s.settings.colorScheme);
+  const [scheme, setScheme] = useState<'light' | 'dark'>(() => resolveScheme(colorScheme, systemScheme()));
   const match = useMemo(sampleMatch, []); // язык меняется с перерисовкой всего экрана (key)
   const state = useMemo(() => computeMatch(match), [match]);
   useFont(props.view.font);
