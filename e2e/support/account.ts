@@ -2,8 +2,10 @@
 // и page object экрана «Профиль». Спеки аккаунта идут в проекте `backend` — против сборки с VITE_API_URL = API_URL
 // (см. playwright.config.ts).
 
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { t as L } from '../../src/i18n';
+import type { SyncRequest } from '../../src/api/client';
+import { memorySyncServer, type MemorySyncServer } from '../../src/test/syncServer';
 
 /** Адрес API в e2e-сборке (такой же — в playwright.config.ts). Хоста нет: все запросы ловит ApiStub. */
 export const API_URL = 'https://api.klabor.test';
@@ -62,18 +64,22 @@ const profileJson = (u: E2EUser) => ({
 });
 
 /**
- * Сервер-заглушка по контракту docs/API.md: /v1/health, /v1/auth/telegram, /v1/me и картинка аватара.
+ * Сервер-заглушка по контракту docs/API.md: /v1/health, /v1/auth/telegram, /v1/me, /v1/sync и картинка аватара.
  * down — сервер недоступен (запросы обрываются); authError — вход отвечает ошибкой.
+ * syncServer — данные синхронизации в памяти; один и тот же на два «телефона» — передать в install обоим.
  */
 export class ApiStub {
   down = false;
   authError: { status: number; code: string } | null = null;
   readonly calls: { method: string; path: string; body: unknown; auth: string | undefined }[] = [];
 
-  private constructor(readonly user: E2EUser) {}
+  private constructor(
+    readonly user: E2EUser,
+    readonly syncServer: MemorySyncServer,
+  ) {}
 
-  static async install(page: Page, user: E2EUser = ALICE): Promise<ApiStub> {
-    const stub = new ApiStub(user);
+  static async install(page: Page, user: E2EUser = ALICE, syncServer: MemorySyncServer = memorySyncServer()): Promise<ApiStub> {
+    const stub = new ApiStub(user, syncServer);
     // Маршрут добавлен после общего «наружу не ходим» из фикстуры — он главнее.
     await page.route(`${API_URL}/**`, async (route) => {
       const req = route.request();
@@ -93,6 +99,9 @@ export class ApiStub {
         case '/v1/auth/telegram':
           if (stub.authError) return json(stub.authError.status, { error: { code: stub.authError.code, message: 'e2e' } });
           return json(200, { token: 'e2e-token', expiresAt: new Date(Date.now() + 30 * 864e5).toISOString(), user: profileJson(stub.user) });
+        case '/v1/sync':
+          if (req.headers().authorization !== 'Bearer e2e-token') return json(401, { error: { code: 'unauthorized', message: 'e2e' } });
+          return json(200, stub.syncServer.handle(req.postDataJSON() as SyncRequest, stub.user.id));
         case '/v1/me':
           if (req.headers().authorization !== 'Bearer e2e-token') return json(401, { error: { code: 'unauthorized', message: 'e2e' } });
           return json(200, { user: profileJson(stub.user) });
@@ -168,8 +177,41 @@ export class ProfilePage {
     if (inTelegram) await this.page.evaluate(() => (window as unknown as { __tgBack: () => void }).__tgBack());
     else await this.page.getByRole('button', { name: L('Назад'), exact: true }).click();
   }
+  /** Строка «Последняя синхронизация» (с подсказкой «не синхронизировано (N)»). */
+  get syncRow(): Locator {
+    return this.page.locator('.list-row', { hasText: L('Последняя синхронизация') });
+  }
+  /** «Синхронизировать сейчас». */
+  async syncNow() {
+    await this.page.getByRole('button', { name: L('Синхронизировать сейчас'), exact: true }).click();
+  }
   /** Что лежит в localStorage под ключом сессии. */
   savedSession(): Promise<unknown> {
     return this.page.evaluate(() => JSON.parse(localStorage.getItem('dn-auth') ?? 'null') as unknown);
   }
+}
+
+/**
+ * Второй «телефон» того же игрока: отдельный браузерный контекст (свой localStorage), те же настройки экрана,
+ * что у проекта, наружу не ходим. Сервер-заглушка — общий с первым телефоном (syncServer).
+ */
+export async function secondPhone(
+  browser: Browser,
+  baseURL: string,
+  syncServer: MemorySyncServer,
+): Promise<{ page: Page; api: ApiStub; context: BrowserContext }> {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    locale: 'ru-RU',
+    timezoneId: 'Europe/Kyiv',
+    colorScheme: 'light',
+  });
+  const page = await context.newPage();
+  await page.route('**/*', (route) => (route.request().url().startsWith(baseURL) ? route.continue() : route.abort()));
+  page.on('dialog', (d) => void d.dismiss());
+  const api = await ApiStub.install(page, ALICE, syncServer);
+  await openInTelegram(page);
+  return { page, api, context };
 }
