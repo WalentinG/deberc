@@ -10,6 +10,8 @@ export type ErrorCode =
   | 'unauthorized'
   | 'token_expired'
   | 'not_found'
+  | 'payload_too_large'
+  | 'too_many_changes'
   | 'misconfigured'
   | 'internal'
 

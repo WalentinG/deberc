@@ -6,6 +6,8 @@ import { fail } from './errors.ts'
 import { validateInitData } from './telegram.ts'
 import { issueToken, verifyToken } from './token.ts'
 import { VERSION } from './version.ts'
+import { MAX_BODY_BYTES, MAX_PUSH_CHANGES, parseCursor } from './sync.ts'
+import type { Context } from 'hono'
 
 /**
  * Окружение запроса: настройки (env / .env на своём сервере, wrangler.toml и секреты в Workers)
@@ -86,21 +88,62 @@ export function createApp(opts: AppOptions = {}) {
     return c.json({ token, expiresAt: new Date(expiresAt * 1000).toISOString(), user })
   })
 
-  app.get('/me', async (c) => {
-    if (!c.env.JWT_SECRET) return fail(c, 500, 'misconfigured', 'Server secrets are not configured')
+  type Ctx = Context<{ Bindings: Bindings }>
+
+  /** Пользователь по Bearer-токену или готовый ответ с ошибкой (401 / 500). */
+  async function requireUser(c: Ctx): Promise<{ userId: number } | { error: Response }> {
+    if (!c.env.JWT_SECRET) return { error: fail(c, 500, 'misconfigured', 'Server secrets are not configured') }
     const header = c.req.header('Authorization') ?? ''
     const m = /^Bearer\s+(\S+)$/i.exec(header)
-    if (!m?.[1]) return fail(c, 401, 'unauthorized', 'Missing Bearer token')
-
+    if (!m?.[1]) return { error: fail(c, 401, 'unauthorized', 'Missing Bearer token') }
     const t = await verifyToken(m[1], c.env.JWT_SECRET, nowSec())
     if (!t.ok) {
-      return t.reason === 'expired'
-        ? fail(c, 401, 'token_expired', 'Session token expired, sign in again')
-        : fail(c, 401, 'unauthorized', 'Invalid session token')
+      return {
+        error:
+          t.reason === 'expired'
+            ? fail(c, 401, 'token_expired', 'Session token expired, sign in again')
+            : fail(c, 401, 'unauthorized', 'Invalid session token'),
+      }
     }
-    const user = await getStorage(c.env).users.findById(t.userId)
+    return { userId: t.userId }
+  }
+
+  app.get('/me', async (c) => {
+    const auth = await requireUser(c)
+    if ('error' in auth) return auth.error
+    const user = await getStorage(c.env).users.findById(auth.userId)
     if (!user) return fail(c, 401, 'unauthorized', 'User not found, sign in again')
     return c.json({ user })
+  })
+
+  app.post('/sync', async (c) => {
+    const auth = await requireUser(c)
+    if ('error' in auth) return auth.error
+    const storage = getStorage(c.env)
+    if (!(await storage.users.findById(auth.userId))) return fail(c, 401, 'unauthorized', 'User not found, sign in again')
+
+    if (Number(c.req.header('Content-Length') ?? 0) > MAX_BODY_BYTES) {
+      return fail(c, 413, 'payload_too_large', `Body is larger than ${MAX_BODY_BYTES} bytes, send fewer changes`)
+    }
+    const text = await c.req.text()
+    if (text.length > MAX_BODY_BYTES) return fail(c, 413, 'payload_too_large', `Body is larger than ${MAX_BODY_BYTES} bytes, send fewer changes`)
+    let body: unknown
+    try {
+      body = JSON.parse(text)
+    } catch {
+      return fail(c, 400, 'bad_request', 'Body must be JSON: { "cursor": string, "changes": Change[] }')
+    }
+    const b = (body ?? {}) as { cursor?: unknown; changes?: unknown }
+    const cursor = parseCursor(b.cursor)
+    const changes = b.changes === undefined ? [] : b.changes
+    if (typeof body !== 'object' || body === null || Array.isArray(body) || cursor === null || !Array.isArray(changes)) {
+      return fail(c, 400, 'bad_request', 'Body must be JSON: { "cursor": string, "changes": Change[] }')
+    }
+    if (changes.length > MAX_PUSH_CHANGES) {
+      return fail(c, 400, 'too_many_changes', `At most ${MAX_PUSH_CHANGES} changes per request`)
+    }
+    const result = await storage.sync.sync(auth.userId, changes, cursor, nowMs())
+    return c.json({ ...result, serverTime: new Date(nowMs()).toISOString() })
   })
 
   app.notFound((c) => fail(c, 404, 'not_found', `No route ${c.req.method} ${c.req.path}`))
