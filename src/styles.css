@@ -1003,17 +1003,51 @@ html.keyboard-open .screen__footer .btn {
   padding: 12px 0 4px;
   text-align: center;
 }
-/* Кубок победителей: небольшой, золотой (как корона беллы), на мягкой подложке. */
-.end-trophy {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 4px;
-  border-radius: 50%;
+/* Венок победителя на итогах: золотой лавр (как корона беллы), внутри мелко «Победа» и крупно имя. */
+.end-wreath {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 170px;
+  margin-bottom: -4px;
+}
+.end-wreath__laurel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   color: var(--dn-warning);
-  background: var(--dn-warning-soft);
+}
+.end-wreath__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 128px;
+  line-height: 1.1;
+}
+.end-wreath__kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dn-hint);
+}
+.end-wreath__name {
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.end-wreath__name--l {
+  font-size: 34px;
+}
+.end-wreath__name--m {
+  font-size: 24px;
+}
+.end-wreath__name--s {
+  font-size: 18px;
 }
 .hero__title {
   font-size: 30px;
@@ -2802,16 +2836,13 @@ html.theme-newyear .score-card {
   transform: rotate(-24deg);
   pointer-events: none;
 }
-html.theme-newyear .end-trophy {
-  position: relative;
-}
-.decor-hat--trophy {
+.decor-hat--wreath {
   position: absolute;
-  width: 32px;
-  height: 27px;
-  left: 0;
-  top: -12px;
-  transform: rotate(-22deg);
+  width: 34px;
+  height: 29px;
+  left: 30px;
+  top: 4px;
+  transform: rotate(-24deg);
 }
 .decor-garland {
   width: 100%;

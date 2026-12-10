@@ -4,7 +4,7 @@ import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
 import { endSummary } from '../components/endSummary';
 import { resolveLedgerView } from '../components/ledgerView';
 import { MatchChart } from '../components/MatchChart';
-import { TROPHY_SVG } from '../components/trophy';
+import { Laurel } from '../components/Laurel';
 import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
 import { SantaHat } from '../components/Decor';
@@ -90,20 +90,24 @@ export function EndScreen({ matchId }: { matchId: string }) {
       />
 
       <div className="hero">
-        {winner && (
-          <span className="end-trophy" role="img" aria-label={tr('Кубок')}>
-            <SantaHat className="decor-hat--trophy" />
-            <svg
-              width={34}
-              height={34}
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              // Кубок — статичная строка из components/trophy.ts.
-              dangerouslySetInnerHTML={{ __html: TROPHY_SVG }}
-            />
-          </span>
+        {winner ? (
+          // Победитель — в лавровом венке: мелко «Победа», крупно имя. Целиком («Победа «Мы»») — для чтения с экрана.
+          <div className="end-wreath" data-testid="end-wreath">
+            <Laurel className="end-wreath__laurel" />
+            <SantaHat className="decor-hat--wreath" />
+            <span className="end-wreath__text">
+              <span className="end-wreath__kicker" aria-hidden="true">
+                {tr('Победа')}
+              </span>
+              <span className={`end-wreath__name end-wreath__name--${nameSize(match.teams[winner].name)}`} aria-hidden="true">
+                «{match.teams[winner].name}»
+              </span>
+              <span className="sr-only">{sum.status}</span>
+            </span>
+          </div>
+        ) : (
+          <div className="hero__title">{sum.status}</div>
         )}
-        <div className="hero__title">{sum.status}</div>
         {/* Счёт — сразу под победителем, без отдельной карточки: статистика и график поднимаются выше. */}
         <div className="end-score">
           {(['A', 'B'] as const).map((t) => (
@@ -178,4 +182,10 @@ export function EndScreen({ matchId }: { matchId: string }) {
       {sum.chart && <MatchChart chart={sum.chart} names={sum.names} />}
     </Screen>
   );
+}
+
+/** Размер имени в венке: длинное — мельче, чтобы поместилось между ветками. */
+function nameSize(name: string): 'l' | 'm' | 's' {
+  const n = [...name].length;
+  return n <= 6 ? 'l' : n <= 10 ? 'm' : 's';
 }

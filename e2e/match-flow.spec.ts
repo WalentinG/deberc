@@ -116,8 +116,8 @@ test.describe('партия от начала до конца', () => {
     await app.playHand('Одесса', 162, 'Нет, записать так');
     await app.expectEnd('Победа «Одесса»');
     await expect(app.page.getByText(/2 сдачи/)).toBeVisible();
-    // Кубок над победителем; статистика — по секции на пару: пометок не было (нули не показываем), обе сдачи сыграли «Одесса».
-    await expect(app.page.getByRole('img', { name: 'Кубок' })).toBeVisible();
+    // Венок победителя с именем; статистика — по секции на пару: пометок не было (нули не показываем), обе сдачи сыграли «Одесса».
+    await expect(app.page.getByTestId('end-wreath')).toContainText('«Одесса»');
     await app.expectEndMarks('Одесса', []);
     await app.expectEndMarks('Киев', []);
     await app.expectEndStat('Одесса', 'Сыграли игр', '2 из 2');

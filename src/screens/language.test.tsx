@@ -279,7 +279,7 @@ describe('украинский интерфейс: ключевые экраны
     expect([...theirs.querySelectorAll('.end-mark')].map((n) => n.getAttribute('aria-label')!.split(':')[0])).toEqual(['Бейти', 'Лижі', 'Штрафи']);
     // График партії: підписи й легенда — українською.
     expect(screen.getByRole('group', { name: 'Графік партії' }).querySelector('.end-chart__legend')!.textContent).toContain('бейт');
-    expect(screen.getByRole('img', { name: 'Кубок' })).toBeTruthy();
+    expect(document.querySelector('.end-wreath__kicker')!.textContent).toBe('Перемога');
     expect(ours.querySelector('.team-stats__extra')!.textContent).toContain('За слово');
     expect(ours.querySelector('.team-stats__extra')!.textContent).toContain('Найкраща роздача');
     expect(ours.textContent).toContain('1 з 1');

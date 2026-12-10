@@ -833,7 +833,8 @@ export class App {
 
   /** Итоги партии открыты (победная сдача завершает партию сама; законченная партия из списков открывается на них). */
   async expectEnd(title: string) {
-    await expect(this.page.locator('.hero__title')).toHaveText(L(title));
+    // С победителем заголовок — в венке («Победа» + имя), целиком — скрытой строкой для чтения с экрана.
+    await expect(this.page.locator('.hero__title, .end-wreath .sr-only')).toHaveText(L(title));
   }
 
   /** Пометки пары на экране итогов (как в записке, только ненулевые): ['Бэйты: ×2', 'Штрафы: −100']. */

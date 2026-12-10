@@ -168,21 +168,30 @@ describe('Конец партии: пометки — как в записке',
   });
 });
 
-describe('Конец партии: кубок и график', () => {
+describe('Конец партии: венок и график', () => {
   const chart = () => screen.queryByRole('group', { name: 'График партии' });
 
-  it('есть победитель — небольшой кубок над «Победа «Мы»»', () => {
+  it('есть победитель — вместо кубка лавровый венок: внутри мелко «Победа», крупно имя; целиком — для чтения с экрана', () => {
     openEnd({ hands: realistic });
-    const cup = screen.getByRole('img', { name: 'Кубок' });
-    expect(cup.className).toBe('end-trophy');
-    expect(cup.querySelector('svg')).toBeTruthy();
-    expect(cup.compareDocumentPosition(screen.getByText('Победа «Мы»')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const wreath = screen.getByTestId('end-wreath');
+    expect(wreath.querySelector('svg.end-wreath__laurel')).toBeTruthy();
+    expect(wreath.querySelector('.end-wreath__kicker')!.textContent).toBe('Победа');
+    expect(wreath.querySelector('.end-wreath__name')!.textContent).toBe('«Мы»');
+    expect(within(wreath).getByText('Победа «Мы»').className).toBe('sr-only');
+    expect(screen.queryByRole('img', { name: 'Кубок' })).toBeNull();
+    // Счёт — под венком.
+    expect(wreath.compareDocumentPosition(document.querySelector('.end-score')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('без победителя — без кубка', () => {
+  it('длинное имя в венке — мельче, чтобы поместилось', () => {
+    openEnd({ hands: realistic, names: { A: 'Одесса-Мама', B: 'Киев' } });
+    expect(document.querySelector('.end-wreath__name')!.className).toContain('end-wreath__name--s');
+  });
+
+  it('без победителя — без венка, просто «Партия завершена»', () => {
     openEnd({ hands: [hands.made()] });
     expect(screen.getByText('Партия завершена')).toBeTruthy();
-    expect(screen.queryByRole('img', { name: 'Кубок' })).toBeNull();
+    expect(screen.queryByTestId('end-wreath')).toBeNull();
   });
 
   it('график внизу, под статистикой: линии обеих пар, цель пунктиром, события сдач полосками, легенда', () => {
@@ -255,7 +264,7 @@ describe('Конец партии: вид экрана', () => {
     expect(within(pill).getAllByRole('button').every((b) => b.querySelector('svg') && b.textContent === '')).toBe(true);
     expect(screen.queryByRole('button', { name: /^Ещё/ })).toBeNull();
     expect(footer.contains(button('Посмотреть записку'))).toBe(false);
-    expect(screen.getByText('Победа «Мы»').className).toBe('hero__title');
+    expect(screen.getByText('Победа «Мы»').closest('.hero')).toBeTruthy();
     expect(document.querySelector('.end-score__team--win .end-score__total')!.textContent).toBe('1019');
     expect(screen.queryByRole('button', { name: /Поделиться в чат|Поделиться картинкой/ })).toBeNull();
   });
