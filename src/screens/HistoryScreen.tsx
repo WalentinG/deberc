@@ -6,7 +6,7 @@ import type { MatchState } from '../domain/scoring';
 import { useSeriesPrefs } from '../components/SeriesBits';
 import { Icon } from '../components/Icon';
 import type { Match, TeamId } from '../domain/types';
-import { dayMonth, handsCount, matchesCount, shortDate } from '../format';
+import { dayMonth, handsCount, matchesCount } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { IconButton } from '../components/Button';
@@ -149,8 +149,8 @@ function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
   const time = new Date(match.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const details =
     match.finishedAt === null
-      ? `${shortDate(match.createdAt)}, ${time} · ${tr('идёт')} · ${tr(`сдача ${match.hands.length + 1}`)}`
-      : `${shortDate(match.createdAt)} · ${handsCount(match.hands.length)}`;
+      ? `${time} · ${tr(`сдача ${match.hands.length + 1}`)}`
+      : `${time} · ${handsCount(match.hands.length)}`;
   const prefix = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ` : '';
 
   return (

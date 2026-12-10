@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.63.1',
+    date: '2026-12-10',
+    title: 'История — короче',
+    items: ['В истории под счётом — только время и число сдач: дата и так слева, а «идёт» — на метке справа.'],
+  },
+  {
     version: '0.63.0',
     date: '2026-12-10',
     title: 'Аккаунт через Telegram и общий доступ',
