@@ -23,6 +23,7 @@ export function start(config: Config, opts: { now?: () => number; log?: (msg: st
     JWT_SECRET: config.jwtSecret,
     AUTH_MAX_AGE_SECONDS: config.authMaxAgeSeconds,
     ALLOWED_ORIGINS: config.allowedOrigins,
+    BOT_APP_URL: config.botAppUrl,
   }
   const app = createApp({ now: opts.now })
 

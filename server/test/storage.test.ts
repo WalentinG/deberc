@@ -21,6 +21,7 @@ describe('хранилище подменяется через интерфей�
         findById: async (id) => saved.get(id) ?? null,
       },
       sync: { sync: async () => ({ changes: [], cursor: '0', hasMore: false, rejected: [] }) },
+      sharing: {} as Storage['sharing'],
     }
     const app = createApp({ now: () => T0, storage: () => memory })
     const env = { DB: undefined as never, BOT_TOKEN, JWT_SECRET }

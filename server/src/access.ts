@@ -63,3 +63,45 @@ export async function addOwner(db: Db, type: Entity['type'], id: string, userId:
     .bind(type, id, userId, nowIso)
     .run()
 }
+
+/**
+ * Выдать роль (не понижая): нет записи — добавить; была слабее — поднять. Владельца не трогаем.
+ * true — доступ появился или вырос (тогда новому участнику надо переотдать записи: sync.resync).
+ */
+export async function grantRole(
+  db: Db,
+  type: Entity['type'],
+  id: string,
+  userId: number,
+  role: Exclude<Role, 'owner'>,
+  nowIso: string,
+): Promise<{ changed: boolean; role: Role; isNew: boolean }> {
+  const cur = await db
+    .prepare('SELECT role FROM members WHERE entity_type = ? AND entity_id = ? AND user_id = ?')
+    .bind(type, id, userId)
+    .first<{ role: Role }>()
+  if (cur && RANK[cur.role] >= RANK[role]) return { changed: false, role: cur.role, isNew: false }
+  if (cur) {
+    await db.prepare('UPDATE members SET role = ? WHERE entity_type = ? AND entity_id = ? AND user_id = ?').bind(role, type, id, userId).run()
+    return { changed: true, role, isNew: false }
+  }
+  await db
+    .prepare('INSERT INTO members (entity_type, entity_id, user_id, role, created_at) VALUES (?, ?, ?, ?, ?)')
+    .bind(type, id, userId, role, nowIso)
+    .run()
+  return { changed: true, role, isNew: true }
+}
+
+/** Есть ли у двух пользователей общая партия или группа (для «С кем играл» и автодоступа игрокам). */
+export async function shareSomething(db: Db, a: number, b: number): Promise<boolean> {
+  const row = await db
+    .prepare(
+      `SELECT 1 AS ok FROM members x JOIN members y ON y.entity_type = x.entity_type AND y.entity_id = x.entity_id
+        WHERE x.user_id = ? AND y.user_id = ? LIMIT 1`,
+    )
+    .bind(a, b)
+    .first<{ ok: number }>()
+  return Boolean(row)
+}
+
+export const roleRank = (r: Role | null): number => (r ? RANK[r] : 0)

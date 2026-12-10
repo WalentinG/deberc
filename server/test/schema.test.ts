@@ -7,7 +7,7 @@ describe('миграции', () => {
   const match = (id: string, owner: number) =>
     `INSERT INTO matches (id, owner_id, data, updated_at, seq, created_at, server_updated_at) VALUES ('${id}', ${owner}, '{}', 1, 1, 'x', 'x')`
 
-  it('создают users, groups, matches, hands, members; повторное применение безопасно', () => {
+  it('создают users, groups, matches, hands, members, invites; повторное применение безопасно', () => {
     const db = openSqlite()
     applyMigrations(db)
     applyMigrations(db)
@@ -18,7 +18,8 @@ describe('миграции', () => {
     expect(() => db.exec(`INSERT INTO hands (match_id, id, data, updated_at, seq, created_at, server_updated_at) VALUES ('nope', 'h1', '{}', 1, 2, 'x', 'x')`)).toThrow()
     expect(() => db.exec(`INSERT INTO members (entity_type, entity_id, user_id, role, created_at) VALUES ('match', 'm1', 1, 'admin', 'x')`)).toThrow()
     expect(db.getSync('SELECT seq FROM sync_counter')).toEqual({ seq: 0 })
-    expect(db.getSync('SELECT COUNT(*) AS n FROM schema_migrations')).toEqual({ n: 2 })
+    expect(db.getSync('SELECT COUNT(*) AS n FROM schema_migrations')).toEqual({ n: 3 })
+    expect(() => db.exec(`INSERT INTO invites (code, entity_type, entity_id, kind, role, created_by, created_at, expires_at) VALUES ('c', 'match', 'm1', 'match', 'owner', 1, 'x', 'x')`)).toThrow()
   })
 
   it('база до учёта миграций (0001 без журнала): 0001 доприменяется, черновик matches заменяется, данные users целы', () => {

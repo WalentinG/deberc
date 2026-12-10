@@ -12,6 +12,8 @@ export interface Config {
   dbPath: string
   allowedOrigins?: string
   authMaxAgeSeconds?: string
+  /** Ссылка на Mini App (https://t.me/<бот>/<приложение>) — для поля url в приглашениях. */
+  botAppUrl?: string
 }
 
 export class ConfigError extends Error {}
@@ -40,6 +42,7 @@ export function loadConfig(env: Record<string, string | undefined>, baseDir: str
     dbPath,
     allowedOrigins: env.ALLOWED_ORIGINS?.trim() || undefined,
     authMaxAgeSeconds: env.AUTH_MAX_AGE_SECONDS?.trim() || undefined,
+    botAppUrl: env.BOT_APP_URL?.trim() || undefined,
   }
 }
 

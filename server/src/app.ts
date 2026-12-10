@@ -8,6 +8,8 @@ import { issueToken, verifyToken } from './token.ts'
 import { VERSION } from './version.ts'
 import { MAX_BODY_BYTES, MAX_PUSH_CHANGES, parseCursor } from './sync.ts'
 import type { Context } from 'hono'
+import { INVITE_ROLES, SHARE_ENTITIES, ShareFailure, type InviteRole, type ShareEntity } from './sharing.ts'
+import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
 /**
  * Окружение запроса: настройки (env / .env на своём сервере, wrangler.toml и секреты в Workers)
@@ -21,6 +23,8 @@ export interface Bindings {
   AUTH_MAX_AGE_SECONDS?: string
   /** Разрешённые Origin через запятую (по умолчанию — DEFAULT_ORIGINS). */
   ALLOWED_ORIGINS?: string
+  /** Ссылка на Mini App для приглашений: https://t.me/<бот>/<приложение>. Нет — url в приглашении null. */
+  BOT_APP_URL?: string
 }
 
 export const DEFAULT_ORIGINS = ['https://walenting.github.io', 'http://localhost:5173', 'http://127.0.0.1:5173']
@@ -46,7 +50,7 @@ export function createApp(opts: AppOptions = {}) {
       : DEFAULT_ORIGINS
     return cors({
       origin: (origin) => (allowed.includes(origin) ? origin : null),
-      allowMethods: ['GET', 'POST', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Authorization', 'Content-Type'],
       maxAge: 86400,
     })(c, next)
@@ -145,6 +149,133 @@ export function createApp(opts: AppOptions = {}) {
     const result = await storage.sync.sync(auth.userId, changes, cursor, nowMs())
     return c.json({ ...result, serverTime: new Date(nowMs()).toISOString() })
   })
+
+  // ------------------------------------------------------------------ общий доступ (docs/API.md → «Общий доступ»)
+
+  /** Пользователь по токену, который есть в базе, — или ответ-ошибка. */
+  async function signedIn(c: Ctx): Promise<{ userId: number; storage: Storage } | { error: Response }> {
+    const auth = await requireUser(c)
+    if ('error' in auth) return auth
+    const storage = getStorage(c.env)
+    if (!(await storage.users.findById(auth.userId))) return { error: fail(c, 401, 'unauthorized', 'User not found, sign in again') }
+    return { userId: auth.userId, storage }
+  }
+
+  const SHARE_STATUS: Record<ShareFailure['code'], ContentfulStatusCode> = {
+    bad_request: 400,
+    not_found: 404,
+    forbidden: 403,
+    invite_not_found: 404,
+    invite_expired: 410,
+    invite_revoked: 410,
+    member_not_found: 404,
+  }
+
+  /** Обработчик общего доступа: вход, затем fn; ShareFailure → ошибка с кодом. */
+  const share =
+    (fn: (c: Ctx, userId: number, storage: Storage) => Promise<Response>) =>
+    async (c: Ctx): Promise<Response> => {
+      const who = await signedIn(c)
+      if ('error' in who) return who.error
+      try {
+        return await fn(c, who.userId, who.storage)
+      } catch (e) {
+        if (e instanceof ShareFailure) return fail(c, SHARE_STATUS[e.code], e.code, e.code.replace(/_/g, ' '))
+        throw e
+      }
+    }
+
+  const readJson = async (c: Ctx): Promise<Record<string, unknown>> => {
+    try {
+      const v = (await c.req.json()) as unknown
+      if (typeof v === 'object' && v !== null && !Array.isArray(v)) return v as Record<string, unknown>
+    } catch {
+      /* ниже — bad_request */
+    }
+    throw new ShareFailure('bad_request')
+  }
+  const isEntity = (v: unknown): v is ShareEntity => SHARE_ENTITIES.includes(v as ShareEntity)
+  const isRole = (v: unknown): v is InviteRole => INVITE_ROLES.includes(v as InviteRole)
+  const ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/
+  const entityParams = (c: Ctx): { entity: ShareEntity; id: string } => {
+    const entity = c.req.param('entity')
+    const id = c.req.param('id') ?? ''
+    if (!isEntity(entity) || !ID_RE.test(id)) throw new ShareFailure('bad_request')
+    return { entity, id }
+  }
+  const memberParam = (c: Ctx): number => {
+    const n = Number(c.req.param('userId'))
+    if (!Number.isSafeInteger(n) || n <= 0) throw new ShareFailure('bad_request')
+    return n
+  }
+  const inviteUrl = (c: Ctx, code: string) => {
+    const base = c.env.BOT_APP_URL?.trim().replace(/\/+$/, '')
+    return base ? `${base}?startapp=${code}` : null
+  }
+
+  app.post(
+    '/invites',
+    share(async (c, userId, storage) => {
+      const b = await readJson(c)
+      if (!isEntity(b.entity) || typeof b.id !== 'string' || !ID_RE.test(b.id) || !isRole(b.role)) throw new ShareFailure('bad_request')
+      const inv = await storage.sharing.createInvite(userId, b.entity, b.id, b.role, nowMs())
+      return c.json({ ...inv, url: inviteUrl(c, inv.code) }, 201)
+    }),
+  )
+
+  app.get(
+    '/invites/:code',
+    share(async (c, userId, storage) => c.json(await storage.sharing.preview(userId, c.req.param('code') ?? '', nowMs()))),
+  )
+
+  app.post(
+    '/invites/:code/accept',
+    share(async (c, userId, storage) => c.json(await storage.sharing.accept(userId, c.req.param('code') ?? '', nowMs()))),
+  )
+
+  app.delete(
+    '/invites/:code',
+    share(async (c, userId, storage) => c.json(await storage.sharing.revoke(userId, c.req.param('code') ?? '', nowMs()))),
+  )
+
+  app.get(
+    '/access/:entity/:id',
+    share(async (c, userId, storage) => {
+      const { entity, id } = entityParams(c)
+      return c.json(await storage.sharing.access(userId, entity, id, nowMs()))
+    }),
+  )
+
+  app.put(
+    '/members/:entity/:id/:userId',
+    share(async (c, userId, storage) => {
+      const { entity, id } = entityParams(c)
+      const b = await readJson(c)
+      if (!isRole(b.role)) throw new ShareFailure('bad_request')
+      return c.json(await storage.sharing.setRole(userId, entity, id, memberParam(c), b.role))
+    }),
+  )
+
+  app.delete(
+    '/members/:entity/:id/:userId',
+    share(async (c, userId, storage) => {
+      const { entity, id } = entityParams(c)
+      return c.json(await storage.sharing.removeMember(userId, entity, id, memberParam(c)))
+    }),
+  )
+
+  app.get(
+    '/people',
+    share(async (c, userId, storage) => c.json({ people: await storage.sharing.people(userId) })),
+  )
+
+  app.get(
+    '/shared',
+    share(async (c, userId, storage) => {
+      const { lastWith: _l, ...rest } = await storage.sharing.shared(userId)
+      return c.json(rest)
+    }),
+  )
 
   app.notFound((c) => fail(c, 404, 'not_found', `No route ${c.req.method} ${c.req.path}`))
   app.onError((err, c) => {

@@ -6,7 +6,7 @@
 // Каждое изменение на сервере получает номер seq из общего счётчика; клиент забирает всё, что после его курсора.
 // Счёт сервер не считает и не хранит.
 
-import { addOwner, canWrite, READABLE_GROUP, READABLE_MATCH, type Entity } from './access.ts'
+import { addOwner, canWrite, grantRole, READABLE_GROUP, READABLE_MATCH, shareSomething, type Entity } from './access.ts'
 import type { Db } from './db.ts'
 
 export type ChangeType = 'group' | 'match' | 'hand'
@@ -128,6 +128,22 @@ const matchGroups = (data: Record<string, unknown> | undefined) => ({
   roundRobinId: isObject(data?.roundRobin) && typeof data.roundRobin.id === 'string' ? data.roundRobin.id : null,
 })
 
+/** Telegram id игроков за столом из данных партии (teams.*.userIds, roundRobin.userIds) — см. playerIds на телефоне. */
+export function playerIds(data: Record<string, unknown> | undefined | null): number[] {
+  const out = new Set<number>()
+  const take = (v: unknown) => {
+    if (!Array.isArray(v)) return
+    for (const x of v) if (typeof x === 'number' && Number.isSafeInteger(x) && x > 0) out.add(x)
+  }
+  const teams = isObject(data?.teams) ? data.teams : {}
+  for (const t of Object.values(teams)) if (isObject(t)) take(t.userIds)
+  if (isObject(data?.roundRobin)) take(data.roundRobin.userIds)
+  return [...out]
+}
+
+/** Что «переотдать» новому участнику: партия или группа целиком. */
+export type Target = { type: 'match' | 'group'; id: string }
+
 const matchEntity = (m: Pick<MatchRow, 'id' | 'owner_id' | 'series_id' | 'round_robin_id'>): Entity => ({
   type: 'match',
   id: m.id,
@@ -241,6 +257,7 @@ export function createSync(db: Db) {
         .bind(c.id, userId, groups.seriesId, groups.roundRobinId, dataJson ?? '{}', c.updatedAt, deletedAt, await nextSeq(), userId, nowIso, nowIso)
         .run()
       await addOwner(db, 'match', c.id, userId, nowIso)
+      await grantPlayers(userId, userId, c.id, c.data, null, groups.roundRobinId, nowIso)
       return null
     }
 
@@ -262,7 +279,40 @@ export function createSync(db: Db) {
         await db.prepare('UPDATE hands SET seq = ? WHERE match_id = ? AND id = ?').bind(await nextSeq(), c.id, h.id).run()
       }
     }
+    if (c.data) await grantPlayers(userId, Number(existing.owner_id), c.id, c.data, JSON.parse(existing.data) as Record<string, unknown>, groups.roundRobinId, nowIso)
     return null
+  }
+
+  /**
+   * Игроки за столом с аккаунтом (выбраны по аватарке) получают доступ редактора: к круговой целиком
+   * (если писал её владелец), иначе — к партии. Только новые в этой правке (убранного владельцем не возвращаем
+   * при каждой следующей правке), только если пишет владелец партии и только тем, с кем у него уже есть общие
+   * партии («С кем играл») — чужой id так не подсунуть.
+   */
+  async function grantPlayers(
+    writer: number,
+    ownerId: number,
+    matchId: string,
+    data: Record<string, unknown> | undefined,
+    before: Record<string, unknown> | null,
+    roundRobinId: string | null,
+    nowIso: string,
+  ): Promise<void> {
+    if (writer !== ownerId) return
+    const had = new Set(playerIds(before))
+    const fresh = playerIds(data).filter((id) => id !== writer && !had.has(id))
+    if (fresh.length === 0) return
+    let target: Target | null = null
+    if (roundRobinId) {
+      const g = await getGroup(roundRobinId)
+      if (g && Number(g.owner_id) === writer) target = { type: 'group', id: roundRobinId }
+    }
+    target ??= { type: 'match', id: matchId }
+    for (const id of fresh) {
+      if (!(await shareSomething(db, writer, id))) continue
+      const r = await grantRole(db, target.type, target.id, id, 'editor', nowIso)
+      if (r.isNew) await resync(target)
+    }
   }
 
   async function applyHand(userId: number, c: Change, nowIso: string): Promise<RejectCode | null> {
@@ -290,6 +340,60 @@ export function createSync(db: Db) {
     return null
   }
 
+  /** Партии цели: сама партия или все партии группы (серии / круговой). */
+  async function targetMatches(t: Target): Promise<MatchRow[]> {
+    if (t.type === 'match') {
+      const m = await getMatch(t.id)
+      return m ? [m] : []
+    }
+    return (
+      await db.prepare('SELECT * FROM matches WHERE series_id = ? OR round_robin_id = ? ORDER BY created_at, id').bind(t.id, t.id).all<MatchRow>()
+    ).results
+  }
+
+  /**
+   * «Переотдать» записи цели: новые номера seq группе, её партиям и их сдачам. Курсор нового участника уже прошёл
+   * их старые номера — без этого он бы их никогда не получил. Остальные получат их ещё раз и применят идемпотентно.
+   * Вызывать внутри withLock (номера seq раздаются по очереди).
+   */
+  async function resync(t: Target): Promise<void> {
+    if (t.type === 'group') {
+      const g = await getGroup(t.id)
+      if (g) await db.prepare('UPDATE groups SET seq = ? WHERE id = ?').bind(await nextSeq(), g.id).run()
+    }
+    for (const m of await targetMatches(t)) {
+      await db.prepare('UPDATE matches SET seq = ? WHERE id = ?').bind(await nextSeq(), m.id).run()
+      if (m.deleted_at !== null) continue
+      const { results } = await db
+        .prepare('SELECT id FROM hands WHERE match_id = ? AND deleted_at IS NULL ORDER BY seq')
+        .bind(m.id)
+        .all<{ id: string }>()
+      for (const h of results) {
+        await db.prepare('UPDATE hands SET seq = ? WHERE match_id = ? AND id = ?').bind(await nextSeq(), m.id, h.id).run()
+      }
+    }
+  }
+
+  /** Всё живое по цели — в формате изменений /v1/sync (ответ на принятие приглашения). */
+  async function snapshot(t: Target): Promise<Change[]> {
+    const out: Change[] = []
+    if (t.type === 'group') {
+      const g = await getGroup(t.id)
+      if (g) out.push(toChange('group', g, Number(g.owner_id)))
+    }
+    const hands: Change[] = []
+    for (const m of await targetMatches(t)) {
+      if (m.deleted_at !== null) continue
+      out.push(toChange('match', m, Number(m.owner_id)))
+      const { results } = await db
+        .prepare('SELECT * FROM hands WHERE match_id = ? AND deleted_at IS NULL ORDER BY seq')
+        .bind(m.id)
+        .all<HandRow>()
+      for (const h of results) hands.push(toChange('hand', h, Number(m.owner_id)))
+    }
+    return [...out, ...hands]
+  }
+
   /** Принять пачку: сначала группы, потом партии, потом сдачи (сдаче нужна партия). */
   async function push(userId: number, raw: unknown[], nowMs: number): Promise<Rejected[]> {
     const nowIso = new Date(nowMs).toISOString()
@@ -310,7 +414,7 @@ export function createSync(db: Db) {
     return rejected
   }
 
-  const toChange = (type: ChangeType, r: Row & { match_id?: string }, ownerId: number): Change => {
+  function toChange(type: ChangeType, r: Row & { match_id?: string }, ownerId: number): Change {
     const c: Change = { type, id: r.id, updatedAt: Number(r.updated_at) }
     if (r.match_id) c.matchId = r.match_id
     if (r.deleted_at !== null) c.deleted = true
@@ -391,6 +495,8 @@ export function createSync(db: Db) {
       }),
     push,
     pull,
+    resync,
+    snapshot,
   }
 }
 
