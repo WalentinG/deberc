@@ -259,11 +259,3 @@ describe('матрица: способ × марс × был ли марс', () 
   });
 });
 
-describe('ставка с копейками', () => {
-  it('0,15 грн за очко: сумма до копеек; целая ставка — по-прежнему до целого', () => {
-    expect(stakeSum(stakeWith({ amount: 0.15, perPoints: 1, mars: 'none' }), 854, false)).toMatchObject({ base: 128.1, total: 128.1 });
-    expect(stakeSum(stakeWith({ amount: 0.15, perPoints: 1, mars: 'double' }), 333, true)).toMatchObject({ base: 49.95, marsExtra: 49.95, total: 99.9 });
-    // Целая ставка: 1 грн за 10 очков, разница 648 → 65 грн (как раньше).
-    expect(stakeSum(stakeWith({ amount: 1, perPoints: 10, mars: 'none' }), 648, false).total).toBe(65);
-  });
-});

@@ -6,7 +6,7 @@ import type { HandInput } from '../domain/types';
 import { DEFAULT_STAKE } from '../domain/stake';
 import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
-import { button, currentScreen, freshApp, group, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
+import { button, currentScreen, freshApp, group, isOn, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
 beforeEach(freshApp);
 
@@ -546,17 +546,16 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(matchById(matchId).stake).toEqual(stakeWith());
   });
 
-  it('ставка с копейками: «0,15» (или «0.15») грн за очко — сохраняется числом, в строке расчёта «0,15 грн за очко»', async () => {
+  it('валюта — выбор из трёх: грн (по умолчанию), коп, $; выбранная — в строке расчёта', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
-    const input = screen.getByLabelText('Ставка') as HTMLInputElement;
-    await user.clear(input);
-    await user.type(input, '0.155');
-    expect(input.value).toBe('0,15'); // точка → запятая, не больше двух знаков
-    await user.click(group('За сколько очков').getByRole('button', { name: 'за 1 очко' }));
+    const cur = group('Валюта');
+    expect(cur.getAllByRole('button').map((b) => b.textContent)).toEqual(['грн', 'коп', '$']);
+    expect(isOn(cur.getByRole('button', { name: 'грн' }))).toBe(true);
+    await user.click(cur.getByRole('button', { name: 'коп' }));
     await user.click(button('Сохранить'));
-    expect(matchById(matchId).stake).toMatchObject({ amount: 0.15, perPoints: 1 });
-    expect(line()).toContain('0,15 грн за очко');
+    expect(matchById(matchId).stake).toMatchObject({ currency: 'коп' });
+    expect(line()).toContain('1 коп за 10 очков');
   });
 
   it('в оконченной партии расчёт уже не поменять', async () => {

@@ -95,8 +95,7 @@ export const pointsCount = (n: number) =>
 
 /** Сумма с валютой: «60 грн», «15,5 грн». */
 export function money(sum: number, stake: Pick<Stake, 'currency'>): string {
-  // До копеек: хвосты плавающей точки не показываем («63,9», а не «63,900000001»).
-  return `${String(Math.round(sum * 100) / 100).replace('.', ',')} ${stake.currency}`.trim();
+  return `${String(sum).replace('.', ',')} ${stake.currency}`.trim();
 }
 
 /** «1 грн за 10 очков», «2 грн за очко»; за партию — «100 грн за партию». */
