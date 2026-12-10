@@ -270,6 +270,7 @@ function TablePlayers({ players, onChange, teamName }: { players: Players | unde
                   className="input"
                   type="text"
                   maxLength={16}
+                  aria-label={tr(`${teamName(t)}: игрок ${(i % 2) + 1}`)}
                   placeholder={tr('имя')}
                   value={cur.names[i] ?? ''}
                   onChange={(e) => edit(i, e.target.value)}

@@ -211,6 +211,8 @@ describe('украинский интерфейс: ключевые экраны
     ['справка: правила', { name: 'helpRules' }],
     ['справка: спорные сдачи', { name: 'helpDisputes' }],
     ['профиль (не вошли)', { name: 'profile' }],
+    ['приглашение (вне Telegram)', { name: 'invite', code: 'Ab3dEf9hIjKl' }],
+    ['общий доступ (нет связи)', { name: 'share', entity: 'roundRobin', id: 'rr1' }],
   ] as [string, Screen][])('%s', (_name, at) => {
     openUk(at);
     expect(untranslated()).toEqual([]);

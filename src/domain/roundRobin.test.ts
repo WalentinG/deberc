@@ -320,6 +320,26 @@ describe('новая партия круговой', () => {
     // Те же пары ещё раз — можно.
     expect(nextRoundRobinMatch(sum([m1]), 0).roundRobin.seats).toEqual({ A: [0, 1], B: [2, 3] });
   });
+
+  it('игроки с аккаунтом (выбраны по аватарке): userIds по местам — в круговой и в парах; следующая партия их переносит', () => {
+    const first = firstRoundRobinMatch('rr', PLAYERS, 1, 'A', to301, null, [11, null, 33, null]);
+    expect(first.roundRobin.userIds).toEqual([11, null, 33, null]);
+    expect(first.teams.A).toMatchObject({ players: ['Вася', 'Дима'], userIds: [11, 33] });
+    expect(first.teams.B.userIds).toEqual([null, null]);
+    const m1 = match(crush('A'), { id: 'a', createdAt: 1, finishedAt: 2, ...first });
+    const next = nextRoundRobinMatch(sum([m1]), 0);
+    expect(next.roundRobin.userIds).toEqual([11, null, 33, null]);
+    expect(next.teams.A.userIds).toEqual([11, null]);
+    expect(next.teams.B.userIds).toEqual([33, null]);
+    expect(roundRobinTemplate(sum([m1])).userIds).toEqual([11, null, 33, null]);
+  });
+
+  it('без выбранных по аватарке — как раньше: ни userIds, ни лишних полей', () => {
+    const first = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null, [null, null, null, null]);
+    expect(first.roundRobin.userIds).toBeUndefined();
+    expect(first.teams.A.userIds).toBeUndefined();
+    expect(roundRobinTemplate(sum([match([], { id: 'a', createdAt: 1, ...first })]))).not.toHaveProperty('userIds');
+  });
 });
 
 // ---------------------------------------------------------------------------------------------

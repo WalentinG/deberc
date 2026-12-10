@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { EMPTY_SHARED } from './api/shareModel';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveLedgerView } from './components/ledgerView';
 import { DEFAULT_PRESET } from './domain/rules';
@@ -444,6 +445,23 @@ describe('сохранение (localStorage)', () => {
     expect(store().matches[0]!.updatedAt).toBeUndefined();
     store().addHand('old', input());
     expect(store().matches[0]!.updatedAt).toBeGreaterThan(1);
+  });
+
+  it('старое сохранение без общего доступа (shared, people, userIds игроков) открывается: всё пусто, партии — свои', async () => {
+    await loadSaved({ matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands: [], finishedAt: null }] });
+    expect(store().shared).toEqual(EMPTY_SHARED);
+    expect(store().people).toEqual({ userId: null, list: [] });
+    expect(store().matches[0]!.teams.A.userIds).toBeUndefined();
+  });
+
+  it('реванш переносит игроков за столом, выбранных по аватарке', () => {
+    const id = store().createMatch(
+      { A: { name: 'Мы', players: ['Я', 'Боб'], userIds: [1, 2] }, B: { name: 'Вы', players: ['', ''] } },
+      klabor,
+      'A',
+    );
+    store().startDraft(store().matches.find((m) => m.id === id));
+    expect(store().draft!.players).toEqual({ names: ['Я', 'Боб', '', ''], userIds: [1, 2, null, null] });
   });
 
   it('изменения переживают «перезапуск»', async () => {

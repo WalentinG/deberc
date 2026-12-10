@@ -58,21 +58,22 @@ export function createShare(deps: ShareDeps): Share {
   async function must<T>(fn: (token: string) => Promise<T>): Promise<T> {
     if (deps.userId() === null || !deps.online()) throw new ShareError('offline');
     let failure: unknown = null;
+    // Ответ заворачиваем: undefined от call — «не получилось», а не пустой ответ (DELETE / PUT ничего не возвращают).
     const r = await deps.call(async (token) => {
       try {
-        return await fn(token);
+        return { value: await fn(token) };
       } catch (e) {
         // Ошибки 4xx — ответ по делу (просрочено, нет прав): не «нет связи», а причина для интерфейса.
         if (e instanceof ApiError && e.kind === 'http' && e.status >= 400 && e.status < 500 && e.status !== 401) {
           failure = e;
-          return undefined as T;
+          return undefined;
         }
         throw e;
       }
     });
     if (failure) throw new ShareError((failure as ApiError).code);
     if (r === undefined) throw new ShareError('offline');
-    return r;
+    return r.value;
   }
 
   function refresh(force = false): Promise<boolean> {
