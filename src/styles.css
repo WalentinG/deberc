@@ -68,6 +68,11 @@ html.is-fullscreen .preview-sticky {
 /* Открыта клавиатура телефона: нижние кнопки не прилипают к ней и не закрывают поле ввода. */
 html.keyboard-open .screen__footer {
   position: static;
+  padding-top: 0;
+}
+/* …и встают сразу под содержимым с обычным отступом, а не внизу экрана (под клавиатурой). */
+html.keyboard-open .screen__grow {
+  display: none;
 }
 .screen__grow {
   flex: 1;
