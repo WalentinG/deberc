@@ -13,6 +13,12 @@ export interface Release {
 
 export const CHANGELOG: Release[] = [
   {
+    version: '0.72.3',
+    date: '2026-12-10',
+    title: '«Написать автору» — в Telegram',
+    items: ['«Написать автору» в настройках теперь открывает чат с автором в Telegram.'],
+  },
+  {
     version: '0.72.2',
     date: '2026-12-10',
     title: 'Ввод сдачи: очки соперников и короткие имена',

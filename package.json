@@ -1,7 +1,7 @@
 {
   "name": "deberts-notes",
   "private": true,
-  "version": "0.72.2",
+  "version": "0.72.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "test:e2e:full": "E2E_FULL=1 playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:all": "npm test && npm run test:e2e"
+    "test:all": "npm test && npm run test:e2e",
+    "test:quick": "node scripts/quick-check.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
