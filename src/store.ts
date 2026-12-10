@@ -193,6 +193,8 @@ interface State {
   shared: SharedState;
   /** «С кем играл» (GET /v1/people) — кэш для выбора игроков без сети. userId — чей кэш. */
   people: { userId: number | null; list: PlayedWith[] };
+  /** По каким партиям / группам в этом запуске создали приглашение — их записка сверяется часто. Не сохраняется. */
+  liveHints: Record<string, true>;
   themeId: string;
   settings: AppSettings;
   /** Правила, с которыми создаётся новая партия. */
@@ -287,6 +289,7 @@ export const useStore = create<State>()(
       sync: SYNC_OFF_VIEW,
       shared: EMPTY_SHARED,
       people: { userId: null, list: [] },
+      liveHints: {},
       themeId: TELEGRAM_THEME_ID,
       settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },

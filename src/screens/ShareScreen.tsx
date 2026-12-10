@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { t, tr } from '../i18n';
-import { sharing, ShareError, useAccount, type AccessInfo, type Invite, type InviteRole, type Member, type ShareEntity } from '../api';
+import { sharing, ShareError, syncNow, useAccount, type AccessInfo, type Invite, type InviteRole, type Member, type ShareEntity } from '../api';
 import { inviteLink } from '../api/config';
 import { ActionSheet, type SheetAction } from '../components/ActionSheet';
 import { Avatar, fullName } from '../components/Avatar';
@@ -43,7 +43,18 @@ export function ShareScreen({ entity, id }: { entity: ShareEntity; id: string })
     if (!online) return;
     sharing
       .access(entity, id)
-      .then(setAccess)
+      .catch(async (e: unknown) => {
+        // Партию только что начали и она ещё не ушла на сервер (пауза перед отправкой) — отправим сейчас и спросим снова.
+        if (!(e instanceof ShareError) || e.code !== 'not_found') throw e;
+        await syncNow();
+        return sharing.access(entity, id);
+      })
+      .then((a) => {
+        setAccess(a);
+        setError(null);
+        // Кто-то присоединился — роли и аватарки на телефоне тоже обновим.
+        void sharing.refresh();
+      })
       .catch((e: unknown) => setError(e instanceof ShareError ? e.code : 'internal'));
   }, [entity, id, online]);
   useEffect(load, [load]);

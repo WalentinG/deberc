@@ -21,6 +21,8 @@ export interface E2EUser {
 
 export const ALICE: E2EUser = { id: 111, firstName: 'Alice', lastName: 'Doe', username: 'alice', photoUrl: `${API_URL}/userpic/alice.svg` };
 
+export const BOB: E2EUser = { id: 222, firstName: 'Bob', lastName: null, username: 'bob', photoUrl: `${API_URL}/userpic/bob.svg` };
+
 /** Открываем приложение «внутри Telegram»: до загрузки страницы подставляет window.Telegram.WebApp с initData. */
 export async function openInTelegram(page: Page, user: E2EUser = ALICE): Promise<void> {
   await page.addInitScript(
@@ -80,6 +82,7 @@ export class ApiStub {
 
   static async install(page: Page, user: E2EUser = ALICE, syncServer: MemorySyncServer = memorySyncServer()): Promise<ApiStub> {
     const stub = new ApiStub(user, syncServer);
+    syncServer.addUser({ id: user.id, firstName: user.firstName, lastName: user.lastName, username: user.username, photoUrl: user.photoUrl });
     // Маршрут добавлен после общего «наружу не ходим» из фикстуры — он главнее.
     await page.route(`${API_URL}/**`, async (route) => {
       const req = route.request();
@@ -105,8 +108,12 @@ export class ApiStub {
         case '/v1/me':
           if (req.headers().authorization !== 'Bearer e2e-token') return json(401, { error: { code: 'unauthorized', message: 'e2e' } });
           return json(200, { user: profileJson(stub.user) });
-        default:
-          return json(404, { error: { code: 'not_found', message: 'e2e' } });
+        default: {
+          // Общий доступ: /v1/invites, /v1/access, /v1/members, /v1/people, /v1/shared — тем же сервером в памяти.
+          if (req.headers().authorization !== 'Bearer e2e-token') return json(401, { error: { code: 'unauthorized', message: 'e2e' } });
+          const r = stub.syncServer.route(req.method(), url.pathname, req.postDataJSON() as unknown, stub.user.id);
+          return r ? json(r.status, r.body) : json(404, { error: { code: 'not_found', message: 'e2e' } });
+        }
       }
     });
     return stub;
@@ -199,6 +206,8 @@ export async function secondPhone(
   browser: Browser,
   baseURL: string,
   syncServer: MemorySyncServer,
+  /** Чей телефон: по умолчанию тот же игрок (Alice); другой — для общего доступа. */
+  user: E2EUser = ALICE,
 ): Promise<{ page: Page; api: ApiStub; context: BrowserContext }> {
   const context = await browser.newContext({
     baseURL,
@@ -211,7 +220,60 @@ export async function secondPhone(
   const page = await context.newPage();
   await page.route('**/*', (route) => (route.request().url().startsWith(baseURL) ? route.continue() : route.abort()));
   page.on('dialog', (d) => void d.dismiss());
-  const api = await ApiStub.install(page, ALICE, syncServer);
-  await openInTelegram(page);
+  const api = await ApiStub.install(page, user, syncServer);
+  await openInTelegram(page, user);
   return { page, api, context };
+}
+
+/** Общий доступ: экран «Общий доступ» (роль, QR, участники) и «Приглашение». */
+export class SharingPage {
+  constructor(private page: Page) {}
+
+  /** «Общий доступ» — значком в капсуле или пунктом «⋯». */
+  async open() {
+    const bar = this.page.getByRole('group', { name: L('Действия') });
+    const icon = bar.getByRole('button', { name: L('Общий доступ'), exact: true });
+    if (await icon.count()) await icon.click();
+    else {
+      await bar.getByRole('button', { name: L('Ещё'), exact: true }).click();
+      await this.page.getByRole('dialog', { name: L('Действия') }).getByRole('button', { name: new RegExp(`^${L('Общий доступ')}`) }).click();
+    }
+    await expect(this.page.locator('.topbar__title', { hasText: L('Общий доступ') })).toBeVisible();
+  }
+  async role(role: 'Редактор' | 'Зритель') {
+    await this.page.getByRole('group', { name: L('Пригласить как') }).getByRole('button', { name: L(role), exact: true }).click();
+  }
+  /** «Показать QR» → ссылка-приглашение из QR. */
+  async showQr(): Promise<string> {
+    await this.page.getByRole('button', { name: L('Показать QR'), exact: true }).click();
+    const qr = this.page.getByRole('img', { name: L('QR-код приглашения') });
+    await expect(qr).toBeVisible();
+    return (await qr.getAttribute('data-qr-text'))!;
+  }
+  /** Код из ссылки t.me/…?startapp=<код>. */
+  static code(link: string): string {
+    return new URL(link).searchParams.get('startapp')!;
+  }
+  get members(): Locator {
+    return this.page.getByRole('list', { name: L('Участники') }).getByRole('listitem');
+  }
+  /** Открыть приложение по ссылке-приглашению (как Telegram передаёт start_param). */
+  async openInvite(code: string) {
+    await this.page.goto(`/?startapp=${code}`);
+    await expect(this.page.locator('.topbar__title', { hasText: L('Приглашение') })).toBeVisible();
+  }
+  get inviteCard(): Locator {
+    return this.page.locator('.invite-card');
+  }
+  async join() {
+    await this.page.getByRole('button', { name: L('Присоединиться'), exact: true }).click();
+  }
+  /** Метка «Зритель» в записке. */
+  get viewerBadge(): Locator {
+    return this.page.getByTestId('viewer-badge');
+  }
+  /** «За столом» на экране новой партии: тап по аватарке. */
+  async pickPlayer(name: string) {
+    await this.page.getByRole('group', { name: L('С кем играл') }).getByRole('button', { name: L(`За стол: ${name}`) }).click();
+  }
 }

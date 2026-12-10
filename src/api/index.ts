@@ -155,7 +155,12 @@ export const signOut = (): void => {
 };
 
 /** «Синхронизировать сейчас» и «потянуть, чтобы обновить». false — не получилось или синхронизации нет. */
-export const syncNow = (): Promise<boolean> => sync?.syncNow(true) ?? Promise.resolve(false);
+export const syncNow = async (): Promise<boolean> => {
+  const ok = (await sync?.syncNow(true)) ?? false;
+  // По кнопке — и сведения об общем доступе свежие (участники, «С кем играл»), без паузы.
+  if (ok) await share?.refresh(true);
+  return ok;
+};
 
 /** Синхронизация партий для интерфейса. */
 export const useSync = (): SyncView => useStore((s) => s.sync);
@@ -176,7 +181,12 @@ const need = (): Share => {
 };
 
 export const sharing = {
-  createInvite: (...a: Parameters<Share['createInvite']>) => need().createInvite(...a),
+  createInvite: async (...a: Parameters<Share['createInvite']>) => {
+    const inv = await need().createInvite(...a);
+    // Позвали — по этой ссылке вот-вот присоединятся: открытая записка сверяется часто, не дожидаясь /v1/shared.
+    useStore.setState((s) => ({ liveHints: { ...s.liveHints, [a[1]]: true } }));
+    return inv;
+  },
   preview: (code: string) => need().preview(code),
   accept: (code: string) => need().accept(code),
   revoke: (code: string) => need().revoke(code),
@@ -210,6 +220,15 @@ export function useGroupRole(groupId: string, matches: readonly Pick<Match, 'id'
 
 /** Партия общая (есть другие участники или она чужая). */
 export const isSharedMatch = (shared: SharedState, matchId: string): boolean => Boolean(shared.matches[matchId]);
+
+/** Сверяться часто, пока открыта записка: партия общая или по ней (её серии, круговой) только что позвали. */
+export function useLiveMatch(match: Pick<Match, 'id' | 'seriesId' | 'roundRobin'> | undefined): boolean {
+  return useStore((s) => {
+    if (!match) return false;
+    if (s.shared.matches[match.id]) return true;
+    return [match.id, match.seriesId, match.roundRobin?.id].some((id) => id && s.liveHints[id]);
+  });
+}
 
 /** Другие участники общей партии — аватарки на главной. */
 export function useParticipants(matchId: string): Person[] {

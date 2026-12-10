@@ -41,9 +41,9 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.PW_CHROME || undefined },
   },
   projects: [
-    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /(account|sync)\.spec\.ts$/ },
+    { name: 'chromium', use: { browserName: 'chromium' }, testIgnore: /(account|sync|sharing)\.spec\.ts$/ },
     // Аккаунт: та же вёрстка, но сборка с VITE_API_URL — свой preview на соседнем порту.
-    { name: 'backend', use: { browserName: 'chromium', baseURL: `http://localhost:${API_PORT}` }, testMatch: /(account|sync)\.spec\.ts$/ },
+    { name: 'backend', use: { browserName: 'chromium', baseURL: `http://localhost:${API_PORT}` }, testMatch: /(account|sync|sharing)\.spec\.ts$/ },
   ],
   webServer: [
     {

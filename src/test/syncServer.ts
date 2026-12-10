@@ -88,7 +88,8 @@ export function memorySyncServer(opts: { now?: () => number } = {}) {
     return roleForMatch(c.type === 'hand' ? c.matchId! : c.id, user) !== null;
   };
 
-  const shareSomething = (a: number, b: number) => [...members.values()].some((m) => m.has(a) && m.has(b));
+  /** Есть общие партии («С кем играл») — так же, как на настоящем сервере. */
+  const shareSomething = (a: number, b: number) => server.people(a).some((p) => p.id === b);
 
   /** Записи сущности — новые номера seq (новый участник получит их обычной синхронизацией). */
   function resync(entity: ShareEntity, id: string) {

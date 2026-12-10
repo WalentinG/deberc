@@ -19,7 +19,7 @@ import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/shareImage';
 import { useEffect } from 'react';
 import { Badge } from '../components/Chip';
-import { canWrite, hasBackend, isSharedMatch, setLiveSync, useMatchRole } from '../api';
+import { canWrite, hasBackend, setLiveSync, useLiveMatch, useMatchRole } from '../api';
 import { shareAction } from '../components/ShareBits';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
@@ -48,7 +48,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   // Общий доступ: зритель только смотрит; общая записка сверяется с сервером часто, пока открыта.
   const role = useMatchRole(match);
   const writable = canWrite(role);
-  const shared = useStore((s) => isSharedMatch(s.shared, matchId));
+  const shared = useLiveMatch(match);
   useEffect(() => {
     if (!shared) return;
     setLiveSync(true);
