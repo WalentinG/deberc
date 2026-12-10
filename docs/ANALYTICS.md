@@ -29,7 +29,7 @@
    поэтому распределение ВСЕХ настроек удобнее смотреть в PostHog).
 
 В CI ключи прокидываются в сборку (`.github/workflows/ci.yml`, шаг `npm run build`):
-`VITE_POSTHOG_KEY ← vars.POSTHOG_KEY`, `VITE_POSTHOG_HOST ← vars.POSTHOG_HOST`, `VITE_GA_ID ← vars.GA_ID`.
+`VITE_POSTHOG_KEY ← vars.POSTHOG_KEY` (по умолчанию — ключ проекта Klabor Notes, прописан в ci.yml: он публичный), `VITE_POSTHOG_HOST ← vars.POSTHOG_HOST`, `VITE_GA_ID ← vars.GA_ID`.
 Локально: `VITE_POSTHOG_KEY=phc_… npm run dev`.
 
 ## Решения

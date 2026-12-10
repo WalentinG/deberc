@@ -60,7 +60,8 @@ jobs:
           VITE_BOT_APP_URL: ${{ vars.BOT_APP_URL }}
           # Анонимная статистика (docs/ANALYTICS.md): PostHog — POSTHOG_KEY (+ POSTHOG_HOST, по умолчанию EU),
           # Google Analytics 4 — GA_ID. Пусто — сервис не подключается: ни скриптов, ни запросов.
-          VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+          # Ключ проекта PostHog публичный (он и так попадает в бандл), поэтому значение по умолчанию — прямо здесь.
+          VITE_POSTHOG_KEY: ${{ vars.POSTHOG_KEY || 'phc_sFBXwEeYurxMQpHVhzeVcoBeLA2Jq7hsR6HsSNBVy3ns' }}
           VITE_POSTHOG_HOST: ${{ vars.POSTHOG_HOST }}
           VITE_GA_ID: ${{ vars.GA_ID }}
       - uses: actions/upload-pages-artifact@v3
