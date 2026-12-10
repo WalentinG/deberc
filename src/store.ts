@@ -8,6 +8,7 @@ import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type R
 import { knownThemeId, TELEGRAM_THEME_ID, type SchemeMode } from './themes/themes';
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { SIGNED_OUT_VIEW, type AccountView } from './api/account';
+import { SYNC_OFF_VIEW, type SyncView } from './api/syncView';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
@@ -175,6 +176,8 @@ interface State {
   cloud: CloudStatus;
   /** Вход на сервер и режим соединения (см. api/account.ts). Не сохраняется: токен и профиль — в своих ключах localStorage. */
   account: AccountView;
+  /** Синхронизация партий с сервером (см. api/sync.ts): когда была, сколько ждёт отправки. Не сохраняется. */
+  sync: SyncView;
   themeId: string;
   settings: AppSettings;
   /** Правила, с которыми создаётся новая партия. */
@@ -266,6 +269,7 @@ export const useStore = create<State>()(
       deleted: {},
       cloud: 'off',
       account: SIGNED_OUT_VIEW,
+      sync: SYNC_OFF_VIEW,
       themeId: TELEGRAM_THEME_ID,
       settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },
@@ -376,17 +380,20 @@ export const useStore = create<State>()(
           ...rememberStake(s, stake),
         })),
       addHand: (matchId, input) =>
-        set((s) => ({
-          matches: patchMatch(s.matches, matchId, (m) => ({
-            ...m,
-            hands: [...m.hands, { id: uid(), input, createdAt: Date.now() }],
-          })),
-        })),
+        set((s) => {
+          const now = Date.now();
+          return {
+            matches: patchMatch(s.matches, matchId, (m) => ({
+              ...m,
+              hands: [...m.hands, { id: uid(), input, createdAt: now, updatedAt: now }],
+            })),
+          };
+        }),
       updateHand: (matchId, handId, input) =>
         set((s) => ({
           matches: patchMatch(s.matches, matchId, (m) => ({
             ...m,
-            hands: m.hands.map((h) => (h.id === handId ? { ...h, input } : h)),
+            hands: m.hands.map((h) => (h.id === handId ? { ...h, input, updatedAt: Date.now() } : h)),
           })),
         })),
       removeHand: (matchId, handId) =>
@@ -413,7 +420,9 @@ export const useStore = create<State>()(
     }),
     {
       name: 'deberts-notes',
-      version: 1,
+      version: 2,
+      // 1 → 2: у сдач появился updatedAt (синхронизация сдач по отдельности) — старым ставим время записи.
+      migrate: (persisted, version) => migratePersisted(persisted, version) as never,
       // Удалённая или неизвестная тема из старого сохранения (например, «Зелёное сукно») — тема по умолчанию.
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<State>;
@@ -431,6 +440,20 @@ export const useStore = create<State>()(
     },
   ),
 );
+
+/** Миграции сохранённого стора (persist). Чистая функция — проверяется в store.test.ts. */
+export function migratePersisted(persisted: unknown, version: number): unknown {
+  const saved = (persisted ?? {}) as { matches?: Match[] };
+  if (version < 2 && Array.isArray(saved.matches)) {
+    return {
+      ...saved,
+      matches: saved.matches.map((m) =>
+        Array.isArray(m?.hands) ? { ...m, hands: m.hands.map((h) => (h.updatedAt === undefined ? { ...h, updatedAt: h.createdAt } : h)) } : m,
+      ),
+    };
+  }
+  return saved;
+}
 
 /** Игроки команды одной строкой: «Я, Дима». */
 export function joinPlayers(team: Team): string {

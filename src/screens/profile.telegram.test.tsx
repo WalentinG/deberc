@@ -78,6 +78,6 @@ describe('вход в Telegram', () => {
     startAccount({ fetch: server.fetch });
     renderApp();
     await waitFor(() => expect(store().account.profile?.id).toBe(111));
-    expect(server.paths()).toEqual(['POST /v1/auth/telegram']);
+    expect(server.authPaths()).toEqual(['POST /v1/auth/telegram']);
   });
 });

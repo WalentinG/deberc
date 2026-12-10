@@ -28,6 +28,7 @@ export function SettingsScreen() {
   const patchSettings = useStore((s) => s.patchSettings);
   const themeId = useStore((s) => s.themeId);
   const cloud = useStore((s) => s.cloud);
+  const syncEnabled = useStore((s) => s.sync.enabled);
   const view = resolveLedgerView(settings);
   const headerMode = resolveScoreHeader(settings);
   const lang = getLang();
@@ -186,7 +187,7 @@ export function SettingsScreen() {
       </SecondaryButton>
       {/* Где хранится и версия — мелко в самом низу списка. */}
       <div className="muted small center settings-foot">
-        <div>{storageNote(cloud)}</div>
+        <div>{storageNote(cloud, syncEnabled)}</div>
         {tr("Klabor · версия ")}{APP_VERSION}
         {APP_COMMIT && ` (${APP_COMMIT})`}
       </div>

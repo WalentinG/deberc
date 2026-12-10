@@ -82,9 +82,9 @@ describe('сервер настроен, вне Telegram', () => {
     expect(screen.getByText('@alice')).toBeTruthy();
     expect(screen.getByTestId('connection-status').textContent).toBe('в сети');
     expect(button('Выйти на этом телефоне')).toBeTruthy();
-    // Синхронизации ещё нет — прочерк.
-    expect(screen.getByText('Последняя синхронизация').parentElement!.textContent).toContain('—');
-    expect(server.paths()).toEqual(['GET /v1/me']);
+    // Вошли — сразу первая синхронизация.
+    await waitFor(() => expect(screen.getByText('Последняя синхронизация').parentElement!.textContent).toContain('только что'));
+    expect(server.authPaths()).toEqual(['GET /v1/me']);
   });
 
   it('фото из Telegram; не загрузилось (нет сети) — инициалы', async () => {
@@ -123,7 +123,7 @@ describe('сервер настроен, вне Telegram', () => {
     await user.click(button('Профиль'));
     expect(screen.getByText('Кэш Doe')).toBeTruthy();
     expect(screen.getByTestId('connection-status').textContent).toBe('нет связи — изменения сохранятся');
-    expect(screen.getByText('Без связи приложение работает как обычно — всё сохраняется на телефоне.')).toBeTruthy();
+    expect(screen.getByText('Без связи приложение работает как обычно — всё сохраняется на телефоне и уйдёт на сервер, когда связь вернётся.')).toBeTruthy();
 
     // Назад на главную и новая партия — как без сервера.
     act(() => store().back());

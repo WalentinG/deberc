@@ -62,6 +62,13 @@ export interface Account {
   checkHealth(): Promise<void>;
   /** Браузер сообщил, что сеть появилась / пропала. */
   networkChanged(): void;
+  /**
+   * Запрос к серверу с токеном: на 401 — один перевход и повтор, на сетевые ошибки — режим «нет связи».
+   * undefined — не получилось (не вошли, нет связи, вход не удался). Им пользуется синхронизация партий.
+   */
+  call<T>(fn: (token: string) => Promise<T>): Promise<T | undefined>;
+  /** Telegram id вошедшего на этом телефоне; null — не вошли. */
+  userId(): number | null;
   /** Остановить таймеры (тесты, выгрузка). */
   stop(): void;
   view(): AccountView;
@@ -242,6 +249,8 @@ export function createAccount(deps: AccountDeps): Account {
       else if (deps.initData() && !store.signedOut()) void signIn();
       else publish();
     },
+    call: authed,
+    userId: () => session?.userId ?? null,
     stop: stopHealth,
     view: current,
   };

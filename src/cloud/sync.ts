@@ -28,12 +28,22 @@ export interface SyncOptions {
   /** Через сколько повторить после ошибки. */
   retryMs?: number;
   now?: () => number;
+  /**
+   * Что синхронизировать: all — всё (партии и настройки); prefs — только настройки. prefs — когда вошли на сервер:
+   * партии тогда синхронизирует сервер (src/api/sync.ts), а облако их не читает и не пишет (и не стирает старые копии).
+   */
+  scope?: () => CloudScope;
 }
+
+export type CloudScope = 'all' | 'prefs';
+
+/** Ключ облака с настройками (s_0, s_1…). */
+const isPrefsKey = (key: string) => /^s_\d+$/.test(key);
 
 const GET_BATCH = 100;
 
 export function createCloudSync(cloud: KeyValueCloud, host: SyncHost, options: SyncOptions = {}) {
-  const { debounceMs = 1500, retryMs = 30_000, now = Date.now } = options;
+  const { debounceMs = 1500, retryMs = 30_000, now = Date.now, scope = () => 'all' as CloudScope } = options;
   /** Что, по нашим сведениям, лежит в облаке. null — облако ещё не прочитано: до этого ничего туда не пишем. */
   let known: KV | null = null;
   let queue: Promise<void> = Promise.resolve();
@@ -50,7 +60,7 @@ export function createCloudSync(cloud: KeyValueCloud, host: SyncHost, options: S
 
     // Между read и write нет await — локальные правки не потеряются.
     const local = host.read();
-    const merged = merge(local, snapshot, now());
+    const merged = merge(local, scope() === 'all' ? snapshot : { ...snapshot, matches: [], deleted: {} }, now());
     if (!sameKV(encode(local), encode(merged))) host.write(merged);
     known = understood;
     await push();
@@ -59,7 +69,10 @@ export function createCloudSync(cloud: KeyValueCloud, host: SyncHost, options: S
   /** Записывает в облако разницу между локальным состоянием и тем, что там уже есть. */
   async function push(): Promise<void> {
     if (!known) return;
-    const { set, remove } = diff(known, encode(host.read()));
+    const all = scope() === 'all';
+    const d = diff(known, encode(host.read()));
+    const set = all ? d.set : d.set.filter(([key]) => isPrefsKey(key));
+    const remove = all ? d.remove : d.remove.filter(isPrefsKey);
     for (const [key, value] of set) {
       await cloud.set(key, value);
       known[key] = value;

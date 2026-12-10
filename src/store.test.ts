@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveLedgerView } from './components/ledgerView';
 import { DEFAULT_PRESET } from './domain/rules';
 import { computeMatch } from './domain/scoring';
@@ -130,6 +130,21 @@ describe('партии и сдачи', () => {
     expect(computeMatch(m).totals).toEqual(saved ?? { A: 0, B: 0 });
   });
 
+  it('у сдачи стабильный id и время записи; исправление двигает updatedAt, id остаётся', () => {
+    vi.useFakeTimers({ now: 1_000 });
+    try {
+      const a = store().createMatch(teams(), klabor, 'A');
+      store().addHand(a, input({ cardsA: 100 }));
+      const h = store().matches[0]!.hands[0]!;
+      expect(h).toMatchObject({ createdAt: 1_000, updatedAt: 1_000 });
+      vi.setSystemTime(5_000);
+      store().updateHand(a, h.id, input({ cardsA: 60 }));
+      expect(store().matches[0]!.hands[0]).toMatchObject({ id: h.id, createdAt: 1_000, updatedAt: 5_000 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('сдачи: добавить, исправить, удалить — только в своей партии', () => {
     const a = store().createMatch(teams(), klabor, 'A');
     const b = store().createMatch(teams(), klabor, 'A');
@@ -241,7 +256,7 @@ describe('сохранение (localStorage)', () => {
     store().startDraft();
     store().ask({ title: 't', okLabel: 'ok', onOk: () => {} });
     expect(Object.keys(saved().state).sort()).toEqual(['defaultRules', 'deleted', 'matches', 'settings', 'themeId']);
-    expect(saved().version).toBe(1);
+    expect(saved().version).toBe(2);
   });
 
   /** Кладёт в localStorage «старое» сохранение и перечитывает стор, как при запуске приложения. */
@@ -249,6 +264,14 @@ describe('сохранение (localStorage)', () => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 1 }));
     await useStore.persist.rehydrate();
   }
+
+  it('сохранение версии 1: у сдач появляется updatedAt = время записи (синхронизация сдач)', async () => {
+    const old = { id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', finishedAt: null,
+      hands: [{ id: 'h1', input: { playing: 'A', cardsA: 100, combos: { A: [], B: [] }, bella: null, ski: null }, createdAt: 77 }] };
+    await loadSaved({ matches: [old] });
+    expect(store().matches[0]!.hands[0]).toMatchObject({ id: 'h1', createdAt: 77, updatedAt: 77 });
+    expect(saved().version).toBe(2);
+  });
 
   it('старые настройки без новых полей: записка открывается с видом по умолчанию', async () => {
     // Так выглядели настройки до появления формата, значков, шрифта и клавиатуры.

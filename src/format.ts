@@ -59,6 +59,14 @@ export function shortDate(ts: number, now = Date.now()): string {
   return `${day} ${month}`;
 }
 
+/** Когда была синхронизация: «только что», «Сегодня, 14:05», «Вчера, 09:12», «5 дек, 14:05». */
+export function syncedAt(ts: number, now = Date.now()): string {
+  if (now - ts < 60_000) return t('только что');
+  const d = new Date(ts);
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return `${shortDate(ts, now)}, ${time}`;
+}
+
 /** «1 ч 12 мин» / «45 мин». */
 export function duration(ms: number): string {
   const min = Math.max(1, Math.round(ms / 60_000));
@@ -66,8 +74,9 @@ export function duration(ms: number): string {
   return h > 0 ? t(`${h} ч ${min % 60} мин`) : t(`${min} мин`);
 }
 
-/** Спокойная строка о том, где лежат данные (главная и настройки). */
-export function storageNote(cloud: 'off' | 'ok' | 'error'): string {
+/** Спокойная строка о том, где лежат данные (главная и настройки). server — вошли на сервер: партии синхронизирует он. */
+export function storageNote(cloud: 'off' | 'ok' | 'error', server = false): string {
+  if (server) return t('Партии сохраняются на этом устройстве и синхронизируются через сервер');
   if (cloud === 'ok') return t('Партии и настройки сохраняются в облаке Telegram');
   if (cloud === 'error') return t('Партии и настройки сохраняются на этом устройстве — облако Telegram пока недоступно');
   return t('Партии и настройки сохраняются на этом устройстве');

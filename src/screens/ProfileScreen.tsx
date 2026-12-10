@@ -1,5 +1,6 @@
 import { tr } from '../i18n';
-import { signIn, signOut, useAccount } from '../api';
+import { signIn, signOut, syncNow, useAccount, useSync } from '../api';
+import { syncedAt } from '../format';
 import { Avatar, ConnectionStatus, fullName } from '../components/Avatar';
 import { SecondaryButton, SoftButton } from '../components/Button';
 import { ListSection, Row } from '../components/List';
@@ -10,6 +11,7 @@ import { isInTelegram } from '../telegram';
 /** Профиль: кто вошёл, режим онлайн/офлайн, выход. Открывается с аватарки на главной и из Настроек → Аккаунт. */
 export function ProfileScreen() {
   const { profile, connection, signIn: signInState } = useAccount();
+  const sync = useSync();
 
   const askSignOut = () =>
     useStore.getState().ask({
@@ -59,14 +61,20 @@ export function ProfileScreen() {
       </div>
 
       <ListSection>
-        {/* Синхронизация партий с сервером — следующий этап; пока прочерк. */}
-        <Row label={tr('Последняя синхронизация')} value="—" />
+        <Row
+          label={tr('Последняя синхронизация')}
+          hint={sync.pending > 0 ? tr(`не синхронизировано (${sync.pending})`) : undefined}
+          value={sync.phase === 'syncing' ? tr('сейчас…') : sync.lastSyncAt !== null ? syncedAt(sync.lastSyncAt) : '—'}
+        />
       </ListSection>
+      <SoftButton onClick={() => void syncNow()} disabled={sync.phase === 'syncing'}>
+        {tr('Синхронизировать сейчас')}
+      </SoftButton>
 
       <p className="muted small center profile-note">
         {connection === 'online'
-          ? tr('Вы вошли через Telegram. Партии хранятся на телефоне, как и раньше.')
-          : tr('Без связи приложение работает как обычно — всё сохраняется на телефоне.')}
+          ? tr('Партии хранятся на телефоне и синхронизируются между вашими телефонами.')
+          : tr('Без связи приложение работает как обычно — всё сохраняется на телефоне и уйдёт на сервер, когда связь вернётся.')}
       </p>
 
       <SecondaryButton plain onClick={askSignOut}>

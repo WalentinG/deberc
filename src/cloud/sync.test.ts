@@ -344,3 +344,31 @@ describe('стор приложения ↔ облако', () => {
     sync.stop();
   });
 });
+
+describe('вошли на сервер: облако — только для настроек', () => {
+  it('партии из облака не читаются, локальные в облако не пишутся и старые копии там не стираются; настройки — как раньше', async () => {
+    const cloudSide = snap({ matches: [m('fromCloud', { updatedAt: 5 })], prefs: { ...prefs, themeId: 'newyear' }, prefsAt: 9 });
+    const c = fakeCloud(encode(cloudSide));
+    const h = fakeHost(snap({ matches: [m('local', { updatedAt: 7 })] }));
+    let scope: 'all' | 'prefs' = 'prefs';
+    const sync = createCloudSync(c.cloud, h.host, { ...opts, scope: () => scope });
+    await sync.pull();
+    expect(h.get().matches.map((x) => x.id)).toEqual(['local']);
+    expect(h.get().prefs.themeId).toBe('newyear');
+    expect(c.calls.set.filter((k) => k.startsWith('m_'))).toEqual([]);
+    expect(c.calls.remove).toEqual([]);
+
+    h.change({ ...h.get(), prefs: { ...h.get().prefs, themeId: 'telegram' }, prefsAt: 20 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(c.calls.set.every((k) => k.startsWith('s_'))).toBe(true);
+    expect(decode(c.data).snapshot.prefs?.themeId).toBe('telegram');
+    expect(decode(c.data).snapshot.matches.map((x) => x.id)).toEqual(['fromCloud']);
+
+    // Вышли с сервера — облако снова синхронизирует всё.
+    scope = 'all';
+    await sync.pull();
+    expect(h.get().matches.map((x) => x.id).sort()).toEqual(['fromCloud', 'local']);
+    expect(decode(c.data).snapshot.matches.map((x) => x.id).sort()).toEqual(['fromCloud', 'local']);
+    sync.stop();
+  });
+});

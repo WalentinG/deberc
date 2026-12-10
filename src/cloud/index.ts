@@ -4,7 +4,8 @@ import { useStore } from '../store';
 import { knownThemeId } from '../themes/themes';
 import { cloudStorage } from '../telegram';
 import type { Snapshot } from './codec';
-import { createCloudSync, type SyncHost } from './sync';
+import { createCloudSync, type CloudScope, type SyncHost } from './sync';
+import { syncNow } from '../api';
 import { telegramCloud } from './telegramCloud';
 
 const readStore = (): Snapshot => {
@@ -50,18 +51,26 @@ export const storeHost: SyncHost = {
 let active: ReturnType<typeof createCloudSync> | null = null;
 
 /**
- * «Потянуть, чтобы обновить»: перечитывает сохранённое на телефоне и подтягивает облако Telegram
- * (то, что поменяли на другом устройстве). Позже здесь же будет и сервер.
+ * Облако и сервер вместе: пока на этом телефоне вошли на сервер (есть профиль), партии синхронизирует сервер —
+ * он главнее; облако Telegram тогда хранит только настройки (тема, вид записки, правила по умолчанию) и партии
+ * не читает и не пишет (старые копии в облаке не стираются). Не вошли или сервера нет — облако, как раньше, всё.
+ */
+export const cloudScope = (): CloudScope => (useStore.getState().account.profile ? 'prefs' : 'all');
+
+/**
+ * «Потянуть, чтобы обновить»: перечитывает сохранённое на телефоне, подтягивает облако Telegram
+ * (то, что поменяли на другом устройстве) и сверяется с сервером, если вошли.
  */
 export async function refreshData(): Promise<void> {
   await useStore.persist?.rehydrate();
   if (active) await active.pull();
+  await syncNow();
 }
 
 /** Запускает синхронизацию, если приложение открыто в Telegram с облачным хранилищем. В браузере ничего не делает. */
 export function startCloudSync(): void {
   if (!cloudStorage) return;
-  const sync = createCloudSync(telegramCloud(cloudStorage), storeHost);
+  const sync = createCloudSync(telegramCloud(cloudStorage), storeHost, { scope: cloudScope });
   active = sync;
   void sync.pull();
   // Свернули — дописываем сразу; вернулись — подтягиваем то, что изменили на другом устройстве.

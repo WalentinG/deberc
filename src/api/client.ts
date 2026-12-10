@@ -52,6 +52,33 @@ export const isAuthError = (e: unknown): e is ApiError =>
 export const isConnectivityError = (e: unknown): e is ApiError =>
   e instanceof ApiError && (e.kind === 'network' || e.kind === 'timeout' || e.status >= 500);
 
+/** Изменение одной записи в обмене /v1/sync (docs/API.md → «Синхронизация»). */
+export interface SyncChange {
+  type: 'group' | 'match' | 'hand';
+  id: string;
+  /** Только у сдачи. */
+  matchId?: string;
+  /** Когда запись изменили на телефоне, мс. */
+  updatedAt: number;
+  deleted?: boolean;
+  data?: Record<string, unknown>;
+  /** Только в ответе. */
+  ownerId?: number;
+}
+
+export interface SyncRequest {
+  cursor: string;
+  changes: SyncChange[];
+}
+
+export interface SyncResponse {
+  changes: SyncChange[];
+  cursor: string;
+  hasMore: boolean;
+  rejected: { type: string; id: string; matchId?: string; code: string }[];
+  serverTime?: string;
+}
+
 export interface ApiOptions {
   /** Адрес API без /v1 и слэша в конце. */
   baseUrl: string;
@@ -65,6 +92,7 @@ export interface Api {
   health(): Promise<Health>;
   authTelegram(initData: string): Promise<AuthResult>;
   me(token: string): Promise<Profile>;
+  sync(token: string, body: SyncRequest): Promise<SyncResponse>;
 }
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
@@ -134,6 +162,13 @@ export function createApi({ baseUrl, fetch: fetchFn, timeoutMs = DEFAULT_TIMEOUT
       const r = await request<{ user?: unknown }>('GET', '/me', { token });
       if (!isProfile(r.user)) throw new ApiError('http', 200, 'bad_response', 'GET /me: unexpected body');
       return r.user;
+    },
+    sync: async (token, body) => {
+      const r = await request<Partial<SyncResponse>>('POST', '/sync', { body, token });
+      if (!Array.isArray(r.changes) || typeof r.cursor !== 'string') {
+        throw new ApiError('http', 200, 'bad_response', 'POST /sync: unexpected body');
+      }
+      return { changes: r.changes, cursor: r.cursor, hasMore: r.hasMore === true, rejected: Array.isArray(r.rejected) ? r.rejected : [] };
     },
   };
 }

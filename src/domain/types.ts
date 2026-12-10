@@ -149,9 +149,12 @@ export interface Stake {
 }
 
 export interface Hand {
+  /** Стабильный id сдачи — по нему сдача синхронизируется отдельно от партии. */
   id: string;
   input: HandInput;
   createdAt: number;
+  /** Когда сдачу записали или исправили — для синхронизации («новее побеждает»). В старых сохранениях нет (миграция стора ставит createdAt). */
+  updatedAt?: number;
 }
 
 export interface Match {

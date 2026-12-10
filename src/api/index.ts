@@ -7,26 +7,62 @@ import { createAccount, SIGNED_OUT_VIEW, type Account, type AccountDeps, type Ac
 import { createApi } from './client';
 import { apiUrl, hasBackend } from './config';
 import { sessionStore } from './session';
+import { createSync, type Sync, type SyncDeps } from './sync';
+import type { SyncData } from './syncModel';
+import { SYNC_OFF_VIEW, type SyncView } from './syncView';
 
 export { hasBackend } from './config';
 export type { AccountView, Connection } from './account';
 export type { Profile } from './client';
+export type { SyncView } from './syncView';
 
 let active: Account | null = null;
+let sync: Sync | null = null;
 let unlisten: (() => void) | null = null;
 
 const publish = (view: AccountView) => useStore.setState({ account: view });
+const publishSync = (view: SyncView) => {
+  const cur = useStore.getState().sync;
+  if (cur.enabled !== view.enabled || cur.phase !== view.phase || cur.lastSyncAt !== view.lastSyncAt || cur.pending !== view.pending) {
+    useStore.setState({ sync: view });
+  }
+};
+
+/** Партии стора для синхронизации. */
+const readData = (): SyncData => {
+  const s = useStore.getState();
+  return { matches: s.matches, deleted: s.deleted };
+};
+
+/** Подключение синхронизации партий к стору (sync.ts ничего не знает о zustand). */
+const storeSyncDeps = (account: Account): Omit<SyncDeps, 'api' | 'kv' | 'now'> => ({
+  call: (fn) => account.call(fn),
+  userId: () => account.userId(),
+  online: () => useStore.getState().account.connection === 'online',
+  read: readData,
+  write: (data) => useStore.setState({ matches: data.matches, deleted: data.deleted }),
+  subscribe: (cb) =>
+    useStore.subscribe((s, prev) => {
+      if (s.matches !== prev.matches || s.deleted !== prev.deleted) {
+        cb({ matches: s.matches, deleted: s.deleted }, { matches: prev.matches, deleted: prev.deleted });
+      }
+    }),
+  publish: publishSync,
+});
 
 /**
  * Запускает вход (если сервер настроен). deps — подмена для тестов (fetch-заглушка, своё initData).
  * Возвращает контроллер или null, если сервера нет.
  */
-export function startAccount(deps: Partial<AccountDeps> & { fetch?: typeof fetch } = {}): Account | null {
+export function startAccount(
+  deps: Partial<AccountDeps> & { fetch?: typeof fetch; sync?: Partial<Pick<SyncDeps, 'debounceMs' | 'intervalMs' | 'batchSize'>> } = {},
+): Account | null {
   stopAccount();
   if (!hasBackend()) return null;
-  const { fetch: fetchFn, ...overrides } = deps;
+  const { fetch: fetchFn, sync: syncOptions, ...overrides } = deps;
+  const api = createApi({ baseUrl: apiUrl(), fetch: fetchFn });
   const account = createAccount({
-    api: createApi({ baseUrl: apiUrl(), fetch: fetchFn }),
+    api,
     store: sessionStore(localStorage),
     initData: () => tg?.initData ?? '',
     telegramUserId: () => tg?.initDataUnsafe?.user?.id,
@@ -36,12 +72,23 @@ export function startAccount(deps: Partial<AccountDeps> & { fetch?: typeof fetch
     ...overrides,
   });
   active = account;
+  const engine = createSync({ api, kv: localStorage, now: () => Date.now(), ...storeSyncDeps(account), ...syncOptions });
+  sync = engine;
 
   const onNetwork = () => account.networkChanged();
-  // Вернулись в приложение — если связи не было, проверим сразу, не дожидаясь паузы.
+  // Вернулись в приложение — если связи не было, проверим сразу, не дожидаясь паузы; связь есть — сверимся с сервером.
+  // Свернули — отправим накопленное, не дожидаясь паузы.
   const onVisible = () => {
-    if (document.visibilityState === 'visible' && useStore.getState().account.connection === 'online-no-network') void account.checkHealth();
+    const connection = useStore.getState().account.connection;
+    if (document.visibilityState === 'visible' && connection === 'online-no-network') void account.checkHealth();
+    else if (connection === 'online') void engine.syncNow();
   };
+  // Вошли или связь вернулась — сразу обмен.
+  const unwatch = useStore.subscribe((s, prev) => {
+    if (s.account === prev.account) return;
+    if (s.account.connection === 'online' && (prev.account.connection !== 'online' || !prev.account.profile)) void engine.syncNow();
+    else publishSync(engine.view());
+  });
   window.addEventListener('online', onNetwork);
   window.addEventListener('offline', onNetwork);
   document.addEventListener('visibilitychange', onVisible);
@@ -49,6 +96,8 @@ export function startAccount(deps: Partial<AccountDeps> & { fetch?: typeof fetch
     window.removeEventListener('online', onNetwork);
     window.removeEventListener('offline', onNetwork);
     document.removeEventListener('visibilitychange', onVisible);
+    unwatch();
+    engine.stop();
   };
 
   void account.start();
@@ -60,15 +109,26 @@ export function stopAccount(): void {
   active?.stop();
   unlisten?.();
   active = null;
+  sync = null;
   unlisten = null;
   if (useStore.getState().account !== SIGNED_OUT_VIEW) publish(SIGNED_OUT_VIEW);
+  if (useStore.getState().sync !== SYNC_OFF_VIEW) useStore.setState({ sync: SYNC_OFF_VIEW });
 }
 
 /** «Войти через Telegram» на экране профиля. */
 export const signIn = (): Promise<boolean> => active?.signIn(true) ?? Promise.resolve(false);
 
-/** «Выйти на этом телефоне». */
-export const signOut = (): void => active?.signOut();
+/** «Выйти на этом телефоне»: заодно забываем очередь и курсор синхронизации (следующий вход выгрузит всё заново). */
+export const signOut = (): void => {
+  active?.signOut();
+  sync?.reset();
+};
+
+/** «Синхронизировать сейчас» и «потянуть, чтобы обновить». false — не получилось или синхронизации нет. */
+export const syncNow = (): Promise<boolean> => sync?.syncNow(true) ?? Promise.resolve(false);
+
+/** Синхронизация партий для интерфейса. */
+export const useSync = (): SyncView => useStore((s) => s.sync);
 
 /** Режим соединения для интерфейса. */
 export const useConnection = (): Connection => useStore((s) => s.account.connection);
