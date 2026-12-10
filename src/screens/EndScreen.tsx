@@ -13,6 +13,7 @@ import { useStore } from '../store';
 import { matchRoundRobin, playerTransfers } from '../domain/roundRobin';
 import { NextPairList, roundRobinChipText } from '../components/RoundRobinBits';
 import { askCloseRoundRobin, playNextRoundRobin } from '../actions';
+import { canWrite, useMatchRole } from '../api';
 import { debtText } from '../format';
 import { shareEndImage } from '../share/shareImage';
 
@@ -30,6 +31,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
   // Значки — по настройке записки; скрытые в записке пометки здесь всё равно показываем (это итоги).
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const seriesOn = useSeriesPrefs().enabled;
+  // Зритель общей партии только смотрит: ни реванша, ни следующей пары круговой.
+  const writable = canWrite(useMatchRole(match));
 
   if (!match) {
     return (
@@ -52,7 +55,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
   const rr = matchRoundRobin(matches, match);
   const rrOpen = rr !== null && rr.summary.closedAt === null;
   const rrOngoing = rr?.summary.ongoing ?? null;
-  const footer = !rr ? (
+  const footer = !writable ? undefined : !rr ? (
     <PrimaryButton onClick={rematch}>{tr('Реванш')}</PrimaryButton>
   ) : rrOpen && rrOngoing ? (
     <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: rrOngoing.id })}>
@@ -141,7 +144,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
         </section>
       )}
 
-      {rr && rrOpen && !rrOngoing && (
+      {rr && rrOpen && !rrOngoing && writable && (
         <>
           <div className="label">{tr('Следующая партия')}</div>
           <NextPairList summary={rr.summary} onPick={(layout) => playNextRoundRobin(rr.summary, layout)} />

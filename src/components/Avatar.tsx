@@ -22,7 +22,7 @@ export const connectionText = (c: Connection): string =>
  * Аватар пользователя: фото из Telegram, а если его нет или оно не загрузилось (нет сети) — кружок с инициалами.
  * status — маленькая точка режима соединения в углу.
  */
-export function Avatar({ profile, size = 40, status }: { profile: Profile; size?: number; status?: Connection }) {
+export function Avatar({ profile, size = 40, status }: { profile: Pick<Profile, 'firstName' | 'lastName' | 'photoUrl'>; size?: number; status?: Connection }) {
   const [broken, setBroken] = useState<string | null>(null);
   const photo = profile.photoUrl && broken !== profile.photoUrl ? profile.photoUrl : null;
   return (
@@ -48,6 +48,25 @@ export function ConnectionStatus({ connection }: { connection: Connection }) {
     <span className="conn-status" data-testid="connection-status">
       <ConnectionDot connection={connection} />
       {connectionText(connection)}
+    </span>
+  );
+}
+
+/** Несколько маленьких аватарок внахлёст — участники общей партии (на главной). Больше max — «+N». */
+export function AvatarStack({ people, max = 3, size = 22, label }: { people: Pick<Profile, 'id' | 'firstName' | 'lastName' | 'photoUrl'>[]; max?: number; size?: number; label: string }) {
+  if (people.length === 0) return null;
+  const shown = people.slice(0, max);
+  const more = people.length - shown.length;
+  return (
+    <span className="avatar-stack" role="img" aria-label={label} title={label}>
+      {shown.map((p) => (
+        <Avatar key={p.id} profile={p} size={size} />
+      ))}
+      {more > 0 && (
+        <span className="avatar avatar-stack__more" style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }} aria-hidden="true">
+          +{more}
+        </span>
+      )}
     </span>
   );
 }

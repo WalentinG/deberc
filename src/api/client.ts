@@ -79,6 +79,85 @@ export interface SyncResponse {
   serverTime?: string;
 }
 
+// ---------- Общий доступ (docs/API.md → «Общий доступ») ----------
+
+/** Что можно пошарить: партию, серию, круговую. */
+export type ShareEntity = 'match' | 'series' | 'roundRobin';
+export type Role = 'owner' | 'editor' | 'viewer';
+export type InviteRole = 'editor' | 'viewer';
+
+/** Человек: аватарка, имя, @username. */
+export interface Person {
+  id: number;
+  firstName: string;
+  lastName: string | null;
+  username: string | null;
+  photoUrl: string | null;
+}
+
+/** «С кем играл»: человек и когда последний раз играли вместе (ISO; null — общая группа без партий). */
+export interface PlayedWith extends Person {
+  lastPlayedAt: string | null;
+}
+
+export interface Invite {
+  code: string;
+  entity: ShareEntity;
+  id: string;
+  role: InviteRole;
+  expiresAt: string;
+  /** Готовая ссылка, если на сервере задан BOT_APP_URL; иначе null — ссылку собирает приложение. */
+  url: string | null;
+}
+
+/** Превью приглашения: что это, кто позвал, роль. */
+export interface InvitePreview {
+  code: string;
+  entity: ShareEntity;
+  id: string;
+  role: InviteRole;
+  expiresAt: string;
+  invitedBy: Person | null;
+  /** Пары партии или серии. */
+  teams?: [string, string];
+  /** Игроки круговой. */
+  players?: string[];
+  /** Моя роль сейчас; null — доступа ещё нет. */
+  myRole: Role | null;
+}
+
+export interface AcceptResult {
+  entity: ShareEntity;
+  id: string;
+  role: Role;
+  /** Всё содержимое сущности (как изменения /v1/sync) — показать сразу. */
+  changes: SyncChange[];
+}
+
+export interface Member {
+  userId: number;
+  user: Person;
+  role: Role;
+  /** direct — участник этой сущности; group — через серию/круговую партии. */
+  via: 'direct' | 'group';
+}
+
+export interface AccessInfo {
+  entity: ShareEntity;
+  id: string;
+  ownerId: number;
+  myRole: Role;
+  members: Member[];
+  invites: { code: string; role: InviteRole; expiresAt: string; createdBy: number }[];
+}
+
+/** Мои общие партии и группы: роль, владелец, участники (для аватарок и прав в интерфейсе). */
+export interface SharedInfo {
+  matches: { id: string; role: Role; ownerId: number; userIds: number[] }[];
+  groups: { id: string; kind: 'series' | 'roundRobin'; role: Role; ownerId: number; userIds: number[] }[];
+  users: Person[];
+}
+
 export interface ApiOptions {
   /** Адрес API без /v1 и слэша в конце. */
   baseUrl: string;
@@ -93,6 +172,15 @@ export interface Api {
   authTelegram(initData: string): Promise<AuthResult>;
   me(token: string): Promise<Profile>;
   sync(token: string, body: SyncRequest): Promise<SyncResponse>;
+  createInvite(token: string, body: { entity: ShareEntity; id: string; role: InviteRole }): Promise<Invite>;
+  invitePreview(token: string, code: string): Promise<InvitePreview>;
+  acceptInvite(token: string, code: string): Promise<AcceptResult>;
+  revokeInvite(token: string, code: string): Promise<void>;
+  access(token: string, entity: ShareEntity, id: string): Promise<AccessInfo>;
+  setMemberRole(token: string, entity: ShareEntity, id: string, userId: number, role: InviteRole): Promise<void>;
+  removeMember(token: string, entity: ShareEntity, id: string, userId: number): Promise<void>;
+  people(token: string): Promise<PlayedWith[]>;
+  shared(token: string): Promise<SharedInfo>;
 }
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
@@ -100,7 +188,7 @@ export const DEFAULT_TIMEOUT_MS = 10_000;
 export function createApi({ baseUrl, fetch: fetchFn, timeoutMs = DEFAULT_TIMEOUT_MS }: ApiOptions): Api {
   const base = baseUrl.replace(/\/+$/, '');
 
-  async function request<T>(method: 'GET' | 'POST', path: string, opts: { body?: unknown; token?: string } = {}): Promise<T> {
+  async function request<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, opts: { body?: unknown; token?: string } = {}): Promise<T> {
     const doFetch = fetchFn ?? globalThis.fetch.bind(globalThis);
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
@@ -170,7 +258,41 @@ export function createApi({ baseUrl, fetch: fetchFn, timeoutMs = DEFAULT_TIMEOUT
       }
       return { changes: r.changes, cursor: r.cursor, hasMore: r.hasMore === true, rejected: Array.isArray(r.rejected) ? r.rejected : [] };
     },
+    createInvite: (token, body) => request<Invite>('POST', '/invites', { body, token }),
+    invitePreview: (token, code) => request<InvitePreview>('GET', `/invites/${encodeURIComponent(code)}`, { token }),
+    acceptInvite: async (token, code) => {
+      const r = await request<AcceptResult>('POST', `/invites/${encodeURIComponent(code)}/accept`, { token });
+      return { ...r, changes: Array.isArray(r.changes) ? r.changes : [] };
+    },
+    revokeInvite: async (token, code) => {
+      await request('DELETE', `/invites/${encodeURIComponent(code)}`, { token });
+    },
+    access: (token, entity, id) => request<AccessInfo>('GET', `/access/${entity}/${encodeURIComponent(id)}`, { token }),
+    setMemberRole: async (token, entity, id, userId, role) => {
+      await request('PUT', `/members/${entity}/${encodeURIComponent(id)}/${userId}`, { body: { role }, token });
+    },
+    removeMember: async (token, entity, id, userId) => {
+      await request('DELETE', `/members/${entity}/${encodeURIComponent(id)}/${userId}`, { token });
+    },
+    people: async (token) => {
+      const r = await request<{ people?: unknown }>('GET', '/people', { token });
+      return Array.isArray(r.people) ? (r.people as PlayedWith[]).filter(isPerson) : [];
+    },
+    shared: async (token) => {
+      const r = await request<Partial<SharedInfo>>('GET', '/shared', { token });
+      return {
+        matches: Array.isArray(r.matches) ? r.matches : [],
+        groups: Array.isArray(r.groups) ? r.groups : [],
+        users: Array.isArray(r.users) ? r.users.filter(isPerson) : [],
+      };
+    },
   };
+}
+
+/** Похоже ли на человека из ответа (id и имя). */
+export function isPerson(v: unknown): v is Person {
+  const p = v as Partial<Person> | null | undefined;
+  return Boolean(p && typeof p === 'object' && typeof p.id === 'number' && typeof p.firstName === 'string');
 }
 
 /** Похоже ли на профиль (минимум, без которого UI не покажет имя). */

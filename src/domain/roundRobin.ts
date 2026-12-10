@@ -46,6 +46,8 @@ export interface RoundRobinLink {
   players: string[];
   /** Кто с кем в этой партии: индексы игроков пары A и пары B. */
   seats: Seats;
+  /** Telegram id игроков по местам players (выбраны по аватарке); null — просто имя. Нет — без сервера. */
+  userIds?: (number | null)[];
   /** Кто из игроков сдаёт первым в этой партии; нет — первый игрок пары, которая сдаёт первой. */
   dealer?: number;
   /** «Закончить круговую»: когда нажали (пишется во все партии). */
@@ -131,9 +133,20 @@ export function pairName(players: readonly string[], seat: Seat): string {
 }
 
 /** Команды партии из игроков и раскладки: названия — pairName, игроки — полными именами. */
-export function seatTeams(players: readonly string[], seats: Seats): Record<TeamId, Team> {
-  const team = (t: TeamId): Team => ({ name: pairName(players, seats[t]), players: [cleanName(players[seats[t][0]]!), cleanName(players[seats[t][1]]!)] });
+export function seatTeams(players: readonly string[], seats: Seats, userIds?: readonly (number | null)[]): Record<TeamId, Team> {
+  const team = (t: TeamId): Team => {
+    const out: Team = { name: pairName(players, seats[t]), players: [cleanName(players[seats[t][0]]!), cleanName(players[seats[t][1]]!)] };
+    // Игроки с аккаунтом — и в паре (как у обычной партии), если хоть один выбран по аватарке.
+    if (userIds?.some((id) => id !== null && id !== undefined)) out.userIds = [userIds[seats[t][0]] ?? null, userIds[seats[t][1]] ?? null];
+    return out;
+  };
   return { A: team('A'), B: team('B') };
+}
+
+/** Telegram id игроков круговой (по местам) или undefined, если никто не выбран по аватарке. */
+export function cleanUserIds(userIds: readonly (number | null | undefined)[] | undefined): (number | null)[] | undefined {
+  if (!userIds?.some((id) => typeof id === 'number')) return undefined;
+  return Array.from({ length: ROUND_ROBIN_PLAYERS }, (_, i) => (typeof userIds[i] === 'number' ? userIds[i]! : null));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -271,6 +284,8 @@ export interface RoundRobinSummary {
   id: string;
   /** Имена игроков — из самой поздней партии. */
   players: string[];
+  /** Telegram id игроков по местам (выбраны по аватарке) — из самой поздней партии; нет — только имена. */
+  userIds?: (number | null)[];
   /** Партии круговой по порядку игры. */
   matches: Match[];
   rows: RoundRobinMatchRow[];
@@ -381,6 +396,7 @@ export function roundRobinSummary(matches: readonly Match[], id: string): RoundR
   return {
     id,
     players,
+    ...(cleanUserIds(last.roundRobin!.userIds) ? { userIds: cleanUserIds(last.roundRobin!.userIds) } : {}),
     matches: list,
     rows,
     rules: { ...first.rules },
@@ -440,15 +456,18 @@ export function firstRoundRobinMatch(
   firstDealer: TeamId,
   rules: Rules,
   stake: Stake | null,
+  /** Telegram id игроков по местам (выбраны по аватарке); нет — только имена. */
+  userIds?: readonly (number | null)[],
 ): RoundRobinMatchSetup {
   const names = Array.from({ length: ROUND_ROBIN_PLAYERS }, (_, i) => cleanName(players[i] ?? '') || defaultPlayerName(i));
   const seats = LAYOUTS[layout]!;
+  const ids = cleanUserIds(userIds);
   return {
-    teams: seatTeams(names, seats),
+    teams: seatTeams(names, seats, ids),
     rules: { ...rules },
     stake: stake ? { ...stake } : null,
     firstDealer,
-    roundRobin: { id, players: names, seats: { A: [...seats.A], B: [...seats.B] }, dealer: seats[firstDealer][0] },
+    roundRobin: { id, players: names, seats: { A: [...seats.A], B: [...seats.B] }, dealer: seats[firstDealer][0], ...(ids ? { userIds: ids } : {}) },
   };
 }
 
@@ -462,12 +481,13 @@ export function nextRoundRobinMatch(summary: RoundRobinSummary, layout: LayoutIn
   const prevDealer = rr.dealer ?? rr.seats[last.firstDealer][0];
   const dealer = (prevDealer + 1) % ROUND_ROBIN_PLAYERS;
   const seats = LAYOUTS[layout]!;
+  const ids = cleanUserIds(rr.userIds);
   return {
-    teams: seatTeams(summary.players, seats),
+    teams: seatTeams(summary.players, seats, ids),
     rules: { ...summary.rules },
     stake: summary.stake ? { ...summary.stake } : null,
     firstDealer: teamOf(seats, dealer),
-    roundRobin: { id: summary.id, players: [...summary.players], seats: { A: [...seats.A], B: [...seats.B] }, dealer },
+    roundRobin: { id: summary.id, players: [...summary.players], seats: { A: [...seats.A], B: [...seats.B] }, dealer, ...(ids ? { userIds: ids } : {}) },
   };
 }
 
@@ -484,10 +504,16 @@ export function playersValid(players: readonly string[]): boolean {
 }
 
 /** «Сыграть ещё такую же»: что подставить в «Новую круговую» — те же игроки, правила (с целью) и расчёт (копии). */
-export function roundRobinTemplate(summary: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake'>): {
+export function roundRobinTemplate(summary: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake' | 'userIds'>): {
   players: string[];
   rules: Rules;
   stake: Stake | null;
+  userIds?: (number | null)[];
 } {
-  return { players: [...summary.players], rules: { ...summary.rules }, stake: summary.stake ? { ...summary.stake } : null };
+  return {
+    players: [...summary.players],
+    rules: { ...summary.rules },
+    stake: summary.stake ? { ...summary.stake } : null,
+    ...(summary.userIds ? { userIds: [...summary.userIds] } : {}),
+  };
 }

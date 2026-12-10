@@ -21,6 +21,10 @@ import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
+import { hasBackend, type PlayedWith } from '../api';
+import { playerName } from '../api/shareModel';
+import { PeoplePicker, SlotAvatar } from '../components/PeoplePicker';
+import { usePeopleWithMe } from './NewMatchScreen';
 
 const TARGETS = [301, 501, 1001];
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -37,23 +41,33 @@ export function NewRoundRobinScreen() {
   const reset = useStore((s) => s.reset);
   const lastStake = useStore((s) => s.settings.lastStake);
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
+  const people = usePeopleWithMe();
 
   // Черновик создаётся перед переходом сюда (startRoundRobinDraft). Его нет только после перезагрузки страницы.
   if (!draft?.roundRobin) return <Screen><TopBar title={tr('Новая круговая')} /></Screen>;
 
   const { rules, firstDealer } = draft;
   const { players, layout } = draft.roundRobin;
+  const userIds = draft.roundRobin.userIds ?? [null, null, null, null];
+  const byId = new Map(people.map((p) => [p.id, p]));
   const names = players.map((p, i) => p.trim() || tr(defaultPlayerName(i)));
   const pairs = layoutNames(names, layout);
   const isCustom = custom || !TARGETS.includes(rules.target);
   const stake = draft.stake ?? null;
   const unique = playersValid(names);
   const ready = rules.target > 0 && unique && (stake === null || isStakeValid(stake));
-  const setRr = (patch: Partial<NonNullable<typeof draft.roundRobin>>) => patchDraft({ roundRobin: { players, layout, ...patch } });
+  const setRr = (patch: Partial<NonNullable<typeof draft.roundRobin>>) => patchDraft({ roundRobin: { ...draft.roundRobin!, ...patch } });
+  // «С кем играл»: тап кладёт человека в первое пустое место; стёрли имя — место свободно.
+  const pick = (p: PlayedWith) => {
+    const slot = players.findIndex((n, i) => !n.trim() && (userIds[i] ?? null) === null);
+    if (slot < 0) return;
+    haptic.tap();
+    setRr({ players: players.map((n, i) => (i === slot ? playerName(p) : n)), userIds: userIds.map((id, i) => (i === slot ? p.id : (id ?? null))) });
+  };
 
   const start = () => {
     if (!ready) return;
-    const id = createRoundRobinMatch(firstRoundRobinMatch(uid(), names, layout, firstDealer, rules, stake));
+    const id = createRoundRobinMatch(firstRoundRobinMatch(uid(), names, layout, firstDealer, rules, stake, userIds));
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
   };
@@ -63,18 +77,27 @@ export function NewRoundRobinScreen() {
       <TopBar title={tr('Новая круговая')} subtitle={tr('4 игрока, пары меняются')} />
 
       <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {hasBackend() && <PeoplePicker people={people} chosen={userIds} onPick={pick} meId={people[0]?.id} />}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
           {Array.from({ length: ROUND_ROBIN_PLAYERS }, (_, i) => (
             <label key={i} className="label field">
               {tr(`Игрок ${i + 1}`)}
-              <input
-                className={unique ? 'input input--strong' : 'input input--strong input--error'}
-                type="text"
-                maxLength={16}
-                placeholder={tr(defaultPlayerName(i))}
-                value={players[i] ?? ''}
-                onChange={(e) => setRr({ players: players.map((p, j) => (j === i ? e.target.value : p)) })}
-              />
+              <span className="player-slot">
+                <SlotAvatar person={userIds[i] != null ? byId.get(userIds[i]!) : undefined} />
+                <input
+                  className={unique ? 'input input--strong' : 'input input--strong input--error'}
+                  type="text"
+                  maxLength={16}
+                  placeholder={tr(defaultPlayerName(i))}
+                  value={players[i] ?? ''}
+                  onChange={(e) =>
+                    setRr({
+                      players: players.map((p, j) => (j === i ? e.target.value : p)),
+                      userIds: userIds.map((id, j) => (j === i && !e.target.value.trim() ? null : (id ?? null))),
+                    })
+                  }
+                />
+              </span>
             </label>
           ))}
         </div>

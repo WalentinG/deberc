@@ -78,6 +78,12 @@ export interface SyncDeps {
   debounceMs?: number;
   intervalMs?: number;
   batchSize?: number;
+  /** Как часто сверяться, пока открыта общая записка (setLive). По умолчанию 3 с. */
+  liveIntervalMs?: number;
+  /** Владельцы пришедших партий (id → Telegram id): чужие партии — общий доступ. */
+  noteOwners?: (owners: Record<string, number>) => void;
+  /** Обмен прошёл успешно (после него можно обновить сведения об общем доступе). */
+  afterSync?: () => void;
 }
 
 export interface Sync {
@@ -89,10 +95,20 @@ export interface Sync {
   reset(): void;
   view(): SyncView;
   stop(): void;
+  /** Применить изменения, пришедшие не из обмена (ответ на принятие приглашения), не теряя локального. */
+  ingest(changes: SyncChange[]): void;
+  /** Убрать партии с телефона без отметки об удалении (доступ к ним отозвали — на сервере они живы). */
+  prune(matchIds: string[]): void;
+  /** Живой режим: пока открыта общая записка, сверяться часто (liveIntervalMs). */
+  setLive(on: boolean): void;
 }
 
+/** Сверка в живом режиме (открыта общая записка): короткий опрос — просто и надёжно за любым прокси. */
+export const SYNC_LIVE_INTERVAL_MS = 3_000;
+
 export function createSync(deps: SyncDeps): Sync {
-  const { debounceMs = SYNC_DEBOUNCE_MS, intervalMs = SYNC_INTERVAL_MS, batchSize = SYNC_BATCH } = deps;
+  const { debounceMs = SYNC_DEBOUNCE_MS, intervalMs = SYNC_INTERVAL_MS, batchSize = SYNC_BATCH, liveIntervalMs = SYNC_LIVE_INTERVAL_MS } = deps;
+  let live: ReturnType<typeof setInterval> | null = null;
   let state = loadSyncState(deps.kv);
   let phase: SyncView['phase'] = 'idle';
   let applying = false;
@@ -208,17 +224,7 @@ export function createSync(deps: SyncDeps): Sync {
       // Отправленное — из очереди, если его не успели изменить снова во время запроса.
       for (const [key, rev] of sent) if (state.outbox[key]?.rev === rev) delete state.outbox[key];
 
-      const pending = new Map(Object.entries(state.outbox));
-      const applied = applyRemote(deps.read(), res.changes, pending, deps.now());
-      if (applied.changed) {
-        applying = true;
-        try {
-          deps.write({ matches: applied.matches, deleted: applied.deleted });
-        } finally {
-          applying = false;
-        }
-      }
-      enqueue(applied.repush);
+      applyIncoming(res.changes);
       state.cursor = res.cursor;
       save();
       publish();
@@ -229,7 +235,26 @@ export function createSync(deps: SyncDeps): Sync {
     save();
     phase = 'idle';
     publish();
+    deps.afterSync?.();
     return true;
+  }
+
+  /** Пришедшее с сервера — в стор (не ставя обратно в очередь); локальное новее — снова в очередь. */
+  function applyIncoming(changes: SyncChange[]) {
+    const owners: Record<string, number> = {};
+    for (const c of changes) if (c.type === 'match' && typeof c.ownerId === 'number') owners[c.id] = c.ownerId;
+    if (Object.keys(owners).length > 0) deps.noteOwners?.(owners);
+    const pending = new Map(Object.entries(state.outbox));
+    const applied = applyRemote(deps.read(), changes, pending, deps.now());
+    if (applied.changed) {
+      applying = true;
+      try {
+        deps.write({ matches: applied.matches, deleted: applied.deleted });
+      } finally {
+        applying = false;
+      }
+    }
+    enqueue(applied.repush);
   }
 
   return {
@@ -249,7 +274,43 @@ export function createSync(deps: SyncDeps): Sync {
     stop() {
       if (timer) clearTimeout(timer);
       clearInterval(interval);
+      if (live) clearInterval(live);
+      live = null;
       unsubscribe();
+    },
+    ingest(changes) {
+      applyIncoming(changes);
+      save();
+      publish();
+    },
+    prune(matchIds) {
+      const drop = new Set(matchIds);
+      const data = deps.read();
+      if (!data.matches.some((m) => drop.has(m.id))) return;
+      applying = true;
+      try {
+        deps.write({ matches: data.matches.filter((m) => !drop.has(m.id)), deleted: data.deleted });
+      } finally {
+        applying = false;
+      }
+      // Неотправленные правки этих партий сервер всё равно не примет.
+      for (const key of Object.keys(state.outbox)) {
+        const e = state.outbox[key]!;
+        if (drop.has(e.t === 'm' ? e.id : e.m!)) delete state.outbox[key];
+      }
+      save();
+      publish();
+    },
+    setLive(on) {
+      if (on && !live) {
+        live = setInterval(() => {
+          const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+          if (visible && deps.online()) void syncNow();
+        }, liveIntervalMs);
+      } else if (!on && live) {
+        clearInterval(live);
+        live = null;
+      }
     },
   };
 }

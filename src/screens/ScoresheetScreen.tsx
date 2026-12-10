@@ -17,6 +17,10 @@ import { useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/shareImage';
+import { useEffect } from 'react';
+import { Badge } from '../components/Chip';
+import { canWrite, hasBackend, isSharedMatch, setLiveSync, useMatchRole } from '../api';
+import { shareAction } from '../components/ShareBits';
 
 /** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 /** Сколько первых партий под запиской показываем подсказку по цветам. */
@@ -41,6 +45,15 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const goHome = useStore((s) => s.goHome);
   const removeHand = useStore((s) => s.removeHand);
   const finishMatch = useStore((s) => s.finishMatch);
+  // Общий доступ: зритель только смотрит; общая записка сверяется с сервером часто, пока открыта.
+  const role = useMatchRole(match);
+  const writable = canWrite(role);
+  const shared = useStore((s) => isSharedMatch(s.shared, matchId));
+  useEffect(() => {
+    if (!shared) return;
+    setLiveSync(true);
+    return () => setLiveSync(false);
+  }, [shared]);
 
   if (!match) {
     return (
@@ -92,13 +105,15 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
   // Значками — «Отменить последнюю сдачу» и «Настройки»; «Поделиться» и остальное — в «⋯».
-  const actions: BarAction[] = [
+  // Зрителю — только «Настройки», «Поделиться» и «Общий доступ»; удалить партию может только владелец.
+  const allActions: (BarAction & { write?: boolean; owner?: boolean })[] = [
     {
       icon: 'undo',
       label: tr('Отменить последнюю сдачу'),
       hint: lastHand ? tr(`сдача ${hands.length}`) : tr('сдач пока нет'),
       disabled: !lastHand,
       onClick: undoLast,
+      write: true,
     },
     {
       icon: 'settings',
@@ -112,6 +127,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
       onClick: () => void shareMatchImage(match),
     },
+    // Партия круговой — ссылка на всю круговую (доступ сразу ко всем её партиям).
+    ...(hasBackend() ? [shareAction(match.roundRobin ? 'roundRobin' : 'match', match.roundRobin?.id ?? match.id, go)] : []),
     {
       icon: 'coins',
       label: tr('Расчёт'),
@@ -125,6 +142,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       // В круговой расчёт задан для всех партий — экран покажет его только для чтения.
       disabled: finished && !match.roundRobin,
       onClick: () => go({ name: 'stake', matchId }),
+      write: true,
     },
     {
       icon: 'flag',
@@ -138,13 +156,17 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
           okLabel: tr('Завершить'),
           onOk: finish,
         }),
+      write: true,
     },
-    { icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome) },
+    { icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome), owner: true },
   ];
+  const actions: BarAction[] = allActions
+    .filter((a) => (a.write ? writable : true) && (a.owner ? role === 'owner' : true))
+    .map(({ write: _w, owner: _o, ...a }) => a);
 
   const footer = finished ? (
     <PrimaryButton onClick={showEnd}>{tr("Итоги партии")}</PrimaryButton>
-  ) : state.winner ? (
+  ) : !writable ? null : state.winner ? (
     <PrimaryButton onClick={finish}>{tr("Завершить партию")}</PrimaryButton>
   ) : (
     <PrimaryButton onClick={() => go({ name: 'hand', matchId })}>{tr("+ Сдача")}</PrimaryButton>
@@ -164,6 +186,12 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       {state.hanging && (
         <div className="muted small center">
           {tr("Висяк: ")}{state.hanging.points} {tr("у «")}{teams[state.hanging.team].name}{tr("» — решится в следующей сдаче")}
+        </div>
+      )}
+
+      {!writable && (
+        <div className="center" data-testid="viewer-badge">
+          <Badge tone="plain">{tr('Зритель · только смотрите')}</Badge>
         </div>
       )}
 
@@ -204,7 +232,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         align={view.align}
         dealers={view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
         dealerStyle={view.dealerStyle}
-        onRowClick={finished ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
+        onRowClick={finished || !writable ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
       />
       )}
 

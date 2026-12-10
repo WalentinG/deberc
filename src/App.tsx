@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ImageViewer } from './components/ImageViewer';
-import { paintTelegramChrome, setHapticsEnabled, systemScheme, tg } from './telegram';
+import { paintTelegramChrome, setHapticsEnabled, startParam, systemScheme, tg } from './telegram';
 import { activeTheme, applyTheme, resolveTheme } from './themes/themes';
 import { ThemeDecor } from './components/Decor';
 import { HomeScreen } from './screens/HomeScreen';
@@ -26,6 +26,10 @@ import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScre
 import { HomeScreenGuide } from './screens/HomeScreenGuide';
 import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
+import { InviteScreen } from './screens/InviteScreen';
+import { ShareScreen } from './screens/ShareScreen';
+import { hasBackend } from './api';
+import { inviteCode } from './invite';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useWakeLock } from './hooks/useWakeLock';
 import { useKeyboardOpen } from './hooks/useKeyboardOpen';
@@ -57,6 +61,15 @@ function useTheme() {
   }, [themeId, mode, tgTick]);
 }
 
+/** Открыли по ссылке-приглашению (startapp=<код>) — сразу экран «Приглашение». Один раз за запуск; без сервера — нет. */
+function useStartInvite() {
+  useEffect(() => {
+    if (!hasBackend()) return;
+    const code = inviteCode(startParam());
+    if (code) useStore.getState().go({ name: 'invite', code });
+  }, []);
+}
+
 function useBackButton() {
   const depth = useStore((s) => s.stack.length);
   const back = useStore((s) => s.back);
@@ -76,6 +89,7 @@ export function App() {
   setLang(lang);
   useTheme();
   useBackButton();
+  useStartInvite();
   const haptics = useStore((s) => s.settings.haptics);
   useEffect(() => {
     setHapticsEnabled(haptics);
@@ -163,5 +177,9 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <HomeScreenGuide />;
     case 'profile':
       return <ProfileScreen />;
+    case 'invite':
+      return <InviteScreen code={screen.code} />;
+    case 'share':
+      return <ShareScreen entity={screen.entity} id={screen.id} />;
   }
 }

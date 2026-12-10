@@ -13,6 +13,8 @@ import { matchScreen, useStore } from '../store';
 import { askCloseRoundRobin, playNextRoundRobin } from '../actions';
 import { haptic } from '../telegram';
 import { shareRoundRobinImage } from '../share/shareImage';
+import { canWrite, hasBackend, useGroupRole } from '../api';
+import { shareAction } from '../components/ShareBits';
 
 /**
  * Круговая: шапка (игроки, когда, идёт/закончена), таблица игроков, «кто кому», условия, партии строками.
@@ -26,6 +28,8 @@ export function RoundRobinScreen({ id }: { id: string }) {
   const startRoundRobinDraft = useStore((s) => s.startRoundRobinDraft);
   const [choosing, setChoosing] = useState(false);
   const summary = roundRobinSummary(matches, id);
+  // Зритель круговой только смотрит: без «Закончить», «Сыграть следующую».
+  const writable = canWrite(useGroupRole(id, summary?.matches ?? []));
 
   if (!summary) {
     return (
@@ -39,6 +43,9 @@ export function RoundRobinScreen({ id }: { id: string }) {
   const closed = summary.closedAt !== null;
   const actions: BarAction[] = [
     { icon: 'share', label: tr('Поделиться'), hint: tr('таблица и расчёт картинкой'), onClick: () => void shareRoundRobinImage(summary) },
+    ...(hasBackend() ? [shareAction('roundRobin', summary.id, go)] : []),
+  ];
+  if (writable) actions.push(
     closed
       ? {
           icon: 'reopen',
@@ -50,7 +57,7 @@ export function RoundRobinScreen({ id }: { id: string }) {
           },
         }
       : { icon: 'flag', label: tr('Закончить круговую'), hint: tr('таблица и расчёт останутся'), onClick: () => askCloseRoundRobin(summary.id) },
-  ];
+  );
 
   const again = () => {
     startRoundRobinDraft(summary);
@@ -58,7 +65,9 @@ export function RoundRobinScreen({ id }: { id: string }) {
   };
   const ongoing = summary.ongoing;
   const ongoingNo = ongoing ? summary.matches.indexOf(ongoing) + 1 : 0;
-  const footer = closed ? (
+  const footer = !writable ? (
+    ongoing ? <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: ongoing.id })}>{tr(`Смотреть партию ${ongoingNo}`)}</PrimaryButton> : null
+  ) : closed ? (
     <PrimaryButton onClick={again}>{tr('Сыграть ещё такую же')}</PrimaryButton>
   ) : ongoing ? (
     <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: ongoing.id })}>{tr(`Продолжить партию ${ongoingNo}`)}</PrimaryButton>

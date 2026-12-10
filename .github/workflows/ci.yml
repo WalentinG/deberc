@@ -55,6 +55,9 @@ jobs:
         env:
           # Адрес API (Settings → Secrets and variables → Actions → Variables → API_URL). Пусто — без сервера.
           VITE_API_URL: ${{ vars.API_URL }}
+          # Ссылка на Mini App для приглашений (https://t.me/<бот>/<приложение>), переменная BOT_APP_URL.
+          # Пусто — https://t.me/<BOT_USERNAME>?startapp=<код> (главное мини-приложение бота, src/links.ts).
+          VITE_BOT_APP_URL: ${{ vars.BOT_APP_URL }}
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:

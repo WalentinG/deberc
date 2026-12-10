@@ -19,7 +19,8 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { PullIndicator } from '../components/PullIndicator';
 import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 import { RoundRobinChip } from '../components/RoundRobinBits';
-import { hasBackend, useAccount } from '../api';
+import { hasBackend, useAccount, useMatchRole, useParticipants } from '../api';
+import { SharedAvatars } from '../components/ShareBits';
 import { Avatar } from '../components/Avatar';
 
 /** 01 · Главная: текущая партия, новая партия, незаконченные и недавние. */
@@ -156,7 +157,10 @@ function CurrentMatchCard({
   const needed = pointsNeeded(state, rules.target);
   const dealer = teams[dealers(match.firstDealer, match.hands, match.rules).next].name;
   // Одно действие — один значок (корзина), без меню «⋯». Подтверждение спросит askDeleteMatch.
-  const actions: BarAction[] = [{ icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }];
+  // Чужую общую партию удалить нельзя — корзины нет.
+  const owner = useMatchRole(match) === 'owner';
+  const actions: BarAction[] = owner ? [{ icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match) }] : [];
+  const others = useParticipants(match.id);
 
   const leader = state.totals.A === state.totals.B ? null : state.totals.A > state.totals.B ? 'A' : 'B';
 
@@ -169,6 +173,7 @@ function CurrentMatchCard({
             ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
             : `${tr('Идёт')} · ${tr(`сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
         </span>
+        {others.length > 0 && <SharedAvatars matchId={match.id} />}
         <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />
       </div>
       {/* Вся карточка открывает записку — отдельной «Продолжить» нет. */}
@@ -226,6 +231,7 @@ export function MatchRow({
     roundRobinNo !== undefined ? tr(`круговая · партия ${roundRobinNo}`) : null,
   ].filter((m): m is string => m !== null);
   const status = !finished ? tr(`идёт · сдача ${match.hands.length + 1}`) : winner === null ? tr('без победителя') : null;
+  const shared = useParticipants(match.id).length > 0;
   return (
     <button className="home-row" aria-label={`${teams.A.name} — ${teams.B.name} ${state.totals.A} : ${state.totals.B}`} onClick={() => go(matchScreen(match))}>
       {(['A', 'B'] as const).map((t) => (
@@ -242,8 +248,9 @@ export function MatchRow({
           </span>
         </span>
       ))}
-      {(marks.length > 0 || status) && (
+      {(marks.length > 0 || status || shared) && (
         <span className="home-row__meta">
+          {shared && <SharedAvatars matchId={match.id} />}
           {marks.map((m) => (
             <span key={m} className="series-mark">
               {m}

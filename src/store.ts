@@ -9,6 +9,8 @@ import { knownThemeId, TELEGRAM_THEME_ID, type SchemeMode } from './themes/theme
 import { TOMBSTONE_TTL } from './cloud/merge';
 import { SIGNED_OUT_VIEW, type AccountView } from './api/account';
 import { SYNC_OFF_VIEW, type SyncView } from './api/syncView';
+import { EMPTY_SHARED, type SharedState } from './api/shareModel';
+import type { PlayedWith, ShareEntity } from './api/client';
 import { type HideableMark, type MarkStyle } from './components/marks/icons';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type ScoreHeaderMode, type LedgerAlign, type LedgerFontId, type LedgerFormat } from './components/ledgerView';
 
@@ -49,7 +51,11 @@ export type Screen =
   | { name: 'helpAchievements'; focus?: string }
   | { name: 'homeScreenGuide' }
   /** Профиль: аватар, имя, режим онлайн/офлайн, «Выйти на этом телефоне». Только когда сервер настроен. */
-  | { name: 'profile' };
+  | { name: 'profile' }
+  /** Приглашение по ссылке / QR: кто зовёт, во что, с какой ролью, «Присоединиться». Только когда сервер настроен. */
+  | { name: 'invite'; code: string }
+  /** Общий доступ к партии, серии или круговой: роль, «Отправить в Telegram», QR, участники. */
+  | { name: 'share'; entity: ShareEntity; id: string };
 
 /** Куда ведёт нажатие на партию в списке: законченная — итоги, идущая — записка. */
 export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>
@@ -72,7 +78,12 @@ export interface MatchDraft {
   /** С какой партии уже подставили правила и расчёт продолжаемой серии — чтобы не подставлять поверх правок ещё раз. */
   prefilledFrom?: string;
   /** Черновик «Новой круговой»: имена четырёх игроков и первая пара (правила, расчёт, кто сдаёт — общие поля выше). */
-  roundRobin?: { players: string[]; layout: LayoutIndex };
+  roundRobin?: { players: string[]; layout: LayoutIndex; userIds?: (number | null)[] };
+  /**
+   * Игроки за столом обычной партии (только когда сервер настроен): 4 места — A1, A2, B1, B2 — с именем и,
+   * если выбран по аватарке из «С кем играл», Telegram id. Нет — поле не показывали.
+   */
+  players?: { names: string[]; userIds: (number | null)[] };
 }
 
 export interface AppSettings {
@@ -178,6 +189,10 @@ interface State {
   account: AccountView;
   /** Синхронизация партий с сервером (см. api/sync.ts): когда была, сколько ждёт отправки. Не сохраняется. */
   sync: SyncView;
+  /** Общий доступ: мои роли в общих партиях и группах, их участники (api/shareModel.ts). Сохраняется — работает без сети. */
+  shared: SharedState;
+  /** «С кем играл» (GET /v1/people) — кэш для выбора игроков без сети. userId — чей кэш. */
+  people: { userId: number | null; list: PlayedWith[] };
   themeId: string;
   settings: AppSettings;
   /** Правила, с которыми создаётся новая партия. */
@@ -197,7 +212,7 @@ interface State {
   startDraft(rematchOf?: Match): void;
   patchDraft(patch: Partial<MatchDraft>): void;
   /** Черновик новой круговой: пустой или «Сыграть ещё такую же» — те же игроки, правила и расчёт. */
-  startRoundRobinDraft(from?: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake'>): void;
+  startRoundRobinDraft(from?: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake' | 'userIds'>): void;
   setDefaultRules(rules: Rules): void;
   patchSettings(patch: Partial<AppSettings>): void;
 
@@ -270,6 +285,8 @@ export const useStore = create<State>()(
       cloud: 'off',
       account: SIGNED_OUT_VIEW,
       sync: SYNC_OFF_VIEW,
+      shared: EMPTY_SHARED,
+      people: { userId: null, list: [] },
       themeId: TELEGRAM_THEME_ID,
       settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },
@@ -298,19 +315,30 @@ export const useStore = create<State>()(
                 // Реванш — на тех же условиях. В новой партии расчёт выключен, пока его не включат.
                 stake: rematchOf.stake ? { ...rematchOf.stake } : null,
                 rematchOf: rematchOf.id,
+                // Те же игроки за столом (выбранные по аватарке — тоже).
+                ...(rematchOf.teams.A.userIds || rematchOf.teams.B.userIds
+                  ? {
+                      players: {
+                        names: [...rematchOf.teams.A.players, ...rematchOf.teams.B.players],
+                        userIds: [...(rematchOf.teams.A.userIds ?? [null, null]), ...(rematchOf.teams.B.userIds ?? [null, null])],
+                      },
+                    }
+                  : {}),
               }
             : { names: { A: t('Мы'), B: t('Вы') }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
         })),
       startRoundRobinDraft: (from) =>
         set((s) => {
-          const tpl = from ? roundRobinTemplate(from) : { players: ['', '', '', ''], rules: { ...s.defaultRules }, stake: null };
+          const tpl: ReturnType<typeof roundRobinTemplate> = from
+            ? roundRobinTemplate(from)
+            : { players: ['', '', '', ''], rules: { ...s.defaultRules }, stake: null };
           return {
             draft: {
               names: { A: '', B: '' },
               rules: tpl.rules,
               firstDealer: 'A',
               stake: tpl.stake,
-              roundRobin: { players: tpl.players, layout: 0 },
+              roundRobin: { players: tpl.players, layout: 0, ...(tpl.userIds ? { userIds: tpl.userIds } : {}) },
             },
           };
         }),
@@ -432,6 +460,8 @@ export const useStore = create<State>()(
       partialize: (s) => ({
         matches: s.matches,
         deleted: s.deleted,
+        shared: s.shared,
+        people: s.people,
         settingsAt: s.settingsAt,
         themeId: s.themeId,
         settings: s.settings,

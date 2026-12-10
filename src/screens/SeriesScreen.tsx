@@ -12,6 +12,8 @@ import { duration, matchesCount, seriesAutoCloseTitle, seriesWhen } from '../for
 import { matchScreen, useStore } from '../store';
 import { askCloseSeries, askReopenSeries } from '../actions';
 import { shareSeriesImage } from '../share/shareImage';
+import { canWrite, hasBackend, useGroupRole } from '../api';
+import { shareAction } from '../components/ShareBits';
 
 /**
  * 09 · Серия: шапка (пары, когда играли, сколько партий, идёт/закончена), крупный счёт по партиям,
@@ -23,6 +25,9 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   // Значки пометок — по настройке записки, как в итогах партии.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const series = seriesSummary(matches, seriesId, Date.now(), undefined, prefs.idleMs);
+  const go = useStore((s) => s.go);
+  // Зритель серии только смотрит: без «Закончить» / «Возобновить».
+  const writable = canWrite(useGroupRole(seriesId, series?.matches ?? []));
 
   if (!series) {
     return (
@@ -40,9 +45,10 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   // (оба — с подтверждением).
   const actions: BarAction[] = [
     { icon: 'share', label: tr('Поделиться'), hint: tr('итог серии картинкой'), onClick: () => void shareSeriesImage(series) },
-    closed
+    ...(hasBackend() ? [shareAction('series', series.id, go)] : []),
+    ...(!writable ? [] : [(closed
       ? { icon: 'reopen', label: tr('Возобновить серию'), hint: tr('следующая партия продолжит её'), onClick: () => askReopenSeries(series.id) }
-      : { icon: 'flag', label: tr('Закончить серию'), hint: tr('следующая партия начнёт новую'), onClick: () => askCloseSeries(series.id) },
+      : { icon: 'flag', label: tr('Закончить серию'), hint: tr('следующая партия начнёт новую'), onClick: () => askCloseSeries(series.id) }) as BarAction]),
   ];
   const rows = seriesRows(series);
 

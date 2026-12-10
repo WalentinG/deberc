@@ -59,13 +59,16 @@ export function fakeServer(user: Profile = profile(), now = NOW) {
     /** Действующие токены. */
     tokens: new Set(['old-token', 'new-token']),
     /** Подмена ответа на один или все запросы к пути: функция вызывается на каждый запрос. */
-    reply: {} as Partial<Record<'health' | 'auth' | 'me' | 'sync', () => Reply>>,
+    reply: {} as Partial<Record<'health' | 'auth' | 'me' | 'sync', () => Reply>> & {
+      /** Подмена ответов общего доступа (/v1/invites…, /v1/people, /v1/shared): undefined — как обычно. */
+      share?: (method: string, path: string) => Reply | undefined;
+    },
     /** Синхронизация партий (POST /v1/sync) — в памяти, по контракту. */
     syncServer: memorySyncServer(),
     calls: [] as { method: string; path: string; body?: unknown; auth?: string }[],
     paths: () => server.calls.map((c) => `${c.method} ${c.path}`),
-    /** Пути без обмена /v1/sync — для тестов входа, где синхронизация не важна. */
-    authPaths: () => server.paths().filter((p) => p !== 'POST /v1/sync'),
+    /** Пути без обмена /v1/sync и сведений об общем доступе — для тестов входа, где синхронизация не важна. */
+    authPaths: () => server.paths().filter((p) => p !== 'POST /v1/sync' && p !== 'GET /v1/shared' && p !== 'GET /v1/people'),
     fetch: vi.fn(async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const url = new URL(String(input));
       const method = init?.method ?? 'GET';
@@ -94,6 +97,19 @@ export function fakeServer(user: Profile = profile(), now = NOW) {
         const token = headers.Authorization?.replace(/^Bearer /, '');
         if (!token || !server.tokens.has(token)) return json(401, apiError(401, 'unauthorized').body);
         return json(200, server.syncServer.handle(body as SyncRequest, server.user.id));
+      }
+      if (route === null) {
+        const token = headers.Authorization?.replace(/^Bearer /, '');
+        const custom2 = server.reply.share?.(method, url.pathname);
+        if (custom2 === 'network') throw new TypeError('Failed to fetch');
+        if (custom2) return json(custom2.status, custom2.body);
+        if (token && server.tokens.has(token)) {
+          server.syncServer.addUser(server.user);
+          const r = server.syncServer.route(method, url.pathname, body, server.user.id);
+          if (r) return json(r.status, r.body);
+        } else if (/^\/v1\/(invites|access|members|people|shared)/.test(url.pathname)) {
+          return json(401, apiError(401, 'unauthorized').body);
+        }
       }
       if (route === 'me') {
         const token = headers.Authorization?.replace(/^Bearer /, '');

@@ -32,7 +32,12 @@ export interface TelegramWebApp {
   initData?: string;
   initDataUnsafe?: {
     user?: { id: number; first_name: string; last_name?: string; username?: string; language_code?: string; photo_url?: string };
+    /** Параметр из ссылки t.me/<бот>/<приложение>?startapp=<…> — у нас код приглашения. */
+    start_param?: string;
   };
+  /** Сканер QR (Bot API 6.4+): колбэк получает текст; вернуть true — закрыть сканер. */
+  showScanQrPopup?(params: { text?: string }, cb?: (text: string) => boolean | void): void;
+  closeScanQrPopup?(): void;
   BackButton: TelegramBackButton;
   HapticFeedback: TelegramHaptic;
   CloudStorage?: TelegramCloudStorage;
@@ -185,4 +190,34 @@ export function checkHomeScreen(cb: (status: HomeScreenStatus) => void): void {
 /** Просит Telegram добавить ярлык приложения на главный экран телефона. */
 export function addToHomeScreen(): void {
   if (hasApi8()) tg?.addToHomeScreen?.();
+}
+
+// ---------- Приглашения: start_param и сканер QR ----------
+
+/**
+ * С чем открыли приложение: start_param из ссылки `t.me/…?startapp=<код>`. Вне Telegram (разработка, тесты) —
+ * параметр адреса `?startapp=` или `tgWebAppStartParam`. '' — ни с чем.
+ */
+export function startParam(): string {
+  const fromTg = tg?.initDataUnsafe?.start_param;
+  if (fromTg) return fromTg;
+  try {
+    const q = new URLSearchParams(window.location.search);
+    return q.get('startapp') ?? q.get('tgWebAppStartParam') ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Сканер QR есть: Telegram 6.4+. */
+export const canScanQr = (): boolean => isInTelegram && Boolean(tg?.isVersionAtLeast?.('6.4')) && typeof tg?.showScanQrPopup === 'function';
+
+/** Открывает сканер QR Telegram; onText получает текст первого кода, сканер закрывается. false — сканера нет. */
+export function scanQr(hint: string, onText: (text: string) => void): boolean {
+  if (!canScanQr()) return false;
+  tg!.showScanQrPopup!({ text: t(hint) }, (text) => {
+    onText(text);
+    return true;
+  });
+  return true;
 }

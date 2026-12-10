@@ -49,6 +49,12 @@ export function dayMonth(ts: number): { day: number; month: string } {
   return { day: d.getDate(), month: (getLang() === 'uk' ? MONTHS_UK : MONTHS)[d.getMonth()]! };
 }
 
+/** «17 дек» — до какого дня действует приглашение. */
+export function formatDate(ts: number): string {
+  const { day, month } = dayMonth(ts);
+  return `${day} ${month}`;
+}
+
 /** «Сегодня», «Вчера» или «5 дек». */
 export function shortDate(ts: number, now = Date.now()): string {
   const startOfDay = (t: number) => new Date(t).setHours(0, 0, 0, 0);

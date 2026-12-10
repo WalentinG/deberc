@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { signIn, signOut, syncNow, useAccount, useSync } from '../api';
+import { signIn, signOut, syncNow, useAccount, usePeople, useSync } from '../api';
 import { syncedAt } from '../format';
 import { Avatar, ConnectionStatus, fullName } from '../components/Avatar';
 import { SecondaryButton, SoftButton } from '../components/Button';
@@ -12,6 +12,7 @@ import { isInTelegram } from '../telegram';
 export function ProfileScreen() {
   const { profile, connection, signIn: signInState } = useAccount();
   const sync = useSync();
+  const people = usePeople();
 
   const askSignOut = () =>
     useStore.getState().ask({
@@ -70,6 +71,23 @@ export function ProfileScreen() {
       <SoftButton onClick={() => void syncNow()} disabled={sync.phase === 'syncing'}>
         {tr('Синхронизировать сейчас')}
       </SoftButton>
+
+      {people.length > 0 && (
+        <>
+          <div className="label">{tr(`С кем играл · ${people.length}`)}</div>
+          <div className="card list" role="list" aria-label={tr('С кем играл')}>
+            {people.map((p) => (
+              <div key={p.id} role="listitem" className="list-row">
+                <Avatar profile={p} size={36} />
+                <span className="list-row__text">
+                  {fullName(p)}
+                  {p.username && <span className="list-row__hint">@{p.username}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       <p className="muted small center profile-note">
         {connection === 'online'

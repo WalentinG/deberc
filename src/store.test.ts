@@ -255,7 +255,7 @@ describe('сохранение (localStorage)', () => {
     store().go({ name: 'settings' });
     store().startDraft();
     store().ask({ title: 't', okLabel: 'ok', onOk: () => {} });
-    expect(Object.keys(saved().state).sort()).toEqual(['defaultRules', 'deleted', 'matches', 'settings', 'themeId']);
+    expect(Object.keys(saved().state).sort()).toEqual(['defaultRules', 'deleted', 'matches', 'people', 'settings', 'shared', 'themeId']);
     expect(saved().version).toBe(2);
   });
 

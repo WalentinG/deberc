@@ -25,6 +25,11 @@ export const BASE_GAME_POINTS = 162;
 export interface Team {
   name: string;
   players: [string, string];
+  /**
+   * Telegram id игроков с аккаунтом (выбраны по аватарке из «С кем играл»), по местам players; null — просто имя.
+   * Нет поля — старые партии и партии без сервера. Такие игроки получают на сервере доступ редактора к партии.
+   */
+  userIds?: [number | null, number | null];
 }
 
 /** Настройки правил партии. Пресеты — в rules.ts. */

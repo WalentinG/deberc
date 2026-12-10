@@ -10,14 +10,22 @@ import { sessionStore } from './session';
 import { createSync, type Sync, type SyncDeps } from './sync';
 import type { SyncData } from './syncModel';
 import { SYNC_OFF_VIEW, type SyncView } from './syncView';
+import { createShare, ShareError, type Share } from './share';
+import { roleOf, groupRoleOf, otherParticipants, type SharedState } from './shareModel';
+import type { Match } from '../domain/types';
+import type { Person, Role } from './client';
 
 export { hasBackend } from './config';
 export type { AccountView, Connection } from './account';
 export type { Profile } from './client';
 export type { SyncView } from './syncView';
+export { ShareError } from './share';
+export type { AccessInfo, Invite, InvitePreview, InviteRole, Member, Person, PlayedWith, Role, ShareEntity } from './client';
+export { canWrite } from './shareModel';
 
 let active: Account | null = null;
 let sync: Sync | null = null;
+let share: Share | null = null;
 let unlisten: (() => void) | null = null;
 
 const publish = (view: AccountView) => useStore.setState({ account: view });
@@ -72,8 +80,28 @@ export function startAccount(
     ...overrides,
   });
   active = account;
-  const engine = createSync({ api, kv: localStorage, now: () => Date.now(), ...storeSyncDeps(account), ...syncOptions });
+  const engine = createSync({
+    api,
+    kv: localStorage,
+    now: () => Date.now(),
+    ...storeSyncDeps(account),
+    noteOwners: (owners) => share?.noteOwners(owners),
+    afterSync: () => void share?.refresh(),
+    ...syncOptions,
+  });
   sync = engine;
+  share = createShare({
+    api,
+    call: (fn) => account.call(fn),
+    userId: () => account.userId(),
+    online: () => useStore.getState().account.connection === 'online',
+    getShared: () => useStore.getState().shared,
+    setShared: (shared) => useStore.setState({ shared }),
+    setPeople: (people) => useStore.setState({ people }),
+    localMatchIds: () => useStore.getState().matches.map((m) => m.id),
+    sync: engine,
+    now: () => Date.now(),
+  });
 
   const onNetwork = () => account.networkChanged();
   // Вернулись в приложение — если связи не было, проверим сразу, не дожидаясь паузы; связь есть — сверимся с сервером.
@@ -110,6 +138,7 @@ export function stopAccount(): void {
   unlisten?.();
   active = null;
   sync = null;
+  share = null;
   unlisten = null;
   if (useStore.getState().account !== SIGNED_OUT_VIEW) publish(SIGNED_OUT_VIEW);
   if (useStore.getState().sync !== SYNC_OFF_VIEW) useStore.setState({ sync: SYNC_OFF_VIEW });
@@ -122,6 +151,7 @@ export const signIn = (): Promise<boolean> => active?.signIn(true) ?? Promise.re
 export const signOut = (): void => {
   active?.signOut();
   sync?.reset();
+  share?.reset();
 };
 
 /** «Синхронизировать сейчас» и «потянуть, чтобы обновить». false — не получилось или синхронизации нет. */
@@ -135,3 +165,62 @@ export const useConnection = (): Connection => useStore((s) => s.account.connect
 
 /** Вход и профиль для интерфейса. */
 export const useAccount = (): AccountView => useStore((s) => s.account);
+
+// ---------------------------------------------------------------------------------------------
+// Общий доступ (docs/API.md → «Общий доступ»). Без сервера или входа — ShareError('offline').
+// ---------------------------------------------------------------------------------------------
+
+const need = (): Share => {
+  if (!share) throw new ShareError('offline');
+  return share;
+};
+
+export const sharing = {
+  createInvite: (...a: Parameters<Share['createInvite']>) => need().createInvite(...a),
+  preview: (code: string) => need().preview(code),
+  accept: (code: string) => need().accept(code),
+  revoke: (code: string) => need().revoke(code),
+  access: (...a: Parameters<Share['access']>) => need().access(...a),
+  setRole: (...a: Parameters<Share['setRole']>) => need().setRole(...a),
+  remove: (...a: Parameters<Share['remove']>) => need().remove(...a),
+  refresh: (force = true) => share?.refresh(force) ?? Promise.resolve(false),
+};
+
+/** Пока открыта общая записка — сверяться часто (короткий опрос, см. sync.setLive). */
+export function setLiveSync(on: boolean): void {
+  sync?.setLive(on);
+}
+
+/** Кто вошёл (Telegram id) — для прав; null — не вошли или сервера нет. */
+const useMe = (): number | null => useStore((s) => s.account.profile?.id ?? null);
+
+/** Моя роль в партии: без сервера и в своих партиях — owner. */
+export function useMatchRole(match: Pick<Match, 'id' | 'seriesId' | 'roundRobin'> | undefined): Role {
+  const me = useMe();
+  const shared = useStore((s) => s.shared);
+  return match ? roleOf(shared, me, match) : 'owner';
+}
+
+/** Моя роль в серии / круговой. */
+export function useGroupRole(groupId: string, matches: readonly Pick<Match, 'id' | 'seriesId' | 'roundRobin'>[]): Role {
+  const me = useMe();
+  const shared = useStore((s) => s.shared);
+  return groupRoleOf(shared, me, groupId, matches);
+}
+
+/** Партия общая (есть другие участники или она чужая). */
+export const isSharedMatch = (shared: SharedState, matchId: string): boolean => Boolean(shared.matches[matchId]);
+
+/** Другие участники общей партии — аватарки на главной. */
+export function useParticipants(matchId: string): Person[] {
+  const me = useMe();
+  const shared = useStore((s) => s.shared);
+  return otherParticipants(shared, me, matchId);
+}
+
+/** «С кем играл» из кэша (работает без сети). Пусто — не вошли или ни с кем. */
+export function usePeople() {
+  const me = useMe();
+  const people = useStore((s) => s.people);
+  return me !== null && people.userId === me ? people.list : [];
+}
