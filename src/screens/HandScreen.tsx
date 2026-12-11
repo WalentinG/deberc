@@ -403,14 +403,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               {tr("Удалить сдачу")}
             </LinkButton>
           )}
-          {/* Над кнопкой — счёт партии крупно, двумя блоками: пока сдача не введена — какой сейчас (бледно), ввели — каким станет. */}
+          {/* Над кнопкой — счёт партии крупно, как в записке (слева первая пара, справа вторая): пока сдача не введена — какой сейчас, ввели — каким станет. */}
           {handScore && (
             <div className={row ? 'hand-score hand-score--next' : 'hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
               {(['A', 'B'] as const).map((t) => (
-                <div key={t} className="hand-score__card">
-                  <span className="hand-score__name">{shortTeamName(teams[t], players)}</span>
-                  <b className="hand-score__num">{(row ?? currentScore).totals[t]}</b>
-                </div>
+                <b key={t} className="hand-score__num" aria-label={`${teams[t].name}: ${(row ?? currentScore).totals[t]}`}>
+                  {(row ?? currentScore).totals[t]}
+                </b>
               ))}
             </div>
           )}

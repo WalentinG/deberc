@@ -590,7 +590,7 @@ html.keyboard-open .screen__footer .btn {
   flex-direction: column;
   gap: 6px;
 }
-.score-card--trail .score-card__total,
+/* Отстающие — бледным только имя; цифры у обеих пар одинаково чёрные. */
 .score-card--trail b {
   color: var(--dn-hint);
 }
@@ -3555,38 +3555,21 @@ html.theme-newyear .screen {
   gap: 4px;
 }
 
-/* Ввод сдачи: над «Записать» — счёт партии двумя крупными блоками (подложка — чтобы читался поверх содержимого). */
+/* Ввод сдачи: над «Записать» — счёт партии крупно, как в записке: без рамок и подписей, слева — первая пара, справа — вторая.
+   Подложка цвета фона — чтобы цифры читались, если под ними прокручено содержимое. */
 .hand-score {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
-}
-.hand-score__card {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 14px 10px;
-  border: 1px solid var(--dn-border);
-  border-radius: 14px;
-  background: var(--dn-surface);
-}
-.hand-score__name {
-  overflow: hidden;
-  color: var(--dn-hint);
-  font-size: 13px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 0 4px;
+  background: var(--dn-bg);
 }
 .hand-score__num {
-  color: var(--dn-hint);
-  font-size: 36px;
-  font-weight: 800;
+  color: var(--dn-text);
+  font-size: clamp(48px, 16vw, 72px);
+  font-weight: 600;
+  letter-spacing: -1px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-/* Сдача введена — счёт «каким станет» обычным цветом. */
-.hand-score--next .hand-score__num {
-  color: var(--dn-text);
 }

@@ -1184,16 +1184,16 @@ describe('счёт партии над «Записать»', () => {
   it('пока сдача не введена — какой счёт сейчас; ввели — каким станет', async () => {
     setSettings({ handScore: true });
     const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
-    expect(next()).toBe('Мы100Вы62');
+    expect(next()).toBe('10062');
     await user.click(button('Мы'));
     await user.type(points('Вы'), '60');
-    expect(next()).toBe('Мы202Вы122');
+    expect(next()).toBe('202122');
     expect(screen.getByTestId('hand-next-score').className).toContain('hand-score--next');
   });
 
   it('правка сдачи — счёт до неё, после ввода — с исправленной сдачей', async () => {
     setSettings({ handScore: true });
     openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 })], 2);
-    expect(next()).toBe('Мы220Вы104');
+    expect(next()).toBe('220104');
   });
 });
