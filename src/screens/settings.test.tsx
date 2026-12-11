@@ -28,7 +28,7 @@ describe('Настройки: меню', () => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    expect(section('Вид записки')).toEqual(['За слово', 'Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
+    expect(section('Вид записки')).toEqual(['За слово', 'Счёт над «Записать»', 'Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 

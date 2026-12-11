@@ -30,10 +30,13 @@ import {
 } from '../domain/combos';
 import {
   computeMatch,
+  pointsNeeded,
   suspectedSki,
   validateHand,
+  type MatchState,
   type ScoresheetRow,
 } from '../domain/scoring';
+import { BaitDots, ProgressBar } from '../components/ScoreHeader';
 import {
   BASE_GAME_POINTS,
   other,
@@ -193,11 +196,9 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   if (ready) errors.push(...validateHand(draft, rules));
   const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
   // Счёт до этой сдачи (новая — сейчас; правка — до неё): над кнопкой, пока сдача не введена.
-  const currentScore = useMemo(() => {
-    const state = computeMatch(match);
-    if (!existing) return state;
-    return state.rows[handIndex - 1] ?? { totals: match.start ?? { A: 0, B: 0 } };
-  }, [match, existing, handIndex]);
+  const currentScore = useMemo(() => computeMatch(match), [match]);
+  // Каким станет счёт партии с этой сдачей (для блока над «Записать»): итоги, бэйты, «ещё N».
+  const nextScore = handScore && row ? previewState(match, draft, existing?.id) : null;
   const players = [...(teams.A.players ?? []), ...(teams.B.players ?? [])];
   const canSave = row !== null && errors.length === 0;
 
@@ -404,15 +405,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             </LinkButton>
           )}
           {/* Над кнопкой — счёт партии крупно, как в записке (слева первая пара, справа вторая): пока сдача не введена — какой сейчас, ввели — каким станет. */}
-          {handScore && (
-            <div className={row ? 'hand-score hand-score--next' : 'hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
-              {(['A', 'B'] as const).map((t) => (
-                <b key={t} className="hand-score__num" aria-label={`${teams[t].name}: ${(row ?? currentScore).totals[t]}`}>
-                  {(row ?? currentScore).totals[t]}
-                </b>
-              ))}
-            </div>
-          )}
+          {handScore && <HandScore match={match} state={nextScore ?? currentScore} next={nextScore !== null} />}
           <PrimaryButton data-submit disabled={!canSave} onClick={save}>
             {existing ? tr('Сохранить') : tr('Записать')}
           </PrimaryButton>
@@ -692,6 +685,39 @@ function initialDigits(init: HandInput | undefined): string {
   if (init.forcedBait || init.ski !== null || (init.penalty && !init.penalty.withScore)) return '';
   // Правка открывается на соперниках играющих — их итог.
   return String(totalFromCardsA(init, other(init.playing)));
+}
+
+/** Партия так, как будто сдача уже записана (итоги, бэйты), — для счёта над «Записать». */
+function previewState(match: Match, input: HandInput, existingId?: string): MatchState {
+  const hand = { id: existingId ?? 'preview', input, createdAt: 0 };
+  const hands = existingId ? match.hands.map((h) => (h.id === existingId ? hand : h)) : [...match.hands, hand];
+  return computeMatch({ ...match, hands });
+}
+
+/**
+ * Счёт над «Записать» — как карточка партии на главной: у каждой пары имя и бэйты, крупный счёт, полоса до цели, «ещё N».
+ * Пока сдача не введена — счёт сейчас, ввели — каким станет. Цифры у обеих пар одинаково чёрные.
+ */
+function HandScore({ match, state, next }: { match: Match; state: MatchState; next: boolean }) {
+  const { totals } = state;
+  const leader: TeamId | null = state.winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
+  const needed = pointsNeeded(state, match.rules.target);
+  const players = [...(match.teams.A.players ?? []), ...(match.teams.B.players ?? [])];
+  return (
+    <div className={next ? 'card hand-score hand-score--next' : 'card hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
+      {(['A', 'B'] as const).map((t) => (
+        <div key={t} className={leader !== null && leader !== t ? 'hand-score__team hand-score__team--trail' : 'hand-score__team'}>
+          <div className="row-flex between">
+            <span className="hand-score__name">{shortTeamName(match.teams[t], players)}</span>
+            <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />
+          </div>
+          <b className="hand-score__num">{totals[t]}</b>
+          <ProgressBar value={totals[t]} target={match.rules.target} lead={leader === null || leader === t} />
+          <span className="muted small">{state.winner === t ? tr('победа') : needed ? `${tr('ещё')} ${needed[t]}` : '\u00a0'}</span>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /** Пересчитывает партию так, как будто сдача уже записана, и возвращает её строку записки. */

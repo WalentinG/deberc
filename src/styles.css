@@ -3555,21 +3555,35 @@ html.theme-newyear .screen {
   gap: 4px;
 }
 
-/* Ввод сдачи: над «Записать» — счёт партии крупно, как в записке: без рамок и подписей, слева — первая пара, справа — вторая.
-   Подложка цвета фона — чтобы цифры читались, если под ними прокручено содержимое. */
+/* Ввод сдачи: над «Записать» — счёт партии как карточка на главной: имя и бэйты, крупный счёт, полоса, «ещё N».
+   Цифры у обеих пар одинаково чёрные; у отстающих бледным только имя. */
 .hand-score {
   display: flex;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
   width: 100%;
-  padding: 0 4px;
-  background: var(--dn-bg);
+  padding: 12px 16px;
+}
+.hand-score__team {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hand-score__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hand-score__team--trail .hand-score__name {
+  color: var(--dn-hint);
 }
 .hand-score__num {
   color: var(--dn-text);
-  font-size: clamp(48px, 16vw, 72px);
-  font-weight: 600;
-  letter-spacing: -1px;
+  font-size: 40px;
+  font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }

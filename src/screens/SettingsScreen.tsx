@@ -69,6 +69,17 @@ export function SettingsScreen() {
           value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями')}
           onClick={() => go({ name: 'wordInput' })}
         />
+        <Row
+          label={tr('Счёт над «Записать»')}
+          hint={tr('при вводе сдачи — счёт партии крупно: сейчас и каким станет')}
+          right={
+            <Toggle
+              label={tr('Счёт над «Записать»')}
+              on={settings.handScore ?? false}
+              onChange={(handScore) => patchSettings({ handScore })}
+            />
+          }
+        />
         <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Порядок сдач"
@@ -115,17 +126,6 @@ export function SettingsScreen() {
               label={tr("Голосовой ввод")}
               on={settings.voiceInput ?? false}
               onChange={(voiceInput) => patchSettings({ voiceInput })}
-            />
-          }
-        />
-        <Row
-          label={tr('Счёт над «Записать»')}
-          hint={tr('при вводе сдачи — счёт партии крупно: сейчас и каким станет')}
-          right={
-            <Toggle
-              label={tr('Счёт над «Записать»')}
-              on={settings.handScore ?? false}
-              onChange={(handScore) => patchSettings({ handScore })}
             />
           }
         />

@@ -1174,7 +1174,7 @@ describe('«За слово — номером игры» (настройка)',
 });
 
 describe('счёт партии над «Записать»', () => {
-  const next = () => screen.getByTestId('hand-next-score').textContent;
+  const next = () => [...screen.getByTestId('hand-next-score').querySelectorAll('.hand-score__num')].map((n) => n.textContent).join(' : ');
 
   it('по умолчанию выключено — блоков счёта нет', () => {
     openHand(klabor, [hands.made({ cardsA: 100 })]);
@@ -1184,16 +1184,17 @@ describe('счёт партии над «Записать»', () => {
   it('пока сдача не введена — какой счёт сейчас; ввели — каким станет', async () => {
     setSettings({ handScore: true });
     const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
-    expect(next()).toBe('10062');
+    expect(next()).toBe('100 : 62');
+    expect(screen.getByTestId('hand-next-score').textContent).toContain('ещё 901');
     await user.click(button('Мы'));
     await user.type(points('Вы'), '60');
-    expect(next()).toBe('202122');
+    expect(next()).toBe('202 : 122');
     expect(screen.getByTestId('hand-next-score').className).toContain('hand-score--next');
   });
 
   it('правка сдачи — счёт до неё, после ввода — с исправленной сдачей', async () => {
     setSettings({ handScore: true });
     openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 })], 2);
-    expect(next()).toBe('220104');
+    expect(next()).toBe('220 : 104');
   });
 });
