@@ -149,7 +149,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     ? (() => {
         const bonus = game - BASE_GAME_POINTS;
         const playingTotal = entered === null ? null : entryTeam === playing ? entered : game - entered;
-        const owner = playingTotal === null || playingTotal >= bonus ? playing : other(playing);
+        // Лыжа: у пары без взяток слова нет — оно целиком у соперников.
+        const owner = effectiveSki
+          ? other(effectiveSki)
+          : playingTotal === null || playingTotal >= bonus
+            ? playing
+            : other(playing);
         return wordForGame(game, owner, rules) ?? { combos: { A: [], B: [] }, bella: null };
       })()
     : null;

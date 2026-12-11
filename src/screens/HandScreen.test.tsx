@@ -1146,6 +1146,17 @@ describe('«За слово — номером игры» (настройка)',
     expect(saved()[0]).toMatchObject({ combos: { A: [], B: ['fifty', 'fifty'] } });
   });
 
+  it('лыжа: слово целиком у соперников пары с лыжей — им вся игра', async () => {
+    setSettings({ wordInput: 'game' });
+    const { user, saved } = openHand();
+    await user.click(button('Вы'));
+    await user.click(screen.getByRole('group', { name: 'Игра' }).querySelector('button:nth-child(5)')!);
+    await user.click(button('Лыжа'));
+    await user.click(button('Лыжа у Мы'));
+    await user.click(saveButton());
+    expect(saved()[0]).toMatchObject({ playing: 'B', ski: 'B', combos: { A: ['fifty', 'terz'], B: [] }, wordGame: true });
+  });
+
   it('игра 162 (без слова) — сдача обычная, без пометки «номером игры»', async () => {
     setSettings({ wordInput: 'game' });
     const { user, saved } = openHand();
