@@ -352,6 +352,12 @@ describe('ограничения ввода очков', () => {
     expect(points().value).toBe('90');
   });
 
+  it('правка сдачи открывается, как новая, на очках соперников играющих', () => {
+    openEdit([hands.made({ cardsA: 100 })], 1);
+    expect(screen.queryByLabelText('Очки команды Мы')).toBeNull();
+    expect((screen.getByLabelText('Очки команды Вы') as HTMLInputElement).value).toBe('62');
+  });
+
   it('правка сдачи: «Стереть» сразу убирает прежние очки целиком', async () => {
     setSettings({ showKeypad: true });
     const { user } = openEdit([hands.made()], 1);

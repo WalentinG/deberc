@@ -83,7 +83,8 @@ test.describe('партия от начала до конца', () => {
     await test.step('исправление первой сдачи пересчитывает всю записку', async () => {
       await app.sheet.editHand(1);
       await app.hand.expectOpen(1);
-      await expect(app.hand.pointsInput).toHaveValue('100');
+      // Как новая сдача — на очках соперников играющих (Мы играли 100 : 62).
+      await expect(app.hand.pointsInput).toHaveValue('62');
       await app.hand.points(90);
       await app.hand.save();
       await app.sheet.expectScore(334, 254);

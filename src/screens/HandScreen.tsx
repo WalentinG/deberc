@@ -115,7 +115,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
    * набирают больше (остальное посчитается). Правка — как было записано; старая сдача с досрочным закрытием — очки закрывших.
    */
   const [entryTeam, setEntryTeam] = useState<TeamId>(
-    init ? (init.closing?.team ?? init.playing) : other(hangingOwner ?? dealer ?? 'A'),
+    // Как при новой сдаче: обычно записывают меньшее — очки соперников играющих (и при правке тоже).
+    init ? (init.closing?.team ?? other(init.playing)) : other(hangingOwner ?? dealer ?? 'A'),
   );
   const [digits, setDigits] = useState(() => initialDigits(init));
   /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
@@ -671,7 +672,8 @@ function initialDigits(init: HandInput | undefined): string {
   // Наследие: досрочное закрытие — очки закрывших как есть (карты + за слово); сохранится уже обычной сдачей.
   if (init.closing) return String(init.closing.cards + wordPoints(init, init.closing.team));
   if (init.forcedBait || init.ski !== null || (init.penalty && !init.penalty.withScore)) return '';
-  return String(totalFromCardsA(init, init.playing));
+  // Правка открывается на соперниках играющих — их итог.
+  return String(totalFromCardsA(init, other(init.playing)));
 }
 
 /** Пересчитывает партию так, как будто сдача уже записана, и возвращает её строку записки. */
