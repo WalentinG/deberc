@@ -3555,30 +3555,38 @@ html.theme-newyear .screen {
   gap: 4px;
 }
 
-/* Ввод сдачи: над «Записать» — каким станет счёт партии. Мягкая плашка, чтобы читалась поверх содержимого. */
-.hand-next-score {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  max-width: 100%;
-  padding: 6px 14px;
+/* Ввод сдачи: над «Записать» — счёт партии двумя крупными блоками (подложка — чтобы читался поверх содержимого). */
+.hand-score {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+.hand-score__card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 14px 10px;
   border: 1px solid var(--dn-border);
-  border-radius: 999px;
+  border-radius: 14px;
   background: var(--dn-surface);
-  color: var(--dn-text);
-  font-size: 15px;
-  white-space: nowrap;
 }
-.hand-next-score__label {
-  color: var(--dn-muted);
-  font-size: 13px;
-}
-.hand-next-score__team {
+.hand-score__name {
   overflow: hidden;
+  color: var(--dn-hint);
+  font-size: 13px;
+  white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--dn-muted);
 }
-.hand-next-score__num {
-  font-family: var(--dn-font-num, inherit);
+.hand-score__num {
+  color: var(--dn-hint);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+/* Сдача введена — счёт «каким станет» обычным цветом. */
+.hand-score--next .hand-score__num {
+  color: var(--dn-text);
 }

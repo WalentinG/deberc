@@ -402,14 +402,14 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               {tr("Удалить сдачу")}
             </LinkButton>
           )}
-          {/* Над кнопкой — каким станет счёт партии (пока сдача не введена — какой сейчас): видно, не глядя в окно результата. */}
-          <div className="hand-next-score" role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
-            <span className="hand-next-score__label">{row ? tr('Станет') : tr('Сейчас')}</span>
-            <span className="hand-next-score__team">{shortTeamName(teams.A, players)}</span>
-            <b className="hand-next-score__num">
-              {(row ?? currentScore).totals.A} : {(row ?? currentScore).totals.B}
-            </b>
-            <span className="hand-next-score__team">{shortTeamName(teams.B, players)}</span>
+          {/* Над кнопкой — счёт партии крупно, двумя блоками: пока сдача не введена — какой сейчас (бледно), ввели — каким станет. */}
+          <div className={row ? 'hand-score hand-score--next' : 'hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
+            {(['A', 'B'] as const).map((t) => (
+              <div key={t} className="hand-score__card">
+                <span className="hand-score__name">{shortTeamName(teams[t], players)}</span>
+                <b className="hand-score__num">{(row ?? currentScore).totals[t]}</b>
+              </div>
+            ))}
           </div>
           <PrimaryButton data-submit disabled={!canSave} onClick={save}>
             {existing ? tr('Сохранить') : tr('Записать')}
