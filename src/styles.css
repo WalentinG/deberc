@@ -3554,3 +3554,31 @@ html.theme-newyear .screen {
   flex-direction: column;
   gap: 4px;
 }
+
+/* Ввод сдачи: над «Записать» — каким станет счёт партии. Мягкая плашка, чтобы читалась поверх содержимого. */
+.hand-next-score {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 14px;
+  border: 1px solid var(--dn-border);
+  border-radius: 999px;
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.hand-next-score__label {
+  color: var(--dn-muted);
+  font-size: 13px;
+}
+.hand-next-score__team {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--dn-muted);
+}
+.hand-next-score__num {
+  font-family: var(--dn-font-num, inherit);
+  font-variant-numeric: tabular-nums;
+}

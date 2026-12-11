@@ -191,6 +191,13 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const inputMethod: HandInputMethod = voiceUsed ? 'voice' : !needsPoints ? 'none' : showKeypad ? 'keypad' : 'system';
   if (ready) errors.push(...validateHand(draft, rules));
   const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
+  // Счёт до этой сдачи (новая — сейчас; правка — до неё): над кнопкой, пока сдача не введена.
+  const currentScore = useMemo(() => {
+    const state = computeMatch(match);
+    if (!existing) return state;
+    return state.rows[handIndex - 1] ?? { totals: match.start ?? { A: 0, B: 0 } };
+  }, [match, existing, handIndex]);
+  const players = [...(teams.A.players ?? []), ...(teams.B.players ?? [])];
   const canSave = row !== null && errors.length === 0;
 
   // --- Действия ---
@@ -395,6 +402,15 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               {tr("Удалить сдачу")}
             </LinkButton>
           )}
+          {/* Над кнопкой — каким станет счёт партии (пока сдача не введена — какой сейчас): видно, не глядя в окно результата. */}
+          <div className="hand-next-score" role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
+            <span className="hand-next-score__label">{row ? tr('Станет') : tr('Сейчас')}</span>
+            <span className="hand-next-score__team">{shortTeamName(teams.A, players)}</span>
+            <b className="hand-next-score__num">
+              {(row ?? currentScore).totals.A} : {(row ?? currentScore).totals.B}
+            </b>
+            <span className="hand-next-score__team">{shortTeamName(teams.B, players)}</span>
+          </div>
           <PrimaryButton data-submit disabled={!canSave} onClick={save}>
             {existing ? tr('Сохранить') : tr('Записать')}
           </PrimaryButton>
@@ -467,7 +483,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                 onClick={() => choosePlaying(t)}
               >
                 {/* Тесно: без многоточия — пара из игроков первыми буквами («В·Д»), иначе обрезано по длине. */}
-                <span className="combo-team__name">{shortTeamName(teams[t], [...(teams.A.players ?? []), ...(teams.B.players ?? [])])}</span>
+                <span className="combo-team__name">{shortTeamName(teams[t], players)}</span>
                 {/* Место под «+N» есть всегда — шапка не прыгает. Номером игры — у кого слово, не знаем: не показываем. */}
                 <span className="word-board__plus" aria-hidden="true">
                   {!gameInput && points > 0 ? `+${points}` : ''}

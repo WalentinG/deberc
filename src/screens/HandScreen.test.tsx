@@ -1172,3 +1172,20 @@ describe('«За слово — номером игры» (настройка)',
   });
 
 });
+
+describe('счёт партии над «Записать»', () => {
+  const next = () => screen.getByTestId('hand-next-score').textContent;
+
+  it('пока сдача не введена — какой счёт сейчас; ввели — каким станет', async () => {
+    const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
+    expect(next()).toBe('СейчасМы100 : 62Вы');
+    await user.click(button('Мы'));
+    await user.type(points('Вы'), '60');
+    expect(next()).toBe('СтанетМы202 : 122Вы');
+  });
+
+  it('правка сдачи — счёт до неё, после ввода — с исправленной сдачей', async () => {
+    openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 })], 2);
+    expect(next()).toBe('СтанетМы220 : 104Вы');
+  });
+});
