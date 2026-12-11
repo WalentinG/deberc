@@ -116,6 +116,7 @@ tdesktop, macos, weba…; в браузере `web`). PostHog добавляет
 | `match_reopened` | законченную партию открыли снова | via: undo / delete_hand |
 | `rematch` | «Реванш» на итогах | series_continues |
 | `stake_changed` | сохранили расчёт идущей партии | on, mode |
+| `hand_redone` | «Вернуть сдачу» после отмены | hand_no |
 | `match_settings_changed` | сохранили «Настройки партии» (записка пересчиталась) | fields (target, rules, dealer, start, stake через запятую), finished, round_robin |
 | `hand_recorded` | записали новую сдачу | mode (normal/bait/penalty), outcome (made/bait/hanging/penalty), ski, combos (число), bella, input (keypad/system/voice/ski_prompt/none), hand_no, penalty_with_score, won_match |
 | `hand_edited` | сохранили правку сдачи | mode, outcome, hand_no, won_match |

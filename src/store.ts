@@ -78,6 +78,29 @@ export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>
   match.finishedAt !== null ? { name: 'end', matchId: match.id } : { name: 'scoresheet', matchId: match.id };
 
 /** Черновик новой партии. Живёт в сторе, чтобы не теряться при переходе на «Правила» и обратно. */
+/** Отменённые подряд сдачи одной партии (последняя отменённая — в конце). */
+export interface UndoneHands {
+  matchId: string;
+  entries: {
+    /** id отменённой сдачи. */
+    id: string;
+    input: HandInput;
+    /** Была ли партия законченной до отмены — «Вернуть» восстановит как было. */
+    finishedAt: number | null;
+    /** Сдачи партии сразу после отмены: изменились (облако, другой телефон) — вернуть уже нельзя. */
+    handIds: string[];
+  }[];
+}
+
+/** Что вернёт «Вернуть сдачу» (null — нечего): только если с отмены партия не менялась. */
+export function canRedo(undone: UndoneHands | null, match: Pick<Match, 'id' | 'hands'> | undefined) {
+  if (!undone || !match || undone.matchId !== match.id) return null;
+  const entry = undone.entries[undone.entries.length - 1];
+  if (!entry) return null;
+  const ids = match.hands.map((h) => h.id);
+  return ids.length === entry.handIds.length && ids.every((id, i) => id === entry.handIds[i]) ? entry : null;
+}
+
 export interface MatchDraft {
   /** Названия пар. Игроков у обычной партии больше не вписывают (поле убрали); у старых партий они могут остаться. */
   names: Record<TeamId, string>;
@@ -235,6 +258,11 @@ interface State {
   draft: MatchDraft | null;
   /** Черновик «Настроек партии» (правила правятся на отдельном экране). Не сохраняется. */
   matchEdit: MatchEdit | null;
+  /**
+   * Отменённые подряд сдачи (стрелка «Отменить» в записке) — их можно вернуть стрелкой «Вернуть».
+   * Любая другая правка партии сбрасывает. Не сохраняется.
+   */
+  undone: UndoneHands | null;
   /** Стек экранов: последний — текущий. Не сохраняется. */
   stack: Screen[];
 
@@ -280,6 +308,10 @@ interface State {
   addHand(matchId: string, input: HandInput): void;
   updateHand(matchId: string, handId: string, input: HandInput): void;
   removeHand(matchId: string, handId: string): void;
+  /** «Отменить последнюю сдачу» из записки: убирает её и запоминает — её можно вернуть (redoHand). */
+  undoHand(matchId: string): void;
+  /** «Вернуть сдачу»: последнюю отменённую — обратно, как была (и законченность партии тоже). */
+  redoHand(matchId: string): void;
   finishMatch(matchId: string): void;
   deleteMatch(matchId: string): void;
   setTheme(id: string): void;
@@ -337,6 +369,7 @@ export const useStore = create<State>()(
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
       matchEdit: null,
+      undone: null,
       stack: [{ name: 'home' }],
       confirm: null,
       ask: (confirm) => set({ confirm }),
@@ -409,7 +442,7 @@ export const useStore = create<State>()(
           finished: match.finishedAt !== null,
           round_robin: Boolean(match.roundRobin),
         });
-        set((s) => ({ matches: applyMatchEdit(s.matches, edit, Date.now()), ...(fields.includes('stake') ? rememberStake(s, edit.stake) : {}) }));
+        set((s) => ({ matches: applyMatchEdit(s.matches, edit, Date.now()), undone: null, ...(fields.includes('stake') ? rememberStake(s, edit.stake) : {}) }));
       },
       setDefaultRules: (defaultRules) => {
         const changes = rulesDiff(get().defaultRules, defaultRules);
@@ -523,6 +556,7 @@ export const useStore = create<State>()(
               ...m,
               hands: [...m.hands, { id: uid(), input, createdAt: now, updatedAt: now }],
             })),
+            undone: null,
           };
         }),
       updateHand: (matchId, handId, input) =>
@@ -531,6 +565,7 @@ export const useStore = create<State>()(
             ...m,
             hands: m.hands.map((h) => (h.id === handId ? { ...h, input, updatedAt: Date.now() } : h)),
           })),
+          undone: null,
         })),
       removeHand: (matchId, handId) =>
         set((s) => ({
@@ -540,10 +575,42 @@ export const useStore = create<State>()(
             hands: m.hands.filter((h) => h.id !== handId),
             finishedAt: null,
           })),
+          undone: null,
         })),
+      undoHand: (matchId) =>
+        set((s) => {
+          const match = s.matches.find((m) => m.id === matchId);
+          const last = match?.hands[match.hands.length - 1];
+          if (!match || !last) return {};
+          const prev = s.undone?.matchId === matchId ? s.undone.entries : [];
+          const hands = match.hands.slice(0, -1);
+          return {
+            // Отмена сдачи снова открывает завершённую партию — можно исправить победную сдачу.
+            matches: patchMatch(s.matches, matchId, (m) => ({ ...m, hands, finishedAt: null })),
+            undone: { matchId, entries: [...prev, { id: last.id, input: last.input, finishedAt: match.finishedAt, handIds: hands.map((h) => h.id) }] },
+          };
+        }),
+      redoHand: (matchId) =>
+        set((s) => {
+          const match = s.matches.find((m) => m.id === matchId);
+          const entry = canRedo(s.undone, match);
+          if (!match || !entry || !s.undone) return {};
+          const now = Date.now();
+          // Новый id: прежний мог уже уйти в облако/на сервер как удалённый. В более ранних отменах — тоже новый.
+          const id = uid();
+          const entries = s.undone.entries.slice(0, -1).map((e) => ({ ...e, handIds: e.handIds.map((h) => (h === entry.id ? id : h)) }));
+          return {
+            matches: patchMatch(s.matches, matchId, (m) => ({
+              ...m,
+              hands: [...m.hands, { id, input: entry.input, createdAt: now, updatedAt: now }],
+              finishedAt: entry.finishedAt,
+            })),
+            undone: entries.length > 0 ? { matchId, entries } : null,
+          };
+        }),
       finishMatch: (matchId) => {
         const match = get().matches.find((m) => m.id === matchId);
-        set((s) => ({ matches: patchMatch(s.matches, matchId, (m) => ({ ...m, finishedAt: Date.now() })) }));
+        set((s) => ({ matches: patchMatch(s.matches, matchId, (m) => ({ ...m, finishedAt: Date.now() })), undone: null }));
         if (match && match.finishedAt === null) track('match_finished', matchFinishedProps(match, Date.now()));
       },
       deleteMatch: (matchId) => {

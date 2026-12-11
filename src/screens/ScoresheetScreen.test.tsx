@@ -1,4 +1,4 @@
-import { cleanup } from '@testing-library/react';
+import { act, cleanup } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEALER_STYLES, LEDGER_ALIGNS, LEDGER_FONTS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader } from '../components/ledgerView';
 import { MARK_STYLES } from '../components/marks/icons';
@@ -682,5 +682,50 @@ describe('«Настройки партии»: правила по ходу де
     expect(matchById(matchId).rules.target).toBe(1001);
     expect(matchById(matchId).finishedAt).toBeNull();
     expect(button('+ Сдача')).toBeTruthy();
+  });
+});
+
+describe('«Вернуть сдачу» после «Отменить»', () => {
+  const icons = () => within(screen.getByRole('group', { name: 'Действия' })).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
+
+  it('после отмены вместо «Настроек партии» — стрелка вперёд; вернула сдачу — снова «Настройки партии»', async () => {
+    const { user, handsLeft } = openSheet({ hands: [hands.made({ cardsA: 100 }), hands.bait()] });
+    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Ещё']);
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(handsLeft()).toBe(1);
+    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Вернуть сдачу', 'Ещё']);
+    await user.click(menuItem(/Вернуть сдачу/));
+    expect(handsLeft()).toBe(2);
+    expect(store().matches[0]!.hands[1]!.input).toMatchObject({ playing: 'A', cardsA: 50 });
+    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Ещё']);
+  });
+
+  it('отменили две подряд — возвращаются по очереди', async () => {
+    const { user, handsLeft } = openSheet({ hands: [hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 }), hands.bait()] });
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(handsLeft()).toBe(1);
+    await user.click(menuItem(/Вернуть сдачу/));
+    expect(store().matches[0]!.hands.map((h) => h.input.cardsA)).toEqual([100, 120]);
+    await user.click(menuItem(/Вернуть сдачу/));
+    expect(store().matches[0]!.hands.map((h) => h.input.cardsA)).toEqual([100, 120, 50]);
+    expect(queryButton('Вернуть сдачу')).toBeNull();
+  });
+
+  it('любая другая правка — вернуть уже нечего', async () => {
+    const { user, matchId } = openSheet({ hands: [hands.made(), hands.bait()] });
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    act(() => store().addHand(matchId, matchById(matchId).hands[0]!.input));
+    expect(queryButton('Вернуть сдачу')).toBeNull();
+    expect(icons()).toContain('Настройки партии');
+  });
+
+  it('отменили победную сдачу и вернули — партия снова законченная', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    const finishedAt = matchById(matchId).finishedAt;
+    await user.click(menuItem(/Отменить последнюю сдачу/));
+    expect(matchById(matchId).finishedAt).toBeNull();
+    await user.click(menuItem(/Вернуть сдачу/));
+    expect(matchById(matchId).finishedAt).toBe(finishedAt);
   });
 });

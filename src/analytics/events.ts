@@ -66,6 +66,8 @@ export interface EventProps {
   stake_changed: { on: boolean; mode: 'none' | 'points' | 'match' };
   /** «Настройки партии»: fields — что поменяли через запятую (target, rules, dealer, start, stake). */
   match_settings_changed: { fields: string; finished: boolean; round_robin: boolean };
+  /** «Вернуть сдачу» — стрелка вперёд после «Отменить последнюю сдачу». */
+  hand_redone: { hand_no: number };
 
   // ---- Сдачи ----
   hand_recorded: {
@@ -138,6 +140,7 @@ export const EVENT_DOCS: Record<EventName, string> = {
   rematch: '«Реванш» на итогах',
   stake_changed: 'сохранили расчёт идущей партии',
   match_settings_changed: 'сохранили «Настройки партии» (записка пересчиталась)',
+  hand_redone: '«Вернуть сдачу» после отмены',
   hand_recorded: 'записали новую сдачу',
   hand_edited: 'сохранили правку сдачи',
   hand_undone: '«Отменить последнюю сдачу»',

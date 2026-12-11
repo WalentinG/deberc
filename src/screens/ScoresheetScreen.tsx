@@ -14,7 +14,7 @@ import { Ledger } from '../components/Ledger';
 import { ledgerFontFamily, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { activeTheme } from '../themes/themes';
 import { presetName, stakeSummary } from '../format';
-import { useStore } from '../store';
+import { canRedo, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/shareImage';
@@ -45,7 +45,10 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const go = useStore((s) => s.go);
   const reset = useStore((s) => s.reset);
   const goHome = useStore((s) => s.goHome);
-  const removeHand = useStore((s) => s.removeHand);
+  const undoHand = useStore((s) => s.undoHand);
+  const redoHand = useStore((s) => s.redoHand);
+  // После «Отменить» и до любой другой правки — вместо «Настроек партии» стрелка «Вернуть сдачу».
+  const redoable = useStore((s) => canRedo(s.undone, s.matches.find((m) => m.id === matchId)));
   const finishMatch = useStore((s) => s.finishMatch);
   // Общий доступ: зритель только смотрит; общая записка сверяется с сервером часто, пока открыта.
   const role = useMatchRole(match);
@@ -85,7 +88,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     const undo = () => {
       track('hand_undone', { hand_no: hands.length, confirm_on: confirmUndo });
       if (finished) track('match_reopened', { via: 'undo' });
-      removeHand(matchId, lastHand.id);
+      undoHand(matchId);
       haptic.warning();
     };
     if (confirmUndo) useStore.getState().ask({ title: tr(`Отменить сдачу ${hands.length}?`), okLabel: tr('Отменить сдачу'), danger: true, onOk: undo });
@@ -125,16 +128,28 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       onClick: undoLast,
       write: true,
     },
-    {
-      icon: 'sliders',
-      label: tr('Настройки партии'),
-      hint: match.roundRobin ? tr('кто сдаёт, расчёт') : tr('правила, расчёт, кто сдаёт'),
-      onClick: () => {
-        useStore.getState().startMatchEdit(matchId);
-        go({ name: 'matchSettings', matchId });
-      },
-      write: true,
-    },
+    redoable
+      ? {
+          icon: 'redo' as const,
+          label: tr('Вернуть сдачу'),
+          hint: tr(`сдача ${hands.length + 1}`),
+          onClick: () => {
+            track('hand_redone', { hand_no: hands.length + 1 });
+            redoHand(matchId);
+            haptic.success();
+          },
+          write: true,
+        }
+      : {
+          icon: 'sliders' as const,
+          label: tr('Настройки партии'),
+          hint: match.roundRobin ? tr('кто сдаёт, расчёт') : tr('правила, расчёт, кто сдаёт'),
+          onClick: () => {
+            useStore.getState().startMatchEdit(matchId);
+            go({ name: 'matchSettings', matchId });
+          },
+          write: true,
+        },
     {
       icon: 'share',
       label: tr('Поделиться'),
