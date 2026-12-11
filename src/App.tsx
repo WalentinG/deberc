@@ -26,6 +26,7 @@ import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScre
 import { HomeScreenGuide } from './screens/HomeScreenGuide';
 import { RoundRobinSeatingScreen } from './screens/RoundRobinSeatingScreen';
 import { AppQrScreen } from './screens/AppQrScreen';
+import { WordInputScreen } from './screens/WordInputScreen';
 import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { InviteScreen } from './screens/InviteScreen';
@@ -181,6 +182,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <HomeScreenGuide />;
     case 'appQr':
       return <AppQrScreen />;
+    case 'wordInput':
+      return <WordInputScreen />;
     case 'profile':
       return <ProfileScreen />;
     case 'invite':

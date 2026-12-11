@@ -1,7 +1,8 @@
 import { shortTeamName } from '../domain/roundRobin';
 import { dealers } from '../domain/match';
 import { tr } from '../i18n';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { GamePicker } from '../components/GamePicker';
 import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
 import { Badge, Chip } from '../components/Chip';
 import { Stepper, Toggle } from '../components/Controls';
@@ -500,7 +501,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
           games={gameOptions(rules)}
           game={game}
           onChange={(g) => {
-            haptic.tap();
             setGame(g);
             // Введённое больше новой игры — уже не подходит.
             if (entered !== null && entered > g) setDigits('');
@@ -869,24 +869,3 @@ function resultLines(props: {
   }
 }
 
-/**
- * «За слово — номером игры»: одна строка «162 · 182 · 202 …», листается влево-вправо; выбранная — по центру.
- */
-function GamePicker({ games, game, onChange }: { games: number[]; game: number; onChange: (game: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    el?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  }, [game]);
-  return (
-    <div className="game-picker" data-testid="game-picker">
-      <div ref={ref} className="game-picker__row" role="group" aria-label={tr('Игра')}>
-        {games.map((g) => (
-          <button key={g} type="button" className="chip game-picker__chip" aria-pressed={g === game} onClick={() => onChange(g)}>
-            {g}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}

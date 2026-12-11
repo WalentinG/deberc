@@ -63,7 +63,12 @@ export function SettingsScreen() {
       </ListSection>
 
       <ListSection title={tr("Вид записки")}>
-        {/* Строки — в том порядке, в каком это видно на записке сверху вниз. */}
+        {/* Первым — как вводить «за слово» в сдаче; дальше — в том порядке, в каком это видно на записке сверху вниз. */}
+        <Row
+          label={tr('За слово')}
+          value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями')}
+          onClick={() => go({ name: 'wordInput' })}
+        />
         <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Порядок сдач"
@@ -90,18 +95,6 @@ export function SettingsScreen() {
         <Row
           label={tr("Вибрация при записи")}
           right={<Toggle label={tr("Вибрация при записи")} on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
-        />
-        {/* «За слово» при вводе сдачи: терцы по отдельности или сразу номер игры (182, 202 …). */}
-        <Row
-          label={tr("За слово — номером игры")}
-          hint={tr("вместо терцев и беллы выбираете «Игра 182 / 202 / 212…»")}
-          right={
-            <Toggle
-              label={tr("За слово — номером игры")}
-              on={settings.wordInput === 'game'}
-              onChange={(on) => patchSettings({ wordInput: on ? 'game' : 'combos' })}
-            />
-          }
         />
         <Row
           label={tr("Своя цифровая клавиатура")}

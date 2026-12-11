@@ -7,7 +7,7 @@ import { DEFAULT_PRESET } from '../domain/rules';
 import { hands, klabor, rulesWith } from '../test/builders';
 import type { Rules } from '../domain/types';
 import { seedMatch, setSettings } from '../test/store';
-import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store } from '../test/ui';
+import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store, within } from '../test/ui';
 import { currentTokens, PREVIEW_TOKENS, THEMES, themeTokens, themeVars } from '../themes/themes';
 import { APP_VERSION } from '../version';
 import { APP_LINK, AUTHOR_LINK } from '../links';
@@ -28,7 +28,7 @@ describe('Настройки: меню', () => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    expect(section('Вид записки')).toEqual(['Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
+    expect(section('Вид записки')).toEqual(['За слово', 'Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
@@ -886,5 +886,26 @@ describe('Кто сдавал → «Кто сдаёт следующим»', () 
     await user.click(toggle);
     expect(store().settings.showNextDealer).toBe(false);
     expect(document.querySelector('.preview-area .ledger__row--next')).toBeNull();
+  });
+});
+
+describe('Вид записки → «За слово»', () => {
+  it('первым пунктом; внутри выбор «Комбинациями / Номером игры» и живой пример ввода с раскрытием «•••»', async () => {
+    const user = renderApp({ name: 'settings' });
+    expect(row('За слово').textContent).toContain('Комбинациями');
+    await user.click(row('За слово'));
+    expect(currentScreen()).toEqual({ name: 'wordInput' });
+    // По умолчанию — комбинациями: в примере терц, полтина, белла.
+    const preview = () => within(screen.getByTestId('word-preview'));
+    await user.click(preview().getByRole('button', { name: 'Терц' }));
+    expect(preview().getByText('Игра 182')).toBeTruthy();
+    await user.click(group('Как вводить за слово').getByRole('button', { name: 'Номером игры' }));
+    expect(store().settings.wordInput).toBe('game');
+    const games = preview().getByRole('group', { name: 'Игра' });
+    expect([...games.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['162', '182', '202', '212', '232', '•••']);
+    await user.click(preview().getByRole('button', { name: 'Другие игры' }));
+    await user.click(within(preview().getByRole('group', { name: 'Другие игры' })).getByRole('button', { name: '272' }));
+    expect(preview().getByText('Игра 272')).toBeTruthy();
+    expect(preview().getByRole('button', { name: 'Игра 272, другие игры' }).textContent).toBe('272');
   });
 });

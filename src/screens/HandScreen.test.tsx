@@ -1113,7 +1113,8 @@ describe('«За слово — номером игры» (настройка)',
     expect(screen.queryAllByRole('button', { name: /^Терц/ })).toHaveLength(0);
     expect(screen.queryByRole('group', { name: 'Слово у' })).toBeNull();
     const games = within(screen.getByRole('group', { name: 'Игра' }));
-    expect(games.getAllByRole('button').slice(0, 4).map((b) => b.textContent)).toEqual(['162', '182', '202', '212']);
+    // Частые — сегментами, остальные — за «•••».
+    expect(games.getAllByRole('button').map((b) => b.textContent)).toEqual(['162', '182', '202', '212', '232', '•••']);
     expect(isOn(games.getByRole('button', { name: '162' }))).toBe(true);
     await user.click(games.getByRole('button', { name: '212' }));
     expect(screen.getByText('Игра 212')).toBeTruthy();
@@ -1127,7 +1128,11 @@ describe('«За слово — номером игры» (настройка)',
   it('номером игры у обеих пар — от 0 до самой игры; итог играющих меньше слова — слово у соперников', async () => {
     setSettings({ wordInput: 'game' });
     const { user, saved } = openHand();
-    await user.click(within(screen.getByRole('group', { name: 'Игра' })).getByRole('button', { name: '262' }));
+    // Редкая игра — за «•••»: раскрыли, выбрали, на месте «•••» — её число.
+    await user.click(button('Другие игры'));
+    await user.click(within(screen.getByRole('group', { name: 'Другие игры' })).getByRole('button', { name: '262' }));
+    expect(button('Игра 262, другие игры').textContent).toBe('262');
+    expect(screen.queryByRole('group', { name: 'Другие игры' })).toBeNull();
     // Новая сдача открыта на «Вы» (не играли): можно до 262.
     await user.type(points('Вы'), '263');
     expect(points('Вы').value).toBe('26');

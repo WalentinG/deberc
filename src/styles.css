@@ -3494,34 +3494,68 @@ html.theme-newyear .screen {
 .game-picker {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-}
-/* Одна строка, листается пальцем; края — с запасом, чтобы крайние не прилипали. */
-.game-picker__row {
-  display: flex;
   gap: 8px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-  margin: 0 -16px;
-  padding: 2px 16px;
 }
-.game-picker__row::-webkit-scrollbar {
-  display: none;
-}
-.game-picker__chip {
-  flex: none;
-  scroll-snap-align: center;
-  justify-content: center;
-  min-width: 58px;
-  height: 44px;
-  padding: 0 12px;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
+.game-picker__item {
+  min-width: 0;
+  padding: 4px 2px;
+  font-size: 15px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.game-picker__chip[aria-pressed='true'] {
-  border-color: var(--dn-accent);
+.game-picker__more {
+  flex: 0.8;
+  letter-spacing: 1px;
+}
+.game-picker__more-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.game-picker__cell {
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.game-picker__cell[aria-pressed='true'] {
   background: var(--dn-accent-soft);
   color: var(--dn-accent);
+}
+
+/* Настройки → «За слово»: живой пример ввода. */
+.word-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.word-preview__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.word-preview__teams {
+  display: flex;
+  gap: 18px;
+  font-size: 16px;
+}
+.word-preview__teams b {
+  display: inline-flex;
+  gap: 6px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--dn-accent);
+}
+.word-preview__teams span {
+  color: var(--dn-hint);
+  font-weight: 700;
+}
+.word-preview .game-picker__cell {
+  background: var(--dn-bg);
 }
