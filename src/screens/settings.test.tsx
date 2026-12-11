@@ -58,6 +58,7 @@ describe('Настройки: меню', () => {
     ['Вибрация при записи', 'haptics', true],
     ['Своя цифровая клавиатура', 'showKeypad', false],
     ['Голосовой ввод', 'voiceInput', false],
+    ['Счёт над «Записать»', 'handScore', false],
     ['Спрашивать перед «Отменить»', 'confirmUndo', false],
   ] as const)('тумблер «%s» меняет настройку %s', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });

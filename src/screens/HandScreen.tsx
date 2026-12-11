@@ -66,6 +66,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   /** «За слово — номером игры» (настройка): вместо терцев/полтин/беллы — выбор «Игра 182 / 202 …». */
   const gameInput = useStore((s) => s.settings.wordInput === 'game');
   const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
+  const handScore = useStore((s) => s.settings.handScore ?? false);
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
@@ -403,14 +404,16 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             </LinkButton>
           )}
           {/* Над кнопкой — счёт партии крупно, двумя блоками: пока сдача не введена — какой сейчас (бледно), ввели — каким станет. */}
-          <div className={row ? 'hand-score hand-score--next' : 'hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
-            {(['A', 'B'] as const).map((t) => (
-              <div key={t} className="hand-score__card">
-                <span className="hand-score__name">{shortTeamName(teams[t], players)}</span>
-                <b className="hand-score__num">{(row ?? currentScore).totals[t]}</b>
-              </div>
-            ))}
-          </div>
+          {handScore && (
+            <div className={row ? 'hand-score hand-score--next' : 'hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
+              {(['A', 'B'] as const).map((t) => (
+                <div key={t} className="hand-score__card">
+                  <span className="hand-score__name">{shortTeamName(teams[t], players)}</span>
+                  <b className="hand-score__num">{(row ?? currentScore).totals[t]}</b>
+                </div>
+              ))}
+            </div>
+          )}
           <PrimaryButton data-submit disabled={!canSave} onClick={save}>
             {existing ? tr('Сохранить') : tr('Записать')}
           </PrimaryButton>

@@ -1176,7 +1176,13 @@ describe('«За слово — номером игры» (настройка)',
 describe('счёт партии над «Записать»', () => {
   const next = () => screen.getByTestId('hand-next-score').textContent;
 
+  it('по умолчанию выключено — блоков счёта нет', () => {
+    openHand(klabor, [hands.made({ cardsA: 100 })]);
+    expect(screen.queryByTestId('hand-next-score')).toBeNull();
+  });
+
   it('пока сдача не введена — какой счёт сейчас; ввели — каким станет', async () => {
+    setSettings({ handScore: true });
     const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
     expect(next()).toBe('Мы100Вы62');
     await user.click(button('Мы'));
@@ -1186,6 +1192,7 @@ describe('счёт партии над «Записать»', () => {
   });
 
   it('правка сдачи — счёт до неё, после ввода — с исправленной сдачей', async () => {
+    setSettings({ handScore: true });
     openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 })], 2);
     expect(next()).toBe('Мы220Вы104');
   });

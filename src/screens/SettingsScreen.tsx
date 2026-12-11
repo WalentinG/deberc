@@ -118,6 +118,17 @@ export function SettingsScreen() {
             />
           }
         />
+        <Row
+          label={tr('Счёт над «Записать»')}
+          hint={tr('при вводе сдачи — счёт партии крупно: сейчас и каким станет')}
+          right={
+            <Toggle
+              label={tr('Счёт над «Записать»')}
+              on={settings.handScore ?? false}
+              onChange={(handScore) => patchSettings({ handScore })}
+            />
+          }
+        />
         {supportsFullscreen() && (
           <Row
             label={tr("Полноэкранный режим")}
