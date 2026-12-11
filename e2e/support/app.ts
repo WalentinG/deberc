@@ -416,6 +416,10 @@ class SheetPage {
    * Действие записки — где бы оно ни было: значок в капсуле или пункт открытого листа «⋯».
    * У значка подсказка (hint) — в скрытом описании, поэтому toContainText работает и для него.
    */
+  /** Значок «Настройки партии» вверху записки: правила, кто сдаёт, начальный счёт, расчёт — с пересчётом. */
+  async openMatchSettings() {
+    await this.actionBar.getByRole('button', { name: L('Настройки партии'), exact: true }).click();
+  }
   menuItem(name: string): Locator {
     return this.actionBar
       .getByRole('button', { name: L(name), exact: true })

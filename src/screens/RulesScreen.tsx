@@ -23,9 +23,10 @@ const SOON = <Badge>{tr("скоро")}</Badge>;
  * они показывают, как приложение считает сейчас, и выключены. Чтобы оживить пункт, нужно добавить
  * поле в `Rules`, учесть его в scoring.ts (с тестом) и описать в docs/RULES.md.
  */
-export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
-  const stored = useStore((s) => (scope === 'draft' ? s.draft?.rules : s.defaultRules) ?? s.defaultRules);
+export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' | 'match' }) {
+  const stored = useStore((s) => (scope === 'draft' ? s.draft?.rules : scope === 'match' ? s.matchEdit?.rules : s.defaultRules) ?? s.defaultRules);
   const patchDraft = useStore((s) => s.patchDraft);
+  const patchMatchEdit = useStore((s) => s.patchMatchEdit);
   const setDefaultRules = useStore((s) => s.setDefaultRules);
   const back = useStore((s) => s.back);
 
@@ -35,6 +36,8 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
 
   const save = () => {
     if (scope === 'draft') patchDraft({ rules });
+    // Настройки партии: правила уходят в черновик правки — в партию попадут по «Сохранить» там.
+    else if (scope === 'match') patchMatchEdit({ rules });
     else setDefaultRules(rules);
     back();
   };
@@ -43,7 +46,7 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' }) {
   return (
     <Screen footer={<PrimaryButton onClick={save}>{tr("Сохранить")}</PrimaryButton>}>
       <TopBar
-        title={scope === 'draft' ? tr('Правила игры') : tr('Правила по умолчанию')}
+        title={scope === 'defaults' ? tr('Правила по умолчанию') : tr('Правила игры')}
         right={
           <LinkButton small onClick={() => setRules({ ...DEFAULT_PRESET.rules })}>
             {tr("Сброс")}

@@ -91,6 +91,15 @@ test.describe('партия от начала до конца', () => {
       await app.sheet.expectHands(4);
     });
 
+    await test.step('«Настройки партии»: по ходу дела играем до 501 — записка та же, цель новая', async () => {
+      await app.sheet.openMatchSettings();
+      await app.page.getByRole('group', { name: 'Играем до' }).getByRole('button', { name: '501', exact: true }).click();
+      await expect(app.page.getByRole('status', { name: 'После сохранения' })).toContainText('334 : 254');
+      await app.page.getByRole('button', { name: 'Сохранить' }).click();
+      await expect(app.page.getByText(/^До 501/)).toBeVisible();
+      await app.sheet.expectScore(334, 254);
+    });
+
     await test.step('после перезапуска партия на месте', async () => {
       await app.restart();
       await app.home.expectCurrentScore(334, 254);
@@ -369,10 +378,9 @@ test.describe('расчёт: за партию', () => {
     await app.sheet.expectOpen();
     await expect(app.sheet.stakeLine).toHaveText('Расчёт: 100 грн за партию · марс ×2');
 
-    await test.step('⋯ → «Расчёт»: за столом передоговорились — 150 за партию', async () => {
+    await test.step('«Настройки партии» → расчёт: за столом передоговорились — 150 за партию', async () => {
       await app.playHand('Мы', 162, 'Нет, записать так');
-      await app.sheet.openMenu();
-      await app.sheet.menuItem('Расчёт').click();
+      await app.sheet.openMatchSettings();
       await expect(app.newMatch.stakeMode).toHaveText('За партию');
       await app.newMatch.stake({ price: 150 });
       await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 150 грн, с марсом — 300 грн');
@@ -426,8 +434,7 @@ test.describe('расчёт: за партию', () => {
     await app.restart();
     await app.home.continueMatch();
     await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
-    await app.sheet.openMenu();
-    await app.sheet.menuItem('Расчёт').click();
+    await app.sheet.openMatchSettings();
     await expect(app.newMatch.stakeMode).toHaveText('За очки');
     await app.page.getByRole('button', { name: 'Назад' }).click();
     await app.playHand('Мы', 162, 'Нет, записать так');

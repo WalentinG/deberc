@@ -182,18 +182,18 @@ describe('записка: шапка и счёт', () => {
 });
 
 describe('действия вверху: капсула и «⋯»', () => {
-  it('«Отменить» и «Настройки» — значками, «Поделиться» и редкие действия — в «⋯»', async () => {
+  it('«Отменить» и «Настройки партии» — значками, «Поделиться», общие «Настройки» и редкие действия — в «⋯»', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
     const bar = within(screen.getByRole('group', { name: 'Действия' }));
-    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Отменить последнюю сдачу', 'Настройки', 'Ещё']);
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Ещё']);
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
     expect(queryButton(/Удалить партию/)).toBeNull();
     await user.click(button(MENU));
     const sheet = within(screen.getByRole('dialog', { name: 'Действия' }));
     expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'Поделитьсятекущий счёт и сдачи',
-      'Расчётиграем без расчёта',
       'Завершить партиюпобедителя ещё нет',
+      'Настройкивид записки, значки, оформление',
       'Удалить партию',
       'Закрыть',
     ]);
@@ -202,9 +202,10 @@ describe('действия вверху: капсула и «⋯»', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('значок «Настройки» открывает настройки, «Назад» — обратно в записку', async () => {
+  it('⋯ → «Настройки» открывает общие настройки, «Назад» — обратно в записку', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
-    await user.click(menuItem(/^Настройки/));
+    await user.click(button(MENU));
+    await user.click(menuItem(/^Настройки\s*вид/));
     expect(currentScreen().name).toBe('settings');
     await user.click(button('Назад'));
     expect(currentScreen().name).toBe('scoresheet');
@@ -450,29 +451,24 @@ describe('вид записки из настроек: формат × знач�
 
 describe('записка: расчёт (игра на интерес)', () => {
   const line = () => screen.queryByTestId('stake-line')?.textContent;
-  const openStakeMenu = async (user: ReturnType<typeof renderApp>) => {
-    await user.click(button(MENU));
-    return menuItem(/^Расчёт/);
-  };
+  /** Расчёт теперь — в «Настройках партии» (значок вверху записки). */
+  const openStakeMenu = async (_user?: ReturnType<typeof renderApp>) => menuItem(/^Настройки партии/);
 
   it('без расчёта строки нет', () => {
     openSheet();
     expect(line()).toBeUndefined();
   });
 
-  it('с расчётом — одна неяркая строка под счётом и те же слова в меню «⋯»', async () => {
-    const { user } = openSheet({ stake: stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 }) });
+  it('с расчётом — одна неяркая строка под счётом', () => {
+    openSheet({ stake: stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 }) });
     expect(line()).toBe('Расчёт: 5 грн за 100 очков · марс +150 грн');
     expect(screen.getByTestId('stake-line').className).toContain('muted');
-    expect((await openStakeMenu(user)).textContent).toBe('Расчёт5 грн за 100 очков · марс +150 грн');
   });
 
-  it('⋯ → «Расчёт»: договорились уже за столом — включили и сохранили', async () => {
+  it('«Настройки партии» → расчёт: договорились уже за столом — включили и сохранили', async () => {
     const { user, matchId } = openSheet({ hands: [hands.made()] });
-    const item = await openStakeMenu(user);
-    expect(item.textContent).toBe('Расчётиграем без расчёта');
-    await user.click(item);
-    expect(currentScreen()).toEqual({ name: 'stake', matchId });
+    await user.click(await openStakeMenu(user));
+    expect(currentScreen()).toEqual({ name: 'matchSettings', matchId });
     expect(matchById(matchId).stake).toBeUndefined();
     await user.click(button('Расчёт'));
     // Пока не нажали «Сохранить», в партии ничего не меняется.
@@ -484,7 +480,7 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(store().settings.lastStake).toEqual(DEFAULT_STAKE);
   });
 
-  it('⋯ → «Расчёт»: изменить условия и убрать расчёт совсем', async () => {
+  it('«Настройки партии» → расчёт: изменить условия и убрать расчёт совсем', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     await user.click(within(screen.getByRole('group', { name: 'Марс' })).getByRole('button', { name: 'без марса' }));
@@ -499,7 +495,7 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(line()).toBeUndefined();
   });
 
-  it('⋯ → «Расчёт»: сменить способ на «за партию» посреди партии — и обратно', async () => {
+  it('«Настройки партии» → расчёт: сменить способ на «за партию» посреди партии — и обратно', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     const mode = () => within(screen.getByRole('group', { name: 'Способ расчёта' }));
@@ -511,16 +507,15 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(matchById(matchId).stake).toEqual(stakeByMatch());
     expect(line()).toBe('Расчёт: 100 грн за партию · марс ×2');
     expect(store().settings.lastStake).toEqual(stakeByMatch());
-    expect((await openStakeMenu(user)).textContent).toBe('Расчёт100 грн за партию · марс ×2');
 
-    await user.click(menuItem(/^Расчёт/));
+    await user.click(await openStakeMenu(user));
     await user.click(mode().getByRole('button', { name: 'За очки' }));
     await user.click(button('Сохранить'));
     expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
     expect(store().settings.lastStake!.mode).toBe('points');
   });
 
-  it('⋯ → «Расчёт»: без цены партии сохранить нельзя', async () => {
+  it('«Настройки партии» → расчёт: без цены партии сохранить нельзя', async () => {
     const { user, matchId } = openSheet({ stake: stakeByMatch() });
     await user.click(await openStakeMenu(user));
     await user.clear(screen.getByLabelText('Цена партии'));
@@ -529,14 +524,7 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(matchById(matchId).stake).toEqual(stakeByMatch());
   });
 
-  it('в оконченной партии «за партию» способ уже не поменять', async () => {
-    const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true, stake: stakeByMatch() });
-    const item = await openStakeMenu(user);
-    expect(item).toHaveProperty('disabled', true);
-    expect(line()).toBe('Расчёт: 100 грн за партию · марс ×2');
-  });
-
-  it('⋯ → «Расчёт»: без ставки сохранить нельзя; «Назад» ничего не меняет', async () => {
+  it('«Настройки партии» → расчёт: без ставки сохранить нельзя; «Назад» ничего не меняет', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     await user.clear(screen.getByLabelText('Ставка'));
@@ -558,12 +546,14 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(line()).toContain('1 коп за 10 очков');
   });
 
-  it('в оконченной партии расчёт уже не поменять', async () => {
-    const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true, stake: stakeWith() });
-    const item = await openStakeMenu(user);
-    expect(item.disabled).toBe(true);
-    expect(item.textContent).toBe('Расчётпартия окончена');
-    expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
+  it('в оконченной партии расчёт можно поменять — итог пересчитается', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true, stake: stakeWith() });
+    await user.click(await openStakeMenu(user));
+    await user.click(within(screen.getByRole('group', { name: 'Марс' })).getByRole('button', { name: 'без марса' }));
+    expect(screen.getByRole('status', { name: 'После сохранения' }).textContent).toContain('→');
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).stake).toEqual(stakeWith({ mars: 'none' }));
+    expect(matchById(matchId).finishedAt).not.toBeNull();
   });
 });
 
@@ -660,5 +650,37 @@ describe('«Кто сдаёт следующим» (строка следующ�
     setSettings({ showNextDealer: true });
     openSheet({ hands: sample, finished: true });
     expect(document.querySelector('.ledger__row--next')).toBeNull();
+  });
+});
+
+describe('«Настройки партии»: правила по ходу дела — записка пересчитывается', () => {
+  it('поменяли штраф за бэйты в правилах — превью «было → станет», после «Сохранить» счёт пересчитан', async () => {
+    const { user, matchId } = openSheet({ hands: [hands.bait(), hands.bait(), hands.bait()] });
+    const before = scoreCards();
+    await user.click(menuItem(/^Настройки партии/));
+    expect(button('Сохранить')).toHaveProperty('disabled', true);
+    await user.click(button('Изменить правила'));
+    expect(currentScreen()).toEqual({ name: 'rules', scope: 'match' });
+    await user.click(group('Штраф за бэйты').getByRole('button', { name: 'Меньше' }));
+    await user.click(button('Сохранить'));
+    // Обратно в настройках партии: в партии пока ничего не поменялось, превью показывает новый счёт.
+    expect(currentScreen()).toEqual({ name: 'matchSettings', matchId });
+    expect(matchById(matchId).rules.baitPenalty).toBe(100);
+    expect(screen.getByRole('status', { name: 'После сохранения' }).textContent).toContain('→');
+    await user.click(button('Сохранить'));
+    expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
+    expect(matchById(matchId).rules.baitPenalty).toBe(50);
+    expect(scoreCards()).not.toEqual(before);
+  });
+
+  it('законченная партия: подняли цель — предупреждение, после сохранения партия снова идёт', async () => {
+    const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
+    await user.click(menuItem(/^Настройки партии/));
+    await user.click(group('Играем до').getByRole('button', { name: '1001' }));
+    expect(screen.getByText('Победителя по новым правилам нет — партия продолжится.')).toBeTruthy();
+    await user.click(button('Сохранить'));
+    expect(matchById(matchId).rules.target).toBe(1001);
+    expect(matchById(matchId).finishedAt).toBeNull();
+    expect(button('+ Сдача')).toBeTruthy();
   });
 });

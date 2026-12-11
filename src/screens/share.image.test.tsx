@@ -177,7 +177,7 @@ describe('«Поделиться картинкой» из «⋯» вверху 
     const matchId = seedMatch({ names: { A: 'Одеса', B: 'Київ' }, hands: [hands.made()] });
     const user = renderApp({ name: 'scoresheet', matchId });
     const bar = within(screen.getByRole('group', { name: 'Дії' }));
-    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Скасувати останню роздачу', 'Налаштування', 'Ще']);
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Скасувати останню роздачу', 'Налаштування партії', 'Ще']);
     await user.click(bar.getByRole('button', { name: 'Ще' }));
     await user.click(within(screen.getByRole('dialog', { name: 'Дії' })).getByRole('button', { name: /^Поділитися/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Записка картинкою' });

@@ -5,6 +5,7 @@ import { DEFAULT_PRESET } from './domain/rules';
 import { reopenSeries, resolveSeriesPrefs, type SeriesAutoClose, type SeriesDraft, type SeriesStart } from './domain/series';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from './domain/types';
 import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from './domain/roundRobin';
+import { applyMatchEdit, editedFields, matchEditOf, type MatchEdit } from './domain/matchSettings';
 import { DEFAULT_THEME_ID, knownThemeId, THEME_RESET, withThemeReset, type SchemeMode } from './themes/themes';
 
 /** Номер разового включения «Кто сдаёт следующим» всем. Поднять — включить всем ещё раз. */
@@ -30,12 +31,12 @@ export type Screen =
   | { name: 'home' }
   | { name: 'newMatch' }
   /** scope: чьи правила правим — черновика новой партии или «по умолчанию» из настроек. */
-  | { name: 'rules'; scope: 'draft' | 'defaults' }
+  | { name: 'rules'; scope: 'draft' | 'defaults' | 'match' }
+  /** Настройки партии (из записки): цель, правила, кто сдаёт, начальный счёт, расчёт — с пересчётом. */
+  | { name: 'matchSettings'; matchId: string }
   | { name: 'scoresheet'; matchId: string }
   | { name: 'hand'; matchId: string; handId?: string }
   | { name: 'end'; matchId: string }
-  /** Расчёт идущей партии: изменить или убрать (из меню «⋯» записки). */
-  | { name: 'stake'; matchId: string }
   /** Серия партий: счёт по партиям, список партий, общий расчёт. */
   | { name: 'series'; seriesId: string }
   /** Новая круговая: 4 игрока, правила, расчёт, первая пара. */
@@ -232,6 +233,8 @@ interface State {
   defaultRules: Rules;
   /** Черновик новой партии. Не сохраняется. */
   draft: MatchDraft | null;
+  /** Черновик «Настроек партии» (правила правятся на отдельном экране). Не сохраняется. */
+  matchEdit: MatchEdit | null;
   /** Стек экранов: последний — текущий. Не сохраняется. */
   stack: Screen[];
 
@@ -244,6 +247,11 @@ interface State {
   /** Начинает черновик: пустой или «реванш» — с командами и правилами прошлой партии. */
   startDraft(rematchOf?: Match): void;
   patchDraft(patch: Partial<MatchDraft>): void;
+  /** «Настройки партии»: начать правку с текущих значений партии. */
+  startMatchEdit(matchId: string): void;
+  patchMatchEdit(patch: Partial<MatchEdit>): void;
+  /** Сохранить «Настройки партии»: всё пересчитается из сдач; в круговой расчёт — во всех её партиях. */
+  applyMatchSettings(edit: MatchEdit): void;
   /** Черновик новой круговой: пустой или «Сыграть ещё такую же» — те же игроки, правила и расчёт. */
   startRoundRobinDraft(from?: Pick<RoundRobinSummary, 'players' | 'rules' | 'stake' | 'userIds'>): void;
   setDefaultRules(rules: Rules): void;
@@ -328,6 +336,7 @@ export const useStore = create<State>()(
       settings: defaultSettings(),
       defaultRules: { ...DEFAULT_PRESET.rules },
       draft: null,
+      matchEdit: null,
       stack: [{ name: 'home' }],
       confirm: null,
       ask: (confirm) => set({ confirm }),
@@ -385,6 +394,23 @@ export const useStore = create<State>()(
         });
       },
       patchDraft: (patch) => set((s) => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft })),
+      startMatchEdit: (matchId) => {
+        const match = get().matches.find((m) => m.id === matchId);
+        set({ matchEdit: match ? matchEditOf(match) : null });
+      },
+      patchMatchEdit: (patch) => set((s) => ({ matchEdit: s.matchEdit ? { ...s.matchEdit, ...patch } : s.matchEdit })),
+      applyMatchSettings: (edit) => {
+        const match = get().matches.find((m) => m.id === edit.matchId);
+        if (!match) return;
+        const fields = editedFields(match, edit);
+        if (fields.length === 0) return;
+        track('match_settings_changed', {
+          fields: fields.join(','),
+          finished: match.finishedAt !== null,
+          round_robin: Boolean(match.roundRobin),
+        });
+        set((s) => ({ matches: applyMatchEdit(s.matches, edit, Date.now()), ...(fields.includes('stake') ? rememberStake(s, edit.stake) : {}) }));
+      },
       setDefaultRules: (defaultRules) => {
         const changes = rulesDiff(get().defaultRules, defaultRules);
         set({ defaultRules, settingsAt: Date.now() });

@@ -3538,3 +3538,19 @@ html.theme-newyear .screen {
 .word-preview .game-picker__cell {
   background: var(--dn-bg);
 }
+
+/* Настройки партии: поля «только посмотреть» у зрителя — fieldset без рамки; превью «после сохранения». */
+.plain-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.match-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

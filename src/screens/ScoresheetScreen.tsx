@@ -114,8 +114,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         ? `сдача ${hands.length + 1} · сдаёт ${dealerPlayer}`
         : `сдача ${hands.length + 1} · сдают ${dealer}`;
 
-  // Значками — «Отменить последнюю сдачу» и «Настройки»; «Поделиться» и остальное — в «⋯».
-  // Зрителю — только «Настройки», «Поделиться» и «Общий доступ»; удалить партию может только владелец.
+  // Значками — «Отменить последнюю сдачу» и «Настройки партии»; «Поделиться», общие «Настройки» и остальное — в «⋯».
+  // Зрителю — только «Поделиться», «Общий доступ» и «Настройки»; удалить партию может только владелец.
   const allActions: (BarAction & { write?: boolean; owner?: boolean })[] = [
     {
       icon: 'undo',
@@ -126,10 +126,14 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       write: true,
     },
     {
-      icon: 'settings',
-      label: tr('Настройки'),
-      hint: tr('вид записки, значки, оформление'),
-      onClick: () => go({ name: 'settings' }),
+      icon: 'sliders',
+      label: tr('Настройки партии'),
+      hint: match.roundRobin ? tr('кто сдаёт, расчёт') : tr('правила, расчёт, кто сдаёт'),
+      onClick: () => {
+        useStore.getState().startMatchEdit(matchId);
+        go({ name: 'matchSettings', matchId });
+      },
+      write: true,
     },
     {
       icon: 'share',
@@ -139,21 +143,6 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     },
     // Партия круговой — ссылка на всю круговую (доступ сразу ко всем её партиям).
     ...(hasBackend() ? [shareAction(match.roundRobin ? 'roundRobin' : 'match', match.roundRobin?.id ?? match.id, go)] : []),
-    {
-      icon: 'coins',
-      label: tr('Расчёт'),
-      hint: match.roundRobin
-        ? tr('задано для всей круговой')
-        : finished
-          ? tr('партия окончена')
-          : match.stake
-            ? stakeSummary(match.stake)
-            : tr('играем без расчёта'),
-      // В круговой расчёт задан для всех партий — экран покажет его только для чтения.
-      disabled: finished && !match.roundRobin,
-      onClick: () => go({ name: 'stake', matchId }),
-      write: true,
-    },
     {
       icon: 'flag',
       label: tr('Завершить партию'),
@@ -167,6 +156,12 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
           onOk: finish,
         }),
       write: true,
+    },
+    {
+      icon: 'settings',
+      label: tr('Настройки'),
+      hint: tr('вид записки, значки, оформление'),
+      onClick: () => go({ name: 'settings' }),
     },
     { icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome), owner: true },
   ];

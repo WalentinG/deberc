@@ -80,21 +80,30 @@ describe('вход и «Новая круговая»', () => {
 });
 
 describe('правила и расчёт заданы для всей круговой', () => {
-  it('в следующей партии «⋯» → «Расчёт» показывает условия только для чтения', async () => {
+  it('в партии круговой «Настройки партии»: правила только посмотреть, кто сдаёт — в этой партии, расчёт — во всех партиях', async () => {
     const { ids } = seedRoundRobin(PLAYERS, [{ layout: 0, hands: win('A'), finished: true }, { layout: 1 }], { rules: to301, stake: price100 });
     const second = matchById(ids[1]!);
     expect(second.rules.target).toBe(301);
     expect(second.stake).toMatchObject({ matchAmount: 100 });
     const user = renderApp({ name: 'scoresheet', matchId: ids[1]! });
-    await user.click(button('Ещё'));
-    await user.click(screen.getByRole('button', { name: /^Расчёт/ }));
-    expect(currentScreen()).toEqual({ name: 'stake', matchId: ids[1] });
-    const terms = within(screen.getByRole('group', { name: 'Условия круговой' }));
-    expect(terms.getByText('Задано для всей круговой — в следующих партиях не меняется')).toBeTruthy();
-    expect(terms.getByText(/100 грн за партию/)).toBeTruthy();
-    // Ни переключателя, ни «Сохранить».
-    expect(queryButton('Сохранить')).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Способ расчёта' })).toBeNull();
+    await user.click(button('Настройки партии'));
+    expect(currentScreen()).toEqual({ name: 'matchSettings', matchId: ids[1] });
+    // Правила и цель — одни на всю круговую: только посмотреть, переключателей нет.
+    expect(screen.getByRole('group', { name: 'Условия круговой' })).toBeTruthy();
+    expect(queryButton('Изменить правила')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Играем до' })).toBeNull();
+    // Кто сдаёт — игрок; расчёт меняем.
+    await user.click(group('Первым сдаёт').getByRole('button', { name: 'Петя' }));
+    await user.click(group('Способ расчёта').getByRole('button', { name: 'За очки' }));
+    await user.click(button('Сохранить'));
+    const firstAfter = matchById(ids[0]!);
+    const secondAfter = matchById(ids[1]!);
+    expect(secondAfter.roundRobin!.dealer).toBe(1);
+    expect(secondAfter.rules).toEqual(second.rules);
+    // Расчёт — во всех партиях круговой, в том числе в законченной.
+    expect(secondAfter.stake!.mode).toBe('points');
+    expect(firstAfter.stake!.mode).toBe('points');
+    expect(firstAfter.roundRobin!.dealer).toBe(matchById(ids[0]!).roundRobin!.dealer);
   });
 });
 

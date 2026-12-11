@@ -470,7 +470,7 @@ export interface RoundRobinMatchSetup {
 }
 
 /** Пара, в которой сидит игрок. */
-const teamOf = (seats: Seats, player: number): TeamId => (seats.A.includes(player) ? 'A' : 'B');
+export const teamOf = (seats: Seats, player: number): TeamId => (seats.A.includes(player) ? 'A' : 'B');
 
 /**
  * Первая партия круговой: игроки, расклад, кто сдаёт первым (пара), правила, цель и расчёт.
