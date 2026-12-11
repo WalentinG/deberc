@@ -3535,27 +3535,6 @@ html.theme-newyear .screen {
   gap: 12px;
   padding: 14px;
 }
-.word-preview__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.word-preview__teams {
-  display: flex;
-  gap: 18px;
-  font-size: 16px;
-}
-.word-preview__teams b {
-  display: inline-flex;
-  gap: 6px;
-  padding-bottom: 4px;
-  border-bottom: 2px solid var(--dn-accent);
-}
-.word-preview__teams span {
-  color: var(--dn-hint);
-  font-weight: 700;
-}
 .word-preview .game-picker__cell {
   background: var(--dn-bg);
 }

@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { Badge, Chip } from '../components/Chip';
+import { Chip } from '../components/Chip';
+import { ComboChip, MarkInk } from '../components/ComboChip';
+import { resolveLedgerView } from '../components/ledgerView';
+import type { IconStyle, MarkKind } from '../components/marks/icons';
 import { GamePicker } from '../components/GamePicker';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
-import { COMBO_TITLES, gameOptions } from '../domain/combos';
-import { BASE_GAME_POINTS, BELLA_POINTS, COMBINATION_POINTS, type CombinationKind } from '../domain/types';
+import { availableCombos, canAddCombo, countCombo, gameOptions, wordPoints } from '../domain/combos';
+import { BASE_GAME_POINTS, type CombinationKind, type TeamId } from '../domain/types';
+
+const TEAMS = ['A', 'B'] as const;
 import { tr } from '../i18n';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -22,7 +27,6 @@ export const WORD_INPUTS: { id: WordInput; title: string; hint: string }[] = [
 export function WordInputScreen() {
   const mode: WordInput = useStore((s) => (s.settings.wordInput === 'game' ? 'game' : 'combos'));
   const patchSettings = useStore((s) => s.patchSettings);
-  const rules = useStore((s) => s.defaultRules);
   return (
     <Screen>
       <TopBar title={tr('За слово')} />
@@ -40,62 +44,82 @@ export function WordInputScreen() {
       </div>
       <div className="label">{tr('Так будет при вводе сдачи — попробуйте')}</div>
       <div className="card word-preview" data-testid="word-preview">
-        {mode === 'game' ? <GamePreview games={gameOptions(rules)} /> : <CombosPreview />}
+        <WordPreview key={mode} mode={mode} />
       </div>
     </Screen>
   );
 }
 
-/** Пример «номером игры»: тот же выбор, что в сдаче, и «Игра N». */
-function GamePreview({ games }: { games: number[] }) {
+/**
+ * Пример — та же «доска», что в сдаче: две колонки, в шапке выбор играющих (подчёркнут) и «+N»,
+ * под ней у каждой пары терц / полтина / белла со значками. Номером игры — шапка без чипов и выбор игры.
+ */
+function WordPreview({ mode }: { mode: WordInput }) {
+  const rules = useStore((s) => s.defaultRules);
+  const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
+  const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
+  const ico = (kind: MarkKind) => (icons ? <MarkInk kind={kind} style={icons} size={15} /> : undefined);
+  const [playing, setPlaying] = useState<TeamId>('A');
+  const [combos, setCombos] = useState<Record<TeamId, CombinationKind[]>>({ A: [], B: [] });
+  const [bella, setBella] = useState<TeamId | null>(null);
   const [game, setGame] = useState(BASE_GAME_POINTS);
+  const names: Record<TeamId, string> = { A: tr('Мы'), B: tr('Вы') };
+  const word = { combos, bella, ski: null };
+  const total = BASE_GAME_POINTS + wordPoints(word, 'A') + wordPoints(word, 'B');
   return (
     <>
-      <div className="word-preview__head">
-        <span className="word-preview__teams">
-          <b>{tr('Мы')}</b>
-          <span>{tr('Вы')}</span>
-        </span>
-        <Badge tone="outline">
-          {tr('Игра ')}
-          {game}
-        </Badge>
+      <div className="word-board" role="group" aria-label={tr('Кто играл')}>
+        {TEAMS.map((t) => {
+          const points = wordPoints(word, t);
+          return (
+            <div key={t} className="combo-team combo-team--col">
+              <button
+                className="word-board__team"
+                aria-pressed={playing === t}
+                aria-label={names[t]}
+                onClick={() => {
+                  haptic.tap();
+                  setPlaying(t);
+                }}
+              >
+                <span className="combo-team__name">{names[t]}</span>
+                <span className="word-board__plus" aria-hidden="true">
+                  {mode === 'combos' && points > 0 ? `+${points}` : ''}
+                </span>
+              </button>
+              {mode === 'combos' && (
+                <div className="combo-team__chips">
+                  {availableCombos(rules).map((k) => (
+                    <ComboChip
+                      key={k}
+                      kind={k}
+                      icon={ico(k)}
+                      count={countCombo(combos[t], k)}
+                      blocked={!canAddCombo(combos, t, k, rules).ok}
+                      onAdd={() => {
+                        if (!canAddCombo(combos, t, k, rules).ok) return haptic.warning();
+                        haptic.tap();
+                        setCombos({ ...combos, [t]: [...combos[t], k] });
+                      }}
+                      onRemove={() => {
+                        const i = combos[t].lastIndexOf(k);
+                        if (i >= 0) setCombos({ ...combos, [t]: combos[t].filter((_, j) => j !== i) });
+                      }}
+                    />
+                  ))}
+                  <Chip on={bella === t} label={tr('Белла 20')} icon={ico('bella')} onClick={() => setBella(bella === t ? null : t)}>
+                    {tr('Белла')}
+                  </Chip>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
-      <GamePicker games={games} game={game} onChange={setGame} />
-    </>
-  );
-}
-
-/** Пример «комбинациями»: у «Мы» — терц, полтина, белла; «+N» в шапке и «Игра N». */
-function CombosPreview() {
-  const [combos, setCombos] = useState<CombinationKind[]>([]);
-  const [bella, setBella] = useState(false);
-  const word = combos.reduce((s, k) => s + COMBINATION_POINTS[k], 0) + (bella ? BELLA_POINTS : 0);
-  const count = (k: CombinationKind) => combos.filter((c) => c === k).length;
-  return (
-    <>
-      <div className="word-preview__head">
-        <span className="word-preview__teams">
-          <b>
-            {tr('Мы')} {word > 0 && <span className="word-board__plus">+{word}</span>}
-          </b>
-          <span>{tr('Вы')}</span>
-        </span>
-        <Badge tone="outline">
-          {tr('Игра ')}
-          {BASE_GAME_POINTS + word}
-        </Badge>
-      </div>
-      <div className="row-flex wrap" style={{ gap: 6 }}>
-        {(['terz', 'fifty'] as const).map((k) => (
-          <Chip key={k} on={count(k) > 0} onClick={() => setCombos(count(k) >= 2 ? combos.filter((c) => c !== k) : [...combos, k])}>
-            {tr(COMBO_TITLES[k])}
-            {count(k) > 1 && ` ×${count(k)}`}
-          </Chip>
-        ))}
-        <Chip on={bella} onClick={() => setBella(!bella)}>
-          {tr('Белла')}
-        </Chip>
+      {mode === 'game' && <GamePicker games={gameOptions(rules)} game={game} onChange={setGame} />}
+      <div className="muted small">
+        {tr('Игра ')}
+        {mode === 'game' ? game : total}
       </div>
     </>
   );

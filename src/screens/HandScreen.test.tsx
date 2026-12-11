@@ -1123,6 +1123,8 @@ describe('«За слово — номером игры» (настройка)',
     await user.click(saveButton());
     // Играли «Мы», 112 вмещают 50 за слово — полтина у них; у «Вы» 100.
     expect(saved()[0]).toMatchObject({ playing: 'A', combos: { A: ['fifty'], B: [] }, bella: null, cardsA: 62 });
+    // Комбинации подобраны — помечаем: в записке, статистике и ачивках их не считаем.
+    expect(saved()[0]!.wordGame).toBe(true);
   });
 
   it('номером игры у обеих пар — от 0 до самой игры; итог играющих меньше слова — слово у соперников', async () => {
@@ -1142,6 +1144,14 @@ describe('«За слово — номером игры» (настройка)',
     await user.click(saveButton());
     // У «Мы» 62 — 100 за слово им не влезает: оно у «Вы» (сотня в клаборе выключена — две полтины).
     expect(saved()[0]).toMatchObject({ combos: { A: [], B: ['fifty', 'fifty'] } });
+  });
+
+  it('игра 162 (без слова) — сдача обычная, без пометки «номером игры»', async () => {
+    setSettings({ wordInput: 'game' });
+    const { user, saved } = openHand();
+    await user.type(points('Вы'), '60');
+    await user.click(saveButton());
+    expect(saved()[0]!.wordGame).toBeUndefined();
   });
 
 });

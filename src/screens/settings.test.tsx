@@ -895,12 +895,18 @@ describe('Вид записки → «За слово»', () => {
     expect(row('За слово').textContent).toContain('Комбинациями');
     await user.click(row('За слово'));
     expect(currentScreen()).toEqual({ name: 'wordInput' });
-    // По умолчанию — комбинациями: в примере терц, полтина, белла.
+    // По умолчанию — комбинациями: как в сдаче — две колонки, у каждой пары терц, полтина, белла.
     const preview = () => within(screen.getByTestId('word-preview'));
-    await user.click(preview().getByRole('button', { name: 'Терц' }));
+    const board = () => preview().getByRole('group', { name: 'Кто играл' });
+    expect(within(board()).getAllByRole('button', { name: 'Терц 20' })).toHaveLength(2);
+    expect(within(board()).getAllByRole('button', { name: 'Белла 20' })).toHaveLength(2);
+    await user.click(within(board()).getAllByRole('button', { name: 'Терц 20' })[1]!);
     expect(preview().getByText('Игра 182')).toBeTruthy();
+    expect(board().querySelectorAll('.combo-team--col')[1]!.textContent).toContain('+20');
     await user.click(group('Как вводить за слово').getByRole('button', { name: 'Номером игры' }));
     expect(store().settings.wordInput).toBe('game');
+    // Номером игры — шапка с командами без чипов.
+    expect(within(board()).queryByRole('button', { name: 'Терц 20' })).toBeNull();
     const games = preview().getByRole('group', { name: 'Игра' });
     expect([...games.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['162', '182', '202', '212', '232', '•••']);
     await user.click(preview().getByRole('button', { name: 'Другие игры' }));

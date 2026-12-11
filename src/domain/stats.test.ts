@@ -236,3 +236,15 @@ describe('historyTotals', () => {
     expect(historyTotals([match(won, { rules: rulesWith({ target: 301 }) })]).wins).toEqual({ A: 0, B: 0 });
   });
 });
+
+describe('«За слово» номером игры', () => {
+  it('терцы, полтины, беллу не считаем (их подобрало приложение), очки за слово — считаем', () => {
+    const m = match([
+      hands.made({ combos: { A: ['terz', 'terz', 'fifty'], B: [] }, bella: 'A', wordGame: true }),
+      hands.made({ combos: { A: ['terz'], B: [] } }),
+    ]);
+    const a = matchStats(m).teams.A;
+    expect(a).toMatchObject({ terzes: 1, fifties: 0, bellas: 0, maxTerzesInHand: 1, wordPoints: 130 });
+  });
+});
+

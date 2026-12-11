@@ -10,8 +10,8 @@ import { Row } from '../components/List';
 import { Icon } from '../components/Icon';
 import { Keypad } from '../components/Keypad';
 import { resolveLedgerView } from '../components/ledgerView';
-import { MarkIcon } from '../components/marks/Mark';
-import { MARK_TONES, type IconStyle, type MarkKind } from '../components/marks/icons';
+import { ComboChip, MarkInk } from '../components/ComboChip';
+import { type IconStyle, type MarkKind } from '../components/marks/icons';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import {
@@ -19,7 +19,6 @@ import {
   availableCombos,
   canAddCombo,
   cardsAFromTotal,
-  COMBO_TITLES,
   countCombo,
   entryRange,
   gameNumberOf,
@@ -36,7 +35,6 @@ import {
   type ScoresheetRow,
 } from '../domain/scoring';
 import {
-  COMBINATION_POINTS,
   BASE_GAME_POINTS,
   other,
   RULE_DEFAULTS,
@@ -170,6 +168,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     bella: word.bella,
     ski: activeSki,
     forcedBait: mode === 'bait' || undefined,
+    // Номером игры: комбинации подобраны — в записке, статистике и ачивках их не считаем.
+    wordGame: (gameInput && game > BASE_GAME_POINTS) || undefined,
     penalty:
       mode === 'penalty'
         ? { team: penaltyTeam, points: penaltyPoints, withScore: penaltyWithScore, redeal: penaltyRedeal }
@@ -667,46 +667,6 @@ function initialDigits(init: HandInput | undefined): string {
   if (init.closing) return String(init.closing.cards + wordPoints(init, init.closing.team));
   if (init.forcedBait || init.ski !== null || (init.penalty && !init.penalty.withScore)) return '';
   return String(totalFromCardsA(init, init.playing));
-}
-
-/** Значок пометки того же цвета, что в записке (тон выбранного набора), но без подложки. */
-function MarkInk({ kind, style, size }: { kind: MarkKind; style: IconStyle; size: number }) {
-  return (
-    <span className={`mark-ink mark-ink--${MARK_TONES[style][kind]}`}>
-      <MarkIcon kind={kind} style={style} size={size} />
-    </span>
-  );
-}
-
-/** Чип комбинации: короткий тег «Терц» (очки — в подписи для диктора и в сумме пары), выбрана — «Терц ×2» и «−». */
-function ComboChip(props: {
-  kind: CombinationKind;
-  count: number;
-  blocked: boolean;
-  icon?: ReactNode;
-  onAdd: () => void;
-  onRemove: () => void;
-}) {
-  const { kind, count, blocked, icon, onAdd, onRemove } = props;
-  const points = COMBINATION_POINTS[kind];
-  if (count === 0) {
-    return (
-      <Chip dimmed={blocked} icon={icon} label={`${tr(COMBO_TITLES[kind])} ${points}`} onClick={onAdd}>
-        {tr(COMBO_TITLES[kind])}
-      </Chip>
-    );
-  }
-  return (
-    <span className="chip-pair">
-      <Chip on icon={icon} label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
-        {tr(COMBO_TITLES[kind])}
-        {count > 1 && ` ×${count}`}
-      </Chip>
-      <button className="chip-minus" aria-label={tr(`Убрать: ${COMBO_TITLES[kind]}`)} onClick={onRemove}>
-        −
-      </button>
-    </span>
-  );
 }
 
 /** Пересчитывает партию так, как будто сдача уже записана, и возвращает её строку записки. */

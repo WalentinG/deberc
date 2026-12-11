@@ -493,3 +493,14 @@ describe('записка: содержимое клеток по формата�
     expect(off.container.querySelectorAll('.ledger__row--last')).toHaveLength(0);
   });
 });
+
+describe('«За слово» номером игры', () => {
+  it('в записке нет пометок терца, полтины, беллы — комбинации подобраны приложением', async () => {
+    const { cellMarks } = await import('./Ledger');
+    const m = match([hands.made({ combos: { A: ['terz', 'fifty'], B: [] }, bella: 'A', wordGame: true })]);
+    const row = computeMatch(m).rows[0]!;
+    expect(cellMarks(row, 'A', m.hands[0]!.input).map((x) => x.kind)).toEqual([]);
+    const plain = match([hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' })]);
+    expect(cellMarks(computeMatch(plain).rows[0]!, 'A', plain.hands[0]!.input).map((x) => x.kind)).toEqual(['terz', 'bella']);
+  });
+});

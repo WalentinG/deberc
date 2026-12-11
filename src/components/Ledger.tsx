@@ -211,13 +211,14 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, de
   const isPlaying = row.playing === team;
 
   if (row.baitNo !== null && isPlaying) marks.push({ kind: 'bait', suffix: String(row.baitNo), word: `Б${row.baitNo}` });
-  if (input.ski !== team) {
+  // «За слово» номером игры — комбинации подобраны приложением, какие были на самом деле, неизвестно: не рисуем.
+  if (input.ski !== team && !input.wordGame) {
     for (const kind of ['terz', 'fifty', 'hundred'] as const) {
       const count = countCombo(input.combos[team], kind);
       if (count > 0) marks.push({ kind, count });
     }
   }
-  if (input.bella === team) marks.push({ kind: 'bella' });
+  if (input.bella === team && !input.wordGame) marks.push({ kind: 'bella' });
   // При штрафе-пересдаче сдача не записана — лыжи в ней нет (старые записи могли её сохранить).
   if (input.ski === team && result.outcome !== 'penalty') marks.push({ kind: 'ski' });
   if (result.outcome === 'penalty' && input.penalty?.team === team) {

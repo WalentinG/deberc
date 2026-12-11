@@ -189,7 +189,8 @@ export function matchStats(
       step(t, 'playedClean', p === t && outcome !== 'bait');
       step(t, 'lead', gains[t] > gains[o]);
       step(t, 'baits', p === t && outcome === 'bait');
-      const terzes = input.ski === t ? 0 : input.combos[t].filter((k) => k === 'terz').length;
+      // Номером игры — какие были комбинации, неизвестно: терцы не считаем.
+      const terzes = input.ski === t || input.wordGame ? 0 : input.combos[t].filter((k) => k === 'terz').length;
       if (terzes > teams[t].maxTerzesInHand) teams[t].maxTerzesInHand = terzes;
     }
 
@@ -209,8 +210,11 @@ export function matchStats(
     for (const t of TEAMS) {
       // Наследие: при досрочном закрытии соперникам за сдачу ничего не пишется — их слово тоже не считаем.
       if (input.closing && input.closing.team !== t) continue;
-      if (input.ski !== t) for (const kind of input.combos[t]) teams[t][COMBO_FIELD[kind]] += 1;
-      if (input.bella === t) teams[t].bellas += 1;
+      // Номером игры: терцы, полтины, беллу не считаем (их подобрало приложение), очки «за слово» — считаем.
+      if (!input.wordGame) {
+        if (input.ski !== t) for (const kind of input.combos[t]) teams[t][COMBO_FIELD[kind]] += 1;
+        if (input.bella === t) teams[t].bellas += 1;
+      }
       teams[t].wordPoints += wordPoints(input, t);
     }
   });
