@@ -8,7 +8,7 @@ import { other, type Match, type Rules, type TeamId } from './types';
  * Ачивки — маленькие значки в конце партии. Выводятся только из записанных сдач.
  *
  * Чтобы добавить ачивку — одна новая запись в `ACHIEVEMENTS` (+ перевод названия, описания и условия в i18n/uk.ts,
- * тест в achievements.test.ts и строка в docs/FEATURES.md). Значок — по желанию: `icon` из готовых,
+ * тест в achievements.test.ts и строка в docs/features/end-screen.md). Значок — по желанию: `icon` из готовых,
  * либо новый в components/achievementIcons.ts. Порядок в списке — порядок показа (и в справке «Ачивки»).
  */
 
