@@ -51,7 +51,8 @@ src/components/
   Ledger.test.tsx      записка во ВСЕХ форматах × ВСЕХ наборах значков
   dialogs.test.tsx     окно подтверждения, меню «⋯», мелкие контролы
 src/screens/
-  HandScreen.test.tsx        ввод сдачи: ограничения, комбинации, режимы, правила
+  hand/*.test.tsx            ввод сдачи по блокам: entry (очки, кто играл, счёт вверху), word (за слово), modes (бэйт, лыжа, штраф), editVoice
+  hand/handForm.test.ts      логика формы сдачи без экрана: начальные значения, черновик, ошибки, превью
   ScoresheetScreen.test.tsx  записка: меню «⋯», отмена, удаление, конец партии, вид из настроек, расчёт (строка, экран «Расчёт»)
   settings.test.tsx          настройки, вид записки, темы, правила
   matches.test.tsx           главная, новая партия, конец партии, история (законченная партия → итоги, идущая → записка)
@@ -200,7 +201,7 @@ E2E_VISUAL=1 npx playwright test settings-matrix                      # срав
 3. Старые партии без этого поля должны считаться по-прежнему — тест в `store.test.ts`
    («старая партия с правилами без новых полей»).
 4. Экран «Правила»: тумблер/степпер — строка в таблице `settings.test.tsx`.
-5. Если правило меняет ввод сдачи — тест в `HandScreen.test.tsx`, сценарий «выключено / включено»
+5. Если правило меняет ввод сдачи — тест в `src/screens/hand/*.test.tsx` (по блоку экрана), сценарий «выключено / включено»
    в `e2e/rules.spec.ts` и новое измерение в `RULE_TOGGLE_CASES` (`e2e/support/matrix.ts`).
 
 **Новая настройка вида** (формат записки, набор значков, шрифт, тема):
@@ -246,7 +247,7 @@ E2E_VISUAL=1 npx playwright test settings-matrix                      # срав
 
 | Когда | Что |
 |---|---|
-| Во время работы | `npm run test:watch` или один файл: `npx vitest run src/screens/HandScreen.test.tsx` |
+| Во время работы | `npm run test:watch` или один файл: `npx vitest run src/screens/hand/word.test.tsx` |
 | Перед коммитом | `npm test` + `npm run build` |
 | Менял сценарий игрока | одна спека: `npx playwright test match-flow` (или `-g "название теста"`) |
 | Менял вёрстку записки / темы | `npm run test:e2e:full` или кнопка «Run workflow» у `E2E full matrix` |
