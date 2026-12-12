@@ -619,10 +619,25 @@ html.keyboard-open .screen__footer .btn {
   background: var(--dn-danger);
 }
 .progress {
+  display: flex;
   height: 4px;
   border-radius: 2px;
   background: var(--dn-track);
   overflow: hidden;
+}
+/* Изменение счёта от вводимой сдачи: прибавка — зелёным, потеря — красным (кусок, который уйдёт). */
+.progress__delta {
+  height: 100%;
+  /* Зазор — кусок изменения отдельно от полосы в любой теме (и когда акцент сам красный). */
+  margin-left: 2px;
+  border-radius: 2px;
+}
+.progress__delta--up {
+  background: var(--dn-success);
+}
+.progress__delta--down {
+  background: var(--dn-danger);
+  opacity: 0.7;
 }
 .progress__bar {
   height: 100%;

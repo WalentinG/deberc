@@ -145,6 +145,15 @@ describe('обычная сдача', () => {
     expect(saveButton().disabled).toBe(false);
   });
 
+  it('полоса прогресса: что даёт сдача — прибавка зелёным куском, потеря красным', async () => {
+    const delta = (team: string) => top(team).querySelector('.progress__delta')?.getAttribute('data-delta') ?? null;
+    const { user } = openHand(rulesWith({ baitPenaltyFrom: 1 }), [{ playing: 'A', cardsA: 120 }]);
+    expect([delta('Мы'), delta('Вы')]).toEqual([null, null]); // сдача не введена — изменения нет
+    await user.click(top('Мы'));
+    await user.type(points(), '50'); // бэйт с штрафом: у «Мы» 120 → 20, «Вы» прибавили
+    expect([delta('Мы'), delta('Вы')]).toEqual(['down', 'up']);
+  });
+
   it('третий бэйт: предупреждение о штрафе из правил', async () => {
     const { user } = openHand(rulesWith({ baitPenalty: 150 }), [hands.bait(), hands.bait()]);
     await user.type(points(), '50');

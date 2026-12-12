@@ -16,12 +16,25 @@ export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: n
   );
 }
 
-/** Полоса прогресса до цели партии. lead — пара впереди: полоса цвета акцента, у отстающей — серая. */
-export function ProgressBar({ value, target, lead }: { value: number; target: number; lead: boolean }) {
-  const pct = Math.max(0, Math.min(100, (value / target) * 100));
+/**
+ * Полоса прогресса до цели партии. lead — пара впереди: полоса цвета акцента, у отстающей — серая.
+ * from — счёт до сдачи (ввод сдачи): изменение видно отдельным куском — прибавка зелёным, потеря красным.
+ */
+export function ProgressBar({ value, target, lead, from }: { value: number; target: number; lead: boolean; from?: number }) {
+  const pct = (v: number) => Math.max(0, Math.min(100, (v / target) * 100));
+  const base = from === undefined ? pct(value) : pct(Math.min(from, value));
+  const delta = from === undefined ? 0 : Math.abs(pct(value) - pct(from));
+  const up = from !== undefined && value > from;
   return (
     <div className="progress">
-      <div className={lead ? 'progress__bar' : 'progress__bar progress__bar--trail'} style={{ width: `${pct}%` }} />
+      <div className={lead ? 'progress__bar' : 'progress__bar progress__bar--trail'} style={{ width: `${base}%` }} />
+      {delta > 0 && (
+        <div
+          className={up ? 'progress__delta progress__delta--up' : 'progress__delta progress__delta--down'}
+          data-delta={up ? 'up' : 'down'}
+          style={{ width: `${delta}%` }}
+        />
+      )}
     </div>
   );
 }

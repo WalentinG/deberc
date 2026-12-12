@@ -201,6 +201,11 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const nextScore = row ? previewState(match, draft, existing?.id) : null;
   // Счёт вверху: пока сдача не введена — сейчас (при правке — до неё не пересчитываем: показываем как есть), ввели — каким станет.
   const shownScore = nextScore ?? currentScore;
+  // Счёт без этой сдачи — от него на полосе прогресса видно, что она даёт: прибавка зелёным, потеря красным.
+  const baseScore = useMemo(
+    () => (existing ? computeMatch({ ...match, hands: match.hands.filter((h) => h.id !== existing.id) }) : currentScore),
+    [match, existing, currentScore],
+  );
   const neededShown = pointsNeeded(shownScore, rules.target);
   const players = [...(teams.A.players ?? []), ...(teams.B.players ?? [])];
   const canSave = row !== null && errors.length === 0;
@@ -517,7 +522,12 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                 <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
               </span>
               <b className="hand-top__num">{state.totals[t]}</b>
-              <ProgressBar value={state.totals[t]} target={rules.target} lead={lead === null || lead === t} />
+              <ProgressBar
+                value={state.totals[t]}
+                target={rules.target}
+                lead={lead === null || lead === t}
+                from={nextScore ? baseScore.totals[t] : undefined}
+              />
               <span className="hand-top__sub">
                 {gameInput ? `${tr('ещё')} ${neededShown?.[t] ?? ''}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
               </span>
