@@ -116,7 +116,7 @@ describe('украинский интерфейс: ключевые экраны
     const matchId = seedUk({ hands: [hands.made({ combos: { A: ['terz'], B: [] }, bella: 'A' }), hands.bait(), hands.ski(), hands.hanging({ playing: 'B' }), hands.penalty()] });
     const user = openUk({ name: 'scoresheet', matchId });
     expect(button('+ Роздача')).toBeTruthy();
-    expect(screen.getByText('роздача 6 · роздають Одеса')).toBeTruthy();
+    expect(screen.getByText('Роздача 6 · роздають Одеса')).toBeTruthy();
     expect(button('Роздача 2, виправити')).toBeTruthy();
     expect(untranslated()).toEqual([]);
 

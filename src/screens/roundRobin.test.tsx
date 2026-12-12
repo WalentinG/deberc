@@ -314,7 +314,7 @@ describe('«Порядок за столом» (только круговая)',
     expect(group('Первыми сдают')).toBeTruthy();
     await user.click(button('Начать круговую'));
     expect(latest().roundRobin!.table).toBeUndefined();
-    expect(screen.getByText('сдача 1 · сдают Вася·Петя')).toBeTruthy();
+    expect(screen.getByText('Сдача 1 · сдают Вася·Петя')).toBeTruthy();
   });
 
   it('включили: стол на 4 места (партнёры напротив), «Поменять местами», нажали на игрока — он сдаёт; в записке — имя сдающего, дальше по часовой', async () => {
@@ -335,10 +335,10 @@ describe('«Порядок за столом» (только круговая)',
     const m = latest();
     expect(m.roundRobin).toMatchObject({ table: [0, 3, 1, 2], dealer: 2 });
     expect(m.firstDealer).toBe('B');
-    expect(screen.getByText('сдача 1 · сдаёт Дима')).toBeTruthy();
+    expect(screen.getByText('Сдача 1 · сдаёт Дима')).toBeTruthy();
     // Записали сдачу — сдаёт следующий по часовой.
     act(() => store().addHand(m.id, input(hands.made())));
-    expect(screen.getByText('сдача 2 · сдаёт Вася')).toBeTruthy();
+    expect(screen.getByText('Сдача 2 · сдаёт Вася')).toBeTruthy();
   });
 
   it('строка следующей сдачи (если включена) — колода и имя сдающего', () => {
@@ -348,7 +348,7 @@ describe('«Порядок за столом» (только круговая)',
     const next = document.querySelector('.ledger__row--next')!;
     // Сдавал Дима (B), теперь Петя (A).
     expect(next.querySelector('.lcol--A .ledger__deck')!.textContent).toBe('Петя');
-    expect(screen.getByText('сдача 2 · сдаёт Петя')).toBeTruthy();
+    expect(screen.getByText('Сдача 2 · сдаёт Петя')).toBeTruthy();
   });
 
   it('следующая партия круговой со столом: выбор пары открывает стол с новыми парами; сдаёт по умолчанию следующий по очереди', async () => {
@@ -362,7 +362,7 @@ describe('«Порядок за столом» (только круговая)',
     await user.click(button('Начать партию'));
     const m = latest();
     expect(m.roundRobin).toMatchObject({ seats: { A: [0, 2], B: [1, 3] }, table: [0, 1, 2, 3], dealer: 1 });
-    expect(screen.getByText('сдача 1 · сдаёт Петя')).toBeTruthy();
+    expect(screen.getByText('Сдача 1 · сдаёт Петя')).toBeTruthy();
   });
 
   it('обычная партия (не круговая) — стола нет нигде', async () => {

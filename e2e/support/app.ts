@@ -310,11 +310,26 @@ class SheetPage {
   async expectScore(a: number, b: number) {
     await expect(this.page.locator('.score-card__total')).toHaveText([String(a), String(b)]);
   }
-  async expectSubtitle(text: string | RegExp) {
-    await expect(this.page.locator('.topbar__subtitle')).toHaveText(text);
+  /**
+   * «Сдача N · сдают X» — жёлтая плашка у истории сдач; итог («партия окончена», «победа …») — вверху записки.
+   */
+  async expectSubtitle(text: string) {
+    if (/^(сдача|роздача) /.test(text)) {
+      await expect(this.page.getByTestId('next-deal')).toHaveText(text[0]!.toUpperCase() + text.slice(1));
+    } else {
+      await expect(this.page.locator('.topbar__center')).toContainText(text);
+    }
   }
+  /** Цель и правила партии («До 1001 · Клабор»): вверху записки их нет — смотрим в «Настройках партии» и возвращаемся. */
   async expectTitle(text: string) {
-    await expect(this.page.locator('.topbar__title')).toHaveText(text);
+    const [, target, preset] = /(\d+) · (.+)$/.exec(text)!;
+    await this.page.getByRole('button', { name: /^(Настройки партии|Налаштування партії)$/ }).click();
+    const screen = this.page.locator('.screen');
+    await expect(screen).toContainText(preset!);
+    const goal = this.page.getByRole('group', { name: /^(Играем до|Граємо до)$/ });
+    if ((await goal.count()) > 0) await expect(goal.getByRole('button', { pressed: true })).toHaveText(target!);
+    else await expect(screen).toContainText(`${target}`);
+    await this.page.getByRole('button', { name: L('Назад') }).click();
   }
   /** Сдачи в записке (кнопки строк; без строки следующей сдачи). */
   get rows(): Locator {

@@ -598,7 +598,8 @@ describe('Конец партии', () => {
     openEnd({ hands: [hands.bait(), ...won, hands.made()] });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
     expect(screen.getByText(/4 сдачи · \d+ мин/)).toBeTruthy();
-    expect(document.querySelector('.end-score__team--win .end-score__total')!.textContent).toBe('424');
+    expect(screen.getByTestId('end-wreath-total').textContent).toBe('424');
+    expect(screen.getByTestId('end-loser').textContent).toMatch(/^Вы-?\d+$/);
     // Заглушки «скоро» больше нет; сама статистика — в EndScreen.test.tsx.
     expect(document.body.textContent).not.toContain('скоро');
   });

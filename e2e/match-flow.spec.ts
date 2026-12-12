@@ -96,7 +96,7 @@ test.describe('партия от начала до конца', () => {
       await app.page.getByRole('group', { name: 'Играем до' }).getByRole('button', { name: '501', exact: true }).click();
       await expect(app.page.getByRole('status', { name: 'После сохранения' })).toContainText('334 : 254');
       await app.page.getByRole('button', { name: 'Сохранить' }).click();
-      await expect(app.page.getByText(/^До 501/)).toBeVisible();
+      await expect(app.page.getByText('ещё 167')).toBeVisible();
       await app.sheet.expectScore(334, 254);
     });
 

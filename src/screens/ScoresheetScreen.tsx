@@ -1,5 +1,7 @@
 import { tr } from '../i18n';
-import { IconButton, PrimaryButton } from '../components/Button';
+import { PrimaryButton } from '../components/Button';
+import { Icon } from '../components/Icon';
+import { MarkIcon } from '../components/marks/Mark';
 import { ScoreHeader } from '../components/ScoreHeader';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { Screen, TopBar } from '../components/Screen';
@@ -13,7 +15,7 @@ import { matchRoundRobin } from '../domain/roundRobin';
 import { Ledger } from '../components/Ledger';
 import { ledgerFontFamily, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { activeTheme } from '../themes/themes';
-import { presetName, stakeSummary } from '../format';
+import { stakeSummary } from '../format';
 import { canRedo, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
@@ -70,7 +72,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   }
 
   const state = computeMatch(match);
-  const { teams, rules, hands } = match;
+  const { teams, hands } = match;
   const finished = match.finishedAt !== null;
   // Чип серии — если серии включены и «Строка серии в записке» не выключена (Настройки → Серии).
   const seriesPrefs = resolveSeriesPrefs(settings);
@@ -109,13 +111,11 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     else reset({ name: 'end', matchId });
   };
 
-  const subtitle = finished
-    ? 'партия окончена'
-    : state.winner
-      ? `победа «${teams[state.winner].name}»`
-      : dealerPlayer
-        ? `сдача ${hands.length + 1} · сдаёт ${dealerPlayer}`
-        : `сдача ${hands.length + 1} · сдают ${dealer}`;
+  // Под заголовком — только итог (окончена / победа). Кто сдаёт — жёлтой плашкой у истории сдач.
+  const subtitle = finished ? 'партия окончена' : state.winner ? `победа «${teams[state.winner].name}»` : undefined;
+  const nextDeal = dealerPlayer ? `Сдача ${hands.length + 1} · сдаёт ${dealerPlayer}` : `Сдача ${hands.length + 1} · сдают ${dealer}`;
+  // Плашка «кто сдаёт» — пока партия идёт (в строке следующей сдачи в записке — только колода, без текста).
+  const showNextDeal = !finished && !state.winner;
 
   // Значками — «Отменить последнюю сдачу» и «Настройки партии»; «Поделиться», общие «Настройки» и остальное — в «⋯».
   // Зрителю — только «Поделиться», «Общий доступ» и «Настройки»; удалить партию может только владелец.
@@ -196,8 +196,17 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     <Screen footer={footer}>
       <TopBar
         small
-        title={tr(`До ${rules.target} · ${presetName(rules)}`)}
-        subtitle={subtitle}
+        // Вверху — только серия / круговая (чипом) или итог партии; «До 1001 · Клабор» не нужен — это в «Настройках партии».
+        title={
+          inSeries ? (
+            <SeriesChip series={inSeries.series} no={inSeries.no} />
+          ) : inRoundRobin ? (
+            <RoundRobinChip summary={inRoundRobin.summary} no={inRoundRobin.no} />
+          ) : (
+            (subtitle ?? '')
+          )
+        }
+        subtitle={inSeries || inRoundRobin ? subtitle : undefined}
         right={<ActionBar actions={actions} />}
       />
 
@@ -215,25 +224,40 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      {inSeries && <SeriesChip series={inSeries.series} no={inSeries.no} />}
-      {inRoundRobin && <RoundRobinChip summary={inRoundRobin.summary} no={inRoundRobin.no} />}
-
       {match.stake && (
         <div className="muted small center" data-testid="stake-line">
           {tr('Расчёт')}: {stakeSummary(match.stake)}
         </div>
       )}
 
-      {hands.length > 0 && (
+      {(hands.length > 0 || showNextDeal) && (
         <div className="row-flex between ledger-bar">
-          <span className="label">{tr(`Сдачи · ${hands.length}`)}</span>
-          <IconButton
-            muted
-            icon={collapsed ? 'expand' : 'collapse'}
-            label={collapsed ? 'Показать все' : 'Свернуть'}
-            aria-expanded={!collapsed}
-            onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}
-          />
+          {/* Слева — кто сдаёт (жёлтая плашка с колодой, как строка следующей сдачи в записке), справа — история текстом. */}
+          {showNextDeal ? (
+            <button
+              type="button"
+              className="next-deal"
+              data-testid="next-deal"
+              onClick={writable ? () => go({ name: 'hand', matchId }) : undefined}
+              disabled={!writable}
+            >
+              <MarkIcon kind="dealer" style="line" size={18} />
+              <span>{tr(nextDeal)}</span>
+            </button>
+          ) : (
+            <span />
+          )}
+          {hands.length > 0 && (
+            <button
+              type="button"
+              className="ledger-toggle"
+              aria-expanded={!collapsed}
+              onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}
+            >
+              {collapsed ? tr(`Все сдачи · ${hands.length}`) : tr('Свернуть')}
+              <Icon name={collapsed ? 'expand' : 'collapse'} size={14} />
+            </button>
+          )}
         </div>
       )}
 

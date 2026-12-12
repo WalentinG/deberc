@@ -9,8 +9,27 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { availableCombos, canAddCombo, countCombo, gameOptions, wordPoints } from '../domain/combos';
 import { BASE_GAME_POINTS, type CombinationKind, type TeamId } from '../domain/types';
 
-const TEAMS = ['A', 'B'] as const;
+import { Toggle } from '../components/Controls';
+import { HandScore } from '../components/HandScore';
+import { computeMatch } from '../domain/scoring';
+import type { Match, Rules } from '../domain/types';
 import { tr } from '../i18n';
+
+const TEAMS = ['A', 'B'] as const;
+
+/** Партия для примера счёта над «Записать»: «Мы» только что сыграли. */
+function demoMatch(rules: Rules): Match {
+  return {
+    id: 'preview',
+    teams: { A: { name: tr('Мы'), players: ['', ''] }, B: { name: tr('Вы'), players: ['', ''] } },
+    rules,
+    hands: [],
+    firstDealer: 'A',
+    start: { A: Math.round(rules.target * 0.42), B: Math.round(rules.target * 0.3) },
+    createdAt: 0,
+    finishedAt: null,
+  } as Match;
+}
 import { useStore } from '../store';
 import { haptic } from '../telegram';
 
@@ -21,15 +40,19 @@ export const WORD_INPUTS: { id: WordInput; title: string; hint: string }[] = [
 ];
 
 /**
- * Настройки → Вид записки → «За слово»: как вводить «за слово» в сдаче — комбинациями или номером игры.
- * Как с «Оформлением»: вверху выбор, ниже — живой пример того, как это будет при вводе сдачи.
+ * Настройки → «Ввод сдачи»: всё, что настраивает экран ввода сдачи, в одном месте —
+ * как вводить «за слово» (комбинациями или номером игры) и «Счёт над «Записать»».
+ * Как с «Оформлением»: вверху выбор, ниже — живой пример экрана сдачи.
  */
 export function WordInputScreen() {
   const mode: WordInput = useStore((s) => (s.settings.wordInput === 'game' ? 'game' : 'combos'));
+  const handScore = useStore((s) => s.settings.handScore ?? false);
+  const rules = useStore((s) => s.defaultRules);
   const patchSettings = useStore((s) => s.patchSettings);
   return (
     <Screen>
-      <TopBar title={tr('За слово')} />
+      <TopBar title={tr('Ввод сдачи')} />
+      <div className="label">{tr('За слово')}</div>
       <SegmentedControl<WordInput>
         label={tr('Как вводить за слово')}
         value={mode}
@@ -42,9 +65,22 @@ export function WordInputScreen() {
       <div className="muted small" style={{ lineHeight: 1.4 }}>
         {tr(WORD_INPUTS.find((w) => w.id === mode)!.hint)}
       </div>
+      <div className="card form-list">
+        <div className="form-row">
+          <span className="form-row__text">
+            <span>{tr('Счёт над «Записать»')}</span>
+            <span className="form-row__sub">{tr('счёт партии карточкой: сейчас и каким станет после сдачи')}</span>
+          </span>
+          <Toggle label={tr('Счёт над «Записать»')} on={handScore} onChange={(on) => patchSettings({ handScore: on })} />
+        </div>
+      </div>
       <div className="label">{tr('Так будет при вводе сдачи — попробуйте')}</div>
       <div className="card word-preview" data-testid="word-preview">
         <WordPreview key={mode} mode={mode} />
+        {handScore && <HandScore match={demoMatch(rules)} state={computeMatch(demoMatch(rules))} next outcome={{ team: 'A', kind: 'made' }} />}
+        <span className="btn word-preview__save" aria-hidden="true">
+          {tr('Записать')}
+        </span>
       </div>
     </Screen>
   );

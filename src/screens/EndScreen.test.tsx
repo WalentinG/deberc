@@ -191,8 +191,9 @@ describe('Конец партии: венок и график', () => {
     expect(wreath.querySelector('.end-wreath__name')!.textContent).toBe('«Мы»');
     expect(within(wreath).getByText('Победа «Мы»').className).toBe('sr-only');
     expect(screen.queryByRole('img', { name: 'Кубок' })).toBeNull();
-    // Счёт — под венком.
-    expect(wreath.compareDocumentPosition(document.querySelector('.end-score')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Очки победителей — в венке, зелёным; проигравшие с очками — под венком.
+    expect(screen.getByTestId('end-wreath-total').closest('[data-testid="end-wreath"]')).toBe(wreath);
+    expect(wreath.compareDocumentPosition(screen.getByTestId('end-loser')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('длинное имя в венке — мельче, чтобы поместилось', () => {
@@ -277,7 +278,7 @@ describe('Конец партии: вид экрана', () => {
     expect(screen.queryByRole('button', { name: /^Ещё/ })).toBeNull();
     expect(footer.contains(button('Посмотреть записку'))).toBe(false);
     expect(screen.getByText('Победа «Мы»').closest('.hero')).toBeTruthy();
-    expect(document.querySelector('.end-score__team--win .end-score__total')!.textContent).toBe('1019');
+    expect(screen.getByTestId('end-wreath-total').textContent).toBe('1019');
     expect(screen.queryByRole('button', { name: /Поделиться в чат|Поделиться картинкой/ })).toBeNull();
   });
 

@@ -1,3 +1,4 @@
+import { cleanup } from '@testing-library/react';
 import { act } from '@testing-library/react';
 import { useStore } from '../store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -28,7 +29,9 @@ describe('Настройки: меню', () => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    expect(section('Вид записки')).toEqual(['За слово', 'Счёт над «Записать»', 'Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
+    // Ввод сдачи — отдельной секцией одним пунктом (экран с примером), записка — своей.
+    expect(section('Ввод сдачи')).toEqual(['За слово и счёт над «Записать»']);
+    expect(section('Вид записки')).toEqual(['Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
@@ -58,7 +61,6 @@ describe('Настройки: меню', () => {
     ['Вибрация при записи', 'haptics', true],
     ['Своя цифровая клавиатура', 'showKeypad', false],
     ['Голосовой ввод', 'voiceInput', false],
-    ['Счёт над «Записать»', 'handScore', false],
     ['Спрашивать перед «Отменить»', 'confirmUndo', false],
   ] as const)('тумблер «%s» меняет настройку %s', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });
@@ -890,11 +892,22 @@ describe('Кто сдавал → «Кто сдаёт следующим»', () 
   });
 });
 
-describe('Вид записки → «За слово»', () => {
-  it('первым пунктом; внутри выбор «Комбинациями / Номером игры» и живой пример ввода с раскрытием «•••»', async () => {
+describe('Ввод сдачи → «За слово и счёт над «Записать»»', () => {
+  it('«Счёт над «Записать»» — тумблер на том же экране; в примере появляется карточка счёта', async () => {
+    const user = renderApp({ name: 'wordInput' });
+    expect(screen.queryByTestId('hand-next-score')).toBeNull();
+    await user.click(toggle('Счёт над «Записать»'));
+    expect(store().settings.handScore).toBe(true);
+    expect(within(screen.getByTestId('word-preview')).getByTestId('hand-next-score').textContent).toContain('сыграли');
+    cleanup();
+    renderApp({ name: 'settings' });
+    expect(row('За слово и счёт').textContent).toContain('Комбинациями · со счётом');
+  });
+
+  it('внутри выбор «Комбинациями / Номером игры» и живой пример ввода с раскрытием «•••»', async () => {
     const user = renderApp({ name: 'settings' });
-    expect(row('За слово').textContent).toContain('Комбинациями');
-    await user.click(row('За слово'));
+    expect(row('За слово и счёт').textContent).toContain('Комбинациями');
+    await user.click(row('За слово и счёт'));
     expect(currentScreen()).toEqual({ name: 'wordInput' });
     // По умолчанию — комбинациями: как в сдаче — две колонки, у каждой пары терц, полтина, белла.
     const preview = () => within(screen.getByTestId('word-preview'));

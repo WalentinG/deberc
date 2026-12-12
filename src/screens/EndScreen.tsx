@@ -1,3 +1,4 @@
+import { other } from '../domain/types';
 import { tr } from '../i18n';
 import { ActionBar } from '../components/ActionBar';
 import { IconButton, LinkButton, PrimaryButton } from '../components/Button';
@@ -108,13 +109,23 @@ export function EndScreen({ matchId }: { matchId: string }) {
               <span className={`end-wreath__name end-wreath__name--${nameSize(match.teams[winner].name)}`} aria-hidden="true">
                 «{match.teams[winner].name}»
               </span>
+              {/* В венке — и очки победителей, зелёным. */}
+              <span className="end-wreath__total" data-testid="end-wreath-total">
+                {sum.totals[winner]}
+              </span>
               <span className="sr-only">{sum.status}</span>
             </span>
           </div>
         ) : (
           <div className="hero__title">{sum.status}</div>
         )}
-        {/* Счёт — сразу под победителем, без отдельной карточки: статистика и график поднимаются выше. */}
+        {/* Под венком — проигравшие и их очки; без победителя — обычный счёт «A : B». */}
+        {winner ? (
+          <div className="end-loser" data-testid="end-loser">
+            <span className="end-loser__name">{sum.names[other(winner)]}</span>
+            <span className="end-loser__total">{sum.totals[other(winner)]}</span>
+          </div>
+        ) : (
         <div className="end-score">
           {(['A', 'B'] as const).map((t) => (
             <span key={t} className={winner === t ? 'end-score__team end-score__team--win' : 'end-score__team'} style={{ order: t === 'A' ? 0 : 2 }}>
@@ -126,6 +137,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
             :
           </span>
         </div>
+        )}
         {sum.facts && <div className="muted">{sum.facts}</div>}
       </div>
 

@@ -124,7 +124,7 @@ test.describe('вид записки', () => {
     await app.home.continueMatch();
     await expect(app.page.locator('.score-card')).toHaveCount(0);
     expect(await app.sheet.handOrder()).toEqual([3]);
-    await app.page.getByRole('button', { name: 'Показать все' }).click();
+    await app.page.getByRole('button', { name: /^Все сдачи/ }).click();
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
     await app.back();
 
@@ -141,7 +141,7 @@ test.describe('вид записки', () => {
     const headerBox = await app.page.locator('.score-header').boundingBox();
     await app.page.getByRole('button', { name: 'Свернуть' }).click();
     expect(await app.page.locator('.score-header').boundingBox()).toEqual(headerBox);
-    await app.page.getByRole('button', { name: 'Показать все' }).click();
+    await app.page.getByRole('button', { name: /^Все сдачи/ }).click();
     await app.back();
     await app.home.openSettings();
     await app.settings.open('Счёт вверху');

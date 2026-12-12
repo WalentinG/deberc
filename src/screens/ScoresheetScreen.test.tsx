@@ -27,8 +27,9 @@ const scoreCards = () => [...document.querySelectorAll('.score-card__total')].ma
 describe('записка: шапка и счёт', () => {
   it('пустая партия: цель, правила, кто сдаёт, «+ Сдача»', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 501, skiPenalty: 50 }), firstDealer: 'B' });
-    expect(screen.getByText('До 501 · Харьков')).toBeTruthy();
-    expect(screen.getByText('сдача 1 · сдают Вы')).toBeTruthy();
+    // «До 501 · Харьков» вверху больше нет — это в «Настройках партии».
+    expect(screen.queryByText('До 501 · Харьков')).toBeNull();
+    expect(screen.getByText('Сдача 1 · сдают Вы')).toBeTruthy();
     expect(scoreCards()).toEqual(['0', '0']);
     expect(screen.getAllByText('ещё 501')).toHaveLength(2);
     // «Кто сдаёт следующим» по умолчанию включено: вместо «Пока ни одной сдачи» — строка первой сдачи с колодой у «Вы».
@@ -45,7 +46,7 @@ describe('записка: шапка и счёт', () => {
     expect(screen.getByText('ещё 615')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Бэйтов: 2 из 3' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Бэйтов: 0 из 3' })).toBeTruthy();
-    expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
+    expect(screen.getByText('Сдача 4 · сдают Вы')).toBeTruthy();
     // Лидер — с цветной полосой, отстающий приглушён.
     expect(document.querySelectorAll('.score-card--lead')).toHaveLength(1);
     expect(document.querySelectorAll('.score-card--trail')).toHaveLength(1);
@@ -65,12 +66,12 @@ describe('записка: шапка и счёт', () => {
   ])('очередь сдачи после штрафа-пересдачи: $name → сдают $dealer', ({ rules, dealer }) => {
     // Сдают: Мы (сдача 1), Вы (сдача 2 — штраф, пересдача), дальше — по правилу.
     openSheet({ rules: rulesWith(rules), hands: [hands.made(), hands.penalty()] });
-    expect(screen.getByText(`сдача 3 · сдают ${dealer}`)).toBeTruthy();
+    expect(screen.getByText(`Сдача 3 · сдают ${dealer}`)).toBeTruthy();
   });
 
   it('штраф вместе со сдачей очередь не задерживает', () => {
     openSheet({ rules: rulesWith({ penaltyWithScore: true }), hands: [hands.made(), hands.made({ penalty: { team: 'A', points: 100, withScore: true } })] });
-    expect(screen.getByText('сдача 3 · сдают Мы')).toBeTruthy();
+    expect(screen.getByText('Сдача 3 · сдают Мы')).toBeTruthy();
   });
 
   it('партия с начальным счётом: шапка и остаток до победы считаются от него', () => {
@@ -78,7 +79,7 @@ describe('записка: шапка и счёт', () => {
     expect(scoreCards()).toEqual(['990', '472']);
     expect(screen.getByText('ещё 11')).toBeTruthy();
     expect(screen.getByText('ещё 529')).toBeTruthy();
-    expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
+    expect(screen.getByText('Сдача 2 · сдают Вы')).toBeTruthy();
   });
 
   it('есть победитель: в шапке у победителей кубок и «победа», у соперников «проиграли», вместо «до победы»', () => {
@@ -108,8 +109,8 @@ describe('записка: шапка и счёт', () => {
     expect(document.querySelector('.score-header--big')).not.toBeNull();
     // Подсказка по цветам уходит вместе с историей.
     expect(document.querySelector('.legend')).toBeNull();
-    expect(button('Показать все').getAttribute('aria-expanded')).toBe('false');
-    await user.click(button('Показать все'));
+    expect(button('Все сдачи · 1').getAttribute('aria-expanded')).toBe('false');
+    await user.click(button('Все сдачи · 1'));
     expect(document.querySelector('.score-header--big')).toBeNull();
   });
 
@@ -314,7 +315,7 @@ describe('конец партии', () => {
     const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won });
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(button('+ Сдача')).toBeTruthy();
-    expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
+    expect(screen.getByText('Сдача 2 · сдают Вы')).toBeTruthy();
   });
 
   it('законченная партия: сдачи не открываются, завершать нечего, но последнюю сдачу можно отменить', async () => {
@@ -343,7 +344,7 @@ describe('конец партии', () => {
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(handsLeft()).toBe(1);
     expect(matchById(matchId).finishedAt).toBeNull();
-    expect(screen.getByText('сдача 2 · сдают Вы')).toBeTruthy();
+    expect(screen.getByText('Сдача 2 · сдают Вы')).toBeTruthy();
     expect(button('+ Сдача')).toBeTruthy();
     // Сдачи снова можно исправлять.
     expect(button('Сдача 1, исправить')).toBeTruthy();
@@ -388,7 +389,7 @@ describe('порядок сдач и «кто сдавал» из настрое
       expect(shown).toEqual({ icon: 0, tint: 0, outline: 0, arrow: 0, number: 0, deck: 0, ...(style === 'off' ? {} : { [style]: 3 }) });
     }
     expect(scoreCards()).toEqual(['262', '124']);
-    expect(screen.getByText('сдача 4 · сдают Вы')).toBeTruthy();
+    expect(screen.getByText('Сдача 4 · сдают Вы')).toBeTruthy();
   });
 
   it.each(LEDGER_FORMATS.filter((f) => !f.strip).flatMap((f) => [undefined, ...LEDGER_ALIGNS.map((a) => a.id)].map((ledgerAlign) => ({ format: f.id, ledgerAlign }))))(
@@ -564,12 +565,12 @@ describe('записка: свернуть историю и скрыть счё
   it('по умолчанию: счёт вверху и все сдачи; «Свернуть» прячет записку и запоминается', async () => {
     const { user } = openSheet({ hands: three() });
     expect(scoreCards()).toHaveLength(2);
-    expect(screen.getByText('Сдачи · 3')).toBeTruthy();
+    expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 4 · сдают Вы');
     expect(rows()).toBe(3);
     await user.click(button('Свернуть'));
     expect(document.querySelector('.ledger')).toBeNull();
     expect(store().settings.ledgerCollapsed).toBe(true);
-    await user.click(button('Показать все'));
+    await user.click(button('Все сдачи · 3'));
     expect(rows()).toBe(3);
   });
 
@@ -622,7 +623,7 @@ describe('«Кто сдаёт следующим» (строка следующ�
     expect(next.querySelector(`.lcol--${dealer} .ledger__deck`)).toBeTruthy();
     expect(next.querySelector(`.lcol--${dealer === 'A' ? 'B' : 'A'} .ledger__deck`)).toBeNull();
     // Сторона — та же, что «сдают …» в подзаголовке.
-    expect(screen.getByText(`сдача 4 · сдают ${dealer === 'A' ? 'Мы' : 'Вы'}`)).toBeTruthy();
+    expect(screen.getByText(`Сдача 4 · сдают ${dealer === 'A' ? 'Мы' : 'Вы'}`)).toBeTruthy();
     // Последняя записанная сдача — над ней.
     expect(next.previousElementSibling!.className).toContain('ledger__row--last');
     await user.click(button('Сдача 4 — записать'));

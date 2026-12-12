@@ -62,24 +62,17 @@ export function SettingsScreen() {
         <Row label={tr("Серии партий")} value={seriesValue} onClick={() => go({ name: 'seriesSettings' })} />
       </ListSection>
 
-      <ListSection title={tr("Вид записки")}>
-        {/* Первым — как вводить «за слово» в сдаче; дальше — в том порядке, в каком это видно на записке сверху вниз. */}
+      {/* Два разных экрана — две секции: что настраивает ввод сдачи (одним экраном с примером) и что — саму записку. */}
+      <ListSection title={tr('Ввод сдачи')}>
         <Row
-          label={tr('За слово')}
-          value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями')}
+          label={tr('За слово и счёт над «Записать»')}
+          value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями') + (settings.handScore ? ` · ${tr('со счётом')}` : '')}
           onClick={() => go({ name: 'wordInput' })}
         />
-        <Row
-          label={tr('Счёт над «Записать»')}
-          hint={tr('при вводе сдачи — счёт партии крупно: сейчас и каким станет')}
-          right={
-            <Toggle
-              label={tr('Счёт над «Записать»')}
-              on={settings.handScore ?? false}
-              onChange={(handScore) => patchSettings({ handScore })}
-            />
-          }
-        />
+      </ListSection>
+
+      <ListSection title={tr("Вид записки")}>
+        {/* В том порядке, в каком это видно на записке сверху вниз. */}
         <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Порядок сдач"
