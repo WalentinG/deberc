@@ -1,0 +1,49 @@
+/* ---------- Карточка и строки списка ---------- */
+.card {
+  background: var(--dn-surface);
+  border: 1px solid var(--dn-border);
+  border-radius: 14px;
+}
+.card--pad {
+  padding: 12px;
+}
+.card--active {
+  border: 2px solid var(--dn-accent);
+}
+.list {
+  overflow: hidden;
+}
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--dn-separator);
+  background: none;
+  text-align: left;
+}
+.list-row:last-child {
+  border-bottom: 0;
+}
+.list-row__text {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+.list-row__hint {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.list-row__value {
+  font-size: 14px;
+  color: var(--dn-hint);
+}
+.list-row__chevron {
+  color: var(--dn-muted);
+  display: flex;
+}

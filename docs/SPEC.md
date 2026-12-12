@@ -37,7 +37,7 @@ Telegram Mini App для ведения записки в деберц / кла�
 
 `Screen` + `TopBar` (каркас экрана), `PrimaryButton` / `SecondaryButton` / `LinkButton` / `IconButton`,
 `ListSection` + `Row`, `SegmentedControl`, `Chip`, `Badge`, `Toggle`, `Stepper`, `Keypad`,
-`ScoreHeader` + `BaitDots` + `ProgressBar`, `Icon`. Стили — классы в `src/styles.css` на токенах `--dn-*`.
+`ScoreHeader` + `BaitDots` + `ProgressBar`, `Icon`. Стили — классы в `src/styles/*.css` (по разделам, порядок — в `index.css`) на токенах `--dn-*`.
 
 ## Справка и «Поделиться»
 

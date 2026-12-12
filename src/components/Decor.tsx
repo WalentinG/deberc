@@ -1,5 +1,5 @@
 // Декоративные элементы тем. Рендерятся всегда (кроме снега), а видны только при классе темы на <html>
-// (см. src/themes/themes.ts: decor → theme-<decor>; стили — в styles.css, раздел «Темы с характером»).
+// (см. src/themes/themes.ts: decor → theme-<decor>; стили — в src/styles/themes.css).
 // Цвета — только переменные --dn-decor-* темы.
 
 import { useStore } from '../store';

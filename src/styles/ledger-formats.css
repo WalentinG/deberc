@@ -1,0 +1,48 @@
+/* ---------- Форматы записки ---------- */
+.lcell {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+/* stacked: прибавка мелко сверху, итог крупно снизу */
+.lcell__delta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.lcell__total {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+}
+/* inline: прибавка и итог в строку, пометки ниже */
+.lcell__line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 22px;
+}
+.lcell__delta-inline {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lcell__total-inline {
+  margin-left: auto;
+  padding-right: 8px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.lcell__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.warning {
+  color: var(--dn-warning);
+}

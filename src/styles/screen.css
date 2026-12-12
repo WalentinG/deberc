@@ -1,0 +1,128 @@
+/* ---------- Каркас экрана ---------- */
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* Полноэкранный режим Telegram: сверху его кнопки «закрыть/меню» и вырез экрана, снизу — полоска «домой». */
+html.is-fullscreen body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--dn-inset-top, 0px);
+  background: var(--dn-bg);
+  z-index: 20;
+  pointer-events: none;
+}
+html.is-fullscreen .screen {
+  padding-top: calc(16px + var(--dn-inset-top, 0px));
+}
+html.is-fullscreen .screen__footer,
+html.is-fullscreen .sheet {
+  padding-bottom: calc(16px + var(--dn-inset-bottom, 0px));
+}
+html.is-fullscreen .preview-sticky {
+  top: var(--dn-inset-top, 0px);
+}
+/* Открыта клавиатура телефона: нижние кнопки не прилипают к ней и не закрывают поле ввода. */
+html.keyboard-open .screen__footer {
+  position: static;
+  padding-top: 0;
+}
+/* …и встают сразу под содержимым с обычным отступом, а не внизу экрана (под клавиатурой). */
+html.keyboard-open .screen__grow {
+  display: none;
+}
+.screen__grow {
+  flex: 1;
+}
+/* Нижние кнопки прилипают к низу экрана, когда содержимое длиннее экрана. */
+.screen__footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 calc(16px + env(safe-area-inset-bottom));
+  /* Нижние кнопки — пилюли над содержимым: подложки у полосы нет, содержимое видно под ними. */
+  pointer-events: none;
+}
+.screen__footer > * {
+  pointer-events: auto;
+}
+/* Главная кнопка экрана — пилюля по центру, по ширине текста, с мягкой тенью. */
+.screen__footer .btn {
+  width: auto;
+  min-width: 220px;
+  min-height: 52px;
+  padding: 0 28px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+/* Две кнопки внизу (удалить сдачу + сохранить) — пилюлями в ряд. */
+.screen__footer:has(> .btn + .btn) {
+  flex-direction: row;
+  justify-content: center;
+}
+.screen__footer:has(> .btn + .btn) .btn {
+  min-width: 0;
+  flex: 1;
+  max-width: 220px;
+}
+html.keyboard-open .screen__footer .btn {
+  box-shadow: none;
+}
+
+/* Прилипающая шапка (ввод сдачи): фон экрана под ней, чтобы прокрученное не просвечивало. */
+.topbar--sticky {
+  position: sticky;
+  top: var(--dn-inset-top, 0px);
+  z-index: 5;
+  background: var(--dn-bg);
+  margin: -16px -16px 0;
+  padding: 16px 16px 8px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.topbar__side {
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+}
+.topbar__side--right {
+  justify-content: flex-end;
+}
+/* Капсула значков вверху справа (как в Telegram): мягкая «таблетка» с 2–3 кнопками-иконками. */
+/* Слева — столько же места, сколько занимает капсула ActionBar из двух значков справа: заголовок остаётся по центру. */
+.topbar__balance {
+  display: flex;
+  width: 94px;
+}
+
+.topbar__center {
+  text-align: center;
+  min-width: 0;
+}
+.topbar__title {
+  font-size: 20px;
+  font-weight: 700;
+}
+.topbar__title--small {
+  font-size: 17px;
+}
+.topbar__subtitle {
+  font-size: 12px;
+  color: var(--dn-hint);
+}

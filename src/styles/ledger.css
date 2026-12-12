@@ -1,0 +1,71 @@
+/* ---------- Записка ---------- */
+.ledger__row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid var(--dn-separator);
+  background: none;
+  text-align: left;
+}
+.ledger__row--head {
+  min-height: 0;
+  border-top: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dn-hint);
+}
+.ledger__row--last {
+  background: var(--dn-surface-alt);
+}
+/* Следующая сдача: пустая строка, колода на стороне сдающих — мягким золотом (как колода в итогах). */
+.ledger__row--next {
+  min-height: 44px;
+  background: color-mix(in srgb, var(--dn-warning-soft) 60%, transparent);
+  cursor: pointer;
+}
+.ledger__deck {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  color: var(--dn-warning);
+}
+.ledger__deck--num {
+  margin: 0 2px;
+}
+.ledger__deck-name {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ledger__points {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 18px;
+  font-weight: 700;
+}
+.ledger__total {
+  font-size: 11px;
+  color: var(--dn-hint);
+}
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dn-accent);
+  flex-shrink: 0;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--dn-hint);
+}

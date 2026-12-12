@@ -1,0 +1,125 @@
+/* ---------- Общий доступ: аватарки участников, «С кем играл», QR ---------- */
+.avatar-stack {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.avatar-stack > .avatar {
+  box-shadow: 0 0 0 2px var(--dn-surface);
+}
+.avatar-stack > .avatar + .avatar {
+  margin-left: -6px;
+}
+.avatar-stack__more {
+  background: var(--dn-track);
+  color: var(--dn-hint);
+  font-weight: 600;
+}
+.people-picker {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 2px 0 4px;
+  scrollbar-width: none;
+}
+.people-picker::-webkit-scrollbar {
+  display: none;
+}
+.people-picker__item {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+}
+.people-picker__item:active {
+  background: var(--dn-accent-soft);
+}
+.people-picker__item[aria-pressed='true'] {
+  opacity: 0.4;
+}
+.people-picker__name {
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.player-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.player-slot > .avatar {
+  position: absolute;
+  left: 8px;
+  pointer-events: none;
+}
+.player-slot > .avatar + .input {
+  padding-left: 36px;
+}
+.player-slots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.role-chip {
+  align-self: center;
+}
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+}
+.qr {
+  border-radius: 12px;
+  max-width: 100%;
+  height: auto;
+}
+/* Сканерам нужен «тёмный на светлом» в любой теме: в тёмной схеме подложка — цвет текста, модули — цвет фона. */
+.qr__bg {
+  fill: var(--dn-surface);
+}
+.qr__fg {
+  fill: var(--dn-text);
+}
+.qr--dark .qr__bg {
+  fill: var(--dn-text);
+}
+.qr--dark .qr__fg {
+  fill: var(--dn-bg);
+}
+.invite-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+  text-align: center;
+}
+.member-row__role {
+  font-size: 13px;
+  color: var(--dn-hint);
+}
+.invite-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  text-align: center;
+}
+.invite-card__what {
+  font-size: 18px;
+  font-weight: 700;
+}

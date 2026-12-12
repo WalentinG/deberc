@@ -1,0 +1,33 @@
+/* ---------- Текст ---------- */
+.label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dn-hint);
+}
+.muted {
+  color: var(--dn-hint);
+}
+.small {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.danger {
+  color: var(--dn-danger);
+}
+.success {
+  color: var(--dn-success);
+}
+.center {
+  text-align: center;
+}
+.row-flex {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.between {
+  justify-content: space-between;
+}
+.wrap {
+  flex-wrap: wrap;
+}

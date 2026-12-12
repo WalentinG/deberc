@@ -1,0 +1,37 @@
+/* Стили приложения по разделам. ПОРЯДОК ВАЖЕН: поздние файлы перекрывают ранние (каскад) — новые файлы добавлять в конец,
+   существующие не переставлять. Новое правило — в файл своего раздела (ищи класс поиском по src/styles/). */
+@import './base.css';
+@import './screen.css';
+@import './text.css';
+@import './list.css';
+@import './buttons.css';
+@import './segmented.css';
+@import './chips.css';
+@import './controls.css';
+@import './fields.css';
+@import './score.css';
+@import './ledger.css';
+@import './hand.css';
+@import './home-end-history.css';
+@import './hand-combos.css';
+@import './marks.css';
+@import './end-stats.css';
+@import './end-chart.css';
+@import './achievements.css';
+@import './achievements-help.css';
+@import './marks-screen.css';
+@import './ledger-formats.css';
+@import './changelog.css';
+@import './ledger-paper.css';
+@import './ledger-align.css';
+@import './ledger-dealer.css';
+@import './help.css';
+@import './image-viewer.css';
+@import './series.css';
+@import './round-robin.css';
+@import './themes.css';
+@import './account.css';
+@import './sharing.css';
+@import './match-row.css';
+@import './seating.css';
+@import './hand-game-number.css';

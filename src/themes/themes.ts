@@ -41,7 +41,7 @@ export type BaseTokens = Pick<ThemeTokens, 'bg' | 'surface' | 'text' | 'hint' | 
 /**
  * Декор темы — класс `theme-<decor>` на <html>. По нему CSS показывает декоративные элементы (шапочки, гирлянду),
  * а `ThemeDecor` в App рисует снег. Компоненты про конкретные темы не знают. Новый декор — новое значение здесь
- * и раздел в styles.css «Темы с характером».
+ * и src/styles/themes.css.
  */
 export type ThemeDecor = 'newyear';
 

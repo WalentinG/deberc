@@ -1,0 +1,271 @@
+/* ---------- Темы с характером ----------
+   Класс темы на <html> (themes.ts: decor → theme-<decor>) включает декор.
+   Цвета — только токены --dn-* и переменные декора темы --dn-decor-*; шрифты — --dn-font-num / --dn-font-head. */
+
+.score-card__total,
+.big-score,
+.end-score__total {
+  font-family: var(--dn-font-num, inherit);
+}
+.decor {
+  display: none;
+}
+
+/* Превью тем на экране «Оформление». */
+.theme-card__preview {
+  position: relative;
+  overflow: hidden;
+}
+.theme-card__preview .decor-hat--preview {
+  display: block;
+  position: absolute;
+  width: 24px;
+  height: 20px;
+  left: 54px;
+  top: 4px;
+  transform: rotate(16deg);
+}
+
+/* «Новогодняя»: шапочки, гирлянда, снег. Всё — поверх цветов Telegram. */
+html.theme-newyear .decor--newyear {
+  display: block;
+}
+html.theme-newyear .score-header {
+  margin-top: 8px;
+}
+html.theme-newyear .score-card {
+  overflow: visible;
+}
+.decor-hat--card {
+  position: absolute;
+  z-index: 2;
+  width: 30px;
+  height: 25px;
+  left: -11px;
+  top: -15px;
+  transform: rotate(-24deg);
+  pointer-events: none;
+}
+.decor-hat--wreath {
+  position: absolute;
+  width: 34px;
+  height: 29px;
+  left: 30px;
+  top: 4px;
+  transform: rotate(-24deg);
+}
+.decor-garland {
+  width: 100%;
+  height: 24px;
+  margin: -4px 0 -8px;
+}
+.snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+html.theme-newyear .screen {
+  position: relative;
+  z-index: 1;
+}
+.snow__flake {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: var(--dn-decor-snow);
+  animation-name: dn-snow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes dn-snow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 0px), calc(100vh + 24px), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow {
+    display: none;
+  }
+}
+
+/* Шапка записки без карточек: новогодняя шапочка сидит на имени пары, а не над ним. */
+.score-card {
+  overflow: visible;
+}
+.score-card > .decor-hat--card {
+  position: absolute;
+  left: -10px;
+  top: -19px;
+}
+
+.settings-foot {
+  padding: 8px 0 calc(16px + env(safe-area-inset-bottom));
+}
+
+/* Записка «Символами» — как на бумаге: строка знаков у каждой пары. */
+.sym {
+  padding: 4px 12px;
+}
+.sym__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+}
+.sym__row + .sym__row {
+  border-top: 1px solid var(--dn-separator);
+}
+.sym__name {
+  flex: none;
+  width: 56px;
+  padding-top: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sym__strip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+.sym__glyph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px 0 2px;
+  border: 0;
+  background: none;
+  color: var(--dn-text);
+  font: inherit;
+}
+.sym__glyph--new {
+  color: var(--dn-accent);
+}
+.sym__glyph--struck {
+  color: var(--dn-hint);
+  opacity: 0.55;
+}
+.sym__glyph--struck::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 10px;
+  top: 50%;
+  border-top: 2px solid var(--dn-danger);
+  transform: rotate(-35deg);
+}
+.sym__glyph--empty {
+  min-width: 24px;
+}
+.sym__notes {
+  position: absolute;
+  right: 0;
+  display: flex;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--dn-text);
+}
+.sym__notes--above {
+  top: 2px;
+}
+.sym__notes--below {
+  bottom: 2px;
+}
+.sym__note--crossed {
+  position: relative;
+  color: var(--dn-hint);
+  font-weight: 500;
+}
+.sym__note--crossed::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  border-top: 1.5px solid var(--dn-danger);
+  transform: rotate(-40deg);
+}
+
+.sym__empty {
+  padding: 10px 0 2px;
+  text-align: center;
+}
+
+/* «На экран «Домой»»: кнопка вверху, шаги со скриншотами ниже. */
+.home-guide__top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 16px;
+  text-align: center;
+}
+.home-guide__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+}
+.home-guide__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-guide__done {
+  color: var(--dn-success);
+  font-weight: 600;
+}
+.home-guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-guide__step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.home-guide__step-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.home-guide__num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-guide__img {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  align-self: center;
+  border-radius: 14px;
+  border: 1px solid var(--dn-separator);
+}

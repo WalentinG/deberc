@@ -1,0 +1,48 @@
+/* ---------- Справка «Ачивки» ---------- */
+.ach-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ach-help__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ach-help__item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border-bottom: 1px solid var(--dn-separator);
+  scroll-margin: 80px;
+}
+.ach-help__item:last-child {
+  border-bottom: 0;
+}
+.ach-help__item--focus {
+  background: var(--dn-accent-soft);
+}
+.ach-help__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+}
+.ach-help__item--soft .ach-help__icon {
+  background: var(--dn-track);
+  color: var(--dn-hint);
+}
+.ach-help__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}

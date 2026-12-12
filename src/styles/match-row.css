@@ -1,0 +1,70 @@
+/* ---------- Строка партии (история, «Недавние» и «На паузе» на главной) ---------- */
+.match-list {
+  padding: 0;
+  overflow: hidden;
+}
+.match-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 10px 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--dn-text);
+  font: inherit;
+  text-align: left;
+}
+.match-card + .match-card {
+  border-top: 1px solid var(--dn-separator);
+}
+.match-card__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.match-card__score {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.match-card__sub {
+  font-size: 13px;
+  color: var(--dn-hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Метка итога: узкая, имя длиннее — многоточие; строка под счётом не переносится. */
+.match-chip {
+  flex: 0 1 auto;
+  max-width: 38%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--dn-surface-alt);
+  color: var(--dn-hint);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.match-chip__cup {
+  flex: none;
+  display: flex;
+  color: var(--dn-warning);
+}
+.match-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.match-chip--live {
+  background: var(--dn-success-soft);
+  color: var(--dn-success);
+}

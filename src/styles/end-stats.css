@@ -1,0 +1,87 @@
+/* ---------- Статистика на экране итогов: по секции на пару, рядом ---------- */
+.team-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+/* Совсем узкий экран: секции одна под другой, чтобы строки не теснились. */
+@media (max-width: 359px) {
+  .team-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.team-stats__team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 10px;
+}
+/* Расчёт на экране итогов: кто кому сколько — заметно, но без заливок. */
+.settlement__main {
+  font-size: 20px;
+  font-weight: 700;
+}
+.team-stats__name {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* «Сыграли игр 3 из 4» и полоска: какая доля своих игр сыграна. */
+.team-stats__played {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.team-stats__played-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.team-stats__played .stat-value {
+  font-size: 15px;
+  white-space: nowrap;
+}
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dn-track);
+  overflow: hidden;
+}
+.meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--dn-success);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--dn-hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Пометки пары за партию — теми же значками, что в записке: «значок ×N» в строку, с переносом. */
+.end-marks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.end-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+.end-mark .stat-value {
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

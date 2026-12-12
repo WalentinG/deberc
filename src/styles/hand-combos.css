@@ -1,0 +1,229 @@
+/* ---------- Ввод сдачи: комбинации, режимы, поле ввода ---------- */
+.chip--danger[aria-pressed='true'] {
+  background: var(--dn-danger);
+  border-color: var(--dn-danger);
+  color: var(--dn-accent-text);
+}
+.chip--dimmed,
+.chip:disabled {
+  opacity: 0.45;
+}
+.chip-minus {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--dn-border);
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font-size: 18px;
+  line-height: 1;
+  margin-left: -2px;
+}
+.combo-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.combo-team--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.combo-team__name {
+  flex: 0 0 auto;
+  min-width: 28px;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.combo-team--row .combo-team__chips {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+}
+/* Короткие теги в одну строку: чуть уже обычных чипов (касание по-прежнему ≥ 44px за счёт ::after). */
+.combo-team--row .chip {
+  padding: 0 10px;
+}
+.combo-team--row .chip-minus {
+  width: 30px;
+}
+.combo-team + .combo-team {
+  border-top: 1px solid var(--dn-separator);
+}
+.combo-team__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.combo-team__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.word-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Ввод сдачи: две колонки «пара — её комбинации», без карточки и рамок.
+   Шапка колонки — кто играл (подчёркнута) и «+N за слово»; комбинации — текст, подложка только у выбранной. */
+.word-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.combo-team--col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  min-width: 0;
+}
+.combo-team--col + .combo-team--col {
+  border-top: 0;
+}
+.word-board__team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid var(--dn-border);
+  background: transparent;
+  color: var(--dn-hint);
+  font-size: 17px;
+  font-weight: 700;
+}
+.word-board__team[aria-pressed='true'] {
+  border-bottom-color: var(--dn-accent);
+  color: var(--dn-text);
+}
+.word-board__team .combo-team__name {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+.word-board__plus {
+  color: var(--dn-accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.combo-team--col .combo-team__chips {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.combo-team--col .chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dn-hint);
+  font-size: 15px;
+}
+.combo-team--col .chip[aria-pressed='true'] {
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-weight: 600;
+}
+.chip-pair {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.chip-pair .chip {
+  flex: 1;
+  min-width: 0;
+}
+.combo-team--col .chip-minus {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin-left: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dn-hint);
+}
+.word-pill--empty {
+  background: var(--dn-track);
+  color: var(--dn-hint);
+  font-weight: 500;
+}
+.form-hint {
+  font-size: 13px;
+  color: var(--dn-hint);
+}
+.form-hint:empty {
+  display: none;
+}
+.form-hint--warn {
+  color: var(--dn-danger);
+}
+.entry-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+  padding: 0;
+  outline: none;
+  caret-color: var(--dn-accent);
+}
+.entry-input--auto {
+  color: var(--dn-hint);
+}
+.entry-input::placeholder {
+  color: var(--dn-hint);
+  font-weight: 400;
+}
+.voice-input {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--dn-border);
+  border-radius: 12px;
+  background: var(--dn-bg);
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 17px;
+  padding: 0 12px;
+  outline: none;
+  caret-color: var(--dn-accent);
+}
+.voice-input:focus {
+  border-color: var(--dn-accent);
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+/* Строки с тумблерами внутри панели (штраф): без своих отступов по бокам, разделитель сверху. */
+.panel__rows {
+  border-top: 1px solid var(--dn-separator);
+}
+.panel__rows .list-row {
+  padding: 8px 0;
+}

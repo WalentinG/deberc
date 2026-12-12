@@ -1,0 +1,104 @@
+/* ---------- Что нового ---------- */
+.release {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+.release__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 17px;
+}
+.release__items {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.release__figure {
+  margin: 6px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.release__figure img {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--dn-border);
+}
+
+/* Превью на экранах «Формат счёта» / «Значки»: прилипает сверху, пока листаешь варианты. */
+.preview-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px;
+  background: var(--dn-bg);
+}
+.preview-area .ledger__row {
+  min-height: 0;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.option-check {
+  width: 24px;
+  display: flex;
+  justify-content: center;
+  color: var(--dn-accent);
+  flex: none;
+}
+
+.icon-btn--danger {
+  color: var(--dn-danger);
+}
+/* Строка-партия с кнопкой удаления справа (две кнопки рядом, не вложенные). */
+
+/* Спокойная кнопка: «Продолжить» на главной. */
+.btn--soft {
+  /* то же, что .btn */
+}
+.btn--danger {
+  background: var(--dn-danger-soft);
+  border-color: color-mix(in srgb, var(--dn-danger) 22%, transparent);
+  color: var(--dn-danger);
+}
+.icon-btn--muted {
+  color: var(--dn-hint);
+  opacity: 0.8;
+}
+
+/* Окно подтверждения снизу экрана. */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(0 0 0 / 0.35);
+}
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: var(--dn-surface);
+  color: var(--dn-text);
+}
+.sheet__title {
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+}

@@ -1,0 +1,134 @@
+/* ---------- График партии на экране итогов ---------- */
+.end-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 10px 10px;
+}
+.end-chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.end-chart__grid {
+  stroke: var(--dn-separator);
+  stroke-width: 1;
+}
+.end-chart__zero {
+  stroke: var(--dn-border);
+  stroke-width: 1;
+}
+.end-chart__target {
+  stroke: var(--dn-hint);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: 0.7;
+}
+.end-chart__tick {
+  font-size: 10px;
+  fill: var(--dn-hint);
+  font-variant-numeric: tabular-nums;
+}
+.end-chart__tick--target {
+  font-weight: 700;
+}
+.end-chart__team--success {
+  color: var(--dn-success);
+}
+.end-chart__team--accent {
+  color: var(--dn-accent);
+}
+.end-chart__team--hint {
+  color: var(--dn-hint);
+}
+.end-chart__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.end-chart__team--hint .end-chart__line {
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+.end-chart__dot {
+  fill: currentColor;
+  stroke: var(--dn-surface);
+  stroke-width: 1.5;
+}
+.end-chart__end {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--dn-text);
+  font-variant-numeric: tabular-nums;
+}
+/* Полоска события: цвет и прозрачность — из CHART_BANDS (инлайн), кант сверху — цветом линии пары. */
+.end-chart__cap {
+  fill: currentColor;
+}
+.end-chart__band-key {
+  width: 10px;
+  height: 12px;
+  border-radius: 2px;
+}
+.end-chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.end-chart__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.end-chart__swatch {
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.end-chart__team--hint.end-chart__key,
+.end-chart__team--success.end-chart__key,
+.end-chart__team--accent.end-chart__key,
+.end-chart__word {
+  color: var(--dn-hint);
+}
+.end-chart__team--success .end-chart__swatch {
+  background: var(--dn-success);
+}
+.end-chart__team--accent .end-chart__swatch {
+  background: var(--dn-accent);
+}
+/* Тон значка события — как у пометки в записке. */
+.tone--danger {
+  color: var(--dn-danger);
+}
+.tone--warning {
+  color: var(--dn-warning);
+}
+.tone--success {
+  color: var(--dn-success);
+}
+.tone--accent {
+  color: var(--dn-accent);
+}
+.tone--neutral {
+  color: var(--dn-text);
+}
+/* «За слово» и лучшая сдача — тихо, строчками под плитками. */
+.team-stats__extra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.team-stats__extra b {
+  color: var(--dn-text);
+  font-variant-numeric: tabular-nums;
+}

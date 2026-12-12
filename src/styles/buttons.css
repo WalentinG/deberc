@@ -1,0 +1,113 @@
+/* ---------- Кнопки ---------- */
+/* Один тип кнопок во всём приложении: спокойная подложка акцента, текст акцентом. */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  /* Мягкая пилюля: подложка акцента и тонкий ободок того же цвета. */
+  border: 1px solid color-mix(in srgb, var(--dn-accent) 22%, transparent);
+  border-radius: 999px;
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+  font-size: 17px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.btn:disabled {
+  opacity: 0.45;
+}
+.btn--secondary {
+  /* то же, что .btn — оставлено для совместимости */
+}
+.btn--plain {
+  color: var(--dn-text);
+}
+.link {
+  border: 0;
+  background: none;
+  padding: 0 4px;
+  min-height: 44px;
+  color: var(--dn-accent);
+  font-size: 16px;
+  font-weight: 600;
+}
+.link--small {
+  font-size: 14px;
+}
+.link--muted {
+  color: var(--dn-hint);
+}
+.link--danger {
+  color: var(--dn-danger);
+}
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--dn-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn--accent {
+  color: var(--dn-accent);
+}
+
+/* Действия вверху экрана — капсула значков, как в Telegram (ActionBar): максимум 3, остальное в «⋯». */
+.action-bar {
+  /* Просто значки, без подложки и тени: шапка лёгкая. */
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-right: -10px;
+}
+.action-bar__btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--dn-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.action-bar__btn:active:not(:disabled) {
+  background: var(--dn-accent-soft);
+}
+/* Одно действие — без капсулы: просто значок. */
+.action-bar--single {
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* Опасное действие в капсуле не кричит красным: значок приглушён, красным — только подтверждение. */
+.action-bar__btn--danger {
+  color: var(--dn-hint);
+}
+.action-bar__btn--danger:active:not(:disabled) {
+  color: var(--dn-danger);
+}
+.action-bar__btn:disabled {
+  color: var(--dn-hint);
+  opacity: 0.45;
+}
+/* Текст только для экранного диктора (пояснение к значку). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

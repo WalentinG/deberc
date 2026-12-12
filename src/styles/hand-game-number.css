@@ -1,0 +1,257 @@
+/* ---------- Ввод сдачи: «за слово — номером игры» ---------- */
+.game-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.game-picker__item {
+  min-width: 0;
+  padding: 4px 2px;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.game-picker__more {
+  flex: 0.8;
+  letter-spacing: 1px;
+}
+.game-picker__more-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.game-picker__cell {
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.game-picker__cell[aria-pressed='true'] {
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+}
+
+/* Настройки → «За слово»: живой пример ввода. */
+.word-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+.word-preview .game-picker__cell {
+  background: var(--dn-bg);
+}
+
+/* Настройки партии: поля «только посмотреть» у зрителя — fieldset без рамки; превью «после сохранения». */
+.plain-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.match-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Ввод сдачи: над «Записать» — счёт партии как карточка на главной: имя и бэйты, крупный счёт, полоса, «ещё N».
+   Цифры у обеих пар одинаково чёрные; у отстающих бледным только имя. */
+.hand-score {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+  padding: 12px 16px;
+}
+.hand-score__team {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hand-score__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hand-score__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* Итог сдачи у имени играющих: мягкая пилюля, тихий цвет — как статусы в iOS. */
+.outcome-chip {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.outcome-chip--made {
+  background: var(--dn-success-soft);
+  color: var(--dn-success);
+}
+.outcome-chip--bait {
+  background: var(--dn-danger-soft);
+  color: var(--dn-danger);
+}
+.outcome-chip--hanging {
+  background: var(--dn-warning-soft);
+  color: var(--dn-warning);
+}
+.hand-score__team--trail .hand-score__name {
+  color: var(--dn-hint);
+}
+.hand-score__num {
+  color: var(--dn-text);
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Пример экрана сдачи в «Ввод сдачи»: кнопка «Записать» — как внизу экрана сдачи, только для вида. */
+.word-preview__save {
+  align-self: center;
+  min-width: 60%;
+  pointer-events: none;
+}
+
+/* Записка: у истории сдач — кто сдаёт (жёлтая плашка, как строка следующей сдачи) и «Все сдачи · N» / «Свернуть» текстом. */
+.next-deal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dn-warning-soft) 60%, transparent);
+  color: var(--dn-warning);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.next-deal:disabled {
+  cursor: default;
+}
+.next-deal span {
+  color: var(--dn-text);
+}
+.ledger-toggle {
+  /* Всегда справа — даже когда плашки «кто сдаёт» слева не видно. */
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--dn-hint);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Новая партия игроками: в каждой паре — два имени столбиком. */
+.pair-players {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* Плашка итога — сразу за именем играющих (а не посередине шапки). */
+.word-board__team .outcome-chip {
+  margin-right: auto;
+}
+
+/* Превью в настройках без «липкости» (высокое — «Ввод сдачи»): тема и превью столбиком. */
+.preview-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Стол отдельной карточкой (новая партия игроками, настройки партии) — без черты сверху. */
+.card > .seating:first-child,
+.form-row > .seating {
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* Ввод сдачи: вверху — счёт двумя карточками (как на главной); нажатие — кто играл, у играющих — обводка акцентом. */
+.hand-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hand-top__team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--dn-border);
+  border-radius: 16px;
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hand-top__team--on {
+  border-color: var(--dn-accent);
+  box-shadow: 0 0 0 1px var(--dn-accent);
+}
+.hand-top__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.hand-top__head .bait-dots {
+  margin-left: auto;
+}
+.hand-top__name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hand-top__team--trail .hand-top__name {
+  color: var(--dn-hint);
+}
+.hand-top__num {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hand-top__sub {
+  color: var(--dn-hint);
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* «Записать» — компактная пилюля справа вверху (на месте «Игра 162»). */
+.hand-save {
+  width: auto;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}

@@ -1,0 +1,92 @@
+/* ---------- Ввод сдачи ---------- */
+.entry-card {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  text-align: left;
+}
+/* Рамка активной карточки толще на 1px — компенсируем отступом, чтобы вёрстка не прыгала. */
+.entry-card.card--active {
+  padding: 9px 11px;
+}
+.entry-card__value {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.entry-card__value--auto {
+  color: var(--dn-hint);
+}
+.entry-card__caret {
+  color: var(--dn-accent);
+  font-weight: 400;
+}
+.entry-card__sub {
+  min-height: 17px;
+}
+.combo-row__team {
+  min-width: 24px;
+  max-width: 64px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.result {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--dn-track);
+  font-size: 14px;
+  line-height: 1.4;
+  /* Всегда ровно две строки — окно не меняет высоту, экран не дёргается. */
+  display: flex;
+  flex-direction: column;
+  height: calc(2 * 1.4em + 20px);
+  box-sizing: border-box;
+}
+.result__title,
+.result__line {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 1.4em;
+}
+.result__title {
+  font-weight: 600;
+}
+.result--made {
+  background: var(--dn-success-soft);
+}
+.result--bait {
+  background: var(--dn-danger-soft);
+}
+.result--hanging {
+  background: var(--dn-warning-soft);
+}
+.result__title svg {
+  vertical-align: -2px;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.keypad__key {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--dn-border);
+  background: var(--dn-surface);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.keypad__key:active {
+  background: var(--dn-track);
+}
+.keypad__key--tool {
+  background: var(--dn-accent-soft);
+  font-size: 15px;
+}

@@ -5,7 +5,7 @@ import { tr } from '../i18n';
 
 // Полноэкранный режим Telegram по настройке. Telegram сообщает о смене режима событиями:
 // пользователь мог выйти жестом — тогда выключаем и настройку; не получилось включить — тоже.
-// Класс is-fullscreen на <html> добавляет отступы от кнопок Telegram и выреза экрана (styles.css).
+// Класс is-fullscreen на <html> добавляет отступы от кнопок Telegram и выреза экрана (src/styles/screen.css).
 
 export function useFullscreen(): void {
   const wanted = useStore((s) => s.settings.fullscreen ?? false);

@@ -1,0 +1,68 @@
+/* ---------- Ачивки на экране итогов ---------- */
+.ach-team {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ach-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Значок выглядит на 34px, зона нажатия — 44px за счёт ::after (как у чипа). */
+.ach {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 17px;
+  border: 1px solid transparent;
+  background: var(--dn-accent-soft);
+  color: var(--dn-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  /* Длинное название («Полтинник-коллекционер») в узкой карточке переносится внутри значка, а не вылезает. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ach::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+.ach svg {
+  color: var(--dn-accent);
+}
+.ach[aria-pressed='true'] {
+  border-color: var(--dn-accent);
+}
+.ach__count {
+  color: var(--dn-hint);
+  font-variant-numeric: tabular-nums;
+}
+.ach--soft {
+  background: var(--dn-track);
+}
+.ach--soft svg {
+  color: var(--dn-hint);
+}
+.ach--soft[aria-pressed='true'] {
+  border-color: var(--dn-hint);
+}
+
+/* Под рядом: за что значок и ссылка на справку «Ачивки». */
+.ach-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  margin-bottom: -10px;
+}
+.ach-note .link {
+  padding: 0;
+  margin-top: -6px;
+}

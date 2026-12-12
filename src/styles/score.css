@@ -1,0 +1,76 @@
+/* ---------- Счёт, бэйты, прогресс ---------- */
+.score-header {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  padding: 0 4px;
+}
+/* Счёт пары — без карточки и рамки. */
+.score-card {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* Отстающие — бледным только имя; цифры у обеих пар одинаково чёрные. */
+.score-card--trail b {
+  color: var(--dn-hint);
+}
+.score-card__total {
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1;
+}
+.big-score {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+}
+.bait-dots {
+  display: flex;
+  gap: 3px;
+}
+.bait-dots__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--dn-muted);
+}
+.bait-dots__dot--on {
+  border-color: var(--dn-danger);
+  background: var(--dn-danger);
+}
+.progress {
+  display: flex;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--dn-track);
+  overflow: hidden;
+}
+/* Изменение счёта от вводимой сдачи: прибавка — зелёным, потеря — красным (кусок, который уйдёт). */
+.progress__delta {
+  height: 100%;
+  /* Зазор — кусок изменения отдельно от полосы в любой теме (и когда акцент сам красный). */
+  margin-left: 2px;
+  border-radius: 2px;
+}
+.progress__delta--up {
+  background: var(--dn-success);
+}
+.progress__delta--down {
+  background: var(--dn-danger);
+  opacity: 0.7;
+}
+.progress__bar {
+  height: 100%;
+  background: var(--dn-team-a);
+}
+.progress__bar {
+  background: var(--dn-accent);
+}
+.progress__bar--trail {
+  background: var(--dn-hint);
+  opacity: 0.6;
+}

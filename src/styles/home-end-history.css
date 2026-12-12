@@ -1,0 +1,432 @@
+/* ---------- Главная, конец партии, история, оформление ---------- */
+.brand {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--dn-accent);
+  color: var(--dn-accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+}
+/* Новая партия: обе пары в одной карточке. */
+.pair-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pair-names__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.pair-names__field + .pair-names__field {
+  border-left: 1px solid var(--dn-separator);
+}
+.pair-names__label {
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.pair-names__input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+/* Список настроек в карточке: строка — подпись с пояснением слева, значение или переключатель справа. */
+.form-list {
+  padding: 0 16px;
+}
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--dn-separator);
+}
+.form-row:last-child {
+  border-bottom: 0;
+}
+.form-row--button {
+  width: 100%;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.form-row--stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.form-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 16px;
+}
+.form-row__sub {
+  font-size: 13px;
+  color: var(--dn-hint);
+  line-height: 1.35;
+}
+.form-row__value {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--dn-accent);
+  font-size: 16px;
+}
+.form-row__value svg {
+  color: var(--dn-hint);
+}
+/* Главная: шапка с названием. */
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.home-head__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.home-head__title {
+  font-size: 18px;
+  line-height: 1.2;
+}
+.home-head__sub {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dn-hint);
+}
+/* Первый запуск: одна спокойная строка над главной кнопкой. */
+.home-intro {
+  margin: 8px 4px 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--dn-hint);
+}
+/* Карточка текущей партии: подпись, имена и счёт, одна строка состояния, «Продолжить». */
+.home-current {
+  padding: 8px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-current__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Капсула действий (ActionBar) — 44px для пальца, но не раздувает шапку карточки. */
+  margin: 0 -8px -8px 0;
+}
+.home-current__live {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dn-hint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dn-success);
+}
+.home-current__teams {
+  display: flex;
+  gap: 24px;
+}
+.home-current__team--trail .big-score,
+.home-current__team--trail .home-current__name {
+  color: var(--dn-hint);
+}
+.home-current__team {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.home-current__name {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-current__status {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--dn-hint);
+}
+.home-section-head {
+  margin-top: 8px;
+  min-height: 0;
+}
+.home-section-head .link {
+  min-height: 32px;
+}
+/* Партия строкой — мини-таблица: «пара — счёт» в две строки, победитель жирным с кубком, проигравшие серым. */
+/* Текущая партия: вся карточка — кнопка «Продолжить». */
+.home-current__open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0 24px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.home-current__chevron {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--dn-hint);
+}
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 0 4px;
+  text-align: center;
+}
+/* Венок победителя на итогах: золотой лавр (как корона беллы), внутри мелко «Победа» и крупно имя. */
+.end-wreath {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 170px;
+  margin-bottom: -4px;
+}
+.end-wreath__laurel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--dn-warning);
+}
+.end-wreath__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 142px;
+  line-height: 1.1;
+}
+.end-wreath__kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--dn-hint);
+}
+.end-wreath__name {
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  /* Переносим только по пробелам; слово режется, лишь если само не влезает. */
+  overflow-wrap: break-word;
+  text-align: center;
+}
+.end-wreath__name--l {
+  font-size: 34px;
+}
+.end-wreath__name--m {
+  font-size: 26px;
+}
+.end-wreath__name--s {
+  font-size: 20px;
+}
+.end-wreath__name--xs {
+  font-size: 16px;
+}
+.end-wreath__total {
+  margin-top: 4px;
+  color: var(--dn-success);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* Под венком — проигравшие: крупно очки, под ними имя пары. */
+.end-loser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: var(--dn-hint);
+}
+.end-loser__name {
+  max-width: 200px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.end-loser__total {
+  color: var(--dn-text);
+  /* Чуть меньше очков победителей в венке (34px). */
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.hero__title {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+/* Счёт на экране итогов: счёт победителей — зелёным. */
+.end-score {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 14px;
+  padding: 2px 0 4px;
+}
+.end-score__team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.end-score__name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dn-hint);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end-score__total {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.end-score__team--win .end-score__name,
+.end-score__team--win .end-score__total {
+  color: var(--dn-success);
+}
+.end-score__colon {
+  order: 1;
+  font-size: 30px;
+  line-height: 44px;
+  color: var(--dn-hint);
+}
+.stat {
+  flex: 1;
+  text-align: center;
+}
+.stat__value {
+  display: block;
+  font-size: 22px;
+  font-weight: 700;
+}
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+}
+.match-card__date {
+  flex: none;
+  width: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.match-card__date b {
+  font-size: 16px;
+}
+.match-card__date span {
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 2px solid var(--dn-border);
+  background: var(--dn-surface);
+  text-align: left;
+}
+.theme-card[aria-pressed='true'] {
+  border-color: var(--dn-accent);
+}
+.theme-card:disabled {
+  opacity: 0.6;
+}
+.theme-card__preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 50px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--dn-border);
+  background: var(--dn-bg);
+  color: var(--dn-text);
+  font-size: 22px;
+  font-weight: 700;
+}
+.theme-card__swatch {
+  width: 24px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--dn-accent);
+}
+.theme-card__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 16px;
+}

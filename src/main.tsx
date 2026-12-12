@@ -5,7 +5,7 @@ import { initTelegram } from './telegram';
 import { startCloudSync } from './cloud';
 import { startAccount } from './api';
 import { startAnalytics } from './analytics/wire';
-import './styles.css';
+import './styles/index.css';
 
 initTelegram();
 // Облако Telegram — в фоне: интерфейс открывается сразу из localStorage.
