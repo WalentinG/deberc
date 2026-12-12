@@ -5,6 +5,8 @@ import { initTelegram } from './telegram';
 import { startCloudSync } from './cloud';
 import { startAccount } from './api';
 import { startAnalytics } from './analytics/wire';
+import { preloadScreens } from './screens/lazy';
+import { preloadShareImage } from './share/lazyShare';
 import './styles/index.css';
 
 initTelegram();
@@ -20,3 +22,7 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Редкие экраны (настройки, справка, серии…) догружаются в фоне, когда первый экран уже показан.
+const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 300));
+idle(() => void preloadScreens().then(preloadShareImage));

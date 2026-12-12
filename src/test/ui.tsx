@@ -4,7 +4,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { App } from '../App';
 import { useStore, type Screen } from '../store';
+import { preloadScreens } from '../screens/lazy';
 import { openScreen, resetStore } from './store';
+
+// Отложенные экраны (screens/lazy.tsx) в тестах загружены заранее — рисуются сразу, как обычные.
+await preloadScreens();
 
 export { screen, within };
 

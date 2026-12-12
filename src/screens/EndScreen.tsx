@@ -16,7 +16,7 @@ import { NextPairList, roundRobinChipText } from '../components/RoundRobinBits';
 import { askCloseRoundRobin, askDeleteMatch, leaveDeleted, playNextRoundRobin } from '../actions';
 import { canWrite, useMatchRole } from '../api';
 import { debtText } from '../format';
-import { shareEndImage } from '../share/shareImage';
+import { shareEndImage } from '../share/lazyShare';
 
 /**
  * 07 · Конец партии: кубок и победитель, счёт, расчёт, серия, статистика пар (пометки — как в записке), ачивки,

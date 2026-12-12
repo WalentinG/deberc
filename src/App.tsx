@@ -10,27 +10,37 @@ import { HomeScreen } from './screens/HomeScreen';
 import { NewMatchScreen } from './screens/NewMatchScreen';
 import { ScoresheetScreen } from './screens/ScoresheetScreen';
 import { HandScreen } from './screens/HandScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
 import { RulesScreen } from './screens/RulesScreen';
 import { EndScreen } from './screens/EndScreen';
 import { MatchSettingsScreen } from './screens/MatchSettingsScreen';
-import { HistoryScreen } from './screens/HistoryScreen';
-import { SeriesScreen } from './screens/SeriesScreen';
-import { NewRoundRobinScreen } from './screens/NewRoundRobinScreen';
-import { RoundRobinScreen } from './screens/RoundRobinScreen';
-import { SeriesSettingsScreen } from './screens/SeriesSettingsScreen';
-import { AppearanceScreen } from './screens/AppearanceScreen';
-import { DealerStyleScreen, HandOrderScreen, ScoreHeaderScreen, LedgerFontScreen, LedgerFormatScreen, MarkStyleScreen } from './screens/MarksScreen';
-import { ChangelogScreen } from './screens/ChangelogScreen';
-import { DisputesScreen, HowToScreen, RulesHelpScreen } from './screens/HelpScreens';
-import { HomeScreenGuide } from './screens/HomeScreenGuide';
-import { RoundRobinSeatingScreen } from './screens/RoundRobinSeatingScreen';
-import { AppQrScreen } from './screens/AppQrScreen';
-import { WordInputScreen } from './screens/WordInputScreen';
-import { AchievementsHelpScreen } from './screens/AchievementsHelpScreen';
-import { ProfileScreen } from './screens/ProfileScreen';
-import { InviteScreen } from './screens/InviteScreen';
-import { ShareScreen } from './screens/ShareScreen';
+// Редкие экраны грузятся отдельно от первого файла сборки — см. screens/lazy.tsx.
+import {
+  AchievementsHelpScreen,
+  AppQrScreen,
+  AppearanceScreen,
+  ChangelogScreen,
+  DealerStyleScreen,
+  DisputesScreen,
+  HandOrderScreen,
+  HistoryScreen,
+  HomeScreenGuide,
+  HowToScreen,
+  InviteScreen,
+  LedgerFontScreen,
+  LedgerFormatScreen,
+  MarkStyleScreen,
+  NewRoundRobinScreen,
+  ProfileScreen,
+  RoundRobinScreen,
+  RoundRobinSeatingScreen,
+  RulesHelpScreen,
+  ScoreHeaderScreen,
+  SeriesScreen,
+  SeriesSettingsScreen,
+  SettingsScreen,
+  ShareScreen,
+  WordInputScreen,
+} from './screens/lazy';
 import { hasBackend } from './api';
 import { inviteCode } from './invite';
 import { useFullscreen } from './hooks/useFullscreen';

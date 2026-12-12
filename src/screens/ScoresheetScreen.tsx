@@ -19,7 +19,7 @@ import { stakeSummary } from '../format';
 import { canRedo, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
-import { shareMatchImage } from '../share/shareImage';
+import { shareMatchImage } from '../share/lazyShare';
 import { useEffect } from 'react';
 import { Badge } from '../components/Chip';
 import { canWrite, hasBackend, setLiveSync, useLiveMatch, useMatchRole } from '../api';

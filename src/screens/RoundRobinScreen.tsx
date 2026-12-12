@@ -12,7 +12,7 @@ import { matchesCount, seriesWhen } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askCloseRoundRobin, askDeleteGroup, playNextRoundRobin } from '../actions';
 import { haptic } from '../telegram';
-import { shareRoundRobinImage } from '../share/shareImage';
+import { shareRoundRobinImage } from '../share/lazyShare';
 import { canWrite, hasBackend, useGroupRole } from '../api';
 import { shareAction } from '../components/ShareBits';
 

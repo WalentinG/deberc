@@ -11,7 +11,7 @@ import { resolveSeriesOptions, seriesRows, seriesSummary, type SeriesMatchRow, t
 import { duration, matchesCount, seriesAutoCloseTitle, seriesWhen } from '../format';
 import { matchScreen, useStore } from '../store';
 import { askCloseSeries, askDeleteGroup, askReopenSeries } from '../actions';
-import { shareSeriesImage } from '../share/shareImage';
+import { shareSeriesImage } from '../share/lazyShare';
 import { canWrite, hasBackend, useGroupRole } from '../api';
 import { shareAction } from '../components/ShareBits';
 
