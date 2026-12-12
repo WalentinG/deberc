@@ -101,7 +101,8 @@ src/cloud/
   sync.test.ts         синхронизация с облаком-заглушкой: старт, пауза перед записью, ошибки, повтор; вошли на сервер —
                        облако только для настроек
 e2e/
-  support/app.ts       page objects: app.home / newMatch / rules / sheet / hand / settings / dialogs
+  support/app.ts       App: собирает page objects (app.home / newMatch / rules / sheet / hand / settings / dialogs…)
+  support/pages/*.ts   page objects по экранам: hand.ts — ввод сдачи, sheet.ts — записка, home.ts, settings.ts…
   support/matrix.ts    измерения матрицы настроек и партия-образец
   match-flow.spec.ts   партия от начала до конца, отмена, удаление, история, реванш
   rules.spec.ts        правила → ввод сдачи (каждое правило в обе стороны)
@@ -170,7 +171,7 @@ e2e/
 - Каждый тест начинается по-русски (`src/test/setup.ts` сбрасывает язык; в e2e локаль браузера — `ru-RU`).
 - `screens/language.test.tsx` открывает ключевые экраны по-украински и ищет буквы, которых в украинском нет
   (ы, э, ъ, ё): нашлась — строка осталась без перевода. То же делает `app.untranslated()` в e2e.
-- Page objects (`e2e/support/app.ts`) переводят свои подписи тем же словарём, что и приложение, поэтому сценарий
+- Page objects (`e2e/support/pages/*.ts`) переводят свои подписи тем же словарём, что и приложение, поэтому сценарий
   можно прогнать на другом языке: `app.useLang('uk')` или `app.settings.language('uk')`. В проверках — `app.t('…')`.
 - Новая строка в интерфейсе: оберни в `tr()`, добавь перевод в `src/i18n/uk/<раздел>.ts`; если экран новый — добавь его
   в список экранов в `language.test.tsx`.
@@ -237,7 +238,7 @@ E2E_VISUAL=1 npx playwright test settings-matrix                      # срав
 **Новый экран или действие:**
 
 1. Тест экрана в `src/screens/*.test.tsx` (через `renderApp` и `seedMatch`).
-2. Методы в page object (`e2e/support/app.ts`) и сценарий в подходящей спеке.
+2. Методы в page object экрана (`e2e/support/pages/<экран>.ts`) и сценарий в подходящей спеке.
 
 **Нашёл ошибку:** сначала тест, который её показывает (на самом нижнем слое, где она видна), потом исправление.
 
