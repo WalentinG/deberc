@@ -595,8 +595,8 @@ class HandPage {
     return this.page.locator('.result__title.danger');
   }
   get gameBadge(): Locator {
-    // «Игра N» — подзаголовком под «Сдача N» (справа вверху теперь «Записать»).
-    return this.page.locator('.topbar__subtitle');
+    // «Игра N»: с клавиатурой телефона — подзаголовком под «Сдача N» (справа «Записать»), со своей — значком справа вверху.
+    return this.page.locator('.topbar__subtitle, .topbar .badge');
   }
   get saveButton(): Locator {
     return this.page.getByRole('button', { name: new RegExp(`^(${esc(L('Записать'))}|${esc(L('Сохранить'))})$`) });

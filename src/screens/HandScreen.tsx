@@ -3,8 +3,8 @@ import { dealers } from '../domain/match';
 import { tr } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { GamePicker } from '../components/GamePicker';
-import { LinkButton, SoftButton } from '../components/Button';
-import { Chip } from '../components/Chip';
+import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
+import { Badge, Chip } from '../components/Chip';
 import { Stepper, Toggle } from '../components/Controls';
 import { Row } from '../components/List';
 import { Icon } from '../components/Icon';
@@ -388,6 +388,17 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
     commit(draft, row);
   };
 
+  const saveLabel = existing ? tr('Сохранить') : tr('Записать');
+  const saveButton = showKeypad ? (
+    <PrimaryButton data-submit disabled={!canSave} onClick={save}>
+      {saveLabel}
+    </PrimaryButton>
+  ) : (
+    <button type="button" className="btn hand-save" data-submit disabled={!canSave} onClick={save}>
+      {saveLabel}
+    </button>
+  );
+
   return (
     <Screen
       footer={
@@ -407,18 +418,26 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               {tr("Удалить сдачу")}
             </LinkButton>
           )}
+          {/* Со своей клавиатурой «Записать» — внизу, под клавиатурой (как раньше); без неё — справа вверху. */}
+          {showKeypad && saveButton}
         </>
       }
     >
       <TopBar
         title={tr(`Сдача ${handIndex + 1}`)}
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
-        subtitle={tr(`Игра ${gameNumber}`)}
-        // «Записать» — справа вверху (на месте «Игра 162»): всегда под рукой, клавиатура его не закрывает.
+        // Системная клавиатура закрывает низ — «Записать» справа вверху, номер игры подзаголовком.
+        // Своя клавиатура — «Записать» внизу, а справа вверху номер игры.
+        subtitle={showKeypad ? undefined : tr(`Игра ${gameNumber}`)}
         right={
-          <button type="button" className="btn hand-save" data-submit disabled={!canSave} onClick={save}>
-            {existing ? tr('Сохранить') : tr('Записать')}
-          </button>
+          showKeypad ? (
+            <Badge tone="outline">
+              {tr('Игра ')}
+              {gameNumber}
+            </Badge>
+          ) : (
+            saveButton
+          )
         }
       />
 
@@ -663,17 +682,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </>
       )}
 
-      {/* Вся информация — ошибки, предупреждения, «понял» голосом, что запишется — в одном окне результата.
-          Пока сдача не введена и сказать нечего, окна нет совсем. */}
-      <ResultBox
-        match={match}
-        row={row}
-        errors={errors}
-        forcedBait={mode === 'bait'}
-        warn={hint ? tr(hint) : ''}
-        icons={icons}
-      />
-
       {showKeypad && needsPoints && (
         <Keypad
           onDigit={(d) => {
@@ -690,6 +698,17 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
           }}
         />
       )}
+
+      {/* Вся информация — ошибки, предупреждения, «понял» голосом, что запишется — в одном окне результата (со своей клавиатурой — под ней).
+          Пока сдача не введена и сказать нечего, окна нет совсем. */}
+      <ResultBox
+        match={match}
+        row={row}
+        errors={errors}
+        forcedBait={mode === 'bait'}
+        warn={hint ? tr(hint) : ''}
+        icons={icons}
+      />
     </Screen>
   );
 }
@@ -748,7 +767,8 @@ function ResultBox(props: {
   return (
     <div className={`result result--${warn ? 'bait' : tone}${visible ? '' : ' sr-only'}`} aria-live="polite">
       <span className={warn ? 'result__title danger' : 'result__title'}>{warn || title}</span>
-      <span className="result__line">{line}</span>
+      {/* Предупреждение — только текст, без «107 : 55 → …»: цифры в нём лишние. */}
+      <span className="result__line">{warn ? '' : line}</span>
     </div>
   );
 }
