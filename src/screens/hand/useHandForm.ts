@@ -9,7 +9,7 @@ import { computeMatch, suspectedSki, type ScoresheetRow } from '../../domain/sco
 import { other, type CombinationKind, type HandInput, type Match, type TeamId } from '../../domain/types';
 import { isEmptyParse, parseVoice } from '../../domain/voice';
 import { tr } from '../../i18n';
-import { useStore } from '../../store';
+import { setting, useStore } from '../../store';
 import { haptic } from '../../telegram';
 import {
   deriveHand,
@@ -30,9 +30,9 @@ export type HandFormApi = ReturnType<typeof useHandForm>;
 export function useHandForm(match: Match, handId: string | undefined) {
   const matchId = match.id;
   const { rules, teams } = match;
-  const showKeypad = useStore((s) => s.settings.showKeypad ?? false);
+  const showKeypad = useStore((s) => setting(s.settings, 'showKeypad'));
   /** «За слово — номером игры» (настройка): вместо терцев/полтин/беллы — выбор «Игра 182 / 202 …». */
-  const gameInput = useStore((s) => s.settings.wordInput === 'game');
+  const gameInput = useStore((s) => setting(s.settings, 'wordInput') === 'game');
   const addHand = useStore((s) => s.addHand);
   const updateHand = useStore((s) => s.updateHand);
   const back = useStore((s) => s.back);

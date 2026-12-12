@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useStore } from '../store';
+import { setting, useStore } from '../store';
 import { notify, onTelegramEvent, setFullscreen, supportsFullscreen, tg } from '../telegram';
 import { tr } from '../i18n';
 
@@ -8,7 +8,7 @@ import { tr } from '../i18n';
 // Класс is-fullscreen на <html> добавляет отступы от кнопок Telegram и выреза экрана (src/styles/screen.css).
 
 export function useFullscreen(): void {
-  const wanted = useStore((s) => s.settings.fullscreen ?? false);
+  const wanted = useStore((s) => setting(s.settings, 'fullscreen'));
   const patchSettings = useStore((s) => s.patchSettings);
 
   useEffect(() => {

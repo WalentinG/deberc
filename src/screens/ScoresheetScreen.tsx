@@ -16,7 +16,7 @@ import { Ledger } from '../components/Ledger';
 import { ledgerFontFamily, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
 import { activeTheme } from '../themes/themes';
 import { stakeSummary } from '../format';
-import { canRedo, useStore } from '../store';
+import { canRedo, setting, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/lazyShare';
@@ -41,7 +41,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   // Подсказку «зелёный — сыграли» видят только в первых партиях: дальше она уже не нужна.
   const beginner = useStore((s) => s.matches.length <= LEGEND_MATCHES);
   const showHeader = headerMode !== 'off';
-  const collapsed = settings.ledgerCollapsed ?? false;
+  const collapsed = setting(settings, 'ledgerCollapsed');
   useFont(view.font);
   const themeNumFont = activeTheme(useStore((s) => s.themeId)).fonts?.num;
   const go = useStore((s) => s.go);

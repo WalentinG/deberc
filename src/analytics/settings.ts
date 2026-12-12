@@ -1,13 +1,13 @@
 // Настройки → аналитика: снимок ВСЕХ настроек свойствами пользователя и события `setting_changed`.
 //
-// SETTING_VALUES — по строке на каждую настройку AppSettings (Record по ключам: новая настройка без строки здесь
-// не соберётся — TypeScript напомнит). Значение — действующее (с учётом «не задано — …»), а не сырое.
+// SETTING_VALUES — по строке на каждую настройку AppSettings со своей логикой чтения (Record по ключам: новая
+// настройка без строки здесь не соберётся — TypeScript напомнит); простые берутся из UNSET_SETTINGS сами. Значение — действующее (с учётом «не задано — …»), а не сырое.
 
 import { resolveLedgerView, resolveScoreHeader } from '../components/ledgerView';
 import { findPreset } from '../domain/rules';
 import { resolveSeriesPrefs } from '../domain/series';
 import type { Rules } from '../domain/types';
-import type { AppSettings } from '../store';
+import { setting, UNSET_SETTINGS, type AppSettings, type SimpleSetting } from '../store/appSettings';
 import type { PropValue, Props } from './core';
 
 /** Служебные поля настроек: не настройки игрока — не отслеживаем. */
@@ -17,16 +17,14 @@ export type TrackedSettingKey = Exclude<keyof AppSettings, InternalKey>;
 
 const isInternal = (k: string): k is InternalKey => (INTERNAL_SETTINGS as readonly string[]).includes(k);
 
+/** Простые настройки (UNSET_SETTINGS в store/appSettings.ts) читаются одинаково — новые попадают сюда сами. */
+const SIMPLE_VALUES = Object.fromEntries(
+  (Object.keys(UNSET_SETTINGS) as SimpleSetting[]).map((key) => [key, (s: AppSettings) => setting(s, key)]),
+) as Record<SimpleSetting, (s: AppSettings) => PropValue>;
+
 /** Действующее значение каждой настройки (с подстановкой «не задано»). */
 export const SETTING_VALUES: Record<TrackedSettingKey, (s: AppSettings) => PropValue> = {
-  haptics: (s) => s.haptics !== false,
-  confirmUndo: (s) => s.confirmUndo === true,
-  showKeypad: (s) => s.showKeypad ?? false,
-  voiceInput: (s) => s.voiceInput ?? false,
-  handScore: (s) => s.handScore ?? false,
-  wordInput: (s) => s.wordInput ?? 'combos',
-  fullscreen: (s) => s.fullscreen ?? false,
-  keepAwake: (s) => s.keepAwake ?? false,
+  ...SIMPLE_VALUES,
   markStyle: (s) => resolveLedgerView(s).markStyle,
   hiddenMarks: (s) => (Array.isArray(s.hiddenMarks) && s.hiddenMarks.length ? [...s.hiddenMarks].sort().join(',') : 'none'),
   ledgerFormat: (s) => resolveLedgerView(s).format,
@@ -36,14 +34,12 @@ export const SETTING_VALUES: Record<TrackedSettingKey, (s: AppSettings) => PropV
   showNextDealer: (s) => resolveLedgerView(s).nextDealer,
   ledgerAlign: (s) => resolveLedgerView(s).align,
   scoreHeader: (s) => resolveScoreHeader(s),
-  ledgerCollapsed: (s) => s.ledgerCollapsed ?? false,
   colorScheme: (s) => s.colorScheme ?? 'auto',
   language: (s) => s.language ?? 'auto',
   seriesEnabled: (s) => resolveSeriesPrefs(s).enabled,
   seriesRematch: (s) => resolveSeriesPrefs(s).rematch,
   seriesAutoClose: (s) => String(resolveSeriesPrefs(s).autoClose),
   seriesLedgerLine: (s) => resolveSeriesPrefs(s).ledgerLine,
-  analytics: (s) => s.analytics !== false,
 };
 
 /** ledgerFormat → ledger_format. */

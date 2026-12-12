@@ -7,7 +7,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { gameOptions } from '../domain/combos';
 import type { Match } from '../domain/types';
 import { tr } from '../i18n';
-import { useStore } from '../store';
+import { setting, useStore } from '../store';
 import { track } from '../analytics';
 import { HandTop } from './hand/HandTop';
 import { PenaltyPanel } from './hand/PenaltyPanel';
@@ -41,7 +41,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
 }
 
 function HandEntry({ match, handId }: { match: Match; handId?: string }) {
-  const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
+  const voiceInput = useStore((s) => setting(s.settings, 'voiceInput'));
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;

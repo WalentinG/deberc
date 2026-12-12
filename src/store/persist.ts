@@ -3,7 +3,7 @@
 import type { PersistOptions } from 'zustand/middleware';
 import type { Match } from '../domain/types';
 import { knownThemeId, withThemeReset } from '../themes/themes';
-import { withNextDealerOn } from './settings';
+import { withNextDealerOn } from './appSettings';
 import type { State } from './state';
 
 type Saved = Pick<State, 'matches' | 'deleted' | 'shared' | 'people' | 'settingsAt' | 'themeId' | 'settings' | 'defaultRules'>;

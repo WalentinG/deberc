@@ -21,4 +21,4 @@ export type { CloudStatus } from './cloud';
 export { canRedo, joinPlayers, type MatchDraft, type UndoneHands } from './matches';
 export { matchScreen, type ConfirmRequest, type ImageRequest, type Screen } from './navigation';
 export { migratePersisted } from './persist';
-export { NEXT_DEALER_RESET, withNextDealerOn, type AppSettings } from './settings';
+export { NEXT_DEALER_RESET, setting, UNSET_SETTINGS, withNextDealerOn, type AppSettings, type SimpleSetting, type ToggleSetting } from './appSettings';

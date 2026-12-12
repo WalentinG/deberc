@@ -10,7 +10,7 @@ import { supportsFullscreen } from '../telegram';
 import { SecondaryButton } from '../components/Button';
 import { Screen, TopBar } from '../components/Screen';
 import { presetName, storageNote } from '../format';
-import { useStore } from '../store';
+import { setting, useStore, type ToggleSetting } from '../store';
 import { openExternal } from '../telegram';
 import { AUTHOR_LINK } from '../links';
 import { track } from '../analytics';
@@ -67,7 +67,7 @@ export function SettingsScreen() {
             в каком это видно на записке сверху вниз. */}
         <Row
           label={tr('Ввод сдачи')}
-          value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями')}
+          value={tr(setting(settings, 'wordInput') === 'game' ? 'Номером игры' : 'Комбинациями')}
           onClick={() => go({ name: 'wordInput' })}
         />
         <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
@@ -93,56 +93,17 @@ export function SettingsScreen() {
 
       <ListSection title={tr("Приложение")}>
         <Row label={tr("Оформление")} value={themeTitle} onClick={() => go({ name: 'appearance' })} />
-        <Row
-          label={tr("Вибрация при записи")}
-          right={<Toggle label={tr("Вибрация при записи")} on={settings.haptics} onChange={(haptics) => patchSettings({ haptics })} />}
-        />
-        <Row
-          label={tr("Своя цифровая клавиатура")}
-          hint={tr("иначе — цифровая клавиатура телефона")}
-          right={
-            <Toggle
-              label={tr("Своя цифровая клавиатура")}
-              on={settings.showKeypad ?? false}
-              onChange={(showKeypad) => patchSettings({ showKeypad })}
-            />
-          }
-        />
-        <Row
-          label={tr("Голосовой ввод")}
-          hint={tr("кнопка «Сказать сдачу» — диктовка с клавиатуры телефона")}
-          right={
-            <Toggle
-              label={tr("Голосовой ввод")}
-              on={settings.voiceInput ?? false}
-              onChange={(voiceInput) => patchSettings({ voiceInput })}
-            />
-          }
-        />
+        <ToggleRow k="haptics" label={tr("Вибрация при записи")} />
+        <ToggleRow k="showKeypad" label={tr("Своя цифровая клавиатура")} hint={tr("иначе — цифровая клавиатура телефона")} />
+        <ToggleRow k="voiceInput" label={tr("Голосовой ввод")} hint={tr("кнопка «Сказать сдачу» — диктовка с клавиатуры телефона")} />
         {supportsFullscreen() && (
-          <Row
-            label={tr("Полноэкранный режим")}
-            hint={tr("записка на весь экран, без шапки Telegram")}
-            right={
-              <Toggle
-                label={tr("Полноэкранный режим")}
-                on={settings.fullscreen ?? false}
-                onChange={(fullscreen) => patchSettings({ fullscreen })}
-              />
-            }
-          />
+          <ToggleRow k="fullscreen" label={tr("Полноэкранный режим")} hint={tr("записка на весь экран, без шапки Telegram")} />
         )}
-        <Row
+        <ToggleRow
+          k="keepAwake"
           label={tr("Экран не гаснет в партии")}
           hint={supportsWakeLock() ? tr("пока открыта записка или ввод сдачи") : tr("не поддерживается на этом устройстве")}
-          right={
-            <Toggle
-              label={tr("Экран не гаснет в партии")}
-              on={supportsWakeLock() && (settings.keepAwake ?? false)}
-              disabled={!supportsWakeLock()}
-              onChange={(keepAwake) => patchSettings({ keepAwake })}
-            />
-          }
+          unavailable={!supportsWakeLock()}
         />
         <HomeScreenRow />
         <Row
@@ -157,27 +118,8 @@ export function SettingsScreen() {
             />
           }
         />
-        <Row
-          label={tr("Спрашивать перед «Отменить»")}
-          right={
-            <Toggle
-              label={tr("Спрашивать перед «Отменить»")}
-              on={settings.confirmUndo}
-              onChange={(confirmUndo) => patchSettings({ confirmUndo })}
-            />
-          }
-        />
-        <Row
-          label={tr('Отправлять анонимную статистику')}
-          hint={tr('без имён и ников — помогает улучшать приложение')}
-          right={
-            <Toggle
-              label={tr('Отправлять анонимную статистику')}
-              on={settings.analytics !== false}
-              onChange={(analytics) => patchSettings({ analytics })}
-            />
-          }
-        />
+        <ToggleRow k="confirmUndo" label={tr("Спрашивать перед «Отменить»")} />
+        <ToggleRow k="analytics" label={tr('Отправлять анонимную статистику')} hint={tr('без имён и ников — помогает улучшать приложение')} />
       </ListSection>
 
       <ListSection title={tr("О приложении")}>
@@ -217,6 +159,22 @@ export function SettingsScreen() {
         {APP_COMMIT && ` (${APP_COMMIT})`}
       </div>
     </Screen>
+  );
+}
+
+/**
+ * Строка-тумблер простой настройки (UNSET_SETTINGS в store/appSettings.ts): подпись, подсказка, переключатель.
+ * unavailable — устройство так не умеет: тумблер выключен и не нажимается.
+ */
+function ToggleRow({ k, label, hint, unavailable = false }: { k: ToggleSetting; label: string; hint?: string; unavailable?: boolean }) {
+  const on = useStore((s) => setting(s.settings, k));
+  const patchSettings = useStore((s) => s.patchSettings);
+  return (
+    <Row
+      label={label}
+      hint={hint}
+      right={<Toggle label={label} on={!unavailable && on} disabled={unavailable || undefined} onChange={(value) => patchSettings({ [k]: value })} />}
+    />
   );
 }
 

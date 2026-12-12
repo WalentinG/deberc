@@ -4,7 +4,7 @@
 
 import { hasBackend } from '../api/config';
 import { detectLang } from '../i18n';
-import { useStore, type Screen } from '../store';
+import { setting, useStore, type Screen } from '../store';
 import { isInTelegram, startParam, tg } from '../telegram';
 import { APP_VERSION } from '../version';
 import { flush, identify, register, screen, setAdapters, setContext, setEnabled, setUserProps, track, type Adapter } from './core';
@@ -15,7 +15,7 @@ import { adaptersFor, buildEnv, MAX_ERRORS, scrubError, type AnalyticsEnv } from
 export { adaptersFor, scrubError };
 
 /** Включена ли отправка по настройке (не задано — да). */
-export const analyticsOn = (): boolean => useStore.getState().settings.analytics !== false;
+export const analyticsOn = (): boolean => setting(useStore.getState().settings, 'analytics');
 
 const top = (st: { stack: Screen[] }) => st.stack[st.stack.length - 1];
 
