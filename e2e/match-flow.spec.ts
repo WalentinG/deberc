@@ -171,7 +171,7 @@ test.describe('партия от начала до конца', () => {
       await app.page.getByRole('button', { name: 'Закрыть' }).click();
       await app.home.expectNoCurrentMatch();
       await expect(app.home.recentRow('324 : 0').first()).toBeVisible();
-      await expect(app.home.recentWinners.first()).toHaveText('Одесса');
+      await expect(app.home.recentWinners.first()).toHaveAttribute('data-winner-name', 'Одесса');
       await app.home.openHistory();
       await expect(app.page.locator('.match-card')).toHaveCount(1);
       await expect(app.page.locator('.match-card')).toContainText('2 сдачи');
@@ -469,7 +469,7 @@ test.describe('главная: какая партия текущая', () => {
       await app.home.expectNoCurrentMatch();
       await expect(app.page.getByText('На паузе')).toBeVisible();
       await expect(app.home.unfinished('Долгая — Вы')).toBeVisible();
-      await expect(app.home.recentWinners.first()).toHaveText('Быстрая');
+      await expect(app.home.recentWinners.first()).toHaveAttribute('data-winner-name', 'Быстрая');
       await app.restart();
       await app.home.expectNoCurrentMatch();
     });
@@ -563,7 +563,9 @@ test.describe('досрочное завершение', () => {
     await expect(app.page.getByText('Партия завершена')).toBeVisible();
     await app.page.getByRole('button', { name: 'Закрыть' }).click();
     await app.home.expectNoCurrentMatch();
-    await expect(app.home.recentRow('100 : 62')).toContainText('без победителя');
+    // Без победителя — строка в «Недавних» без золотого ободка.
+    await expect(app.home.recentRow('100 : 62')).toBeVisible();
+    await expect(app.home.recentRow('100 : 62')).not.toHaveAttribute('data-winner', /./);
   });
 });
 

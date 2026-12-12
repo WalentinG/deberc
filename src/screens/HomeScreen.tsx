@@ -1,7 +1,9 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton } from '../components/Button';
-import { MatchCard, MatchDate, shortName } from '../components/MatchCard';
+import { MatchDate } from '../components/MatchCard';
+import { PairAvatars } from '../components/PairAvatars';
+import { usePeopleWithMe } from './NewMatchScreen';
 import { Icon } from '../components/Icon';
 import { MarkIcon } from '../components/marks/Mark';
 import { BaitDots, ProgressBar } from '../components/ScoreHeader';
@@ -208,30 +210,34 @@ function CurrentMatchCard({
 }
 
 /**
- * Партия строкой — мини-таблица: две строки «пара — счёт». У победителя — кубок и жирный шрифт, проигравшие — серым.
- * Внизу мелко — только пометки (серия, круговая) и «идёт · сдача N» у незаконченной. Нажатие открывает записку,
- * а законченную партию — её итоги.
- */
-/**
- * Партия в «Недавних» и «На паузе» на главной — та же строка, что в истории (с датой), но без группировки:
- * под счётом — пары (коротко).
+ * Партия в «Недавних» и «На паузе» на главной: дата, аватарки первой пары, счёт, аватарки второй пары.
+ * У победителя — золотой ободок и жирный счёт, проигравшие — серым; у незаконченной — оба счёта обычные.
+ * Нажатие открывает записку, а законченную партию — её итоги.
  */
 export function MatchRow({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
+  const people = usePeopleWithMe();
   const state = computeMatch(match);
-  const finished = match.finishedAt !== null;
-  const shared = useParticipants(match.id).length > 0;
+  const { teams } = match;
+  const winner = match.finishedAt !== null ? state.winner : null;
+  const scoreClass = (t: 'A' | 'B') => (winner === null ? undefined : winner === t ? 'pair-row__won' : 'pair-row__lost');
   return (
-    <MatchCard
-      className="home-row"
-      match={match}
-      totals={state.totals}
-      winner={finished ? state.winner : null}
-      // Только пары, коротко: сдачи здесь не нужны (видно в записке).
-      sub={`${shortName(match, 'A')} — ${shortName(match, 'B')}`}
-      lead={<MatchDate at={match.createdAt} />}
-      extra={shared ? <SharedAvatars matchId={match.id} /> : undefined}
+    <button
+      type="button"
+      className="match-card home-row pair-row"
+      aria-label={`${teams.A.name} — ${teams.B.name} ${state.totals.A} : ${state.totals.B}`}
+      data-winner={winner ?? undefined}
+      data-winner-name={winner ? teams[winner].name : undefined}
       onClick={() => go(matchScreen(match))}
-    />
+    >
+      <MatchDate at={match.createdAt} />
+      <PairAvatars team={teams.A} winner={winner === 'A'} people={people} />
+      <b className="match-card__score pair-row__score">
+        <span className={scoreClass('A')}>{state.totals.A}</span>
+        <span className="pair-row__colon"> : </span>
+        <span className={scoreClass('B')}>{state.totals.B}</span>
+      </b>
+      <PairAvatars team={teams.B} winner={winner === 'B'} people={people} />
+    </button>
   );
 }

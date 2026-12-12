@@ -40,9 +40,9 @@ export class HomePage {
   get recent(): Locator {
     return this.page.locator('.home-recent');
   }
-  /** Победители в «Недавних» (метка с кубком), по порядку. */
+  /** Строки «Недавних» с победителем (золотой ободок у аватарок), по порядку; имя — в data-winner-name. */
   get recentWinners(): Locator {
-    return this.recent.locator('.match-chip[data-winner] .match-chip__name');
+    return this.recent.locator('.home-row[data-winner]');
   }
   /** Счета в «Недавних» — из подписи строки («Мы — Вы 324 : 0»). */
   recentRow(score: string): Locator {

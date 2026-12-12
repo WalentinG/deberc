@@ -112,7 +112,7 @@ test.describe('язык интерфейса', () => {
 
     await test.step('главная и история', async () => {
       await app.page.getByRole('button', { name: 'Закрити' }).click();
-      await expect(app.home.recentWinners.first()).toHaveText('Ми');
+      await expect(app.home.recentWinners.first()).toHaveAttribute('data-winner-name', 'Ми');
       expect(await app.untranslated()).toEqual([]);
       await app.home.openHistory();
       await expect(app.page.locator('.match-card')).toContainText('3 роздачі');
