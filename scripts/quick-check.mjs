@@ -54,8 +54,14 @@ else {
     'src/changelog.ts': ['src/changelog.test.ts'],
     'src/changelogArchive.ts': ['src/changelog.test.ts'],
   };
-  // Словарь перевода — по разделам в src/i18n/uk/.
-  const dataTests = (f) => DATA_FILES[f] ?? (f.startsWith('src/i18n/uk/') ? ['src/i18n', 'src/screens/language.test.tsx'] : null);
+    // Папки со своими тестами: по `related` правка блока ввода сдачи тянет все тесты экранов (каждый рендерит всё
+  // приложение) — 700+ тестов вместо 130. Гоняем тесты самой папки; остальное прогонит CI.
+  const SCOPED = [
+    ['src/i18n/uk/', ['src/i18n', 'src/screens/language.test.tsx']],
+    ['src/screens/hand/', ['src/screens/hand']],
+    ['src/screens/HandScreen.tsx', ['src/screens/hand']],
+  ];
+  const dataTests = (f) => DATA_FILES[f] ?? SCOPED.find(([prefix]) => f.startsWith(prefix))?.[1] ?? null;
   const own = [...new Set(src.flatMap((f) => dataTests(f) ?? []))];
   const code = src.filter((f) => !dataTests(f));
   if (code.length) run('npx', ['vitest', 'related', '--run', ...code]);
