@@ -27,7 +27,7 @@ src/
   domain/      чистая логика игры: типы, правила-пресеты, подсчёт (без React!)
   themes/      токены тем и их применение (CSS-переменные --dn-*)
   screens/     экраны (Home, NewMatch, Scoresheet, Hand, Settings, HelpScreens…)
-  store.ts     zustand-стор: партии, тема, стек навигации
+  store/       zustand-стор срезами: navigation (стек экранов, окна), matches (партии, сдачи, черновики), settings (настройки, тема), cloud, persist
   telegram.ts  обёртка Telegram WebApp (BackButton, haptics, theme)
   changelog.ts «Что нового» — история релизов (экран в настройках)
   version.ts   версия приложения (из package.json при сборке)
