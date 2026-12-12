@@ -2,17 +2,25 @@
 .score-header {
   display: flex;
   align-items: stretch;
-  gap: 28px;
-  padding: 0 4px;
+  gap: 10px;
 }
-/* Счёт пары — без карточки и рамки. */
+/* Счёт пары — мягкой карточкой; у тех, кто впереди, — подложка акцента. */
 .score-card {
   flex: 1;
   min-width: 0;
-  padding: 4px 0;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--dn-surface);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+.score-card--lead {
+  background: var(--dn-accent-soft);
+}
+/* На подложке акцента дорожка полосы — цветом карточки, иначе она сливается. */
+.score-card--lead .progress {
+  background: var(--dn-surface);
 }
 /* Отстающие — бледным только имя; цифры у обеих пар одинаково чёрные. */
 .score-card--trail b {

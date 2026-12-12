@@ -52,6 +52,15 @@ describe('записка: шапка и счёт', () => {
     expect(document.querySelectorAll('.score-card--trail')).toHaveLength(1);
   });
 
+  it('на полосе под счётом — что дала последняя сдача; без сдач и в оконченной партии кусков нет', () => {
+    const deltas = () => [...document.querySelectorAll('.score-card')].map((c) => c.querySelector('.progress__delta')?.getAttribute('data-delta') ?? null);
+    openSheet({ hands: [hands.made(), hands.bait()] }); // бэйт «Мы»: всё ушло «Вы»
+    expect(deltas()).toEqual([null, 'up']);
+    cleanup();
+    openSheet();
+    expect(deltas()).toEqual([null, null]);
+  });
+
   it('точки бэйтов считаются от правила «с какого бэйта штраф»', () => {
     openSheet({ rules: rulesWith({ baitPenaltyFrom: 2 }), hands: [hands.bait(), hands.bait(), hands.bait()] });
     expect(screen.getByRole('img', { name: 'Бэйтов: 3 из 2' })).toBeTruthy();

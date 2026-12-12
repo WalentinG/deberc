@@ -1,5 +1,5 @@
 import { tr } from '../i18n';
-import { pointsNeeded, type MatchState } from '../domain/scoring';
+import { computeMatch, pointsNeeded, type MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { MarkIcon } from './marks/Mark';
 import { SantaHat } from './Decor';
@@ -40,8 +40,9 @@ export function ProgressBar({ value, target, lead, from }: { value: number; targ
 }
 
 /**
- * Шапка записки: счёт двух пар без рамок — имя и бэйты, крупный счёт, полоса прогресса, «ещё N».
- * Кто впереди — видно по цветной полосе; у отстающей пары счёт приглушён.
+ * Шапка записки: счёт двух пар карточками — имя и бэйты, крупный счёт, полоса прогресса, «ещё N».
+ * Кто впереди — карточка на мягкой подложке акцента и цветная полоса; у отстающей пары имя приглушено.
+ * На полосе видно, что дала последняя сдача: прибавка — зелёным куском, потеря — красным (как на вводе сдачи).
  * showNeeded — писать ли под счётом «ещё N» (в оконченной партии не показываем).
  * big — крупный счёт: карточки встают друг под другом. fill — ещё и растянуть их на всю свободную высоту
  * (режим «Авто» при свёрнутой истории); без fill высота постоянная.
@@ -51,6 +52,8 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
   // Синяя обводка — кто впереди по очкам; когда партия выиграна — у победителей.
   const needed = showNeeded ? pointsNeeded(state, match.rules.target) : null;
   const leader: TeamId | null = winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
+  // Счёт до последней сдачи — от него на полосе виден её вклад. Партия окончена — полоса без кусков.
+  const before = winner === null && match.hands.length > 0 ? computeMatch({ ...match, hands: match.hands.slice(0, -1) }).totals : null;
 
   return (
     <div className={big ? (fill ? 'score-header score-header--big score-header--fill' : 'score-header score-header--big') : 'score-header'}>
@@ -69,7 +72,7 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
               {winner !== t && <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />}
             </div>
             <div className="score-card__total">{totals[t]}</div>
-            <ProgressBar value={totals[t]} target={match.rules.target} lead={leader !== null && leader !== t ? false : true} />
+            <ProgressBar value={totals[t]} target={match.rules.target} lead={leader !== null && leader !== t ? false : true} from={before?.[t]} />
             {/* Под счётом — только «ещё N» (или победа): имена игроков не повторяем, пара и так названа сверху. */}
             {(winner !== null || needed) && (
               <div className={winner === t ? 'small score-card__won' : winner ? 'muted small score-card__lost' : 'muted small'}>

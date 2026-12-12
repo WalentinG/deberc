@@ -75,15 +75,13 @@
   flex: 1;
 }
 .score-header--big {
-  gap: 0;
+  gap: 10px;
 }
 .score-header--big .score-card {
   justify-content: center;
   gap: 10px;
-  padding: 18px 0;
-}
-.score-header--big .score-card + .score-card {
-  border-top: 1px solid var(--dn-separator);
+  padding: 18px 20px;
+  border-radius: 26px;
 }
 .score-header--big .score-card b {
   font-size: 20px;
