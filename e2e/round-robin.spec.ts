@@ -30,8 +30,10 @@ test.describe('круговая', () => {
       await expect(app.roundRobin.nextPairs.nth(2)).toContainText('ещё раз теми же');
     });
 
-    await test.step('предложенная пара: сразу новая партия с теми же правилами и расчётом', async () => {
+    await test.step('предложенная пара: стол, потом новая партия с теми же правилами и расчётом', async () => {
       await app.roundRobin.nextPairs.first().click();
+      // Стол для новых пар (порядок за столом в круговой — всегда), потом «Начать партию».
+      await app.page.getByRole('button', { name: app.t('Начать партию') }).click();
       await app.sheet.expectOpen();
       await app.sheet.expectTitle('До 301 · Клабор');
       await expect(app.roundRobin.line).toHaveText('Круговая · партия 2');

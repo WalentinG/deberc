@@ -23,6 +23,7 @@ test.describe('общий доступ', () => {
       await app.playHand('Вася·Петя', 162, 'Нет, записать так');
       await app.expectEnd('Победа «Вася·Петя»');
       await app.roundRobin.nextPairs.first().click();
+      await app.page.getByRole('button', { name: app.t('Начать партию') }).click();
       await app.sheet.expectOpen();
       await app.playHand('Петя·Коля', 100);
       await expect.poll(() => server.matches().length).toBe(2);

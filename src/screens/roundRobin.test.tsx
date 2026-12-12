@@ -43,8 +43,9 @@ describe('вход и «Новая круговая»', () => {
     expect(layouts.map((b) => b.textContent)).toEqual(['Вася·Петя — Дима·Коля', 'Вася·Дима — Петя·Коля', 'Вася·Коля — Петя·Дима']);
     expect(isOn(layouts[0]!)).toBe(true);
     await user.click(layouts[1]!);
-    expect(group('Первыми сдают').getAllByRole('button').map((b) => b.textContent)).toEqual(['Вася·Дима', 'Петя·Коля']);
-    await user.click(group('Первыми сдают').getByRole('button', { name: 'Петя·Коля' }));
+    // «Первыми сдают» парой больше нет — кто сдаёт первым, выбирают на столе.
+    expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Петя: сдаёт первым' }));
     await user.click(group('Играем до').getByRole('button', { name: '301' }));
     await user.click(button('Расчёт'));
     await user.click(group('Способ расчёта').getByRole('button', { name: 'За партию' }));
@@ -305,23 +306,22 @@ describe('«Порядок за столом» (только круговая)',
   const seats = () => [...document.querySelectorAll('.seating__seat')].map((b) => b.querySelector('.seating__name')!.textContent);
   const seat = (name: string) => screen.getByRole('button', { name: `${name}: сдаёт первым` });
 
-  it('по умолчанию выключен — как раньше: только «Первыми сдают», стола нет, в партии стола нет', async () => {
+  it('стол есть всегда (тумблера нет): «Первыми сдают» парой не спрашиваем, по умолчанию сдаёт первый игрок', async () => {
     const user = renderApp();
     await user.click(button('Круговая'));
     for (const [i, name] of PLAYERS.entries()) await typeName(user, i + 1, name);
-    expect(document.querySelector('.toggle[aria-label="Порядок за столом"]')!.getAttribute('aria-pressed')).toBe('false');
-    expect(screen.queryByTestId('seating')).toBeNull();
-    expect(group('Первыми сдают')).toBeTruthy();
+    expect(document.querySelector('.toggle[aria-label="Порядок за столом"]')).toBeNull();
+    expect(screen.getByTestId('seating')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();
     await user.click(button('Начать круговую'));
-    expect(latest().roundRobin!.table).toBeUndefined();
-    expect(screen.getByText('Сдача 1 · сдают Вася·Петя')).toBeTruthy();
+    expect(latest().roundRobin).toMatchObject({ table: [0, 2, 1, 3], dealer: 0 });
+    expect(screen.getByText('Сдача 1 · сдаёт Вася')).toBeTruthy();
   });
 
-  it('включили: стол на 4 места (партнёры напротив), «Поменять местами», нажали на игрока — он сдаёт; в записке — имя сдающего, дальше по часовой', async () => {
+  it('стол на 4 места (партнёры напротив), «Поменять местами», нажали на игрока — он сдаёт; в записке — имя сдающего, дальше по часовой', async () => {
     const user = renderApp();
     await user.click(button('Круговая'));
     for (const [i, name] of PLAYERS.entries()) await typeName(user, i + 1, name);
-    await user.click(document.querySelector('.toggle[aria-label="Порядок за столом"]') as HTMLElement);
     // Вася·Петя — Дима·Коля: по часовой Вася, Дима, Петя, Коля; сдаёт первым Вася. «Первыми сдают» — не нужно.
     expect(seats()).toEqual(['Вася', 'Дима', 'Петя', 'Коля']);
     expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();

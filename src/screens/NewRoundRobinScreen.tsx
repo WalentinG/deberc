@@ -7,8 +7,6 @@ import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StakeCard } from '../components/StakeCard';
 import { SeatingTable } from '../components/SeatingTable';
-import { Row } from '../components/List';
-import { Toggle } from '../components/Controls';
 import {
   defaultPlayerName,
   firstRoundRobinMatch,
@@ -23,7 +21,6 @@ import {
 } from '../domain/roundRobin';
 import { setTarget } from '../domain/rules';
 import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
-import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -57,7 +54,6 @@ export function NewRoundRobinScreen() {
   const userIds = draft.roundRobin.userIds ?? [null, null, null, null];
   const byId = new Map(people.map((p) => [p.id, p]));
   const names = players.map((p, i) => p.trim() || tr(defaultPlayerName(i)));
-  const pairs = layoutNames(names, layout);
   const isCustom = custom || !TARGETS.includes(rules.target);
   const stake = draft.stake ?? null;
   const unique = playersValid(names);
@@ -71,18 +67,10 @@ export function NewRoundRobinScreen() {
     setRr({ players: players.map((n, i) => (i === slot ? playerName(p) : n)), userIds: userIds.map((id, i) => (i === slot ? p.id : (id ?? null))) });
   };
 
-  // «Порядок за столом»: стол должен подходить выбранной паре (после смены пары — посадка по умолчанию).
+  // «Порядок за столом» — всегда: стол должен подходить выбранной паре (после смены пары — посадка по умолчанию).
   const seatingDraft = draft.roundRobin.seating;
   const seating =
-    seatingDraft && tableValid(LAYOUTS[layout]!, seatingDraft.table)
-      ? seatingDraft
-      : seatingDraft
-        ? { table: defaultTable(layout), dealer: LAYOUTS[layout]![firstDealer][0] }
-        : undefined;
-  const toggleSeating = (on: boolean) => {
-    haptic.tap();
-    setRr({ seating: on ? { table: defaultTable(layout), dealer: LAYOUTS[layout]![firstDealer][0] } : undefined });
-  };
+    seatingDraft && tableValid(LAYOUTS[layout]!, seatingDraft.table) ? seatingDraft : { table: defaultTable(layout), dealer: LAYOUTS[layout]![firstDealer][0] };
 
   const start = () => {
     if (!ready) return;
@@ -188,29 +176,10 @@ export function NewRoundRobinScreen() {
         })}
       </div>
 
-      {/* Без стола — как раньше: только пара, которая сдаёт первой. Со столом — первый сдающий выбирается на столе. */}
-      {!seating && (
-        <>
-          <div className="label">{tr('Первыми сдают')}</div>
-          <SegmentedControl<TeamId>
-            label={tr('Первыми сдают')}
-            value={firstDealer}
-            options={[
-              { value: 'A', label: pairs.A },
-              { value: 'B', label: pairs.B },
-            ]}
-            onChange={(v) => patchDraft({ firstDealer: v })}
-          />
-        </>
-      )}
-
-      <div className="card list">
-        <Row
-          label="Порядок за столом"
-          hint="кто где сидит и кто сдаёт первым — в записке будет имя сдающего"
-          right={<Toggle label={tr('Порядок за столом')} on={seating !== undefined} onChange={toggleSeating} />}
-        />
-        {seating && <SeatingTable players={names} layout={layout} seating={seating} onChange={(next) => setRr({ seating: next })} />}
+      {/* Кто где сидит и кто сдаёт первым — на столе (в записке будет имя сдающего). */}
+      <div className="label">{tr('Порядок за столом')}</div>
+      <div className="card card--pad" role="group" aria-label={tr('Порядок за столом')}>
+        <SeatingTable players={names} layout={layout} seating={seating} onChange={(next) => setRr({ seating: next })} />
       </div>
 
       <StakeCard stake={stake} onChange={(next) => patchDraft({ stake: next })} initial={lastStake ?? DEFAULT_STAKE} target={rules.target} />
