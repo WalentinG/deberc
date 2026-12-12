@@ -3680,6 +3680,8 @@ html.theme-newyear .screen {
   color: var(--dn-text);
 }
 .ledger-toggle {
+  /* Всегда справа — даже когда плашки «кто сдаёт» слева не видно. */
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
