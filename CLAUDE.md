@@ -26,8 +26,11 @@ MVP: только режим **2 на 2** (пара против пары), кл
 src/
   domain/      чистая логика игры: типы, правила-пресеты, подсчёт (без React!)
   themes/      токены тем и их применение (CSS-переменные --dn-*)
-  screens/     экраны (Home, NewMatch, Scoresheet, Hand, Settings, HelpScreens…)
-  store/       zustand-стор срезами: navigation (стек экранов, окна), matches (партии, сдачи, черновики), settings (настройки, тема), cloud, persist
+  screens/     экраны (Home, NewMatch, Scoresheet, Hand, Settings, HelpScreens…); lazy.tsx — редкие экраны, которые грузятся отдельно
+  screens/hand/ ввод сдачи по частям: handForm.ts (чистая логика), useHandForm.ts (состояние и действия), блоки (HandTop, WordBoard, PointsEntry…), тесты по блокам
+  styles/      стили по разделам (hand.css, ledger.css, buttons.css…); порядок каскада — в index.css, новые файлы только в конец
+  store/       zustand-стор срезами: navigation (стек экранов, окна), matches (партии, сдачи, черновики), settings (настройки, тема), cloud, persist;
+               appSettings.ts — тип настроек, значения нового пользователя и «не задано» (UNSET_SETTINGS, setting())
   telegram.ts  обёртка Telegram WebApp (BackButton, haptics, theme)
   changelog.ts «Что нового» — история релизов (экран в настройках)
   version.ts   версия приложения (из package.json при сборке)
@@ -40,11 +43,12 @@ src/
   cloud/       Telegram CloudStorage: codec (ключи и куски), merge (слияние), sync (фоновая синхронизация)
   components/  общие компоненты; Ledger — записка, marks/ — значки пометок
   test/        помощники тестов: строители данных, подготовка стора, рендер экранов
-e2e/           приёмочные тесты (Playwright): page objects в support/, матрица настроек
+e2e/           приёмочные тесты (Playwright): page objects по экранам в support/pages/, матрица настроек
 server/        API-сервер (Hono + Node + SQLite, Docker; опция — Cloudflare Workers): свой package.json и тесты — см. server/README.md
 docs/
   FEATURES.md  оглавление: что умеет приложение — по разделам в docs/features/ (читать и править только свой раздел)
-  TESTING.md   как устроены тесты и чек-лист «добавил настройку — добавь тесты»
+  ARCHITECTURE.md слои, где состояние, как добавить экран / настройку / правило
+  TESTING.md   команды и чек-лист «добавил настройку — добавь тесты»; подробности по темам — docs/testing/*.md
   SPEC.md      что делает приложение, экраны, решения
   RULES.md     как приложение считает очки (выжимка правил клабора)
   API.md       контракт API сервера: вход через Telegram, токен, ошибки
@@ -99,6 +103,21 @@ docs/
     `playwright.config.ts`, `package-lock.json`. Ставь `[e2e]` в релиз, когда менялся путь игрока
     (новый экран, навигация, ввод сдачи, итоги). В PR, по кнопке и раз в сутки (полная матрица) — всегда.
     Агентам: локально гонять только спеки по теме изменения, а не весь набор.
+
+## Какие файлы трогает типичная правка
+
+- **Косметика** (отступ, размер, цвет): один файл в `src/styles/` (класс ищи поиском) + строка в `src/changelog.ts` + версия.
+- **Текст / перевод:** строка в компоненте (`tr()`) + `src/i18n/uk/<раздел>.ts`.
+- **Ввод сдачи:** логика — `screens/hand/handForm.ts` (+ тест `handForm.test.ts`, без рендера); действие — `useHandForm.ts`;
+  вёрстка — один блок в `screens/hand/` (+ тест блока `entry/word/modes/editVoice.test.tsx`); e2e — `e2e/support/pages/hand.ts`.
+- **Простая настройка (тумблер):** поле в `AppSettings` + строка в `UNSET_SETTINGS` (`store/appSettings.ts`) + `<ToggleRow>` в
+  `SettingsScreen.tsx` + перевод + тест в `screens/settings.test.tsx`. В аналитику попадает сама.
+- **Настройка вида записки:** поле в `AppSettings` + `resolveLedgerView` (`components/ledgerView.ts`) + строка в
+  `analytics/settings.ts` + экран с превью в `MarksScreen.tsx`; варианты попадают в матрицы сами.
+- **Новый экран:** вариант в `Screen` (`store/navigation.ts`) + компонент в `screens/` + `case` в `App.tsx` (редкий экран —
+  ещё строка в `screens/lazy.tsx`) + стили в `src/styles/` + тест экрана; e2e — только для нового пути игрока.
+- **Правило подсчёта:** `domain/types.ts` (`Rules`) + `domain/rules.ts` (пресеты) + `domain/scoring.ts` с тестом в
+  `domain/*.test.ts` + тумблер в `RulesScreen.tsx` + `docs/RULES.md`.
 
 ## Команды
 

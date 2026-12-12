@@ -32,11 +32,12 @@ domain/             чистая логика игры (без React и стор
 
 ## Как добавить…
 
-- **Экран:** вариант в `Screen` (`store/navigation.ts`) → компонент в `screens/` → строка в реестре экранов (`App.tsx`) →
-  стили в `src/styles/<раздел>.css` → тест экрана; e2e — только если это новый путь игрока.
-- **Настройку:** поле в `AppSettings` (`store/settings.ts`) → чтение «не задано» в `resolve*` → строка в
-  `analytics/settings.ts: SETTING_VALUES` (TypeScript не соберёт без неё) → строка/экран в `SettingsScreen`/`MarksScreen`
-  → перевод → тест в `screens/settings.test.tsx`; варианты перечислимой настройки попадают в матрицы сами.
+- **Экран:** вариант в `Screen` (`store/navigation.ts`) → компонент в `screens/` → `case` в `App.tsx` (редкий экран — через
+  `screens/lazy.tsx`, он грузится отдельным файлом) → стили в `src/styles/<раздел>.css` → тест экрана; e2e — только для нового пути игрока.
+- **Настройку:** поле в `AppSettings` (`store/appSettings.ts`). Простая (тумблер) — строка в `UNSET_SETTINGS` там же и
+  `<ToggleRow>` в `SettingsScreen`; в аналитику попадает сама. Со своей логикой (вид записки, серии) — `resolve*` рядом
+  с логикой, строка в `analytics/settings.ts: SETTING_VALUES` (TypeScript не соберёт без неё), экран с превью в `MarksScreen`.
+  Перевод, тест в `screens/settings.test.tsx`; варианты перечислимой настройки попадают в матрицы сами.
 - **Правило подсчёта:** поле в `Rules` (`domain/types.ts`) + пресеты (`domain/rules.ts`) → `domain/scoring.ts`/`match.ts`
   с тестом в `domain/*.test.ts` → тумблер в `RulesScreen` → `docs/RULES.md`.
 - **Строку интерфейса:** по-русски в `tr()`/`t()`, перевод — в `src/i18n/uk/<раздел>.ts`.
