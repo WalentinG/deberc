@@ -39,11 +39,11 @@ describe('Настройки: меню', () => {
     // Цель партии выбирается только в «Новой партии» — в настройках её нет.
     expect(screen.queryByText('Играем до')).toBeNull();
     expect(row('Формат счёта').textContent).toContain('Прибавка над итогом');
-    expect(row('Значки').textContent).toContain('Линейные');
-    expect(row('Шрифт').textContent).toContain('Системный');
+    expect(row('Значки').textContent).toContain('Игривые');
+    expect(row('Шрифт').textContent).toContain('Neucha');
     expect(row('Расположение цифр').textContent).toContain('По центру');
     expect(row('Кто сдавал').textContent).toContain('Номером сбоку');
-    expect(row('Оформление').textContent).toContain('Новогодняя');
+    expect(row('Оформление').textContent).toContain('Как в Telegram');
     // В CI к версии дописывается коммит: «версия 0.19.4 (cd1f055)».
     expect(screen.getByText((text) => text.startsWith(`Klabor · версия ${APP_VERSION}`))).toBeTruthy();
   });
@@ -57,7 +57,7 @@ describe('Настройки: меню', () => {
 
   it.each([
     ['Вибрация при записи', 'haptics', true],
-    ['Своя цифровая клавиатура', 'showKeypad', false],
+    ['Своя цифровая клавиатура', 'showKeypad', true],
     ['Голосовой ввод', 'voiceInput', false],
     ['Спрашивать перед «Отменить»', 'confirmUndo', false],
   ] as const)('тумблер «%s» меняет настройку %s', async (label, key, initial) => {
@@ -86,13 +86,15 @@ describe('Настройки: меню', () => {
     expect(screen.getByText('не поддерживается на этом устройстве')).toBeTruthy();
   });
 
-  it('«Экран не гаснет в партии»: по умолчанию выключено; включили — экран держится только в записке незаконченной партии', async () => {
+  it('«Экран не гаснет в партии»: у нового игрока включено; выключили и включили — экран держится только в записке незаконченной партии', async () => {
     const request = vi.fn(async () => ({ release: vi.fn(async () => {}) }));
     Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
     try {
       const matchId = seedMatch({ hands: [hands.made()] });
       const user = renderApp({ name: 'settings' });
-      expect(isOn(toggle('Экран не гаснет в партии'))).toBe(false);
+      expect(isOn(toggle('Экран не гаснет в партии'))).toBe(true);
+      await user.click(toggle('Экран не гаснет в партии'));
+      expect(store().settings.keepAwake).toBe(false);
       await user.click(toggle('Экран не гаснет в партии'));
       expect(store().settings.keepAwake).toBe(true);
       expect(request).not.toHaveBeenCalled();
@@ -230,7 +232,7 @@ describe('Вид записки: формат', () => {
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
     await user.click(group('Тема превью').getByRole('button', { name: 'Тёмная' }));
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
-    expect(store().themeId).toBe('newyear');
+    expect(store().themeId).toBe('telegram');
   });
 
   it('превью открывается в текущей схеме приложения: выбрана «Тёмная» — и превью тёмное', () => {
@@ -831,7 +833,7 @@ describe('Настройки: сбросить к исходным', () => {
   it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчёт', async () => {
     setSettings({ colorScheme: 'dark', ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
     act(() => {
-      useStore.getState().setTheme('telegram');
+      useStore.getState().setTheme('dark');
       useStore.getState().setDefaultRules(rulesWith({ target: 501 }));
     });
     const user = renderApp({ name: 'settings' });
@@ -847,7 +849,7 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.scoreHeader).toBeUndefined();
     expect(s.settings.hiddenMarks).toBeUndefined();
     expect(s.settings.haptics).toBe(true);
-    expect(s.themeId).toBe('newyear'); // тема по умолчанию — «Новогодняя»
+    expect(s.themeId).toBe('telegram'); // тема по умолчанию — «Как в Telegram»
     expect(s.settings.colorScheme).toBe('auto');
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
@@ -893,12 +895,14 @@ describe('Кто сдавал → «Кто сдаёт следующим»', () 
 describe('Вид записки → «Ввод сдачи»', () => {
   it('внутри выбор «Комбинациями / Номером игры» и живой пример ввода с раскрытием «•••»', async () => {
     const user = renderApp({ name: 'settings' });
-    expect(row('Ввод сдачи').textContent).toContain('Комбинациями');
+    expect(row('Ввод сдачи').textContent).toContain('Номером игры');
     await user.click(row('Ввод сдачи'));
     expect(currentScreen()).toEqual({ name: 'wordInput' });
-    // По умолчанию — комбинациями: как в сдаче — две колонки, у каждой пары терц, полтина, белла.
     const preview = () => within(screen.getByTestId('word-preview'));
     const board = () => screen.getByTestId('word-preview');
+    // Комбинациями: как в сдаче — две колонки, у каждой пары терц, полтина, белла.
+    await user.click(group('Как вводить за слово').getByRole('button', { name: 'Комбинациями' }));
+    expect(store().settings.wordInput).toBe('combos');
     expect(within(board()).getAllByRole('button', { name: 'Терц 20' })).toHaveLength(2);
     expect(within(board()).getAllByRole('button', { name: 'Белла 20' })).toHaveLength(2);
     await user.click(within(board()).getAllByRole('button', { name: 'Терц 20' })[1]!);

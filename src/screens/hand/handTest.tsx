@@ -4,12 +4,21 @@ import { type HandInput, type Rules } from '../../domain/types';
 import { klabor } from '../../test/builders';
 import { App } from '../../App';
 import { useStore } from '../../store';
-import { openScreen, seedMatch } from '../../test/store';
+import { openScreen, resetStore, seedMatch } from '../../test/store';
 import { button, matchById, queryButton, renderApp, screen, within } from '../../test/ui';
 
 // Экран «Ввод сдачи»: что видит и что может игрок при разных правилах и режимах.
 // Сами очки считает домен — здесь проверяем, что экран правильно собирает ввод и показывает подсказки.
 
+
+/**
+ * Чистый стор для тестов ввода сдачи. Новый пользователь вводит «за слово» номером игры на своей клавиатуре —
+ * а эти тесты проверяют и ввод комбинациями на клавиатуре телефона, поэтому начинают с него (остальное — как у нового).
+ */
+export function freshHand(): void {
+  resetStore();
+  useStore.setState((s) => ({ settings: { ...s.settings, wordInput: 'combos', showKeypad: false } }));
+}
 
 /** Открывает ввод новой сдачи в партии с заданными правилами и уже сыгранными сдачами. */
 export function openHand(rules: Rules = klabor, played: Partial<HandInput>[] = []) {

@@ -125,8 +125,8 @@ export function deriveTokens(base: BaseTokens): ThemeTokens {
 
 /** «Как в Telegram»: следует за темой Telegram, с фолбэком для браузера. */
 export const TELEGRAM_THEME_ID = 'telegram';
-/** Тема по умолчанию (новая установка и «Сбросить настройки»): «Новогодняя». */
-export const DEFAULT_THEME_ID = 'newyear';
+/** Тема по умолчанию (новая установка и «Сбросить настройки»): «Как в Telegram». */
+export const DEFAULT_THEME_ID = TELEGRAM_THEME_ID;
 /**
  * Номер разового сброса темы на тему по умолчанию. Сохранения и облако с меньшим номером (`settings.themeReset`)
  * получают тему по умолчанию один раз; дальше выбор игрока сохраняется. Поднять — сбросить тему всем ещё раз.

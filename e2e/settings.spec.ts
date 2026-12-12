@@ -320,7 +320,7 @@ test.describe('вид записки', () => {
 });
 
 test.describe('оформление', () => {
-  test('«Новогодняя» — по умолчанию; применяется сразу, сохраняется и видна: шапочки, снег, гирлянда', async ({ app }) => {
+  test('«Новогодняя»: применяется сразу, сохраняется и видна: шапочки, снег, гирлянда', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'light' });
     await app.open({ matches: [sample()] });
     await expect(app.page.locator('html')).toHaveClass(/theme-newyear/);

@@ -11,7 +11,7 @@ import { setting, UNSET_SETTINGS, type AppSettings, type SimpleSetting } from '.
 import type { PropValue, Props } from './core';
 
 /** Служебные поля настроек: не настройки игрока — не отслеживаем. */
-export const INTERNAL_SETTINGS = ['lastStake', 'themeReset', 'nextDealerReset', 'seenVersion', 'showScoreHeader', 'showDealer'] as const;
+export const INTERNAL_SETTINGS = ['lastStake', 'themeReset', 'nextDealerReset', 'settingsReset', 'seenVersion', 'showScoreHeader', 'showDealer'] as const;
 type InternalKey = (typeof INTERNAL_SETTINGS)[number];
 export type TrackedSettingKey = Exclude<keyof AppSettings, InternalKey>;
 

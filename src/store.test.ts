@@ -9,6 +9,7 @@ import { settlement } from './domain/stake';
 import { joinPlayers, useStore } from './store';
 import { input, klabor, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 import { resetStore } from './test/store';
+import { defaultSettings } from './store/appSettings';
 import { knownSchemeMode } from './themes/themes';
 
 const STORAGE_KEY = 'deberts-notes';
@@ -26,19 +27,24 @@ describe('значения по умолчанию', () => {
     expect(s.settings).toEqual({
       haptics: true,
       confirmUndo: false,
-      showKeypad: false,
-      markStyle: 'line',
+      showKeypad: true,
+      wordInput: 'game',
+      markStyle: 'playful',
       ledgerFormat: 'stacked',
+      ledgerFont: 'neucha',
       ledgerAlign: 'center',
       dealerStyle: 'number',
       fullscreen: true,
+      keepAwake: true,
+      seriesEnabled: false,
       colorScheme: 'auto',
       themeReset: 1,
       showNextDealer: true,
       nextDealerReset: 1,
+      settingsReset: 1,
     });
-    // Тема по умолчанию — «Новогодняя».
-    expect(s.themeId).toBe('newyear');
+    // Тема по умолчанию — «Как в Telegram».
+    expect(s.themeId).toBe('telegram');
     expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
     expect(s.defaultRules).not.toBe(DEFAULT_PRESET.rules);
     expect(s.matches).toEqual([]);
@@ -239,7 +245,7 @@ describe('партии и сдачи', () => {
   it('настройки меняются по одной', () => {
     store().patchSettings({ ledgerFormat: 'paper' });
     store().patchSettings({ confirmUndo: true });
-    expect(store().settings).toMatchObject({ ledgerFormat: 'paper', confirmUndo: true, haptics: true, markStyle: 'line' });
+    expect(store().settings).toMatchObject({ ledgerFormat: 'paper', confirmUndo: true, haptics: true, markStyle: 'playful' });
     store().setTheme('newyear');
     expect(store().themeId).toBe('newyear');
   });
@@ -265,8 +271,15 @@ describe('сохранение (localStorage)', () => {
   });
 
   /** Кладёт в localStorage «старое» сохранение и перечитывает стор, как при запуске приложения. */
-  async function loadSaved(state: Record<string, unknown>) {
+  /** Сохранение до разового сброса всех настроек (SETTINGS_RESET) — как есть, без отметки. */
+  async function loadBeforeReset(state: Record<string, unknown>) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 1 }));
+    await useStore.persist.rehydrate();
+  }
+  /** То же, но с отметкой сброса: проверяем чтение старых полей, а не сам сброс. */
+  async function loadSaved(state: Record<string, unknown>) {
+    const marked = state.settings ? { ...state, settings: { settingsReset: 1, ...(state.settings as object) } } : state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: marked, version: 1 }));
     await useStore.persist.rehydrate();
   }
 
@@ -330,10 +343,41 @@ describe('сохранение (localStorage)', () => {
     expect(view.markStyle).toBe('fill');
   });
 
-  it('разовый сброс темы: старое сохранение (без themeReset) получает «Новогоднюю», остальные настройки — как были', async () => {
+  it('разовый сброс всех настроек: сохранение без settingsReset получает настройки нового игрока; язык, расчёт, статистика и партии — как были', async () => {
     const before = Date.now();
-    await loadSaved({ themeId: 'telegram', settings: { haptics: false, confirmUndo: true, ledgerFormat: 'paper' }, settingsAt: 5 });
+    const lastStake = { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' };
+    const old = { id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', finishedAt: null, hands: [] };
+    await loadBeforeReset({
+      matches: [old],
+      themeId: 'newyear',
+      defaultRules: { ...klabor, target: 501 },
+      settings: { haptics: false, confirmUndo: true, showKeypad: false, wordInput: 'combos', markStyle: 'line', ledgerFormat: 'paper', ledgerFont: 'mono',
+        ledgerAlign: 'left', newestFirst: true, scoreHeader: 'big', dealerStyle: 'off', fullscreen: false, keepAwake: false, voiceInput: true, seriesEnabled: true,
+        colorScheme: 'dark', hiddenMarks: ['bella'], themeReset: 1, nextDealerReset: 1, language: 'uk', seenVersion: '0.80.0', lastStake, analytics: false },
+      settingsAt: 5,
+    });
+    const s = store();
+    expect(s.settings).toEqual({ ...defaultSettings(), language: 'uk', seenVersion: '0.80.0', lastStake, analytics: false });
+    expect(s.themeId).toBe('telegram');
+    expect(s.defaultRules).toEqual(DEFAULT_PRESET.rules);
+    expect(s.matches.map((m) => m.id)).toEqual(['old']);
+    // Время настроек — сейчас: старые настройки из облака сброс не перебьют.
+    expect(s.settingsAt).toBeGreaterThanOrEqual(before);
+    expect((saved().state.settings as { settingsReset?: number }).settingsReset).toBe(1);
+  });
+
+  it('сброс всех настроек — один раз: после него выбор игрока сохраняется', async () => {
+    const settings = { ...defaultSettings(), wordInput: 'combos', showKeypad: false, markStyle: 'fill' };
+    await loadBeforeReset({ themeId: 'newyear', settings, settingsAt: 5 });
+    expect(store().settings).toEqual(settings);
     expect(store().themeId).toBe('newyear');
+    expect(store().settingsAt).toBe(5);
+  });
+
+  it('разовый сброс темы: старое сохранение (без themeReset) получает тему по умолчанию, остальные настройки — как были', async () => {
+    const before = Date.now();
+    await loadSaved({ themeId: 'dark', settings: { haptics: false, confirmUndo: true, ledgerFormat: 'paper' }, settingsAt: 5 });
+    expect(store().themeId).toBe('telegram');
     expect(store().settings).toMatchObject({ haptics: false, confirmUndo: true, ledgerFormat: 'paper', themeReset: 1 });
     // Время настроек — сейчас: старые настройки из облака тему не перебьют.
     expect(store().settingsAt).toBeGreaterThanOrEqual(before);
@@ -356,6 +400,7 @@ describe('сохранение (localStorage)', () => {
   it('сохранение без части разделов: недостающее — по умолчанию', async () => {
     await loadSaved({ themeId: 'newyear' });
     expect(store().themeId).toBe('newyear');
+    expect(store().settings).toEqual(defaultSettings());
     expect(store().matches).toEqual([]);
     expect(store().defaultRules).toEqual(DEFAULT_PRESET.rules);
     expect(store().settings.haptics).toBe(true);

@@ -1,10 +1,11 @@
+import { defaultSettings } from '../../store/appSettings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hands, klabor, rulesWith } from '../../test/builders';
 import { seedMatch, setSettings } from '../../test/store';
 import { button, currentScreen, freshApp, group, isOn, matchById, renderApp, screen, within } from '../../test/ui';
-import { openHand, renderHand, openEdit, points, title, line, result, hint, saveButton, top, word, chip } from './handTest';
+import { openHand, renderHand, openEdit, points, title, line, result, hint, saveButton, top, word, chip, freshHand } from './handTest';
 
-beforeEach(freshApp);
+beforeEach(freshHand);
 
 describe('обычная сдача', () => {
   it('пока очки не введены — записать нельзя', () => {
@@ -318,7 +319,8 @@ describe('ограничения ввода очков', () => {
     expect(points().value).toBe('');
   });
 
-  it('без настройки своей клавиатуры нет — цифровая клавиатура телефона', () => {
+  it('у нового игрока своя клавиатура включена; выключили — цифровая клавиатура телефона', () => {
+    expect(defaultSettings().showKeypad).toBe(true);
     openHand();
     expect(screen.queryByRole('group', { name: 'Цифры' })).toBeNull();
     expect(points().inputMode).toBe('numeric');

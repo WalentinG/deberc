@@ -33,6 +33,23 @@ export interface SavedState {
   defaultRules?: Rules;
 }
 
+/** Настройки, на которых идут сценарии (см. App.open): прежний набор нового игрока — до 0.84.0. */
+export const E2E_SETTINGS: Partial<AppSettings> = {
+  haptics: true,
+  confirmUndo: false,
+  showKeypad: false,
+  markStyle: 'line',
+  ledgerFormat: 'stacked',
+  ledgerAlign: 'center',
+  dealerStyle: 'number',
+  fullscreen: true,
+  colorScheme: 'auto',
+  themeReset: 1,
+  showNextDealer: true,
+  nextDealerReset: 1,
+  settingsReset: 1,
+};
+
 /** Всё приложение глазами игрока. */
 export class App {
   readonly dialogs: Dialogs;
@@ -64,11 +81,29 @@ export class App {
     this.profile = new ProfilePage(page);
   }
 
-  /** Открывает приложение. saved — что «уже лежит» в памяти телефона (партии, настройки, тема). */
+  /**
+   * Открывает приложение. saved — что «уже лежит» в памяти телефона (партии, настройки, тема).
+   * Сценарии идут на настройках E2E_SETTINGS (ввод комбинациями, клавиатура телефона, серии включены) — так они
+   * проходят и ввод комбинациями; что видит совсем новый игрок — openAsNewPlayer и e2e/new-player.spec.ts.
+   */
   async open(saved?: SavedState) {
     await this.page.goto('/');
+    // Отметка разового сброса (settingsReset): без неё приложение заменит настройки сценария настройками нового игрока.
+    const state: SavedState = {
+      ...saved,
+      settings: saved?.settings ? { settingsReset: 1, ...(saved.themeId ? {} : { themeReset: 1 }), ...saved.settings } : E2E_SETTINGS,
+      themeId: saved?.themeId ?? 'newyear',
+    };
+    await this.page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORAGE_KEY, JSON.stringify({ state, version: 1 })]);
+    await this.page.reload();
+    await this.home.expectOpen();
+  }
+
+  /** Первый запуск: в памяти телефона ничего нет (saved — сохранение прошлой версии, как есть, без отметок). */
+  async openAsNewPlayer(saved?: SavedState) {
+    await this.page.goto('/');
     if (saved) {
-      await this.page.evaluate(([key, state]) => localStorage.setItem(key!, state!), [STORAGE_KEY, JSON.stringify({ state: saved, version: 1 })]);
+      await this.page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [STORAGE_KEY, JSON.stringify({ state: saved, version: 1 })]);
       await this.page.reload();
     }
     await this.home.expectOpen();

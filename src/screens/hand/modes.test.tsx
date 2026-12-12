@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Rules } from '../../domain/types';
 import { hands, klabor, rulesWith } from '../../test/builders';
-import { button, currentScreen, freshApp, group, isOn, queryButton, renderApp, screen, within } from '../../test/ui';
-import { openHand, openEdit, points, title, line, result, hint, saveButton, word, chip, toggle, toggleOn, readOnlyPoints } from './handTest';
+import { button, currentScreen, group, isOn, queryButton, renderApp, screen, within } from '../../test/ui';
+import { openHand, openEdit, points, title, line, result, hint, saveButton, word, chip, toggle, toggleOn, readOnlyPoints, freshHand } from './handTest';
 
-beforeEach(freshApp);
+beforeEach(freshHand);
 
 describe('«Похоже на лыжу»: все очки в картах у одной команды, а лыжа не отмечена', () => {
   const skiDialog = (team: string) => within(screen.getByRole('alertdialog', { name: `Лыжа у «${team}»?` }));

@@ -189,6 +189,7 @@ describe('украинский интерфейс: ключевые экраны
   });
 
   it('ввод сдачи: подсказки о комбинациях', async () => {
+    setSettings({ wordInput: 'combos' });
     const matchId = seedUk({ rules: rulesWith({ hundred: true }) });
     const user = openUk({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
     const teamChips = (i: number) => [...document.querySelectorAll('.combo-team')][i]!.querySelectorAll<HTMLElement>('.chip');

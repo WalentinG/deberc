@@ -4,7 +4,7 @@ import { rulesDiff, settingsDiff, snake } from '../analytics/settings';
 import { DEFAULT_PRESET } from '../domain/rules';
 import type { Rules, Stake } from '../domain/types';
 import { DEFAULT_THEME_ID } from '../themes/themes';
-import { defaultSettings, type AppSettings } from './appSettings';
+import { defaultSettings, freshPrefs, type AppSettings } from './appSettings';
 import type { Slice } from './state';
 
 /** Последний использованный расчёт — в настройках: вместе с ними сохраняется и уходит в облако. */
@@ -49,19 +49,7 @@ export const createSettings: Slice<SettingsSlice> = (set, get) => ({
   },
   resetSettings: () => {
     track('settings_reset');
-    set((s) => ({
-      // Язык, «Что нового», последний расчёт и выбор про статистику — не настройки вида: их не трогаем. Партии тоже.
-      settings: {
-        ...defaultSettings(),
-        language: s.settings.language,
-        seenVersion: s.settings.seenVersion,
-        lastStake: s.settings.lastStake,
-        ...(s.settings.analytics !== undefined ? { analytics: s.settings.analytics } : {}),
-      },
-      themeId: DEFAULT_THEME_ID,
-      defaultRules: { ...DEFAULT_PRESET.rules },
-      settingsAt: Date.now(),
-    }));
+    set((s) => ({ ...freshPrefs(s.settings), settingsAt: Date.now() }));
   },
   setTheme: (themeId) => {
     const from = get().themeId;

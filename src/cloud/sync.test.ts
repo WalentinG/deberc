@@ -8,7 +8,7 @@ import { telegramCloud } from './telegramCloud';
 import { storeHost } from './index';
 import { useStore } from '../store';
 
-const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, nextDealerReset: 1 }, defaultRules: klabor };
+const prefs = { themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, nextDealerReset: 1, settingsReset: 1 }, defaultRules: klabor };
 const snap = (over: Partial<Snapshot> = {}): Snapshot => ({ matches: [], deleted: {}, prefs, prefsAt: 0, ...over });
 const m = (id: string, over: Partial<Match> = {}) => match([{}], { id, ...over });
 
@@ -324,17 +324,28 @@ describe('стор приложения ↔ облако', () => {
     sync2.stop();
   });
 
-  it('облако от версии до сброса темы (без themeReset) не возвращает старую тему — остаётся «Новогодняя»', async () => {
-    const old = { ...prefs, settings: { haptics: false, confirmUndo: false } };
+  it('облако от версии до сброса темы (без themeReset) не возвращает старую тему — остаётся тема по умолчанию', async () => {
+    const old = { ...prefs, themeId: 'newyear', settings: { haptics: false, confirmUndo: false, settingsReset: 1 } };
     const c = fakeCloud(encode(snap({ prefs: old, prefsAt: Date.now() + 1000 })));
     const sync = createCloudSync(c.cloud, storeHost);
     await sync.pull();
-    expect(useStore.getState().themeId).toBe('newyear');
+    expect(useStore.getState().themeId).toBe('telegram');
+    sync.stop();
+  });
+
+  it('облако от версии до сброса всех настроек (без settingsReset) не возвращает старые настройки', async () => {
+    const old = { themeId: 'dark', settings: { haptics: false, confirmUndo: true, themeReset: 1, nextDealerReset: 1, wordInput: 'combos', showKeypad: false }, defaultRules: { ...klabor, target: 501 } };
+    const c = fakeCloud(encode(snap({ prefs: old as never, prefsAt: Date.now() + 1000 })));
+    const sync = createCloudSync(c.cloud, storeHost, { debounceMs: 1000 });
+    await sync.pull();
+    expect(useStore.getState().themeId).toBe('telegram');
+    expect(useStore.getState().settings).toMatchObject({ haptics: true, wordInput: 'game', showKeypad: true, settingsReset: 1 });
+    expect(useStore.getState().defaultRules.target).toBe(1001);
     sync.stop();
   });
 
   it('облако от версии до включения «Кто сдаёт следующим» (без nextDealerReset) не выключает его обратно', async () => {
-    const old = { ...prefs, settings: { haptics: false, confirmUndo: false, themeReset: 1, showNextDealer: false } };
+    const old = { ...prefs, settings: { haptics: false, confirmUndo: false, themeReset: 1, settingsReset: 1, showNextDealer: false } };
     const c = fakeCloud(encode(snap({ prefs: old, prefsAt: Date.now() + 1000 })));
     const sync = createCloudSync(c.cloud, storeHost);
     await sync.pull();

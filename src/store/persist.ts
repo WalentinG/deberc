@@ -3,7 +3,7 @@
 import type { PersistOptions } from 'zustand/middleware';
 import type { Match } from '../domain/types';
 import { knownThemeId, withThemeReset } from '../themes/themes';
-import { withNextDealerOn } from './appSettings';
+import { withNextDealerOn, withSettingsReset } from './appSettings';
 import type { State } from './state';
 
 type Saved = Pick<State, 'matches' | 'deleted' | 'shared' | 'people' | 'settingsAt' | 'themeId' | 'settings' | 'defaultRules'>;
@@ -21,7 +21,10 @@ export const persistOptions: PersistOptions<State, Saved> = {
     const loaded = { ...current, ...saved, themeId: knownThemeId(saved.themeId ?? current.themeId) };
     const themed = withThemeReset({ themeId: loaded.themeId, settings: loaded.settings });
     // Разовое включение «Кто сдаёт следующим» всем (NEXT_DEALER_RESET); дальше выбор игрока сохраняется.
-    const reset = { ...themed, settings: withNextDealerOn(themed.settings) };
+    const dealer = { ...themed, settings: withNextDealerOn(themed.settings) };
+    // Разовый сброс всех настроек к значениям нового пользователя (SETTINGS_RESET) — только у сохранений: новая
+    // установка и так с ними. Язык, расчёт и выбор про статистику остаются.
+    const reset = persisted ? withSettingsReset({ ...dealer, defaultRules: loaded.defaultRules }) : dealer;
     return reset.settings === loaded.settings ? loaded : { ...loaded, ...reset, settingsAt: Date.now() };
   },
   // Навигацию не сохраняем — после перезапуска открываемся на главной.

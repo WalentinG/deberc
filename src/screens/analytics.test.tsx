@@ -39,7 +39,7 @@ describe('настройки → setting_changed', () => {
     await user.click(screen.getByRole('button', { name: /Новые сверху/ }));
     expect(a.of('setting_changed')).toContainEqual({ key: 'newest_first', value: true, from: false });
     store().setTheme('dark');
-    expect(a.of('setting_changed')).toContainEqual({ key: 'theme', value: 'dark', from: 'newyear' });
+    expect(a.of('setting_changed')).toContainEqual({ key: 'theme', value: 'dark', from: 'telegram' });
   });
 
   it('служебные поля («Что нового» просмотрен) — не настройка', async () => {
@@ -101,7 +101,7 @@ describe('партии и сдачи', () => {
     await user.type(points('Зорро'), '100');
     await user.click(button('Записать'));
     expect(a.of('hand_recorded')).toEqual([
-      { mode: 'normal', outcome: 'made', ski: false, combos: 0, bella: false, input: 'system', hand_no: 1, penalty_with_score: false, won_match: false },
+      { mode: 'normal', outcome: 'made', ski: false, combos: 0, bella: false, input: 'keypad', hand_no: 1, penalty_with_score: false, won_match: false },
     ]);
 
     // Экраны — по стеку навигации.

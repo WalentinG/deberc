@@ -10,8 +10,9 @@ import type { Lang } from '../i18n';
 import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat, type ScoreHeaderMode } from '../components/ledgerView';
 import { type HideableMark, type MarkStyle } from '../components/marks/icons';
 import type { SeriesAutoClose } from '../domain/series';
-import type { Stake } from '../domain/types';
-import { THEME_RESET, type SchemeMode } from '../themes/themes';
+import { DEFAULT_PRESET } from '../domain/rules';
+import type { Rules, Stake } from '../domain/types';
+import { DEFAULT_THEME_ID, THEME_RESET, type SchemeMode } from '../themes/themes';
 
 /** Номер разового включения «Кто сдаёт следующим» всем. Поднять — включить всем ещё раз. */
 export const NEXT_DEALER_RESET = 1;
@@ -20,6 +21,13 @@ export function withNextDealerOn<S extends { showNextDealer?: boolean; nextDeale
   if ((settings.nextDealerReset ?? 0) >= NEXT_DEALER_RESET) return settings;
   return { ...settings, showNextDealer: true, nextDealerReset: NEXT_DEALER_RESET };
 }
+
+/**
+ * Номер разового сброса ВСЕХ настроек к значениям нового пользователя (0.84.0: владелец выбрал новый набор и
+ * попросил проставить его всем). Сохранения и облако с меньшим номером сбрасываются один раз; дальше выбор игрока
+ * сохраняется. Поднять — сбросить всем ещё раз.
+ */
+export const SETTINGS_RESET = 1;
 
 export interface AppSettings {
   /** Вибрация при записи сдачи. */
@@ -56,6 +64,8 @@ export interface AppSettings {
   showNextDealer?: boolean;
   /** Разовое включение «Кто сдаёт следующим» всем (0.71.0) уже применено. */
   nextDealerReset?: number;
+  /** Какой разовый сброс всех настроек уже применён (см. SETTINGS_RESET). */
+  settingsReset?: number;
   /** Расположение цифр в записке. Не задано — слева. */
   ledgerAlign?: LedgerAlign;
   /** Последний расчёт, с которым играли, — его предлагаем, когда расчёт включают в новой партии. */
@@ -90,23 +100,59 @@ export interface AppSettings {
   analytics?: boolean;
 }
 
-/** Настройки нового пользователя — к ним же возвращает «Сбросить настройки». */
-/** Настройки нового пользователя (выбраны владельцем: прибавка над итогом, цифры по центру, линейные значки,
- *  сдававшие — номером сбоку, полноэкранный режим). У старых сохранений незаданное поле читается как раньше. */
+/** Настройки нового пользователя — к ним же возвращают «Сбросить настройки» и разовый сброс SETTINGS_RESET.
+ *  Набор выбран владельцем (0.84.0): ввод сдачи номером игры, своя клавиатура, игривые значки, шрифт Neucha,
+ *  цифры по центру, сдававшие — номером сбоку, полный экран, экран не гаснет, серии выключены.
+ *  Тема — DEFAULT_THEME_ID («Как в Telegram»). У старых сохранений незаданное поле читается как раньше. */
 export const defaultSettings = (): AppSettings => ({
   haptics: true,
   confirmUndo: false,
-  showKeypad: false,
-  markStyle: 'line',
+  showKeypad: true,
+  wordInput: 'game',
+  markStyle: 'playful',
   ledgerFormat: DEFAULT_LEDGER_FORMAT,
+  ledgerFont: 'neucha',
   ledgerAlign: 'center',
   dealerStyle: 'number',
   fullscreen: true,
+  keepAwake: true,
+  seriesEnabled: false,
   colorScheme: 'auto',
   themeReset: THEME_RESET,
   showNextDealer: true,
   nextDealerReset: NEXT_DEALER_RESET,
+  settingsReset: SETTINGS_RESET,
 });
+
+interface Prefs {
+  themeId: string;
+  settings: AppSettings;
+  defaultRules: Rules;
+}
+
+/**
+ * Всё к значениям нового пользователя: вид записки, оформление, правила по умолчанию. Язык, «Что нового», последний
+ * расчёт и выбор про статистику — не настройки вида: их не трогаем.
+ */
+export function freshPrefs(settings: AppSettings): Prefs {
+  return {
+    settings: {
+      ...defaultSettings(),
+      ...(settings.language !== undefined ? { language: settings.language } : {}),
+      ...(settings.seenVersion !== undefined ? { seenVersion: settings.seenVersion } : {}),
+      ...(settings.lastStake !== undefined ? { lastStake: settings.lastStake } : {}),
+      ...(settings.analytics !== undefined ? { analytics: settings.analytics } : {}),
+    },
+    themeId: DEFAULT_THEME_ID,
+    defaultRules: { ...DEFAULT_PRESET.rules },
+  };
+}
+
+/** Сохранение без отметки SETTINGS_RESET (или со старой) — разово получает настройки нового пользователя. */
+export function withSettingsReset<P extends Prefs>(prefs: P): P {
+  if ((prefs.settings?.settingsReset ?? 0) >= SETTINGS_RESET) return prefs;
+  return { ...prefs, ...freshPrefs(prefs.settings ?? ({} as AppSettings)) };
+}
 
 /**
  * Простые настройки: какое значение действует, когда поле не задано (старые сохранения; у нового пользователя —

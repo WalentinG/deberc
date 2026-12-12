@@ -1,10 +1,11 @@
+import { defaultSettings } from '../../store/appSettings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { klabor, rulesWith } from '../../test/builders';
 import { setSettings } from '../../test/store';
-import { button, freshApp, isOn, screen, within } from '../../test/ui';
-import { openHand, points, title, line, hint, saveButton, top, word, chip } from './handTest';
+import { button, isOn, screen, within } from '../../test/ui';
+import { openHand, points, title, line, hint, saveButton, top, word, chip, freshHand } from './handTest';
 
-beforeEach(freshApp);
+beforeEach(freshHand);
 
 describe('комбинации («за слово»)', () => {
   it('повторы копятся: «Терц ×2 · 40», номер игры растёт, «−» убирает', async () => {
@@ -216,7 +217,8 @@ describe('значки как в записке', () => {
 });
 
 describe('«За слово — номером игры» (настройка)', () => {
-  it('по умолчанию — терцы, полтины и белла по отдельности; сетки игр нет', () => {
+  it('у нового игрока — номером игры; «Комбинациями» — терцы, полтины и белла по отдельности, сетки игр нет', () => {
+    expect(defaultSettings().wordInput).toBe('game');
     openHand();
     expect(screen.queryByTestId('game-picker')).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Терц/ }).length).toBeGreaterThan(0);

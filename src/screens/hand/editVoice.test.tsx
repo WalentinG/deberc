@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { type HandInput } from '../../domain/types';
 import { hands } from '../../test/builders';
 import { setSettings } from '../../test/store';
-import { button, currentScreen, freshApp, group, isOn, queryButton, screen, within } from '../../test/ui';
-import { openHand, openEdit, points, title, line, result, hint, saveButton, word, chip } from './handTest';
+import { button, currentScreen, group, isOn, queryButton, screen, within } from '../../test/ui';
+import { openHand, openEdit, points, title, line, result, hint, saveButton, word, chip, freshHand } from './handTest';
 
-beforeEach(freshApp);
+beforeEach(freshHand);
 
 describe('исправление сдачи', () => {
   it('открывается с прежним вводом, сохраняет на то же место', async () => {
