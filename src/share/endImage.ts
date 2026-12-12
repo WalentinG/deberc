@@ -307,9 +307,10 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     text({ x: mid, y: cy + 92, text: String(c.totals[c.winner]), size: 84, weight: 800, color: 'success', align: 'center', font: 'num', maxWidth: 290 });
     y += S - 10;
     const loser: TeamId = c.winner === 'A' ? 'B' : 'A';
-    y += 100;
-    text({ x: mid, y, text: String(c.totals[loser]), size: 100, weight: 800, align: 'center', font: 'num', maxWidth: inner });
-    y += 50;
+    // Очки проигравших — чуть мельче очков победителей в венке (84).
+    y += 80;
+    text({ x: mid, y, text: String(c.totals[loser]), size: 72, weight: 800, align: 'center', font: 'num', maxWidth: inner });
+    y += 48;
     text({ x: mid, y, text: c.names[loser], size: 34, weight: 600, color: 'hint', align: 'center', maxWidth: inner });
   } else {
     y += 100;

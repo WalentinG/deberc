@@ -1100,7 +1100,8 @@ html.keyboard-open .screen__footer .btn {
 }
 .end-loser__total {
   color: var(--dn-text);
-  font-size: 44px;
+  /* Чуть меньше очков победителей в венке (34px). */
+  font-size: 30px;
   line-height: 1;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
