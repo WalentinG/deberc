@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLang, t } from './index';
+import { UK, UK_SECTIONS } from './uk';
 
 describe('i18n', () => {
   afterEach(() => setLang('ru'));
@@ -21,5 +22,18 @@ describe('i18n', () => {
     setLang('uk');
     expect(t(' сыграли ')).toBe(' зіграли ');
     expect(t('строка без перевода')).toBe('строка без перевода');
+  });
+
+  it('словарь по разделам: ключ встречается только в одном разделе', () => {
+    const seen = new Map<string, string>();
+    const repeated: string[] = [];
+    for (const [section, dict] of Object.entries(UK_SECTIONS)) {
+      for (const key of Object.keys(dict)) {
+        if (seen.has(key)) repeated.push(`${key}: ${seen.get(key)} и ${section}`);
+        seen.set(key, section);
+      }
+    }
+    expect(repeated).toEqual([]);
+    expect(Object.keys(UK)).toHaveLength(seen.size);
   });
 });

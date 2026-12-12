@@ -53,10 +53,11 @@ else {
   const DATA_FILES = {
     'src/changelog.ts': ['src/changelog.test.ts'],
     'src/changelogArchive.ts': ['src/changelog.test.ts'],
-    'src/i18n/uk.ts': ['src/i18n', 'src/screens/language.test.tsx'],
   };
-  const own = [...new Set(src.flatMap((f) => DATA_FILES[f] ?? []))];
-  const code = src.filter((f) => !(f in DATA_FILES));
+  // Словарь перевода — по разделам в src/i18n/uk/.
+  const dataTests = (f) => DATA_FILES[f] ?? (f.startsWith('src/i18n/uk/') ? ['src/i18n', 'src/screens/language.test.tsx'] : null);
+  const own = [...new Set(src.flatMap((f) => dataTests(f) ?? []))];
+  const code = src.filter((f) => !dataTests(f));
   if (code.length) run('npx', ['vitest', 'related', '--run', ...code]);
   if (own.length) run('npx', ['vitest', 'run', ...own]);
 }
