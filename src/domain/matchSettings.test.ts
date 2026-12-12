@@ -94,3 +94,17 @@ describe('applyMatchEdit: серия и круговая', () => {
     expect(o).toBe(other);
   });
 });
+
+describe('партия игроками (посадка)', () => {
+  it('кто сдаёт первым — игрок: его пара становится первыми сдающими, посадка не меняется', () => {
+    const m = match([hands.made()], {
+      teams: { A: { name: 'В·П', players: ['Валик', 'Петя'] }, B: { name: 'К·С', players: ['Костя', 'Саша'] } },
+      seating: { table: [0, 2, 1, 3], dealer: 0 },
+    });
+    expect(matchEditOf(m).dealer).toBe(0);
+    const next = withEdit(m, { ...matchEditOf(m), dealer: 3 });
+    expect(next.seating).toEqual({ table: [0, 2, 1, 3], dealer: 3 });
+    expect(next.firstDealer).toBe('B');
+    expect(editedFields(m, { ...matchEditOf(m), dealer: 3 })).toEqual(['dealer']);
+  });
+});

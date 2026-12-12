@@ -25,6 +25,7 @@ export function matchCreatedProps(match: Match, draft: MatchDraft | null, series
     stake: stakeKind(match),
     players_picked: picked(draft?.players?.userIds),
     hundred: match.rules.hundred ?? false,
+    players_mode: Boolean(match.seating),
   };
 }
 

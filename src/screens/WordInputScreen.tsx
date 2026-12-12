@@ -11,6 +11,7 @@ import { BASE_GAME_POINTS, type CombinationKind, type TeamId } from '../domain/t
 
 import { Toggle } from '../components/Controls';
 import { HandScore } from '../components/HandScore';
+import { PreviewFrame } from '../components/PreviewFrame';
 import { computeMatch } from '../domain/scoring';
 import type { Match, Rules } from '../domain/types';
 import { tr } from '../i18n';
@@ -52,6 +53,14 @@ export function WordInputScreen() {
   return (
     <Screen>
       <TopBar title={tr('Ввод сдачи')} />
+      {/* Как на всех экранах настроек: вверху «Светлая | Тёмная» и превью, ниже — сами настройки. */}
+      <PreviewFrame className="word-preview" testId="word-preview" sticky={false}>
+        <WordPreview key={mode} mode={mode} />
+        {handScore && <HandScore match={demoMatch(rules)} state={computeMatch(demoMatch(rules))} next outcome={null} />}
+        <span className="btn word-preview__save" aria-hidden="true">
+          {tr('Записать')}
+        </span>
+      </PreviewFrame>
       <div className="label">{tr('За слово')}</div>
       <SegmentedControl<WordInput>
         label={tr('Как вводить за слово')}
@@ -73,14 +82,6 @@ export function WordInputScreen() {
           </span>
           <Toggle label={tr('Счёт над «Записать»')} on={handScore} onChange={(on) => patchSettings({ handScore: on })} />
         </div>
-      </div>
-      <div className="label">{tr('Так будет при вводе сдачи — попробуйте')}</div>
-      <div className="card word-preview" data-testid="word-preview">
-        <WordPreview key={mode} mode={mode} />
-        {handScore && <HandScore match={demoMatch(rules)} state={computeMatch(demoMatch(rules))} next outcome={{ team: 'A', kind: 'made' }} />}
-        <span className="btn word-preview__save" aria-hidden="true">
-          {tr('Записать')}
-        </span>
       </div>
     </Screen>
   );

@@ -50,6 +50,8 @@ export interface EventProps {
     stake: 'none' | 'points' | 'match';
     players_picked: number;
     hundred: boolean;
+    /** Вписали игроками (с посадкой), а не командами. */
+    players_mode: boolean;
   };
   match_finished: {
     hands: number;

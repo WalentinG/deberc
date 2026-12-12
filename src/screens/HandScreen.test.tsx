@@ -223,7 +223,7 @@ describe('обычная сдача', () => {
 });
 
 describe('кто играл по умолчанию', () => {
-  const playingNow = () => [...within(screen.getByRole('group', { name: 'Кто играл' })).getAllByRole('button')].filter(isOn).map((b) => b.textContent);
+  const playingNow = () => [...within(screen.getByRole('group', { name: 'Кто играл' })).getAllByRole('button')].filter(isOn).map((b) => b.getAttribute('aria-label'));
 
   it('сдающая пара: сдача 1 — сдают и играют «Мы», сдача 2 — «Вы», сдача 3 — снова «Мы»', () => {
     for (const [played, expected] of [[0, 'Мы'], [1, 'Вы'], [2, 'Мы']] as const) {
@@ -1191,8 +1191,9 @@ describe('счёт партии над «Записать»', () => {
     await user.click(button('Мы'));
     await user.type(points('Вы'), '60');
     expect(next()).toBe('202 : 122');
-    // У имени играющих — «сыграли» зелёной плашкой.
-    expect(screen.getByTestId('hand-next-score').querySelector('.outcome-chip--made')!.textContent).toBe('сыграли');
+    // «Сыграли» — зелёной плашкой у имени играющих вверху (в шапке «Кто играл»), окно итога — только для чтения с экрана.
+    expect(screen.getByRole('group', { name: 'Кто играл' }).querySelector('.outcome-chip--made')!.textContent).toBe('сыграли');
+    expect(document.querySelector('.result')!.className).toContain('sr-only');
     expect(screen.getByTestId('hand-next-score').className).toContain('hand-score--next');
   });
 

@@ -140,6 +140,20 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
                 onChange={(next) => patch({ dealer: next.dealer })}
               />
             </div>
+          ) : match.seating ? (
+            <div className="form-row form-row--stack">
+              <span className="form-row__text">
+                <span>{tr('Первым сдаёт')}</span>
+                <span className="form-row__sub">{tr('посадка — как в начале партии; дальше по часовой')}</span>
+              </span>
+              <SeatingTable
+                players={[...match.teams.A.players, ...match.teams.B.players]}
+                pairA={[0, 1]}
+                fixed
+                seating={{ table: match.seating.table, dealer: edit.dealer ?? match.seating.dealer }}
+                onChange={(next) => patch({ dealer: next.dealer })}
+              />
+            </div>
           ) : (
             <div className="form-row">
               <span className="form-row__text">

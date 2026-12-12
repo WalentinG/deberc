@@ -114,8 +114,10 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   // Под заголовком — только итог (окончена / победа). Кто сдаёт — жёлтой плашкой у истории сдач.
   const subtitle = finished ? 'партия окончена' : state.winner ? `победа «${teams[state.winner].name}»` : undefined;
   const nextDeal = dealerPlayer ? `Сдача ${hands.length + 1} · сдаёт ${dealerPlayer}` : `Сдача ${hands.length + 1} · сдают ${dealer}`;
-  // Плашка «кто сдаёт» — пока партия идёт (в строке следующей сдачи в записке — только колода, без текста).
+  // Плашка «кто сдаёт» — пока партия идёт; видна только при свёрнутой истории (или если строки следующей сдачи
+  // в записке нет). Развёрнуто — та же строка в записке с колодой, плашка остаётся только для чтения с экрана.
   const showNextDeal = !finished && !state.winner;
+  const nextDealVisible = showNextDeal && (collapsed || !view.nextDealer || hands.length === 0);
 
   // Значками — «Отменить последнюю сдачу» и «Настройки партии»; «Поделиться», общие «Настройки» и остальное — в «⋯».
   // Зрителю — только «Поделиться», «Общий доступ» и «Настройки»; удалить партию может только владелец.
@@ -233,7 +235,11 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       {(hands.length > 0 || showNextDeal) && (
         <div className="row-flex between ledger-bar">
           {/* Слева — кто сдаёт (жёлтая плашка с колодой, как строка следующей сдачи в записке), справа — история текстом. */}
-          {showNextDeal ? (
+          {showNextDeal && !nextDealVisible ? (
+            <span className="sr-only" data-testid="next-deal">
+              {tr(nextDeal)}
+            </span>
+          ) : showNextDeal ? (
             <button
               type="button"
               className="next-deal"

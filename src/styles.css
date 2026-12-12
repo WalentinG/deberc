@@ -1082,12 +1082,12 @@ html.keyboard-open .screen__footer .btn {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-/* Под венком — проигравшие: имя и очки, спокойно. */
+/* Под венком — проигравшие: крупно очки, под ними имя пары. */
 .end-loser {
   display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   color: var(--dn-hint);
 }
 .end-loser__name {
@@ -1100,7 +1100,8 @@ html.keyboard-open .screen__footer .btn {
 }
 .end-loser__total {
   color: var(--dn-text);
-  font-size: 26px;
+  font-size: 44px;
+  line-height: 1;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -3413,6 +3414,10 @@ html.theme-newyear .screen {
   max-width: 300px;
   height: 250px;
 }
+.seating__arrow {
+  color: var(--dn-hint);
+  opacity: 0.7;
+}
 .seating__felt {
   position: absolute;
   left: 27%;
@@ -3687,4 +3692,29 @@ html.theme-newyear .screen {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+}
+
+/* Новая партия игроками: в каждой паре — два имени столбиком. */
+.pair-players {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+/* Плашка итога — сразу за именем играющих (а не посередине шапки). */
+.word-board__team .outcome-chip {
+  margin-right: auto;
+}
+
+/* Превью в настройках без «липкости» (высокое — «Ввод сдачи»): тема и превью столбиком. */
+.preview-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Стол отдельной карточкой (новая партия игроками, настройки партии) — без черты сверху. */
+.card > .seating:first-child,
+.form-row > .seating {
+  border-top: 0;
+  padding-top: 0;
 }

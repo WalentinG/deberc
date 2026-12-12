@@ -35,7 +35,7 @@ import {
   type MatchState,
   type ScoresheetRow,
 } from '../domain/scoring';
-import { HandScore } from '../components/HandScore';
+import { HandScore, OutcomeChip } from '../components/HandScore';
 import {
   BASE_GAME_POINTS,
   other,
@@ -198,8 +198,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const currentScore = useMemo(() => computeMatch(match), [match]);
   // Каким станет счёт партии с этой сдачей (для блока над «Записать»): итоги, бэйты, «ещё N».
   const nextScore = handScore && row ? previewState(match, draft, existing?.id) : null;
-  // Итог сдачи для плашки у имени играющих: сыграли — зелёным, бэйт — красным, висяк — жёлтым.
-  const outcome = row ? { team: row.playing, kind: row.result.outcome } : null;
   const players = [...(teams.A.players ?? []), ...(teams.B.players ?? [])];
   const canSave = row !== null && errors.length === 0;
 
@@ -406,7 +404,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             </LinkButton>
           )}
           {/* Над кнопкой — счёт партии крупно, как в записке (слева первая пара, справа вторая): пока сдача не введена — какой сейчас, ввели — каким станет. */}
-          {handScore && <HandScore match={match} state={nextScore ?? currentScore} next={nextScore !== null} outcome={nextScore ? outcome : null} />}
+          {handScore && <HandScore match={match} state={nextScore ?? currentScore} next={nextScore !== null} outcome={null} />}
           <PrimaryButton data-submit disabled={!canSave} onClick={save}>
             {existing ? tr('Сохранить') : tr('Записать')}
           </PrimaryButton>
@@ -480,6 +478,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               >
                 {/* Тесно: без многоточия — пара из игроков первыми буквами («В·Д»), иначе обрезано по длине. */}
                 <span className="combo-team__name">{shortTeamName(teams[t], players)}</span>
+                {/* Итог сдачи — маленькой мягкой плашкой у имени играющих: «сыграли» / «бэйт» / «висяк» / «штраф». */}
+                {row && row.playing === t && <OutcomeChip kind={row.result.outcome} />}
                 {/* Место под «+N» есть всегда — шапка не прыгает. Номером игры — у кого слово, не знаем: не показываем. */}
                 <span className="word-board__plus" aria-hidden="true">
                   {!gameInput && points > 0 ? `+${points}` : ''}
@@ -718,8 +718,11 @@ function ResultBox(props: {
   const { tone, title, line } = resultLines(props);
   // Пока сдача не введена и сказать нечего — окна нет совсем (место не держим); ошибки и предупреждения — здесь же.
   if (tone === 'empty' && !warn) return null;
+  // Видно только ошибки и предупреждения ввода. Итог сдачи («сыграли», «бэйт»…) — плашкой у имени пары вверху;
+  // само окно с итогом остаётся только для чтения с экрана (sr-only).
+  const visible = Boolean(warn) || props.errors.length > 0;
   return (
-    <div className={`result result--${warn ? 'bait' : tone}`} aria-live="polite">
+    <div className={`result result--${warn ? 'bait' : tone}${visible ? '' : ' sr-only'}`} aria-live="polite">
       <span className={warn ? 'result__title danger' : 'result__title'}>{warn || title}</span>
       <span className="result__line">{line}</span>
     </div>

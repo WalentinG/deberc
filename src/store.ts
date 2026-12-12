@@ -129,6 +129,10 @@ export interface MatchDraft {
    * если выбран по аватарке из «С кем играл», Telegram id. Нет — поле не показывали.
    */
   players?: { names: string[]; userIds: (number | null)[] };
+  /** Партию вписывают игроками (4 имени, пары 1·2 и 3·4), а не названиями команд; тогда обязательна посадка. */
+  playersMode?: boolean;
+  /** Посадка партии игроками: места по часовой и кто сдаёт первым (индексы [A1, A2, B1, B2]). */
+  seating?: { table: number[]; dealer: number };
 }
 
 export interface AppSettings {
@@ -295,6 +299,8 @@ interface State {
     stake?: Stake | null,
     /** Серия, в которую встаёт партия (см. domain/series.ts: seriesChoice); нет — партия сама по себе. */
     series?: SeriesStart | null,
+    /** Партия игроками: посадка и кто сдаёт первым (см. Match.seating). */
+    seating?: { table: number[]; dealer: number } | null,
   ): string;
   /** Партия круговой (первая или следующая) — см. domain/roundRobin.ts. Возвращает id партии. */
   createRoundRobinMatch(setup: RoundRobinMatchSetup): string;
@@ -481,10 +487,11 @@ export const useStore = create<State>()(
         }));
       },
 
-      createMatch: (teams, rules, firstDealer, start, stake, series) => {
+      createMatch: (teams, rules, firstDealer, start, stake, series, seating) => {
         const id = uid();
         const now = Date.now();
         const match: Match = { id, createdAt: now, teams, rules, firstDealer, hands: [], finishedAt: null, updatedAt: now };
+        if (seating) match.seating = { table: [...seating.table], dealer: seating.dealer };
         if (start && (start.A !== 0 || start.B !== 0)) match.start = { ...start };
         if (stake) match.stake = { ...stake };
         set((s) => {

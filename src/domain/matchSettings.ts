@@ -24,7 +24,11 @@ export function matchEditOf(match: Match): MatchEdit {
     matchId: match.id,
     rules: { ...match.rules },
     firstDealer: match.firstDealer,
-    dealer: match.roundRobin ? (match.roundRobin.dealer ?? match.roundRobin.seats[match.firstDealer][0]) : undefined,
+    dealer: match.roundRobin
+      ? (match.roundRobin.dealer ?? match.roundRobin.seats[match.firstDealer][0])
+      : match.seating
+        ? match.seating.dealer
+        : undefined,
     start: match.start ? { ...match.start } : null,
     stake: match.stake ? { ...match.stake } : null,
   };
@@ -41,6 +45,11 @@ export function withEdit(match: Match, edit: MatchEdit): Match {
     stake: edit.stake ? { ...edit.stake } : null,
   };
   if (rr && dealer !== undefined) next.roundRobin = { ...rr, dealer };
+  // Партия игроками: кто сдаёт первым — игрок (его пара — firstDealer); посадку не меняем.
+  if (!rr && match.seating && edit.dealer !== undefined) {
+    next.seating = { ...match.seating, dealer: edit.dealer };
+    next.firstDealer = edit.dealer < 2 ? 'A' : 'B';
+  }
   if (edit.start && (edit.start.A > 0 || edit.start.B > 0)) next.start = { ...edit.start };
   else delete next.start;
   // Законченная партия, у которой по новым правилам победителя больше нет, — снова идёт (как после отмены сдачи).
@@ -55,7 +64,8 @@ export function editedFields(match: Match, edit: MatchEdit): string[] {
   const out: string[] = [];
   if (match.rules.target !== after.rules.target) out.push('target');
   if (!same({ ...match.rules, target: 0 }, { ...after.rules, target: 0 })) out.push('rules');
-  if (match.firstDealer !== after.firstDealer || match.roundRobin?.dealer !== after.roundRobin?.dealer) out.push('dealer');
+  if (match.firstDealer !== after.firstDealer || match.roundRobin?.dealer !== after.roundRobin?.dealer || match.seating?.dealer !== after.seating?.dealer)
+    out.push('dealer');
   if (!same(match.start, after.start)) out.push('start');
   if (!same(match.stake, after.stake)) out.push('stake');
   return out;

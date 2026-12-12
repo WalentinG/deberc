@@ -62,17 +62,14 @@ export function SettingsScreen() {
         <Row label={tr("Серии партий")} value={seriesValue} onClick={() => go({ name: 'seriesSettings' })} />
       </ListSection>
 
-      {/* Два разных экрана — две секции: что настраивает ввод сдачи (одним экраном с примером) и что — саму записку. */}
-      <ListSection title={tr('Ввод сдачи')}>
+      <ListSection title={tr("Вид записки")}>
+        {/* Первым — ввод сдачи (за слово и счёт над «Записать» — одним экраном с примером); дальше — в том порядке,
+            в каком это видно на записке сверху вниз. */}
         <Row
-          label={tr('За слово и счёт над «Записать»')}
+          label={tr('Ввод сдачи')}
           value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями') + (settings.handScore ? ` · ${tr('со счётом')}` : '')}
           onClick={() => go({ name: 'wordInput' })}
         />
-      </ListSection>
-
-      <ListSection title={tr("Вид записки")}>
-        {/* В том порядке, в каком это видно на записке сверху вниз. */}
         <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Порядок сдач"

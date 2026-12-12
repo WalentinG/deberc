@@ -240,11 +240,30 @@ describe('Новая партия', () => {
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: created().id });
   });
 
+  it('игроками: 4 имени (пары 1·2 и 3·4), стол обязателен — игрок 1 снизу, нажали на игрока — он сдаёт первым', async () => {
+    const user = open();
+    await user.click(group('Как вписать').getByRole('button', { name: 'Игроки' }));
+    for (const [i, name] of ['Валентин', 'Петя', 'Костя', 'Саша'].entries()) await user.type(screen.getByLabelText(`Игрок ${i + 1}`), name);
+    // «Первыми сдают» нет — кто сдаёт, выбирают на столе; игрок 1 (кто записывает) — снизу.
+    expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Валентин: сдаёт первым' }).className).toContain('seating__seat--bottom');
+    await user.click(button('Костя: сдаёт первым'));
+    await user.click(button('Начать партию'));
+    const m = created();
+    expect(m).toMatchObject({
+      teams: { A: { name: 'Вал·Петя', players: ['Валентин', 'Петя'] }, B: { name: 'Костя·Саша', players: ['Костя', 'Саша'] } },
+      firstDealer: 'B',
+      seating: { dealer: 2 },
+    });
+    // В записке — кто сдаёт по имени.
+    expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 1 · сдаёт Костя');
+  });
+
   it('названия, цель и кто сдаёт попадают в партию; поля игроков нет', async () => {
     const user = open();
-    // Только названия команд: ни поля «Игроки», ни подсказки «Имена через запятую».
+    // По умолчанию — командами: только два названия.
     expect(screen.getAllByRole('textbox')).toHaveLength(2);
-    expect(screen.queryByLabelText(/Игроки/)).toBeNull();
+    expect(screen.queryByLabelText(/Игрок 1/)).toBeNull();
     expect(screen.queryByPlaceholderText(/через запятую/)).toBeNull();
     const [nameA, nameB] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
     await user.clear(nameA!);
@@ -599,7 +618,7 @@ describe('Конец партии', () => {
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
     expect(screen.getByText(/4 сдачи · \d+ мин/)).toBeTruthy();
     expect(screen.getByTestId('end-wreath-total').textContent).toBe('424');
-    expect(screen.getByTestId('end-loser').textContent).toMatch(/^Вы-?\d+$/);
+    expect(screen.getByTestId('end-loser').textContent).toMatch(/^-?\d+Вы$/);
     // Заглушки «скоро» больше нет; сама статистика — в EndScreen.test.tsx.
     expect(document.body.textContent).not.toContain('скоро');
   });

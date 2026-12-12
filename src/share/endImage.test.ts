@@ -229,12 +229,13 @@ describe('где что стоит', () => {
     }
   });
 
-  it('победитель — типографикой: крупное имя в венке, счёт и название победителей зелёные', () => {
+  it('победитель — типографикой: в венке имя и очки зелёным, под венком — очки и имя проигравших', () => {
     const m = model(finished(won));
     expect(find(m, '«Мы»').size).toBeGreaterThanOrEqual(70);
     expect(find(m, '324').color).toBe('success');
-    expect(find(m, '324').size).toBeGreaterThan(100);
+    expect(find(m, '324').size).toBeGreaterThanOrEqual(80);
     expect(find(m, '0').color).toBe('text');
+    expect(find(m, 'Вы').y).toBeGreaterThan(find(m, '0').y);
     expect(texts(m).filter((t) => t.text === 'Мы').some((t) => t.color === 'success')).toBe(true);
   });
 

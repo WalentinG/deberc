@@ -231,7 +231,7 @@ describe('свойства партии', () => {
 
   it('создание: пресет, цель, начальный счёт, сдающие, серия, расчёт, игроки по аватарке — без имён', () => {
     const p = matchCreatedProps(match, { names: { A: 'Зорро', B: 'Бэтмен' }, rules: match.rules, firstDealer: 'B', rematchOf: 'x', players: { names: ['a', 'b', 'c', 'd'], userIds: [1, null, 2, null] } }, { kind: 'new' });
-    expect(p).toEqual({ kind: 'rematch', preset: 'klabor', target: 301, start_score: true, first_dealer: 'B', series: 'new', stake: 'none', players_picked: 2, hundred: false });
+    expect(p).toEqual({ kind: 'rematch', preset: 'klabor', target: 301, start_score: true, first_dealer: 'B', series: 'new', stake: 'none', players_picked: 2, hundred: false, players_mode: false });
     expect(JSON.stringify(p)).not.toMatch(/Зорро|Бэтмен|Петя|Дима/);
   });
 

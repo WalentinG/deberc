@@ -110,7 +110,7 @@ tdesktop, macos, weba…; в браузере `web`). PostHog добавляет
 | `settings_reset` | «Сбросить настройки» | — |
 | `whats_new_opened` | открыли «Что нового» | had_unseen |
 | `match_draft_opened` | открыли «Новую партию» / «Новую круговую» (начало воронки) | kind: new / rematch / round_robin / round_robin_again |
-| `match_created` | «Начать партию» | kind (new/rematch), preset (klabor/kharkiv/custom), target, start_score, first_dealer, series (none/join/new/start), stake (none/points/match), players_picked (из «С кем играл»), hundred |
+| `match_created` | «Начать партию» | kind (new/rematch), preset (klabor/kharkiv/custom), target, start_score, first_dealer, series (none/join/new/start), stake (none/points/match), players_picked (из «С кем играл»), hundred, players_mode (вписали игроками, с посадкой) |
 | `match_finished` | партия закончена (победной сдачей или «Завершить партию») | hands, duration_min, early (досрочно, без победителя), diff_bucket (0-99/100-299/300-599/600+), round_robin, series, stake |
 | `match_deleted` | партия удалена | hands, finished |
 | `match_reopened` | законченную партию открыли снова | via: undo / delete_hand |

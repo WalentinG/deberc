@@ -207,4 +207,9 @@ export interface Match {
   seriesOptions?: SeriesOptions;
   /** Партия «Круговой» (4 игрока, пары меняются): id круговой, игроки, кто с кем. Нет — обычная партия. См. domain/roundRobin.ts. */
   roundRobin?: RoundRobinLink;
+  /**
+   * Обычная партия «игроками»: кто где сидит и кто сдаёт первым. Индексы — игроки по порядку
+   * [A1, A2, B1, B2] (teams.A.players, затем teams.B.players); table — места по часовой. Нет — партия «командами».
+   */
+  seating?: { table: number[]; dealer: number };
 }

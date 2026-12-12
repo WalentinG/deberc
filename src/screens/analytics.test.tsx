@@ -94,7 +94,7 @@ describe('партии и сдачи', () => {
     await user.click(button('Начать партию'));
     expect(a.of('match_draft_opened')).toEqual([{ kind: 'new' }]);
     expect(a.of('match_created')).toEqual([
-      { kind: 'new', preset: 'klabor', target: 501, start_score: false, first_dealer: 'A', series: 'none', stake: 'none', players_picked: 0, hundred: false },
+      { kind: 'new', preset: 'klabor', target: 501, start_score: false, first_dealer: 'A', series: 'none', stake: 'none', players_picked: 0, hundred: false, players_mode: false },
     ]);
 
     await user.click(button('+ Сдача'));

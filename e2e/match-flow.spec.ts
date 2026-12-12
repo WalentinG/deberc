@@ -608,6 +608,19 @@ test.describe('удаление партии', () => {
     await app.home.expectNoCurrentMatch();
   });
 
+  test('новая партия игроками: имена, стол (игрок 1 снизу), кто сдаёт — в записке по имени, дальше по часовой', async ({ app }) => {
+    await app.open();
+    await app.startMatch(async () => {
+      await app.newMatch.players(['Валик', 'Петя', 'Костя', 'Саша']);
+      await expect(app.page.getByRole('button', { name: 'Валик: сдаёт первым' })).toHaveClass(/seating__seat--bottom/);
+      await app.newMatch.firstDealerPlayer('Костя');
+    });
+    await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 1 · сдаёт Костя');
+    await app.playHand('Костя·Саша', 100);
+    // По часовой от Кости: Валик, Костя, Петя, Саша → следующим сдаёт Петя.
+    await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 2 · сдаёт Петя');
+  });
+
   test('законченная партия удаляется из истории: партия → записка → ⋯ → «Удалить партию»', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.playTo(301));

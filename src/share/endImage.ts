@@ -301,9 +301,16 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     const cy = y + S / 2;
     const name = `«${c.names[c.winner]}»`;
     const size = wreathNameSize(c.names[c.winner]);
-    text({ x: mid, y: cy - 24, text: t('Победа').toUpperCase(), size: 28, weight: 700, color: 'hint', align: 'center', maxWidth: 270 });
-    text({ x: mid, y: cy + Math.round(size * 0.72), text: name, size, weight: 800, align: 'center', maxWidth: 290 });
+    // Как на экране: в венке «ПОБЕДА», имя и очки победителей зелёным; под венком — очки проигравших и их имя.
+    text({ x: mid, y: cy - 62, text: t('Победа').toUpperCase(), size: 28, weight: 700, color: 'hint', align: 'center', maxWidth: 270 });
+    text({ x: mid, y: cy - 14 + Math.round(size * 0.5), text: name, size, weight: 800, align: 'center', maxWidth: 290 });
+    text({ x: mid, y: cy + 92, text: String(c.totals[c.winner]), size: 84, weight: 800, color: 'success', align: 'center', font: 'num', maxWidth: 290 });
     y += S - 10;
+    const loser: TeamId = c.winner === 'A' ? 'B' : 'A';
+    y += 100;
+    text({ x: mid, y, text: String(c.totals[loser]), size: 100, weight: 800, align: 'center', font: 'num', maxWidth: inner });
+    y += 50;
+    text({ x: mid, y, text: c.names[loser], size: 34, weight: 600, color: 'hint', align: 'center', maxWidth: inner });
   } else {
     y += 100;
     text({ x: mid, y, text: c.status, size: 76, weight: 800, align: 'center' });
@@ -313,8 +320,8 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     text({ x: mid, y, text: c.facts, size: 32, color: 'hint', align: 'center' });
   }
 
-  // --- Счёт ---
-  y = card(y + 44, (y0) => {
+  // --- Счёт (без победителя — он и так в венке и под ним) ---
+  if (!c.winner) y = card(y + 44, (y0) => {
     let cy = y0 + 36;
     for (const team of ['A', 'B'] as const) {
       const win = c.winner === team;

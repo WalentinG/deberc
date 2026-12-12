@@ -1,7 +1,7 @@
 import { dealers } from '../domain/match';
 import { tn } from '../i18n';
 import { tr } from '../i18n';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Icon } from '../components/Icon';
 import { Ledger } from '../components/Ledger';
 import {
@@ -27,8 +27,8 @@ import { ScoreHeader } from '../components/ScoreHeader';
 import { handOrder, HAND_ORDERS, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
-import { haptic, systemScheme } from '../telegram';
-import { PREVIEW_TOKENS, resolveScheme, tokensStyle } from '../themes/themes';
+import { haptic } from '../telegram';
+import { PreviewFrame } from '../components/PreviewFrame';
 
 // Настройки → Вид записки: «Формат счёта», «Значки», «Шрифт».
 // Устройство одинаковое: сверху одно компактное превью (светлая/тёмная), ниже список вариантов.
@@ -80,9 +80,6 @@ function PreviewLayout(props: {
   highlightNew?: boolean;
   children: ReactNode;
 }) {
-  // Превью открывается в той схеме, что сейчас у приложения (светлая или тёмная); дальше её можно переключить.
-  const colorScheme = useStore((s) => s.settings.colorScheme);
-  const [scheme, setScheme] = useState<'light' | 'dark'>(() => resolveScheme(colorScheme, systemScheme()));
   const match = useMemo(sampleMatch, []); // язык меняется с перерисовкой всего экрана (key)
   const state = useMemo(() => computeMatch(match), [match]);
   useFont(props.view.font);
@@ -90,17 +87,8 @@ function PreviewLayout(props: {
   return (
     <Screen>
       <TopBar title={props.title} />
-      <div className="preview-sticky">
-        <SegmentedControl<'light' | 'dark'>
-          label={tr("Тема превью")}
-          value={scheme}
-          options={[
-            { value: 'light', label: tr('Светлая') },
-            { value: 'dark', label: tr('Тёмная') },
-          ]}
-          onChange={setScheme}
-        />
-        <div className={props.highlightNew ? 'preview-area preview-area--new' : 'preview-area'} style={tokensStyle(PREVIEW_TOKENS[scheme])}>
+      {/* Тема превью и само превью — общий компонент для всех экранов настроек с примером. */}
+      <PreviewFrame className={props.highlightNew ? 'preview-area--new' : ''}>
           {typeof props.extra === 'function' ? props.extra(match, state) : props.extra}
           {props.ledger !== 'none' && (
           <Ledger
@@ -120,8 +108,7 @@ function PreviewLayout(props: {
             next={props.view.nextDealer ? { dealer: dealers(match.firstDealer, match.hands, match.rules).next } : undefined}
           />
           )}
-        </div>
-      </div>
+      </PreviewFrame>
       {props.before}
       <div className="muted small">{props.hint}</div>
       <div className="card list">{props.children}</div>

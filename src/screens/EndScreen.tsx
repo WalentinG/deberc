@@ -122,8 +122,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
         {/* Под венком — проигравшие и их очки; без победителя — обычный счёт «A : B». */}
         {winner ? (
           <div className="end-loser" data-testid="end-loser">
-            <span className="end-loser__name">{sum.names[other(winner)]}</span>
             <span className="end-loser__total">{sum.totals[other(winner)]}</span>
+            <span className="end-loser__name">{sum.names[other(winner)]}</span>
           </div>
         ) : (
         <div className="end-score">
