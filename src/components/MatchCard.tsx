@@ -1,3 +1,4 @@
+import { shortTeamName } from '../domain/roundRobin';
 import type { ReactNode } from 'react';
 import { tr } from '../i18n';
 import type { Match, TeamId } from '../domain/types';
@@ -54,6 +55,26 @@ export function MatchCard({
   );
 }
 
+/** Короткое имя пары для строк «На паузе» / «Недавние»: игроки — первыми буквами «П·В», название — обрезано без точек. */
+export function shortName(match: Match, t: TeamId): string {
+  const team = match.teams[t];
+  const all = [...(match.teams.A.players ?? []), ...(match.teams.B.players ?? [])];
+  // Пара из двух игроков — всегда первыми буквами; название — как есть, если влезает (до 10 знаков), иначе обрезаем.
+  const players = (team.players ?? []).filter(Boolean);
+  if (players.length === 2) return shortTeamName({ ...team, name: players.join('·') }, all);
+  const name = team.name.trim();
+  if ([...name].length <= ROW_NAME_MAX) return name;
+  // Длинное — по словам, сколько влезает («Мастера деберца» → «Мастера»), слово длиннее — обрезаем.
+  let out = '';
+  for (const w of name.split(/\s+/)) {
+    const next = out ? `${out} ${w}` : w;
+    if ([...next].length > ROW_NAME_MAX) break;
+    out = next;
+  }
+  return out || [...name].slice(0, ROW_NAME_MAX).join('');
+}
+const ROW_NAME_MAX = 10;
+
 /** Метка итога: идёт — зелёная «идёт»; победа — кубок и имя победителя (без слова «победа»); ничья — «без победителя». */
 export function ResultChip({ match, winner }: { match: Match; winner: TeamId | null }) {
   if (match.finishedAt === null) return <span className="match-chip match-chip--live">{tr('идёт')}</span>;
@@ -63,7 +84,7 @@ export function ResultChip({ match, winner }: { match: Match; winner: TeamId | n
       <span className="match-chip__cup" role="img" aria-label={tr('победа')}>
         <Icon name="trophy" size={14} />
       </span>
-      <span className="match-chip__name">{match.teams[winner].name}</span>
+      <span className="match-chip__name">{shortName(match, winner)}</span>
     </span>
   );
 }

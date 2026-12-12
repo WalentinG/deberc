@@ -43,6 +43,7 @@ import {
   RULE_DEFAULTS,
   type CombinationKind,
   type HandInput,
+  type HandOutcome,
   type Match,
   type TeamId,
 } from '../domain/types';
@@ -199,6 +200,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   const currentScore = useMemo(() => computeMatch(match), [match]);
   // Каким станет счёт партии с этой сдачей (для блока над «Записать»): итоги, бэйты, «ещё N».
   const nextScore = handScore && row ? previewState(match, draft, existing?.id) : null;
+  // Итог сдачи для плашки у имени играющих: сыграли — зелёным, бэйт — красным, висяк — жёлтым.
+  const outcome = row ? { team: row.playing, kind: row.result.outcome } : null;
   const players = [...(teams.A.players ?? []), ...(teams.B.players ?? [])];
   const canSave = row !== null && errors.length === 0;
 
@@ -405,7 +408,7 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
             </LinkButton>
           )}
           {/* Над кнопкой — счёт партии крупно, как в записке (слева первая пара, справа вторая): пока сдача не введена — какой сейчас, ввели — каким станет. */}
-          {handScore && <HandScore match={match} state={nextScore ?? currentScore} next={nextScore !== null} />}
+          {handScore && <HandScore match={match} state={nextScore ?? currentScore} next={nextScore !== null} outcome={nextScore ? outcome : null} />}
           <PrimaryButton data-submit disabled={!canSave} onClick={save}>
             {existing ? tr('Сохранить') : tr('Записать')}
           </PrimaryButton>
@@ -638,8 +641,8 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </>
       )}
 
-      {/* Вся информация — подсказки, предупреждения, «понял» голосом, что запишется — в одном окне результата:
-          строки не появляются и не исчезают по экрану, и он не дёргается. */}
+      {/* Вся информация — ошибки, предупреждения, «понял» голосом, что запишется — в одном окне результата.
+          Пока сдача не введена и сказать нечего, окна нет совсем. */}
       <ResultBox
         match={match}
         row={row}
@@ -698,7 +701,17 @@ function previewState(match: Match, input: HandInput, existingId?: string): Matc
  * Счёт над «Записать» — как карточка партии на главной: у каждой пары имя и бэйты, крупный счёт, полоса до цели, «ещё N».
  * Пока сдача не введена — счёт сейчас, ввели — каким станет. Цифры у обеих пар одинаково чёрные.
  */
-function HandScore({ match, state, next }: { match: Match; state: MatchState; next: boolean }) {
+function HandScore({
+  match,
+  state,
+  next,
+  outcome,
+}: {
+  match: Match;
+  state: MatchState;
+  next: boolean;
+  outcome: { team: TeamId; kind: HandOutcome } | null;
+}) {
   const { totals } = state;
   const leader: TeamId | null = state.winner ?? (totals.A === totals.B ? null : totals.A > totals.B ? 'A' : 'B');
   const needed = pointsNeeded(state, match.rules.target);
@@ -708,7 +721,10 @@ function HandScore({ match, state, next }: { match: Match; state: MatchState; ne
       {(['A', 'B'] as const).map((t) => (
         <div key={t} className={leader !== null && leader !== t ? 'hand-score__team hand-score__team--trail' : 'hand-score__team'}>
           <div className="row-flex between">
-            <span className="hand-score__name">{shortTeamName(match.teams[t], players)}</span>
+            <span className="hand-score__head">
+              <span className="hand-score__name">{shortTeamName(match.teams[t], players)}</span>
+              {outcome?.team === t && <OutcomeChip kind={outcome.kind} />}
+            </span>
             <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />
           </div>
           <b className="hand-score__num">{totals[t]}</b>
@@ -718,6 +734,19 @@ function HandScore({ match, state, next }: { match: Match; state: MatchState; ne
       ))}
     </div>
   );
+}
+
+/** Маленькая мягкая плашка у имени играющих: «сыграли» зелёным, «бэйт» красным, «висяк» жёлтым. */
+const OUTCOME_CHIPS: Partial<Record<HandOutcome, [tone: string, label: string]>> = {
+  made: ['made', 'сыграли'],
+  bait: ['bait', 'бэйт'],
+  hanging: ['hanging', 'висяк'],
+  penalty: ['bait', 'штраф'],
+};
+function OutcomeChip({ kind }: { kind: HandOutcome }) {
+  const chip = OUTCOME_CHIPS[kind];
+  if (!chip) return null;
+  return <span className={`outcome-chip outcome-chip--${chip[0]}`}>{tr(chip[1])}</span>;
 }
 
 /** Пересчитывает партию так, как будто сдача уже записана, и возвращает её строку записки. */
@@ -741,6 +770,8 @@ function ResultBox(props: {
 }) {
   const { warn = '' } = props;
   const { tone, title, line } = resultLines(props);
+  // Пока сдача не введена и сказать нечего — окна нет совсем (место не держим); ошибки и предупреждения — здесь же.
+  if (tone === 'empty' && !warn) return null;
   return (
     <div className={`result result--${warn ? 'bait' : tone}`} aria-live="polite">
       <span className={warn ? 'result__title danger' : 'result__title'}>{warn || title}</span>
@@ -775,7 +806,7 @@ function resultLines(props: {
       tr(word)
     );
   if (errors.length > 0) return { tone: 'bait', title: <span className="danger">{errors.map(tr).join('. ')}</span>, line: '' };
-  if (!row) return { tone: 'empty', title: <span className="muted">{tr('Введите очки')}</span>, line: '' };
+  if (!row) return { tone: 'empty', title: '', line: '' };
 
   const { result, playing, baitNo, totals } = row;
   const { rules, teams } = match;

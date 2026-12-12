@@ -5,6 +5,7 @@ import { Toggle } from '../components/Controls';
 import { Icon } from '../components/Icon';
 import { RoundRobinTerms } from '../components/RoundRobinBits';
 import { Screen, TopBar } from '../components/Screen';
+import { SeatingTable } from '../components/SeatingTable';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StakeCard } from '../components/StakeCard';
 import { editedFields, matchEditOf, withEdit } from '../domain/matchSettings';
@@ -80,7 +81,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
         {rr ? (
           <>
             <div className="muted small">{tr('Правила и цель — одни на всю круговую, здесь их не меняют.')}</div>
-            <RoundRobinTerms summary={{ rules: match.rules, stake: null }} />
+            <RoundRobinTerms summary={{ rules: match.rules, stake: null }} rulesOnly />
           </>
         ) : (
           <>
@@ -125,13 +126,18 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
             <div className="form-row form-row--stack">
               <span className="form-row__text">
                 <span>{tr('Первым сдаёт')}</span>
-                <span className="form-row__sub">{tr('дальше по очереди')}</span>
+                <span className="form-row__sub">{tr('посадка — как в начале партии; дальше по часовой')}</span>
               </span>
-              <SegmentedControl<number>
-                label={tr('Первым сдаёт')}
-                value={edit.dealer ?? rr.seats[edit.firstDealer][0]}
-                options={rr.players.map((name, i) => ({ value: i, label: name }))}
-                onChange={(v) => patch({ dealer: v })}
+              {/* Стол как при создании круговой: посадку не меняем, нажатием выбираем, кто сдаёт первым. */}
+              <SeatingTable
+                players={rr.players}
+                pairA={rr.seats.A}
+                fixed
+                seating={{
+                  table: rr.table ?? [rr.seats.A[0], rr.seats.B[0], rr.seats.A[1], rr.seats.B[1]],
+                  dealer: edit.dealer ?? rr.seats[edit.firstDealer][0],
+                }}
+                onChange={(next) => patch({ dealer: next.dealer })}
               />
             </div>
           ) : (

@@ -140,7 +140,14 @@ export function DebtsList({ summary }: { summary: RoundRobinSummary }) {
 }
 
 /** Условия круговой только для чтения: правила, цель, расчёт — «задано для всей круговой». */
-export function RoundRobinTerms({ summary }: { summary: Pick<RoundRobinSummary, 'rules' | 'stake'> }) {
+export function RoundRobinTerms({
+  summary,
+  rulesOnly = false,
+}: {
+  summary: Pick<RoundRobinSummary, 'rules' | 'stake'>;
+  /** Только правила (настройки партии: расчёт там же меняется — его строка и «не меняется» не нужны). */
+  rulesOnly?: boolean;
+}) {
   return (
     <section className="card card--pad rr-terms" role="group" aria-label={tr('Условия круговой')}>
       <span className="row-flex between">
@@ -156,16 +163,18 @@ export function RoundRobinTerms({ summary }: { summary: Pick<RoundRobinSummary, 
           </Badge>
         ))}
       </div>
-      <span>
-        {tr('Расчёт')}: {summary.stake ? stakeSummary(summary.stake) : tr('без расчёта')}
-      </span>
+      {!rulesOnly && (
+        <span>
+          {tr('Расчёт')}: {summary.stake ? stakeSummary(summary.stake) : tr('без расчёта')}
+        </span>
+      )}
       {summary.stake && (
         <span className="muted small">
           {tr('Каждый проигравший платит одному победителю — половину суммы партии')}
           {stakeMode(summary.stake) === 'match' && ` (${tr('по')} ${money(matchPrice(summary.stake) / 2, summary.stake)} ${tr('с игрока')})`}
         </span>
       )}
-      <span className="muted small">{tr('Задано для всей круговой — в следующих партиях не меняется')}</span>
+      {!rulesOnly && <span className="muted small">{tr('Задано для всей круговой — в следующих партиях не меняется')}</span>}
     </section>
   );
 }

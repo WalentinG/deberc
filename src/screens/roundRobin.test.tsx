@@ -92,8 +92,11 @@ describe('правила и расчёт заданы для всей круго
     expect(screen.getByRole('group', { name: 'Условия круговой' })).toBeTruthy();
     expect(queryButton('Изменить правила')).toBeNull();
     expect(screen.queryByRole('group', { name: 'Играем до' })).toBeNull();
-    // Кто сдаёт — игрок; расчёт меняем.
-    await user.click(group('Первым сдаёт').getByRole('button', { name: 'Петя' }));
+    // Стол как при создании круговой: посадку не поменять, нажатием — кто сдаёт первым; расчёт меняем.
+    expect(screen.getByTestId('seating')).toBeTruthy();
+    expect(queryButton(/Поменять местами/)).toBeNull();
+    expect(screen.queryByText(/Задано для всей круговой/)).toBeNull();
+    await user.click(button('Петя: сдаёт первым'));
     await user.click(group('Способ расчёта').getByRole('button', { name: 'За очки' }));
     await user.click(button('Сохранить'));
     const firstAfter = matchById(ids[0]!);

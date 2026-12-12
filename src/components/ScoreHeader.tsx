@@ -1,7 +1,6 @@
 import { tr } from '../i18n';
 import { pointsNeeded, type MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
-import { joinPlayers } from '../store';
 import { MarkIcon } from './marks/Mark';
 import { SantaHat } from './Decor';
 
@@ -43,9 +42,6 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
   return (
     <div className={big ? (fill ? 'score-header score-header--big score-header--fill' : 'score-header score-header--big') : 'score-header'}>
       {(['A', 'B'] as const).map((t) => {
-        // Игроки — только у круговой (название пары там из имён). У обычной партии игроков больше не вписывают,
-        // а оставшиеся в старых сохранениях не показываем.
-        const players = match.roundRobin ? joinPlayers(match.teams[t]) : '';
         return (
           <div key={t} className={leader === t ? 'score-card score-card--lead' : leader ? 'score-card score-card--trail' : 'score-card'}>
             <SantaHat className="decor-hat--card" />
@@ -55,12 +51,14 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
               </span>
             )}
             <div className="row-flex between">
-              <b>{match.teams[t].name}</b>
+              {/* Крупный счёт (карточки друг под другом): места хватает — у круговой полными именами «Петрович – Валик». */}
+              <b>{big && match.roundRobin && match.teams[t].players.filter(Boolean).length === 2 ? match.teams[t].players.join(' – ') : match.teams[t].name}</b>
               {winner !== t && <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />}
             </div>
             <div className="score-card__total">{totals[t]}</div>
             <ProgressBar value={totals[t]} target={match.rules.target} lead={leader !== null && leader !== t ? false : true} />
-            {(winner !== null || needed || players) && (
+            {/* Под счётом — только «ещё N» (или победа): имена игроков не повторяем, пара и так названа сверху. */}
+            {(winner !== null || needed) && (
               <div className={winner === t ? 'small score-card__won' : winner ? 'muted small score-card__lost' : 'muted small'}>
                 {winner === t ? (
                   <>
@@ -77,7 +75,6 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
                     </>
                   )
                 )}
-                {players && (winner !== null || needed ? ` · ${players}` : players)}
               </div>
             )}
           </div>

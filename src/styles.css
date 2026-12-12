@@ -3577,6 +3577,33 @@ html.theme-newyear .screen {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.hand-score__head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+/* Итог сдачи у имени играющих: мягкая пилюля, тихий цвет — как статусы в iOS. */
+.outcome-chip {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.outcome-chip--made {
+  background: var(--dn-success-soft);
+  color: var(--dn-success);
+}
+.outcome-chip--bait {
+  background: var(--dn-danger-soft);
+  color: var(--dn-danger);
+}
+.outcome-chip--hanging {
+  background: var(--dn-warning-soft);
+  color: var(--dn-warning);
+}
 .hand-score__team--trail .hand-score__name {
   color: var(--dn-hint);
 }

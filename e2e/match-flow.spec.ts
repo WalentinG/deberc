@@ -598,7 +598,7 @@ test.describe('удаление партии', () => {
 
     await app.home.expectCurrentScore(90, 72);
     await expect(app.page.getByText('На паузе')).toBeVisible();
-    await expect(app.home.unfinished('Первые — Вы')).toContainText('сдача 2');
+    await expect(app.home.unfinished('Первые — Вы')).toContainText('100 : 62');
 
     await app.home.deleteCurrentMatch();
     await app.home.expectCurrentScore(100, 62);

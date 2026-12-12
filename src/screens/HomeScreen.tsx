@@ -1,8 +1,7 @@
 import { tr } from '../i18n';
 import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton } from '../components/Button';
-import { MatchCard, MatchDate } from '../components/MatchCard';
-import { handsCount } from '../format';
+import { MatchCard, MatchDate, shortName } from '../components/MatchCard';
 import { Icon } from '../components/Icon';
 import { MarkIcon } from '../components/marks/Mark';
 import { BaitDots, ProgressBar } from '../components/ScoreHeader';
@@ -215,14 +214,12 @@ function CurrentMatchCard({
  */
 /**
  * Партия в «Недавних» и «На паузе» на главной — та же строка, что в истории (с датой), но без группировки:
- * под счётом — пары и сдачи.
+ * под счётом — пары (коротко).
  */
 export function MatchRow({ match }: { match: Match }) {
   const go = useStore((s) => s.go);
   const state = computeMatch(match);
-  const { teams } = match;
   const finished = match.finishedAt !== null;
-  const hands = finished ? handsCount(match.hands.length) : tr(`сдача ${match.hands.length + 1}`);
   const shared = useParticipants(match.id).length > 0;
   return (
     <MatchCard
@@ -230,7 +227,8 @@ export function MatchRow({ match }: { match: Match }) {
       match={match}
       totals={state.totals}
       winner={finished ? state.winner : null}
-      sub={`${teams.A.name} — ${teams.B.name} · ${hands}`}
+      // Только пары, коротко: сдачи здесь не нужны (видно в записке).
+      sub={`${shortName(match, 'A')} — ${shortName(match, 'B')}`}
       lead={<MatchDate at={match.createdAt} />}
       extra={shared ? <SharedAvatars matchId={match.id} /> : undefined}
       onClick={() => go(matchScreen(match))}

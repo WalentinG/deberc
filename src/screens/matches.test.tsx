@@ -93,7 +93,7 @@ describe('Главная', () => {
     seedMatch({ hands: [hands.bait()] });
     const user = renderApp();
     expect(screen.getByText('На паузе')).toBeTruthy();
-    expect(rows()).toEqual(['Одесса — Киев 100 : 62|Одесса — Киев · сдача 2|идёт']);
+    expect(rows()).toEqual(['Одесса — Киев 100 : 62|Одесса — Киев|идёт']);
     expect(screen.getAllByRole('button', { name: 'Удалить партию' })).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: /^Одесса — Киев/ }));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: older });
@@ -164,19 +164,28 @@ describe('Главная', () => {
   it('недавние: до трёх законченных партий — команды, дата с итогом и счёт; «Все» открывает историю', async () => {
     for (let i = 0; i < 4; i++) seedMatch({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     const user = renderApp();
-    expect(rows()).toEqual(Array(3).fill('Мы — Вы 324 : 0|Мы — Вы · 2 сдачи|Мы'));
+    expect(rows()).toEqual(Array(3).fill('Мы — Вы 324 : 0|Мы — Вы|Мы'));
     // Слева — дата, как в истории.
     expect(document.querySelectorAll('.home-recent .match-card__date')).toHaveLength(3);
     await user.click(button('Все'));
     expect(currentScreen()).toEqual({ name: 'history' });
   });
 
+  it('недавние: пары из игроков — первыми буквами «П·В», длинное название — обрезано без точек', () => {
+    const id = seedMatch({ names: { A: 'Пет·Вал', B: 'Мастера деберца' }, rules: rulesWith({ target: 301 }), hands: won, finished: true });
+    useStore.setState((s) => ({
+      matches: s.matches.map((m) => (m.id === id ? { ...m, teams: { A: { ...m.teams.A, players: ['Петрович', 'Валик'] }, B: m.teams.B } } : m)),
+    }));
+    renderApp();
+    expect(rows()[0]).toMatch(/\|П·В — Мастера\|П·В$/);
+  });
+
   it('недавние: партия без победителя и победа второй пары; строка открывает итоги законченной партии', async () => {
     seedMatch({ names: { A: 'Одесса', B: 'Киев' }, rules: rulesWith({ target: 301 }), hands: [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], finished: true });
     const early = seedMatch({ hands: [hands.made()], finished: true });
     const user = renderApp();
-    expect(rows()[0]).toBe('Мы — Вы 100 : 62|Мы — Вы · 1 сдача|без победителя');
-    expect(rows()[1]).toMatch(/^Одесса — Киев .*\|Одесса — Киев · 2 сдачи\|Киев$/);
+    expect(rows()[0]).toBe('Мы — Вы 100 : 62|Мы — Вы|без победителя');
+    expect(rows()[1]).toMatch(/^Одесса — Киев .*\|Одесса — Киев\|Киев$/);
     await user.click(screen.getByText('без победителя'));
     expect(currentScreen()).toEqual({ name: 'end', matchId: early });
     // «Закрыть» на итогах — обратно на главную.

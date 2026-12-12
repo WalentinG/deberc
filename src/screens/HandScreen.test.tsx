@@ -69,9 +69,9 @@ describe('обычная сдача', () => {
     expect(screen.getByText('Сдача 1')).toBeTruthy();
     expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
-    expect(title()).toBe('Введите очки');
-    expect(line()).toBe('');
-    expect(hint()).toBe(''); // диапазон — в подсказке поля «0–162», отдельной строки нет
+    // Окна результата нет совсем — место не держим; диапазон — в подсказке поля «0–162».
+    expect(document.querySelector('.result')).toBeNull();
+    expect(hint()).toBe('');
     expect(points().placeholder).toBe('0–162');
   });
 
@@ -185,7 +185,8 @@ describe('обычная сдача', () => {
     const lines = () => [...document.querySelector('.result')!.children].map((c) => c.className);
     const shapes: string[][] = [];
     const check = () => shapes.push(lines());
-    check(); // пусто
+    // Пусто — окна нет совсем.
+    expect(document.querySelector('.result')).toBeNull();
     await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
     await user.type(points(), '100'); // сыграли
     check();
@@ -1186,9 +1187,12 @@ describe('счёт партии над «Записать»', () => {
     const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
     expect(next()).toBe('100 : 62');
     expect(screen.getByTestId('hand-next-score').textContent).toContain('ещё 901');
+    expect(screen.getByTestId('hand-next-score').querySelector('.outcome-chip')).toBeNull();
     await user.click(button('Мы'));
     await user.type(points('Вы'), '60');
     expect(next()).toBe('202 : 122');
+    // У имени играющих — «сыграли» зелёной плашкой.
+    expect(screen.getByTestId('hand-next-score').querySelector('.outcome-chip--made')!.textContent).toBe('сыграли');
     expect(screen.getByTestId('hand-next-score').className).toContain('hand-score--next');
   });
 
