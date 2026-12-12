@@ -3721,3 +3721,65 @@ html.theme-newyear .screen {
   border-top: 0;
   padding-top: 0;
 }
+
+/* Ввод сдачи: вверху — счёт двумя карточками (как на главной); нажатие — кто играл, у играющих — обводка акцентом. */
+.hand-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.hand-top__team {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--dn-border);
+  border-radius: 16px;
+  background: var(--dn-surface);
+  color: var(--dn-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.hand-top__team--on {
+  border-color: var(--dn-accent);
+  box-shadow: 0 0 0 1px var(--dn-accent);
+}
+.hand-top__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.hand-top__head .bait-dots {
+  margin-left: auto;
+}
+.hand-top__name {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.hand-top__team--trail .hand-top__name {
+  color: var(--dn-hint);
+}
+.hand-top__num {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hand-top__sub {
+  color: var(--dn-hint);
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* «Записать» — компактная пилюля справа вверху (на месте «Игра 162»). */
+.hand-save {
+  width: auto;
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 15px;
+}

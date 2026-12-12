@@ -480,7 +480,8 @@ class HandPage {
     return this.page.getByRole('group', { name: L(label) });
   }
   private word(team: string): Locator {
-    return this.page.locator('.combo-team').filter({ has: this.page.locator('.combo-team__name', { hasText: new RegExp(`^${esc(L(team))}$`) }) });
+    // Колонка чипов пары: по data-team (полное название пары) — шапки с именем над чипами больше нет, она в карточке счёта.
+    return this.page.locator(`.combo-team[data-team="${L(team)}"]`);
   }
   async expectOpen(n: number) {
     await expect(this.page.locator('.topbar__title')).toHaveText(L(`Сдача ${n}`));
@@ -532,7 +533,7 @@ class HandPage {
    */
   async points(value: number | string) {
     if (!this.manualEntry) {
-      const playing = this.page.locator('.word-board__team[aria-pressed="true"]');
+      const playing = this.page.locator('.hand-top__team[aria-pressed="true"]');
       if (await playing.count()) {
         const name = await playing.getAttribute('aria-label');
         const field = this.page.getByLabel(L(`Вводить очки команды ${name}`), { exact: true });
@@ -594,7 +595,8 @@ class HandPage {
     return this.page.locator('.result__title.danger');
   }
   get gameBadge(): Locator {
-    return this.page.locator('.topbar .badge');
+    // «Игра N» — подзаголовком под «Сдача N» (справа вверху теперь «Записать»).
+    return this.page.locator('.topbar__subtitle');
   }
   get saveButton(): Locator {
     return this.page.getByRole('button', { name: new RegExp(`^(${esc(L('Записать'))}|${esc(L('Сохранить'))})$`) });

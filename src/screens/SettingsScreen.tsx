@@ -67,7 +67,7 @@ export function SettingsScreen() {
             в каком это видно на записке сверху вниз. */}
         <Row
           label={tr('Ввод сдачи')}
-          value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями') + (settings.handScore ? ` · ${tr('со счётом')}` : '')}
+          value={tr(settings.wordInput === 'game' ? 'Номером игры' : 'Комбинациями')}
           onClick={() => go({ name: 'wordInput' })}
         />
         <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />

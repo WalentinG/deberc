@@ -9,8 +9,7 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { availableCombos, canAddCombo, countCombo, gameOptions, wordPoints } from '../domain/combos';
 import { BASE_GAME_POINTS, type CombinationKind, type TeamId } from '../domain/types';
 
-import { Toggle } from '../components/Controls';
-import { HandScore } from '../components/HandScore';
+import { ProgressBar } from '../components/ScoreHeader';
 import { PreviewFrame } from '../components/PreviewFrame';
 import { computeMatch } from '../domain/scoring';
 import type { Match, Rules } from '../domain/types';
@@ -47,8 +46,6 @@ export const WORD_INPUTS: { id: WordInput; title: string; hint: string }[] = [
  */
 export function WordInputScreen() {
   const mode: WordInput = useStore((s) => (s.settings.wordInput === 'game' ? 'game' : 'combos'));
-  const handScore = useStore((s) => s.settings.handScore ?? false);
-  const rules = useStore((s) => s.defaultRules);
   const patchSettings = useStore((s) => s.patchSettings);
   return (
     <Screen>
@@ -56,10 +53,6 @@ export function WordInputScreen() {
       {/* Как на всех экранах настроек: вверху «Светлая | Тёмная» и превью, ниже — сами настройки. */}
       <PreviewFrame className="word-preview" testId="word-preview" sticky={false}>
         <WordPreview key={mode} mode={mode} />
-        {handScore && <HandScore match={demoMatch(rules)} state={computeMatch(demoMatch(rules))} next outcome={null} />}
-        <span className="btn word-preview__save" aria-hidden="true">
-          {tr('Записать')}
-        </span>
       </PreviewFrame>
       <div className="label">{tr('За слово')}</div>
       <SegmentedControl<WordInput>
@@ -73,15 +66,6 @@ export function WordInputScreen() {
       />
       <div className="muted small" style={{ lineHeight: 1.4 }}>
         {tr(WORD_INPUTS.find((w) => w.id === mode)!.hint)}
-      </div>
-      <div className="card form-list">
-        <div className="form-row">
-          <span className="form-row__text">
-            <span>{tr('Счёт над «Записать»')}</span>
-            <span className="form-row__sub">{tr('счёт партии карточкой: сейчас и каким станет после сдачи')}</span>
-          </span>
-          <Toggle label={tr('Счёт над «Записать»')} on={handScore} onChange={(on) => patchSettings({ handScore: on })} />
-        </div>
       </div>
     </Screen>
   );
@@ -103,27 +87,41 @@ function WordPreview({ mode }: { mode: WordInput }) {
   const names: Record<TeamId, string> = { A: tr('Мы'), B: tr('Вы') };
   const word = { combos, bella, ski: null };
   const total = BASE_GAME_POINTS + wordPoints(word, 'A') + wordPoints(word, 'B');
+  const demo = computeMatch(demoMatch(rules));
   return (
     <>
-      <div className="word-board" role="group" aria-label={tr('Кто играл')}>
+      {/* Как вверху экрана сдачи: счёт пар карточками, нажатие — кто играл (обводка), под счётом «за слово +N». */}
+      <div className="hand-top" role="group" aria-label={tr('Кто играл')}>
         {TEAMS.map((t) => {
           const points = wordPoints(word, t);
           return (
+            <button
+              key={t}
+              type="button"
+              className={playing === t ? 'hand-top__team hand-top__team--on' : 'hand-top__team'}
+              aria-pressed={playing === t}
+              aria-label={names[t]}
+              onClick={() => {
+                haptic.tap();
+                setPlaying(t);
+              }}
+            >
+              <span className="hand-top__head">
+                <span className="hand-top__name">{names[t]}</span>
+              </span>
+              <b className="hand-top__num">{demo.totals[t]}</b>
+              <ProgressBar value={demo.totals[t]} target={rules.target} lead={demo.totals[t] >= demo.totals[t === 'A' ? 'B' : 'A']} />
+              <span className="hand-top__sub">
+                {mode === 'game' ? `${tr('ещё')} ${rules.target - demo.totals[t]}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="word-board">
+        {TEAMS.map((t) => {
+          return (
             <div key={t} className="combo-team combo-team--col">
-              <button
-                className="word-board__team"
-                aria-pressed={playing === t}
-                aria-label={names[t]}
-                onClick={() => {
-                  haptic.tap();
-                  setPlaying(t);
-                }}
-              >
-                <span className="combo-team__name">{names[t]}</span>
-                <span className="word-board__plus" aria-hidden="true">
-                  {mode === 'combos' && points > 0 ? `+${points}` : ''}
-                </span>
-              </button>
               {mode === 'combos' && (
                 <div className="combo-team__chips">
                   {availableCombos(rules).map((k) => (

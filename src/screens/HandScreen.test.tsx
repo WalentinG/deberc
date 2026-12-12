@@ -51,7 +51,9 @@ const result = () => `${title()} | ${line()}`;
 const hint = () => document.querySelector('.result__title.danger')?.textContent ?? '';
 const saveButton = () => (queryButton('Записать') ?? button('Сохранить')) as HTMLButtonElement;
 /** Чипы «за слово» команды. */
-const word = (team: string) => within(screen.getByText(team, { selector: '.combo-team__name' }).closest('.combo-team') as HTMLElement);
+/** Карточка пары вверху (счёт, «за слово +N»; нажатие — кто играл). */
+const top = (team: string) => within(screen.getByRole('group', { name: 'Кто играл' })).getByRole('button', { name: team });
+const word = (team: string) => within(document.querySelector(`.combo-team[data-team="${team}"]`) as HTMLElement);
 const chip = (name: string | RegExp) => button(name) as HTMLButtonElement;
 /** Тумблеры в панели штрафа. */
 const toggle = (name: string) => screen.getByRole('button', { name, pressed: toggleOn(name) }) as HTMLButtonElement;
@@ -93,10 +95,10 @@ describe('обычная сдача', () => {
     expect(document.activeElement).toBe(other);
   });
 
-  it('«Записать» — внизу экрана: одно нажатие записывает сдачу', async () => {
+  it('«Записать» — справа вверху (на месте «Игра 162»): одно нажатие записывает сдачу', async () => {
     const { user, matchId, saved } = openHand();
     const save = saveButton();
-    expect(save.closest('.screen__footer')).not.toBeNull();
+    expect(save.closest('.topbar')).not.toBeNull();
     expect(save.disabled).toBe(true);
     await user.type(points(), '100');
     expect(save.disabled).toBe(false);
@@ -379,7 +381,7 @@ describe('комбинации («за слово»)', () => {
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
     await user.click(word('Мы').getByRole('button', { name: 'Терц: 1, добавить ещё' }));
     expect(word('Мы').getByRole('button', { name: 'Терц: 2, добавить ещё' }).textContent).toBe('Терц ×2');
-    expect(word('Мы').getByText('+40')).toBeTruthy();
+    expect(top('Мы').textContent).toContain('за слово +40');
     expect(screen.getByText(/^Игра 202( ·|$)/)).toBeTruthy();
 
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
@@ -399,7 +401,7 @@ describe('комбинации («за слово»)', () => {
     expect(word('Вы').queryByText(/^\+\d/)).toBeNull();
     // Белла — отдельно: её можно записать соперникам.
     await user.click(word('Вы').getByRole('button', { name: 'Белла 20' }));
-    expect(word('Вы').getByText('+20')).toBeTruthy();
+    expect(top('Вы').textContent).toContain('за слово +20');
     expect(screen.getByText(/^Игра 232( ·|$)/)).toBeTruthy();
   });
 
@@ -410,7 +412,7 @@ describe('комбинации («за слово»)', () => {
     expect(word('Мы').getByRole('button', { name: 'Полтина 50' }).className).toContain('chip--dimmed');
     await user.click(word('Мы').getByRole('button', { name: 'Терц: 4, добавить ещё' }));
     expect(hint()).toBe('Не больше 4 комбинаций у команды');
-    expect(word('Мы').getByText('+80')).toBeTruthy();
+    expect(top('Мы').textContent).toContain('за слово +80');
   });
 
   it('белла переключается между командами и снимается', async () => {
@@ -1126,7 +1128,8 @@ describe('«За слово — номером игры» (настройка)',
     await user.click(games.getByRole('button', { name: '212' }));
     expect(screen.getByText('Игра 212')).toBeTruthy();
     await user.type(points('Мы'), '112');
-    expect([...document.querySelectorAll('.word-board__plus')].map((e) => e.textContent)).toEqual(['', '']);
+    // Номером игры — у кого слово, не знаем: под счётом «ещё N», а не «за слово».
+    expect([...document.querySelectorAll('.hand-top__sub')].every((e) => e.textContent!.startsWith('ещё'))).toBe(true);
     await user.click(saveButton());
     // Играли «Мы», 112 вмещают 50 за слово — полтина у них; у «Вы» 100.
     expect(saved()[0]).toMatchObject({ playing: 'A', combos: { A: ['fifty'], B: [] }, bella: null, cardsA: 62 });
@@ -1174,32 +1177,23 @@ describe('«За слово — номером игры» (настройка)',
 
 });
 
-describe('счёт партии над «Записать»', () => {
-  const next = () => [...screen.getByTestId('hand-next-score').querySelectorAll('.hand-score__num')].map((n) => n.textContent).join(' : ');
+describe('счёт партии вверху (вместо шапки «Кто играл»)', () => {
+  const nums = () => [...document.querySelectorAll('.hand-top__num')].map((n) => n.textContent).join(' : ');
 
-  it('по умолчанию выключено — блоков счёта нет', () => {
-    openHand(klabor, [hands.made({ cardsA: 100 })]);
-    expect(screen.queryByTestId('hand-next-score')).toBeNull();
-  });
-
-  it('пока сдача не введена — какой счёт сейчас; ввели — каким станет', async () => {
-    setSettings({ handScore: true });
+  it('пока сдача не введена — счёт сейчас; ввели — каким станет; у играющих — обводка и плашка итога', async () => {
     const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
-    expect(next()).toBe('100 : 62');
-    expect(screen.getByTestId('hand-next-score').textContent).toContain('ещё 901');
-    expect(screen.getByTestId('hand-next-score').querySelector('.outcome-chip')).toBeNull();
-    await user.click(button('Мы'));
+    expect(nums()).toBe('100 : 62');
+    expect(top('Мы').textContent).toContain('за слово —');
+    await user.click(top('Мы'));
+    expect(top('Мы').className).toContain('hand-top__team--on');
     await user.type(points('Вы'), '60');
-    expect(next()).toBe('202 : 122');
-    // «Сыграли» — зелёной плашкой у имени играющих вверху (в шапке «Кто играл»), окно итога — только для чтения с экрана.
-    expect(screen.getByRole('group', { name: 'Кто играл' }).querySelector('.outcome-chip--made')!.textContent).toBe('сыграли');
+    expect(nums()).toBe('202 : 122');
+    expect(top('Мы').querySelector('.outcome-chip--made')!.textContent).toBe('сыграли');
     expect(document.querySelector('.result')!.className).toContain('sr-only');
-    expect(screen.getByTestId('hand-next-score').className).toContain('hand-score--next');
   });
 
-  it('правка сдачи — счёт до неё, после ввода — с исправленной сдачей', async () => {
-    setSettings({ handScore: true });
+  it('правка сдачи — счёт с исправленной сдачей', () => {
     openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 })], 2);
-    expect(next()).toBe('220 : 104');
+    expect(nums()).toBe('220 : 104');
   });
 });

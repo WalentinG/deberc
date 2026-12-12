@@ -3,8 +3,8 @@ import { dealers } from '../domain/match';
 import { tr } from '../i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 import { GamePicker } from '../components/GamePicker';
-import { LinkButton, PrimaryButton, SoftButton } from '../components/Button';
-import { Badge, Chip } from '../components/Chip';
+import { LinkButton, SoftButton } from '../components/Button';
+import { Chip } from '../components/Chip';
 import { Stepper, Toggle } from '../components/Controls';
 import { Row } from '../components/List';
 import { Icon } from '../components/Icon';
@@ -30,12 +30,14 @@ import {
 } from '../domain/combos';
 import {
   computeMatch,
+  pointsNeeded,
   suspectedSki,
   validateHand,
   type MatchState,
   type ScoresheetRow,
 } from '../domain/scoring';
-import { HandScore, OutcomeChip } from '../components/HandScore';
+import { OutcomeChip } from '../components/HandScore';
+import { BaitDots, ProgressBar } from '../components/ScoreHeader';
 import {
   BASE_GAME_POINTS,
   other,
@@ -68,7 +70,6 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   /** «За слово — номером игры» (настройка): вместо терцев/полтин/беллы — выбор «Игра 182 / 202 …». */
   const gameInput = useStore((s) => s.settings.wordInput === 'game');
   const voiceInput = useStore((s) => s.settings.voiceInput ?? false);
-  const handScore = useStore((s) => s.settings.handScore ?? false);
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
@@ -197,7 +198,10 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   // Счёт до этой сдачи (новая — сейчас; правка — до неё): над кнопкой, пока сдача не введена.
   const currentScore = useMemo(() => computeMatch(match), [match]);
   // Каким станет счёт партии с этой сдачей (для блока над «Записать»): итоги, бэйты, «ещё N».
-  const nextScore = handScore && row ? previewState(match, draft, existing?.id) : null;
+  const nextScore = row ? previewState(match, draft, existing?.id) : null;
+  // Счёт вверху: пока сдача не введена — сейчас (при правке — до неё не пересчитываем: показываем как есть), ввели — каким станет.
+  const shownScore = nextScore ?? currentScore;
+  const neededShown = pointsNeeded(shownScore, rules.target);
   const players = [...(teams.A.players ?? []), ...(teams.B.players ?? [])];
   const canSave = row !== null && errors.length === 0;
 
@@ -403,18 +407,19 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
               {tr("Удалить сдачу")}
             </LinkButton>
           )}
-          {/* Над кнопкой — счёт партии крупно, как в записке (слева первая пара, справа вторая): пока сдача не введена — какой сейчас, ввели — каким станет. */}
-          {handScore && <HandScore match={match} state={nextScore ?? currentScore} next={nextScore !== null} outcome={null} />}
-          <PrimaryButton data-submit disabled={!canSave} onClick={save}>
-            {existing ? tr('Сохранить') : tr('Записать')}
-          </PrimaryButton>
         </>
       }
     >
       <TopBar
         title={tr(`Сдача ${handIndex + 1}`)}
         left={<LinkButton onClick={back}>{tr("Отмена")}</LinkButton>}
-        right={<Badge tone="outline">{tr("Игра ")}{gameNumber}</Badge>}
+        subtitle={tr(`Игра ${gameNumber}`)}
+        // «Записать» — справа вверху (на месте «Игра 162»): всегда под рукой, клавиатура его не закрывает.
+        right={
+          <button type="button" className="btn hand-save" data-submit disabled={!canSave} onClick={save}>
+            {existing ? tr('Сохранить') : tr('Записать')}
+          </button>
+        }
       />
 
       {voiceInput && !voiceOpen && (
@@ -464,28 +469,48 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
         </form>
       )}
 
-      {/* --- Кто играл + за слово: две колонки. Шапка колонки — выбор играющих и «+N за слово». --- */}
-      <div className="word-board" role="group" aria-label={tr('Кто играл')}>
+      {/* --- Вверху — счёт партии двумя карточками (как на главной): нажатие — кто играл (обводка). Пока сдача не введена —
+          счёт сейчас, ввели — каким станет; у имени играющих — плашка итога. Под счётом — «за слово +N» (номером игры — «ещё N»). --- */}
+      <div className="hand-top" role="group" aria-label={tr('Кто играл')}>
         {TEAMS.map((t) => {
+          const state = shownScore;
+          const lead = state.totals.A === state.totals.B ? null : state.totals.A > state.totals.B ? 'A' : 'B';
           const points = wordPoints(word, t);
           return (
-            <div key={t} className="combo-team combo-team--col">
-              <button
-                className="word-board__team"
-                aria-pressed={playing === t}
-                aria-label={teams[t].name}
-                onClick={() => choosePlaying(t)}
-              >
-                {/* Тесно: без многоточия — пара из игроков первыми буквами («В·Д»), иначе обрезано по длине. */}
-                <span className="combo-team__name">{shortTeamName(teams[t], players)}</span>
-                {/* Итог сдачи — маленькой мягкой плашкой у имени играющих: «сыграли» / «бэйт» / «висяк» / «штраф». */}
+            <button
+              key={t}
+              type="button"
+              className={[
+                'hand-top__team',
+                playing === t && 'hand-top__team--on',
+                lead !== null && lead !== t && 'hand-top__team--trail',
+                nextScore && 'hand-top__team--next',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              aria-pressed={playing === t}
+              aria-label={teams[t].name}
+              onClick={() => choosePlaying(t)}
+            >
+              <span className="hand-top__head">
+                <span className="hand-top__name">{shortTeamName(teams[t], players)}</span>
                 {row && row.playing === t && <OutcomeChip kind={row.result.outcome} />}
-                {/* Место под «+N» есть всегда — шапка не прыгает. Номером игры — у кого слово, не знаем: не показываем. */}
-                <span className="word-board__plus" aria-hidden="true">
-                  {!gameInput && points > 0 ? `+${points}` : ''}
-                </span>
-              </button>
-              {!gameInput && (
+                <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
+              </span>
+              <b className="hand-top__num">{state.totals[t]}</b>
+              <ProgressBar value={state.totals[t]} target={rules.target} lead={lead === null || lead === t} />
+              <span className="hand-top__sub">
+                {gameInput ? `${tr('ещё')} ${neededShown?.[t] ?? ''}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {!gameInput && (
+        <div className="word-board">
+          {TEAMS.map((t) => (
+            <div key={t} className="combo-team combo-team--col" data-team={teams[t].name}>
               <div className="combo-team__chips">
                 {availableCombos(rules).map((k) => (
                   <ComboChip
@@ -508,11 +533,10 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
                   {tr("Белла")}
                 </Chip>
               </div>
-              )}
             </div>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      )}
 
       {gameInput && (
         <GamePicker

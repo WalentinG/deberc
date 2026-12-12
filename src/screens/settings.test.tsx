@@ -1,4 +1,3 @@
-import { cleanup } from '@testing-library/react';
 import { act } from '@testing-library/react';
 import { useStore } from '../store';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -891,18 +890,7 @@ describe('Кто сдавал → «Кто сдаёт следующим»', () 
   });
 });
 
-describe('Ввод сдачи → «За слово и счёт над «Записать»»', () => {
-  it('«Счёт над «Записать»» — тумблер на том же экране; в примере появляется карточка счёта', async () => {
-    const user = renderApp({ name: 'wordInput' });
-    expect(screen.queryByTestId('hand-next-score')).toBeNull();
-    await user.click(toggle('Счёт над «Записать»'));
-    expect(store().settings.handScore).toBe(true);
-    expect(within(screen.getByTestId('word-preview')).getByTestId('hand-next-score').textContent).toContain('ещё');
-    cleanup();
-    renderApp({ name: 'settings' });
-    expect(row('Ввод сдачи').textContent).toContain('Комбинациями · со счётом');
-  });
-
+describe('Вид записки → «Ввод сдачи»', () => {
   it('внутри выбор «Комбинациями / Номером игры» и живой пример ввода с раскрытием «•••»', async () => {
     const user = renderApp({ name: 'settings' });
     expect(row('Ввод сдачи').textContent).toContain('Комбинациями');
@@ -910,12 +898,13 @@ describe('Ввод сдачи → «За слово и счёт над «Зап�
     expect(currentScreen()).toEqual({ name: 'wordInput' });
     // По умолчанию — комбинациями: как в сдаче — две колонки, у каждой пары терц, полтина, белла.
     const preview = () => within(screen.getByTestId('word-preview'));
-    const board = () => preview().getByRole('group', { name: 'Кто играл' });
+    const board = () => screen.getByTestId('word-preview');
     expect(within(board()).getAllByRole('button', { name: 'Терц 20' })).toHaveLength(2);
     expect(within(board()).getAllByRole('button', { name: 'Белла 20' })).toHaveLength(2);
     await user.click(within(board()).getAllByRole('button', { name: 'Терц 20' })[1]!);
     expect(preview().getByText('Игра 182')).toBeTruthy();
-    expect(board().querySelectorAll('.combo-team--col')[1]!.textContent).toContain('+20');
+    // Как в сдаче: «за слово +20» — под счётом пары вверху.
+    expect(preview().getByRole('button', { name: 'Вы' }).textContent).toContain('за слово +20');
     await user.click(group('Как вводить за слово').getByRole('button', { name: 'Номером игры' }));
     expect(store().settings.wordInput).toBe('game');
     // Номером игры — шапка с командами без чипов.
