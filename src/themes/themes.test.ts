@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import { activeTheme, applyTheme, contrast, deriveTokens, knownSchemeMode, knownThemeId, mix, PREVIEW_TOKENS, resolveScheme, resolveTheme, SCHEME_MODES, TELEGRAM_THEME_ID, telegramTokens, themeClasses, themeTokens, themeVars, THEMES, tokensStyle, type ThemeTokens } from './themes';
 

@@ -399,7 +399,7 @@ describe('Вид записки: шрифт', () => {
     expect(store().settings.ledgerFont).toBe(id);
     expect(isOn(option)).toBe(true);
     const family = LEDGER_FONTS.find((f) => f.id === id)!.family;
-    expect((document.querySelector('.preview-area .ledger') as HTMLElement).style.fontFamily.replace(/"/g, "'")).toBe(family);
+    expect((document.querySelector('.preview-area .ledger') as HTMLElement).style.fontFamily.replace(/['"]/g, '')).toBe(family.replace(/'/g, ''));
   });
 
   it('шрифты показаны по группам, в порядке списка; Inter больше нет, есть Oswald', () => {

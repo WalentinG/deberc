@@ -17,7 +17,7 @@ MVP: только режим **2 на 2** (пара против пары), кл
 - Состояние — zustand с `persist` (localStorage). В Telegram 6.9+ оно же в фоне сохраняется в CloudStorage
   (`src/cloud/`): localStorage — быстрая копия и запасной вариант, облако интерфейс никогда не блокирует.
 - Telegram WebApp SDK подключается скриптом в `index.html`; обёртка — `src/telegram.ts`.
-- Тесты — vitest (логика и компоненты, jsdom + Testing Library) и Playwright (приёмочные) — см. `docs/TESTING.md`.
+- Тесты — vitest (логика и компоненты, happy-dom + Testing Library) и Playwright (приёмочные) — см. `docs/TESTING.md`.
   Деплой — GitHub Pages через `.github/workflows/ci.yml` (только после всех тестов).
 
 ## Структура

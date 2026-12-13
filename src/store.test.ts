@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+// @vitest-environment happy-dom
 import { EMPTY_SHARED } from './api/shareModel';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveLedgerView } from './components/ledgerView';

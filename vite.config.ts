@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
@@ -14,12 +15,16 @@ export default defineConfig({
     __APP_COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? '').slice(0, 7)),
   },
   server: { host: true },
-  // Тесты: *.test.ts — чистая логика (node), *.test.tsx — компоненты и экраны (jsdom).
+  // Тесты: *.test.ts — чистая логика (node), *.test.tsx — компоненты и экраны (happy-dom: вдвое быстрее jsdom).
   // Приёмочные (e2e) тесты живут в e2e/ и запускаются Playwright — см. docs/TESTING.md.
   test: {
     environment: 'node',
-    environmentMatchGlobs: [['src/**/*.test.tsx', 'jsdom']],
+    environmentMatchGlobs: [['src/**/*.test.tsx', 'happy-dom']],
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // По умолчанию vitest берёт «ядра − 1» — на двух ядрах это один поток. Занимаем все ядра.
+    pool: 'threads',
+    minWorkers: availableParallelism(),
+    maxWorkers: availableParallelism(),
   },
 });

@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 if (typeof window !== 'undefined') {
-  // jsdom не умеет matchMedia / scrollTo / alert — приложению они нужны.
+  // В тестовом DOM (happy-dom) может не быть matchMedia / scrollTo / alert — приложению они нужны.
   window.matchMedia ??= ((query: string) => ({
     matches: false,
     media: query,

@@ -453,7 +453,7 @@ describe('вид записки из настроек: формат × знач�
     setSettings({ ledgerFont: id });
     openSheet({ hands: sample });
     const ledger = document.querySelector('.ledger') as HTMLElement;
-    expect(ledger.style.fontFamily.replace(/"/g, "'")).toBe(family);
+    expect(ledger.style.fontFamily.replace(/['"]/g, '')).toBe(family.replace(/'/g, ''));
     // Шрифты Google подключаются ссылкой; системный ничего не грузит.
     expect(document.getElementById(`font-${id}`) !== null).toBe(google !== null);
   });

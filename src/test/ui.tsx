@@ -18,7 +18,7 @@ export function renderApp(at?: Screen, ...then: Screen[]): UserEvent {
   // Следующие экраны открываются «поверх» — «Назад» вернёт на предыдущий.
   for (const next of then) useStore.getState().go(next);
   render(<App />);
-  return userEvent.setup();
+  return userEvent.setup({ delay: null });
 }
 
 /** Сброс стора перед тестом экрана. */

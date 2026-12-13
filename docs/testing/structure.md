@@ -7,7 +7,7 @@ src/test/
   builders.ts   «строители»: input(), hand(), match(), hands.bait()/ski()/…, rulesWith(), генератор случайных чисел
   store.ts      resetStore(), seedMatch(), seedSeries(), seedRoundRobin() — подготовить стор для теста экрана
   ui.tsx        renderApp(экран), button(), group() — помощники для тестов экранов
-  setup.ts      настройка jsdom (matchMedia, очистка между тестами)
+  setup.ts      настройка тестового DOM (matchMedia, очистка между тестами)
 src/domain/
   *.test.ts            примеры из игры (читаются как правила)
   *.matrix.test.ts     таблицы и перебор сочетаний: правила × исходы, все наборы комбинаций, все случаи висяка
@@ -30,7 +30,7 @@ src/screens/
   language.test.tsx          переключение языка, украинский интерфейс без непереведённых строк
   scheme.telegram.test.tsx   «Светлая / Тёмная / Авто» внутри Telegram: цвета Telegram или встроенные, шапка Telegram, themeChanged, старые клиенты
 src/share/
-  imageModel.test.ts   «записка картинкой»: партия → тексты и раскладка (рисовальщик canvas в jsdom не запускается — экраны его подменяют)
+  imageModel.test.ts   «записка картинкой»: партия → тексты и раскладка (рисовальщик canvas в тестовом DOM не запускается — экраны его подменяют)
   roundRobinImage.test.ts  итог круговой картинкой: таблица игроков и «кто кому»
   seriesImage.test.ts  итог серии картинкой: серия → тексты и раскладка
   endImage.test.ts     картинка итогов (как экран итогов): кубок, пометки по «Значкам», график, без победителя, расчёт, серия, ачивки
