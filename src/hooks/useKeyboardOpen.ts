@@ -35,6 +35,15 @@ export function useKeyboardOpen(screenKey?: unknown): void {
   useEffect(() => {
     const root = document.documentElement;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Короткие отложенные шаги: при снятии хука отменяются все (иначе сработают, когда страницы уже нет).
+    const pending = new Set<ReturnType<typeof setTimeout>>();
+    const later = (fn: () => void, ms: number) => {
+      const id = setTimeout(() => {
+        pending.delete(id);
+        fn();
+      }, ms);
+      pending.add(id);
+    };
     // Переход из одного поля в другое при открытой клавиатуре: экран должен стоять на месте.
     // Телефон сам докручивает страницу к новому полю (и каждый раз по-разному), поэтому запоминаем прокрутку
     // и ненадолго удерживаем её.
@@ -49,11 +58,11 @@ export function useKeyboardOpen(screenKey?: unknown): void {
       const el = e.target;
       if (holdY !== null) {
         holdUntil = Date.now() + 600;
-        for (const ms of [0, 50, 120, 250, 400]) setTimeout(keepScroll, ms);
+        for (const ms of [0, 50, 120, 250, 400]) later(keepScroll, ms);
       }
       if (isNumeric(el) && el instanceof HTMLInputElement && el.value !== '') {
         // После фокуса — иначе телефон сам ставит курсор и снимает выделение.
-        setTimeout(() => {
+        later(() => {
           try {
             if (document.activeElement === el) el.select();
           } catch {
@@ -130,6 +139,8 @@ export function useKeyboardOpen(screenKey?: unknown): void {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('pointerdown', onPointerDown);
       clearTimeout(timer);
+      clearTimeout(closeTimer);
+      pending.forEach(clearTimeout);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
       root.classList.remove('keyboard-open');

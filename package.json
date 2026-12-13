@@ -14,7 +14,8 @@
     "test:e2e:full": "E2E_FULL=1 playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:all": "npm test && npm run test:e2e",
-    "test:quick": "node scripts/quick-check.mjs"
+    "test:quick": "node scripts/quick-check.mjs",
+    "test:map": "node scripts/test-map.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -30,6 +31,7 @@
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.3",
+    "@vitest/coverage-v8": "^2.1.9",
     "happy-dom": "^21.0.4",
     "typescript": "~5.6.3",
     "vite": "^5.4.10",

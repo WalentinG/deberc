@@ -22,6 +22,9 @@ export default defineConfig({
     environmentMatchGlobs: [['src/**/*.test.tsx', 'happy-dom']],
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // Шрифты темы подключаются <link>-ом: в тестах их не грузим и не шумим об этом в выводе.
+    // (в типах vitest этой настройки happy-dom ещё нет — отсюда приведение типа)
+    environmentOptions: { happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } as object } },
     // По умолчанию vitest берёт «ядра − 1» — на двух ядрах это один поток. Занимаем все ядра.
     pool: 'threads',
     minWorkers: availableParallelism(),
