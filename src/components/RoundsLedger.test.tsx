@@ -32,6 +32,8 @@ describe('формат «По кругам»', () => {
     expect(titles()).toEqual(['Круг 2', 'Круг 1']);
     expect(rows().map((r) => r.split(' | ')[0])).toEqual(['6', '5', '4', '3', '2', '1']);
     expect(rows()[0]).toBe('6 | Вы | — | —');
+    // Справа от имени сдающего — значок сдачи карт.
+    expect(document.querySelector('.rounds__row--next .rounds__who svg')).toBeTruthy();
   });
 
   it('нажатие на сдачу — исправить, на следующую — записать', async () => {

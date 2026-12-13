@@ -3,6 +3,7 @@ import type { MatchState, ScoresheetRow } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { roundOf } from './DealStrokes';
 import { handPoints } from './Ledger';
+import { MarkIcon } from './marks/Mark';
 
 interface RoundsLedgerProps {
   match: Pick<Match, 'teams' | 'hands'>;
@@ -34,7 +35,10 @@ export function RoundsLedger({ match, state, fontFamily, newestFirst, dealerName
     const cells = (
       <>
         <span className="rounds__no">{nextNo}</span>
-        <span className="rounds__who">{next!.player ?? tr(teams[next!.dealer].name)}</span>
+        <span className="rounds__who rounds__who--next">
+          <span className="rounds__who-name">{next!.player ?? tr(teams[next!.dealer].name)}</span>
+          <MarkIcon kind="dealer" style="line" size={18} />
+        </span>
         <span className="rounds__pts">—</span>
         <span className="rounds__pts">—</span>
       </>

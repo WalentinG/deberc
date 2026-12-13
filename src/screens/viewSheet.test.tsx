@@ -26,11 +26,13 @@ describe('записка: значок «Вид записки» — шторк�
     // «Строка сдач» и «Счет вверху» больше не настраиваются.
     expect(within(dialog).queryByRole('group', { name: 'Строка сдач' })).toBeNull();
     expect(within(dialog).queryByRole('group', { name: 'Счет вверху' })).toBeNull();
-    await user.click(button('Готово'));
+    // Кнопки «Готово» нет — шторка закрывается нажатием мимо.
+    expect(within(dialog).queryByRole('button', { name: 'Готово' })).toBeNull();
+    await user.click(document.querySelector('.sheet-backdrop')!);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('«Все настройки вида» ведет в настройки', async () => {
+  it('шестеренка в заголовке шторки — «Все настройки вида»', async () => {
     const user = renderApp({ name: 'scoresheet', matchId: seedMatch({ hands: [hands.made()] }) });
     await user.click(button('Вид записки'));
     await user.click(button('Все настройки вида'));
@@ -54,7 +56,7 @@ describe('ввод сдачи: значок «Вид ввода» вместо �
     expect(store().settings.showKeypad).toBe(false);
     await user.click(group(dialog, 'Голосовой ввод').getByRole('button', { name: 'Показывать' }));
     expect(store().settings.voiceInput).toBe(true);
-    await user.click(button('Готово'));
+    await user.click(document.querySelector('.sheet-backdrop')!);
     // С клавиатурой телефона «Записать» — справа вверху, рядом со значком «Вид ввода».
     expect(within(document.querySelector('.topbar') as HTMLElement).getByRole('button', { name: 'Вид ввода' })).toBeTruthy();
     expect(within(document.querySelector('.topbar') as HTMLElement).getByRole('button', { name: 'Записать' })).toBeTruthy();

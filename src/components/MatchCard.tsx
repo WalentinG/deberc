@@ -1,4 +1,4 @@
-import { shortTeamName } from '../domain/roundRobin';
+import { isPairName, shortTeamName } from '../domain/roundRobin';
 import type { ReactNode } from 'react';
 import { tr } from '../i18n';
 import type { Match, TeamId } from '../domain/types';
@@ -55,13 +55,13 @@ export function MatchCard({
   );
 }
 
-/** Короткое имя пары для строк «На паузе» / «Недавние»: игроки — первыми буквами «П·В», название — обрезано без точек. */
+/** Короткое имя пары для строк «На паузе» / «Недавние»: свое название — как есть (длинное — обрезано без точек); названия нет — первые буквы имен «П·В». */
 export function shortName(match: Match, t: TeamId): string {
   const team = match.teams[t];
   const all = [...(match.teams.A.players ?? []), ...(match.teams.B.players ?? [])];
-  // Пара из двух игроков — всегда первыми буквами; название — как есть, если влезает (до 10 знаков), иначе обрезаем.
-  const players = (team.players ?? []).filter(Boolean);
-  if (players.length === 2) return shortTeamName({ ...team, name: players.join('·') }, all);
+  // Своего названия нет (оно составлено из имен игроков) — первыми буквами имен; свое название — как есть,
+  // если влезает (до 10 знаков), иначе обрезаем.
+  if (isPairName(team)) return shortTeamName({ ...team, name: team.players.join('·') }, all);
   const name = team.name.trim();
   if ([...name].length <= ROW_NAME_MAX) return name;
   // Длинное — по словам, сколько влезает («Мастера деберца» → «Мастера»), слово длиннее — обрезаем.

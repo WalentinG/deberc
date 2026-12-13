@@ -45,6 +45,11 @@ export function HandTop({ match, f, icons }: { match: Match; f: HandFormApi; ico
           >
             <span className="hand-top__head">
               <span className="hand-top__name">{shortTeamName(teams[t], players)}</span>
+              <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
+            </span>
+            {/* Счет и рядом — итог сдачи («играли», «бэйт»…), лыжа и штраф: в строке названия им тесно, длинное название не влезало. */}
+            <span className="hand-top__score">
+              <b className="hand-top__num">{state.totals[t]}</b>
               {f.row && f.row.playing === t && f.row.result.outcome !== 'penalty' && hasOutcomeChip(f.row.result.outcome) ? (
                 <OutcomeChip kind={f.row.result.outcome} />
               ) : (
@@ -61,9 +66,7 @@ export function HandTop({ match, f, icons }: { match: Match; f: HandFormApi; ico
                   <MarkInk kind="penalty" style={markStyle} size={15} />
                 </span>
               )}
-              <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
             </span>
-            <b className="hand-top__num">{state.totals[t]}</b>
             <ProgressBar
               value={state.totals[t]}
               target={rules.target}

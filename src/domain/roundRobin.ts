@@ -141,22 +141,31 @@ export function pairName(players: readonly string[], seat: Seat): string {
 export const SHORT_TEAM_MAX = 6;
 
 /**
- * Короткое название пары для тесной шапки (ввод сдачи), без многоточия. Помещается — как есть. Пара из игроков — первые буквы имен
- * (столько, чтобы все четыре игрока различались): «В·Д», «Ва·Ди». Иначе — название, обрезанное до SHORT_TEAM_MAX знаков.
+ * Название пары составлено из имен игроков («Вася·Петя», «Вас·Пет»), а не задано своим («Бомбардир»):
+ * у пары два игрока, и название — их имена или начала имен через «·».
+ */
+export function isPairName(team: Team): boolean {
+  const [a, b] = (team.players ?? []).map(cleanName);
+  if (!a || !b) return false;
+  const parts = team.name.trim().split('·');
+  return parts.length === 2 && parts[0]!.length > 0 && parts[1]!.length > 0 && a.startsWith(parts[0]!) && b.startsWith(parts[1]!);
+}
+
+/**
+ * Короткое название пары для тесной шапки (ввод сдачи). Помещается — как есть. Свое название («Бомбардир») — целиком:
+ * не влезет — обрежет верстка, с многоточием. Названия нет (оно составлено из имен игроков) — первые буквы имен
+ * (столько, чтобы все четыре игрока различались): «В·Д», «Ва·Ди».
  */
 export function shortTeamName(team: Team, allPlayers: readonly string[]): string {
-  if (graphemes(team.name.trim()).length <= SHORT_TEAM_MAX) return team.name.trim();
-  const [a, b] = (team.players ?? []).map(cleanName);
-  if (a && b) {
-    const names = allPlayers.map(cleanName).filter(Boolean);
-    const clean = [...new Set(names.map((n) => n.toLowerCase()))];
-    let k = 1;
-    while (k < 6 && new Set(clean.map((n) => prefix(n, k))).size < clean.length) k++;
-    const cut = (n: string) => graphemes(n).slice(0, k).join('');
-    return `${cut(a)}·${cut(b)}`;
-  }
-  const g = graphemes(team.name.trim());
-  return g.slice(0, SHORT_TEAM_MAX).join('').trim();
+  const name = team.name.trim();
+  if (graphemes(name).length <= SHORT_TEAM_MAX || !isPairName(team)) return name;
+  const [a, b] = team.players.map(cleanName);
+  const names = allPlayers.map(cleanName).filter(Boolean);
+  const clean = [...new Set(names.map((n) => n.toLowerCase()))];
+  let k = 1;
+  while (k < 6 && new Set(clean.map((n) => prefix(n, k))).size < clean.length) k++;
+  const cut = (n: string) => graphemes(n).slice(0, k).join('');
+  return `${cut(a!)}·${cut(b!)}`;
 }
 
 /** Команды партии из игроков и раскладки: названия — pairName, игроки — полными именами. */

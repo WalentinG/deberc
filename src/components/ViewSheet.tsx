@@ -12,7 +12,8 @@ export interface ViewGroup {
 
 /**
  * «Вид» — шторка снизу с быстрыми настройками вида экрана: у каждой настройки ряд чипов, выбор применяется сразу
- * (экран под шторкой — живое превью). Внизу — ссылка на все настройки.
+ * (экран под шторкой — живое превью). Справа в заголовке — шестеренка: все настройки. Кнопки «Готово» нет —
+ * шторка закрывается нажатием мимо.
  */
 export function ViewSheet({ title, groups, more, onClose }: { title: string; groups: ViewGroup[]; more?: { label: string; onClick: () => void }; onClose: () => void }) {
   return (
@@ -20,7 +21,20 @@ export function ViewSheet({ title, groups, more, onClose }: { title: string; gro
       <div className="sheet view-sheet" role="dialog" aria-modal="true" aria-label={t(title)} onClick={(e) => e.stopPropagation()}>
         <div className="view-sheet__title">
           <Icon name="view" size={20} />
-          {t(title)}
+          <span className="view-sheet__name">{t(title)}</span>
+          {more && (
+            <button
+              type="button"
+              className="icon-btn view-sheet__more"
+              aria-label={t(more.label)}
+              onClick={() => {
+                onClose();
+                more.onClick();
+              }}
+            >
+              <Icon name="settings" size={22} />
+            </button>
+          )}
         </div>
         {groups.map((g) => (
           <div key={g.label} className="view-sheet__group" role="group" aria-label={t(g.label)}>
@@ -43,21 +57,6 @@ export function ViewSheet({ title, groups, more, onClose }: { title: string; gro
             </div>
           </div>
         ))}
-        {more && (
-          <button
-            type="button"
-            className="btn btn--plain view-sheet__more"
-            onClick={() => {
-              onClose();
-              more.onClick();
-            }}
-          >
-            {t(more.label)}
-          </button>
-        )}
-        <button className="btn btn--plain" onClick={onClose}>
-          {t('Готово')}
-        </button>
       </div>
     </div>
   );

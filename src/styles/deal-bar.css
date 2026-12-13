@@ -175,6 +175,7 @@
 /* Шторка «Вид»: быстрые настройки вида экрана чипами. */
 .view-sheet {
   gap: 14px;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
 }
 .view-sheet__title {
   display: flex;
@@ -184,8 +185,11 @@
   font-weight: 700;
   color: var(--dn-text);
 }
-.view-sheet__title svg {
+.view-sheet__title > svg {
   color: var(--dn-warning);
+}
+.view-sheet__name {
+  flex: 1;
 }
 .view-sheet__group {
   display: flex;
@@ -214,7 +218,10 @@
   color: var(--dn-accent);
 }
 .view-sheet__more {
-  align-self: flex-start;
+  width: 44px;
+  height: 44px;
+  margin: -10px -10px -10px 0;
+  color: var(--dn-hint);
 }
 /* Ввод сдачи: справа вверху — значок «Вид ввода» (и «Записать», если клавиатура телефона). */
 .hand-top-right {
@@ -226,4 +233,32 @@
   width: 44px;
   height: 44px;
   color: var(--dn-text);
+}
+
+/* Следующая сдача в списке «По кругам»: имя сдающего и справа от него значок сдачи карт. */
+.rounds__who--next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: visible;
+}
+.rounds__who-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rounds__who--next svg {
+  flex: none;
+}
+
+/* Ввод сдачи, карточка пары: счет слева, справа от него — плашка итога и значки лыжи / штрафа. */
+.hand-top__score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.hand-top__score .hand-top__num {
+  margin-right: auto;
 }

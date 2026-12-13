@@ -25,6 +25,7 @@ import {
   usesTable,
   nextFirstDealer,
   shortTeamName,
+  isPairName,
 } from './roundRobin';
 import { dealers } from './match';
 import { seriesToContinue } from './series';
@@ -721,13 +722,20 @@ describe('«Порядок за столом»', () => {
 
 describe('короткое название пары (шапка ввода сдачи)', () => {
   const team = (name: string, players?: [string, string]): Team => ({ name, players: players ?? ['', ''] });
-  it('помещается — как есть; пара из игроков — первые буквы (столько, чтобы различались); иначе — обрезано без многоточия', () => {
+  it('помещается — как есть; названия нет (составлено из имен) — первые буквы имен; свое название — целиком', () => {
     const all = ['Валик', 'Петя', 'Дима', 'Кирилл'];
     expect(shortTeamName(team('Мы'), all)).toBe('Мы');
     expect(shortTeamName(team('Валик·Дима', ['Валик', 'Дима']), all)).toBe('В·Д');
     expect(shortTeamName(team('Петя·Кирилл', ['Петя', 'Кирилл']), all)).toBe('П·К');
     // Две «С» — по две буквы.
     expect(shortTeamName(team('Саша·Дима', ['Саша', 'Дима']), ['Саша', 'Сергей', 'Дима', 'Коля'])).toBe('Са·Ди');
-    expect(shortTeamName(team('Одесса-Мама'), [])).toBe('Одесса');
+    expect(shortTeamName(team('Одесса-Мама'), [])).toBe('Одесса-Мама');
+    // Свое название важнее имен игроков: «Бомбардир», а не «К·Д».
+    expect(shortTeamName(team('Бомбардир', ['Костя', 'Дима']), ['Костя', 'Дима', 'Фет', 'Валик'])).toBe('Бомбардир');
+    // Название, сокращенное из длинных имен («Пет·Вал»), — тоже «названия нет».
+    expect(isPairName(team('Петрович·Валентин', ['Петрович', 'Валентин']))).toBe(true);
+    expect(isPairName(team('Пет·Вал', ['Петрович', 'Валентин']))).toBe(true);
+    expect(isPairName(team('Бомбардир', ['Костя', 'Дима']))).toBe(false);
+    expect(isPairName(team('Мы'))).toBe(false);
   });
 });

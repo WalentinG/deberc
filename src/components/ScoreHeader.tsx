@@ -1,3 +1,4 @@
+import { isPairName } from '../domain/roundRobin';
 import { tr } from '../i18n';
 import { computeMatch, pointsNeeded, type MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
@@ -68,7 +69,7 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
             )}
             <div className="row-flex between">
               {/* Крупный счет (карточки друг под другом): места хватает — у круговой полными именами «Петрович – Валик». */}
-              <b>{big && match.roundRobin && match.teams[t].players.filter(Boolean).length === 2 ? match.teams[t].players.join(' – ') : match.teams[t].name}</b>
+              <b>{big && isPairName(match.teams[t]) ? match.teams[t].players.join(' – ') : match.teams[t].name}</b>
               {winner !== t && <BaitDots count={state.baits[t]} penaltyFrom={match.rules.baitPenaltyFrom} />}
             </div>
             <div className="score-card__total">{totals[t]}</div>
