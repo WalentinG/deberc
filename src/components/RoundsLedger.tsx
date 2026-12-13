@@ -34,7 +34,7 @@ export function RoundsLedger({ match, state, fontFamily, newestFirst, dealerName
     const cells = (
       <>
         <span className="rounds__no">{nextNo}</span>
-        <span className="rounds__who">{next!.player ? tr(`${next!.player} сдает`) : tr(`${teams[next!.dealer].name} сдают`)}</span>
+        <span className="rounds__who">{next!.player ?? tr(teams[next!.dealer].name)}</span>
         <span className="rounds__pts">—</span>
         <span className="rounds__pts">—</span>
       </>

@@ -23,7 +23,7 @@ describe('формат «По кругам»', () => {
     const m = match(plain(5));
     render(<Ledger match={m} state={computeMatch(m)} markStyle="words" format="rounds" dealerNames={names(5)} next={{ dealer: 'B', player: 'Костя' }} />);
     expect(titles()).toEqual(['Круг 1', 'Круг 2']);
-    expect(rows()).toEqual(['1 | Петрович | +100 | +62', '2 | Костя | +100 | +62', '3 | Валик | +100 | +62', '4 | Саша | +100 | +62', '5 | Петрович | +100 | +62', '6 | Костя сдает | — | —']);
+    expect(rows()).toEqual(['1 | Петрович | +100 | +62', '2 | Костя | +100 | +62', '3 | Валик | +100 | +62', '4 | Саша | +100 | +62', '5 | Петрович | +100 | +62', '6 | Костя | — | —']);
   });
 
   it('новые сверху: сначала последний круг и следующая сдача', () => {
@@ -31,7 +31,7 @@ describe('формат «По кругам»', () => {
     render(<Ledger match={m} state={computeMatch(m)} markStyle="words" format="rounds" dealerNames={names(5)} newestFirst next={{ dealer: 'B' }} />);
     expect(titles()).toEqual(['Круг 2', 'Круг 1']);
     expect(rows().map((r) => r.split(' | ')[0])).toEqual(['6', '5', '4', '3', '2', '1']);
-    expect(rows()[0]).toContain('Вы сдают');
+    expect(rows()[0]).toBe('6 | Вы | — | —');
   });
 
   it('нажатие на сдачу — исправить, на следующую — записать', async () => {
