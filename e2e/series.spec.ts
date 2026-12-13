@@ -164,8 +164,8 @@ test.describe('серия партий', () => {
   test('серия с первой партии: в карточке «Серия» только тумблер и подпись; следующая партия продолжает её сама', async ({ app }) => {
     await app.open(SERIES_ON);
     await app.home.newMatch();
-    // Новая партия — только названия пар, без поля игроков.
-    await expect(app.page.getByLabel(/Игроки/)).toHaveCount(0);
+    // Новая партия — одна карточка «Игроки» (названия пар и места), без старого поля «через запятую».
+    await expect(app.page.getByRole('group', { name: 'Игроки' })).toHaveCount(1);
     await expect(app.page.getByPlaceholder(/через запятую/)).toHaveCount(0);
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(app.newMatch.seriesHint).toHaveText('Общий счёт по партиям и общий расчёт');
