@@ -55,10 +55,14 @@ describe('Настройки: меню', () => {
     expect(row('Шрифт').textContent).toContain('рукописный');
   });
 
+  it('голосового ввода в настройках нет — он пока выключен целиком', () => {
+    renderApp({ name: 'settings' });
+    expect(screen.queryByRole('button', { name: 'Голосовой ввод' })).toBeNull();
+  });
+
   it.each([
     ['Вибрация при записи', 'haptics', true],
     ['Своя цифровая клавиатура', 'showKeypad', true],
-    ['Голосовой ввод', 'voiceInput', false],
     ['Спрашивать перед «Отменить»', 'confirmUndo', false],
   ] as const)('тумблер «%s» меняет настройку %s', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });

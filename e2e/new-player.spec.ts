@@ -22,7 +22,6 @@ async function expectNewPlayerSettings(app: App) {
   const toggles: [string, boolean][] = [
     ['Вибрация при записи', true],
     ['Своя цифровая клавиатура', true],
-    ['Голосовой ввод', false],
     ['Экран не гаснет в партии', true],
     ['Спрашивать перед «Отменить»', false],
     ['Отправлять анонимную статистику', true],

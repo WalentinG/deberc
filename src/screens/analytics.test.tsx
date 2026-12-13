@@ -27,9 +27,9 @@ describe('настройки → setting_changed', () => {
     freshApp();
     const a = recordAnalytics();
     const user = renderApp({ name: 'settings' });
-    await user.click(button('Голосовой ввод'));
-    expect(a.of('setting_changed')).toEqual([{ key: 'voice_input', value: true, from: false }]);
-    expect(a.events.find((e) => e.type === 'user')?.props).toEqual({ s_voice_input: true });
+    await user.click(button('Спрашивать перед «Отменить»'));
+    expect(a.of('setting_changed')).toEqual([{ key: 'confirm_undo', value: true, from: false }]);
+    expect(a.events.find((e) => e.type === 'user')?.props).toEqual({ s_confirm_undo: true });
   });
 
   it('варианты (порядок сдач) и тема — тоже', async () => {
@@ -61,7 +61,7 @@ describe('настройки → setting_changed', () => {
     const before = a.events.length;
     // О самом выключении событие не уходит.
     expect(a.of('setting_changed')).toEqual([]);
-    await user.click(button('Голосовой ввод'));
+    await user.click(button('Спрашивать перед «Отменить»'));
     await user.click(button('Назад'));
     expect(a.events.length).toBe(before);
     // Включили снова — отправка идет, первое событие — само включение.

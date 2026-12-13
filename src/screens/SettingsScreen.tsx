@@ -13,6 +13,7 @@ import { presetName, storageNote } from '../format';
 import { setting, useStore, type ToggleSetting } from '../store';
 import { openExternal } from '../telegram';
 import { AUTHOR_LINK } from '../links';
+import { FEATURES } from '../features';
 import { track } from '../analytics';
 import { THEMES } from '../themes/themes';
 import { MARK_STYLES } from '../components/marks/icons';
@@ -93,7 +94,7 @@ export function SettingsScreen() {
         <Row label={tr("Оформление")} value={themeTitle} onClick={() => go({ name: 'appearance' })} />
         <ToggleRow k="haptics" label={tr("Вибрация при записи")} />
         <ToggleRow k="showKeypad" label={tr("Своя цифровая клавиатура")} hint={tr("иначе — цифровая клавиатура телефона")} />
-        <ToggleRow k="voiceInput" label={tr("Голосовой ввод")} hint={tr("кнопка «Сказать сдачу» — диктовка с клавиатуры телефона")} />
+        {FEATURES.voiceInput && <ToggleRow k="voiceInput" label={tr("Голосовой ввод")} hint={tr("кнопка «Сказать сдачу» — диктовка с клавиатуры телефона")} />}
         {supportsFullscreen() && (
           <ToggleRow k="fullscreen" label={tr("Полноэкранный режим")} hint={tr("записка на весь экран, без шапки Telegram")} />
         )}

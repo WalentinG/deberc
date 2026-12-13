@@ -38,8 +38,6 @@ export interface AppSettings {
   showKeypad?: boolean;
   /** Голосовой ввод сдачи (диктовка с клавиатуры телефона). Не задано — выключен. */
   voiceInput?: boolean;
-  /** Ввод сдачи: над «Записать» — счет партии двумя крупными блоками (сейчас / каким станет). По умолчанию выключено. */
-  handScore?: boolean;
   /** «За слово» при вводе сдачи: 'combos' — терцы, полтины, белла по отдельности; 'game' — номер игры (182, 202…). Не задано — комбинациями. */
   wordInput?: 'combos' | 'game';
   /** Полноэкранный режим Telegram (Bot API 8.0+). Не задано — выключен. */
@@ -159,7 +157,6 @@ export const UNSET_SETTINGS = {
   confirmUndo: false,
   showKeypad: false,
   voiceInput: false,
-  handScore: false,
   wordInput: 'combos',
   fullscreen: false,
   keepAwake: false,

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FEATURES } from '../../features';
 import { type HandInput } from '../../domain/types';
 import { hands } from '../../test/builders';
 import { setSettings } from '../../test/store';
@@ -66,7 +67,24 @@ describe('исправление сдачи', () => {
   });
 });
 
+describe('голосовой ввод выключен целиком (FEATURES.voiceInput = false)', () => {
+  it('даже с сохраненной настройкой кнопки «Сказать сдачу» нет', () => {
+    expect(FEATURES.voiceInput).toBe(false);
+    setSettings({ voiceInput: true });
+    openHand();
+    expect(queryButton('Сказать сдачу')).toBeNull();
+  });
+});
+
+// Сам голосовой ввод: код остается, проверяем его с включенной возможностью.
 describe('голосовой ввод', () => {
+  beforeEach(() => {
+    FEATURES.voiceInput = true;
+  });
+  afterEach(() => {
+    FEATURES.voiceInput = false;
+  });
+
   const sayHand = async (user: ReturnType<typeof openHand>['user'], phrase: string) => {
     await user.click(button('Сказать сдачу'));
     await user.type(screen.getByLabelText('Скажите сдачу'), phrase);

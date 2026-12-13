@@ -463,20 +463,14 @@ test.describe('старые сохранения', () => {
 });
 
 test.describe('голосовой ввод', () => {
-  test('выключен по умолчанию; включили — фраза заполняет сдачу и она записывается', async ({ app }) => {
-    await app.open({ matches: [match()] });
+  test('пока выключен целиком: ни тумблера в настройках, ни кнопки «Сказать сдачу»', async ({ app }) => {
+    await app.open({ matches: [match()], settings: { haptics: true, confirmUndo: false, voiceInput: true } });
     await app.home.openSettings();
-    await expect(app.page.getByRole('button', { name: 'Голосовой ввод', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await app.settings.toggle('Голосовой ввод', true);
+    await expect(app.page.getByRole('button', { name: 'Голосовой ввод', exact: true })).toHaveCount(0);
     await app.back();
     await app.home.continueMatch();
     await app.sheet.addHand();
-    await app.hand.say('мы сто двенадцать терц');
-    await expect(app.hand.pointsInput).toHaveValue('112');
-    await expect(app.hand.gameBadge).toContainText('182');
-    await expect(app.hand.resultLine).toContainText('112 : 70 →');
-    await app.hand.save();
-    await app.sheet.expectScore(112, 70);
+    await expect(app.page.getByRole('button', { name: 'Сказать сдачу' })).toHaveCount(0);
   });
 });
 

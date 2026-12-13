@@ -7,6 +7,7 @@ import type { IconStyle } from '../components/marks/icons';
 import { Screen, TopBar } from '../components/Screen';
 import { gameOptions } from '../domain/combos';
 import type { Match } from '../domain/types';
+import { FEATURES } from '../features';
 import { tr } from '../i18n';
 import { setting, useStore } from '../store';
 import { track } from '../analytics';
@@ -51,20 +52,16 @@ const KEYPADS = [
   { id: 'own', title: 'Своя' },
   { id: 'system', title: 'Телефона' },
 ];
-const ON_OFF = [
-  { id: 'on', title: 'Показывать' },
-  { id: 'off', title: 'Нет' },
-];
 
 function HandEntry({ match, handId }: { match: Match; handId?: string }) {
-  const voiceInput = useStore((s) => setting(s.settings, 'voiceInput'));
+  // Голосовой ввод пока выключен целиком (FEATURES) — настройка не действует.
+  const voiceInput = useStore((s) => setting(s.settings, 'voiceInput')) && FEATURES.voiceInput;
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
   const removeHand = useStore((s) => s.removeHand);
   const back = useStore((s) => s.back);
   const go = useStore((s) => s.go);
-  const settings = useStore((s) => s.settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const [viewOpen, setViewOpen] = useState(false);
 
@@ -129,8 +126,6 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
           groups={[
             { label: '«За слово»', options: WORD_INPUTS, value: gameInput ? 'game' : 'combos', onPick: (id) => patchSettings({ wordInput: id as 'combos' | 'game' }) },
             { label: 'Клавиатура', options: KEYPADS, value: showKeypad ? 'own' : 'system', onPick: (id) => patchSettings({ showKeypad: id === 'own' }) },
-            { label: 'Счет над «Записать»', options: ON_OFF, value: setting(settings, 'handScore') ? 'on' : 'off', onPick: (id) => patchSettings({ handScore: id === 'on' }) },
-            { label: 'Голосовой ввод', options: ON_OFF, value: voiceInput ? 'on' : 'off', onPick: (id) => patchSettings({ voiceInput: id === 'on' }) },
           ]}
         />
       )}

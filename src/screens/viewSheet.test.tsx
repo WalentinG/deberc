@@ -54,8 +54,9 @@ describe('ввод сдачи: значок «Вид ввода» вместо �
     expect(store().settings.wordInput).toBe('game');
     await user.click(group(dialog, 'Клавиатура').getByRole('button', { name: 'Телефона' }));
     expect(store().settings.showKeypad).toBe(false);
-    await user.click(group(dialog, 'Голосовой ввод').getByRole('button', { name: 'Показывать' }));
-    expect(store().settings.voiceInput).toBe(true);
+    // Голосовой ввод выключен целиком, «Счет над „Записать“» убран — в шторке их нет.
+    expect(within(dialog).queryByRole('group', { name: 'Голосовой ввод' })).toBeNull();
+    expect(within(dialog).queryByRole('group', { name: 'Счет над «Записать»' })).toBeNull();
     await user.click(document.querySelector('.sheet-backdrop')!);
     // С клавиатурой телефона «Записать» — справа вверху, рядом со значком «Вид ввода».
     expect(within(document.querySelector('.topbar') as HTMLElement).getByRole('button', { name: 'Вид ввода' })).toBeTruthy();
