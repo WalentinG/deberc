@@ -69,24 +69,6 @@ export const HAND_ORDERS: { id: HandOrder; title: string; description: string; n
 ];
 export const handOrder = (newestFirst: boolean): HandOrder => (newestFirst ? 'top' : 'bottom');
 
-/**
- * Счет вверху записки (карточки пар): не показывать, обычный (в ряд, размер не меняется),
- * авто (обычный, а при свернутой истории — крупный на весь экран) или всегда крупный (пары друг под другом).
- */
-export type ScoreHeaderMode = 'off' | 'compact' | 'auto' | 'big';
-export const SCORE_HEADERS: { id: ScoreHeaderMode; title: string; description: string }[] = [
-  { id: 'off', title: 'Не показывать', description: 'Только записка. Свернули историю — остается последняя сдача, крупно.' },
-  { id: 'compact', title: 'Обычный', description: 'Две карточки в ряд. Размер не меняется, даже когда история свернута.' },
-  { id: 'auto', title: 'Авто', description: 'Обычный, а когда история свернута — крупный, на весь экран.' },
-  { id: 'big', title: 'Крупный', description: 'Всегда крупно: пары друг под другом, записка ниже.' },
-];
-export const DEFAULT_SCORE_HEADER: ScoreHeaderMode = 'auto';
-/** Режим счета вверху из настроек; старый тумблер «Счет вверху» (0.21–0.29): выключен — «не показывать». */
-export function resolveScoreHeader(s: { scoreHeader?: ScoreHeaderMode; showScoreHeader?: boolean }): ScoreHeaderMode {
-  if (SCORE_HEADERS.some((h) => h.id === s.scoreHeader)) return s.scoreHeader!;
-  return s.showScoreHeader === false ? 'off' : DEFAULT_SCORE_HEADER;
-}
-
 /** Как показывать, кто сдавал: не показывать, значком, фоном ячейки, стрелкой у номера сдачи. */
 export type DealerStyle = 'off' | 'icon' | 'tint' | 'outline' | 'arrow' | 'number' | 'deck';
 export const DEALER_STYLES: { id: DealerStyle; title: string; description: string }[] = [
@@ -102,16 +84,6 @@ export const DEALER_STYLES: { id: DealerStyle; title: string; description: strin
   { id: 'number', title: 'Номером сбоку', description: 'Номер сдачи пишется с той стороны, где сдававшие: слева от «Мы» или справа от «Вы».' },
   { id: 'deck', title: 'Картами у номера', description: 'Значок карт у номера сдачи — с той стороны, где сдававшие: слева у «Мы» или справа у «Вы». Тот же значок — в строке следующей сдачи.' },
 ];
-
-/** Строка над запиской (кто сдает и «Все сдачи»): со штрихами сдач или спокойная, текстом. */
-export type DealBarStyle = 'strokes' | 'calm';
-export const DEAL_BARS: { id: DealBarStyle; title: string; description: string }[] = [
-  { id: 'strokes', title: 'Со штрихами', description: 'Штрих на каждую сдачу, по четыре — круг. Выше — крупнее сдача, цвет — кто играл.' },
-  { id: 'calm', title: 'Спокойная', description: 'Плашка «кто сдает» и «Все сдачи · N» текстом, без штрихов.' },
-];
-export const DEFAULT_DEAL_BAR: DealBarStyle = 'strokes';
-export const resolveDealBar = (s: { dealBar?: DealBarStyle | string }): DealBarStyle =>
-  DEAL_BARS.some((d) => d.id === s.dealBar) ? (s.dealBar as DealBarStyle) : DEFAULT_DEAL_BAR;
 
 export type LedgerFontId = 'system' | 'manrope' | 'rubik' | 'oswald' | 'mono' | 'neucha' | 'caveat';
 export const DEFAULT_LEDGER_FONT: LedgerFontId = 'system';

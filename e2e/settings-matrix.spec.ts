@@ -406,28 +406,22 @@ test.describe('матрица: язык × формат записки × зна
   }
 });
 
-test.describe('матрица: «Счет вверху» × свернутая история × формат', () => {
-  // Четыре сочетания «счет × свернуто» ведут себя по-разному — каждое встречается хотя бы раз, как и каждый формат.
-  const cases = FORMATS.flatMap((format) => [true, false].flatMap((showScoreHeader) => [false, true].map((ledgerCollapsed) => ({ format, showScoreHeader, ledgerCollapsed }))));
-  for (const { format, showScoreHeader, ledgerCollapsed } of lean(cases, (c) => c.format.id, (c) => `${c.showScoreHeader}-${c.ledgerCollapsed}`)) {
-    const name = `${format.id} · счет ${showScoreHeader ? 'вверху' : 'скрыт'} · ${ledgerCollapsed ? 'свернуто' : 'все сдачи'}`;
+test.describe('матрица: свернутая история × формат', () => {
+  // Счет вверху есть всегда; свернули историю — записка прячется целиком. Каждый формат встречается хотя бы раз.
+  const cases = FORMATS.flatMap((format) => [false, true].map((ledgerCollapsed) => ({ format, ledgerCollapsed })));
+  for (const { format, ledgerCollapsed } of lean(cases, (c) => c.format.id, (c) => `${c.ledgerCollapsed}`)) {
+    const name = `${format.id} · ${ledgerCollapsed ? 'свернуто' : 'все сдачи'}`;
     test(name, async ({ app }, testInfo) => {
       await app.open({
         matches: [sampleMatch()],
-        settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, showScoreHeader, ledgerCollapsed },
+        settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, ledgerCollapsed },
       });
       await app.home.continueMatch();
-      await expect(app.page.locator('.score-card')).toHaveCount(showScoreHeader ? 2 : 0);
-      if (showScoreHeader) await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
-      if (ledgerCollapsed && showScoreHeader) {
+      await expect(app.page.locator('.score-card')).toHaveCount(2);
+      await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
+      if (ledgerCollapsed) {
         // Счет и так виден вверху — записку прячем целиком.
         await expect(app.page.locator('.ledger, .paper')).toHaveCount(0);
-      } else if (ledgerCollapsed) {
-        // Ни счета, ни истории — остается последняя сдача с итогом.
-        await expect(app.page.getByRole('button', { name: `Сдача ${SAMPLE_HANDS}, исправить` }).first()).toBeVisible();
-        await expect(app.page.getByRole('button', { name: 'Сдача 1, исправить' })).toHaveCount(0);
-        // «Символами» итог нарисован палками и кругами — цифр в тексте нет.
-        if (format.id !== 'symbols') await expect(app.page.locator('.ledger, .paper').first()).toContainText(String(SAMPLE_SCORE.A));
       } else {
         await app.sheet.expectHands(SAMPLE_HANDS);
       }

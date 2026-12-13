@@ -91,7 +91,7 @@ tdesktop, macos, weba…; в браузере `web`). PostHog добавляет
 
 **Свойства пользователя** (при запуске и при каждом изменении): `s_<настройка>` — каждая настройка `AppSettings`
 действующим значением (`s_ledger_format`, `s_mark_style`, `s_newest_first`, `s_dealer_style`, `s_show_next_dealer`,
-`s_ledger_align`, `s_score_header`, `s_ledger_font`, `s_hidden_marks`, `s_ledger_collapsed`, `s_color_scheme`,
+`s_ledger_align`, `s_ledger_font`, `s_hidden_marks`, `s_ledger_collapsed`, `s_color_scheme`,
 `s_language`, `s_haptics`, `s_confirm_undo`, `s_show_keypad`, `s_voice_input`, `s_fullscreen`, `s_keep_awake`,
 `s_series_enabled`, `s_series_rematch`, `s_series_auto_close`, `s_series_ledger_line`, `s_analytics`), `s_theme`,
 правила по умолчанию `rules_preset`, `rules_target`, `rules_bait_penalty_from`, `rules_bait_penalty`,

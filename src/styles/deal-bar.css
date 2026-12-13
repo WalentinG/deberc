@@ -152,3 +152,78 @@
   font-weight: 400;
 }
 
+
+/* Меню «⋯» выпадает сверху, под значками, — карточкой у правого края. */
+.sheet-backdrop--top {
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+.sheet--top {
+  width: min(320px, calc(100% - 24px));
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
+  margin: calc(64px + env(safe-area-inset-top)) 12px 0;
+  padding: 8px;
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+.sheet--top .card {
+  background: none;
+  border: 0;
+}
+
+/* Шторка «Вид»: быстрые настройки вида экрана чипами. */
+.view-sheet {
+  gap: 14px;
+}
+.view-sheet__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--dn-text);
+}
+.view-sheet__title svg {
+  color: var(--dn-warning);
+}
+.view-sheet__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.view-sheet__label {
+  font-size: 13px;
+  color: var(--dn-hint);
+}
+.view-sheet__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+}
+/* Выбранный вариант — мягко, подложкой акцента, без сплошной заливки. */
+.view-chip {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 14px;
+  background: var(--dn-bg);
+}
+.view-chip[aria-pressed='true'] {
+  background: var(--dn-accent-soft);
+  border-color: var(--dn-accent);
+  color: var(--dn-accent);
+}
+.view-sheet__more {
+  align-self: flex-start;
+}
+/* Ввод сдачи: справа вверху — значок «Вид ввода» (и «Записать», если клавиатура телефона). */
+.hand-top-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hand-view-btn {
+  width: 44px;
+  height: 44px;
+  color: var(--dn-text);
+}

@@ -196,7 +196,6 @@ describe('настройки → свойства пользователя', () 
   it('значения — действующие: «не задано» читается как по умолчанию', () => {
     const snap = settingsSnapshot({ ...base, hiddenMarks: ['terz', 'bella'] as never }, 'x', klabor);
     expect(snap.s_hidden_marks).toBe('bella,terz');
-    expect(snap.s_score_header).toBe('auto');
   });
 
   it('diff: только изменившиеся и не служебные', () => {

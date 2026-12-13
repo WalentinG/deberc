@@ -28,8 +28,8 @@ describe('Настройки: меню', () => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    // Самой первой — «Строка сдач»; затем «Ввод сдачи» (за слово и счет над «Записать» — одним экраном с примером).
-    expect(section('Вид записки')).toEqual(['Строка сдач', 'Ввод сдачи', 'Счет вверху', 'Порядок сдач', 'Формат счета', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
+    // Первым — «Ввод сдачи» (за слово и счет над «Записать» — одним экраном с примером).
+    expect(section('Вид записки')).toEqual(['Ввод сдачи', 'Порядок сдач', 'Формат счета', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
@@ -112,7 +112,6 @@ describe('Настройки: меню', () => {
     ['Расположение цифр', 'ledgerFormat'],
     ['Кто сдавал', 'dealerStyle'],
     ['Порядок сдач', 'handOrder'],
-    ['Строка сдач', 'dealBar'],
     ['Оформление', 'appearance'],
     ['Что нового', 'changelog'],
   ])('строка «%s» открывает экран %s', async (label, name) => {
@@ -121,43 +120,12 @@ describe('Настройки: меню', () => {
     expect(currentScreen()).toEqual({ name });
   });
 
-  it('«Счет вверху» — отдельный экран с превью: четыре варианта, по умолчанию «Авто», выбор сохраняется и виден в превью', async () => {
-    const user = renderApp({ name: 'settings' });
-    expect(row('Счет вверху').textContent).toContain('Авто');
-    await user.click(row('Счет вверху'));
-    expect(currentScreen()).toEqual({ name: 'scoreHeader' });
-    const options = () => [...document.querySelectorAll<HTMLButtonElement>('button.list-row')];
-    expect(options().map((b) => b.querySelector('.list-row__text')!.firstChild!.textContent)).toEqual(['Не показывать', 'Обычный', 'Авто', 'Крупный']);
-    expect(options().map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
-    const preview = () => document.querySelector('.preview-area')!;
-    // Авто и обычный: шапка в ряд, без записки.
-    expect(preview().querySelectorAll('.score-card')).toHaveLength(2);
-    expect(preview().querySelector('.score-header--big')).toBeNull();
-    expect(preview().querySelector('.ledger')).toBeNull();
-
-    await user.click(options()[3]!);
-    expect(store().settings.scoreHeader).toBe('big');
-    expect(preview().querySelector('.score-header--big')).not.toBeNull();
-
-    await user.click(options()[0]!);
-    expect(store().settings.scoreHeader).toBe('off');
-    // Без счета вверху в превью — последняя сдача, крупно.
-    expect(preview().querySelectorAll('.score-card')).toHaveLength(0);
-    expect(preview().querySelectorAll('.ledger__row--big')).toHaveLength(1);
-  });
-
   it.each(['ledgerFont', 'markStyle'] as const)('бумажный формат: список на экране %s выключен целиком', (name) => {
     setSettings({ ledgerFormat: 'paper' });
     renderApp({ name });
     const options = [...document.querySelectorAll<HTMLButtonElement>('.card.list button.list-row')];
     expect(options.length).toBeGreaterThan(2);
     expect(options.every((b) => b.disabled)).toBe(true);
-  });
-
-  it('старый выключенный тумблер «Счет вверху» показан как «Не показывать»', () => {
-    setSettings({ showScoreHeader: false });
-    renderApp({ name: 'settings' });
-    expect(row('Счет вверху').textContent).toContain('Не показывать');
   });
 
   it('«Правила по умолчанию» открывают правила для новых партий', async () => {
@@ -832,7 +800,7 @@ describe('Значки: какие пометки показывать', () => {
 
 describe('Настройки: сбросить к исходным', () => {
   it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчет', async () => {
-    setSettings({ colorScheme: 'dark', ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
+    setSettings({ colorScheme: 'dark', ledgerFormat: 'paper', newestFirst: true, hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
     act(() => {
       useStore.getState().setTheme('dark');
       useStore.getState().setDefaultRules(rulesWith({ target: 501 }));
@@ -842,12 +810,12 @@ describe('Настройки: сбросить к исходным', () => {
 
     await user.click(button('Сбросить настройки'));
     // Пока не подтвердили — ничего не меняется.
-    expect(store().settings.scoreHeader).toBe('big');
+    expect(store().settings.newestFirst).toBe(true);
     await user.click(button('Сбросить'));
 
     const s = store();
     expect(s.settings.ledgerFormat).not.toBe('paper');
-    expect(s.settings.scoreHeader).toBeUndefined();
+    expect(s.settings.newestFirst).toBeUndefined();
     expect(s.settings.hiddenMarks).toBeUndefined();
     expect(s.settings.haptics).toBe(true);
     expect(s.themeId).toBe('telegram'); // тема по умолчанию — «Как в Telegram»
@@ -857,7 +825,7 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.language).toBe('ru');
     expect(s.settings.lastStake?.amount).toBe(5);
     expect(s.matches).toBe(matchesBefore);
-    expect(row('Счет вверху').textContent).toContain('Авто');
+    expect(row('Порядок сдач').textContent).toContain('Новые снизу');
   });
 });
 

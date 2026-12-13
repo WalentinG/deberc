@@ -13,7 +13,16 @@ import { SeriesChip } from '../components/SeriesBits';
 import { RoundRobinChip } from '../components/RoundRobinBits';
 import { matchRoundRobin } from '../domain/roundRobin';
 import { Ledger } from '../components/Ledger';
-import { ledgerFontFamily, resolveDealBar, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
+import {
+  HAND_ORDERS,
+  LEDGER_FORMATS,
+  handOrder,
+  ledgerFontFamily,
+  resolveLedgerView,
+  useFont,
+  type LedgerFormat,
+} from '../components/ledgerView';
+import { ViewSheet } from '../components/ViewSheet';
 import { DealStrokes } from '../components/DealStrokes';
 import { activeTheme } from '../themes/themes';
 import { stakeSummary } from '../format';
@@ -21,7 +30,7 @@ import { canRedo, setting, useStore } from '../store';
 import { askDeleteMatch } from '../actions';
 import { haptic } from '../telegram';
 import { shareMatchImage } from '../share/lazyShare';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '../components/Chip';
 import { canWrite, hasBackend, setLiveSync, useLiveMatch, useMatchRole } from '../api';
 import { shareAction } from '../components/ShareBits';
@@ -38,12 +47,10 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const settings = useStore((s) => s.settings);
   const view = resolveLedgerView(settings);
   const patchSettings = useStore((s) => s.patchSettings);
-  const headerMode = resolveScoreHeader(settings);
   // Подсказку «зеленый — сыграли» видят только в первых партиях: дальше она уже не нужна.
   const beginner = useStore((s) => s.matches.length <= LEGEND_MATCHES);
-  const showHeader = headerMode !== 'off';
   const collapsed = setting(settings, 'ledgerCollapsed');
-  const dealBar = resolveDealBar(settings);
+  const [viewOpen, setViewOpen] = useState(false);
   useFont(view.font);
   const themeNumFont = activeTheme(useStore((s) => s.themeId)).fonts?.num;
   const go = useStore((s) => s.go);
@@ -121,7 +128,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const showNextDeal = !finished && !state.winner;
   const nextDealVisible = showNextDeal && (collapsed || !view.nextDealer || hands.length === 0);
 
-  // Значками — «Отменить последнюю сдачу» и «Настройки партии»; «Поделиться», общие «Настройки» и остальное — в «⋯».
+  // Значками — «Отменить последнюю сдачу» и «Вид записки» (после отмены — «Вернуть сдачу», а «Вид» уходит в «⋯»);
+  // «Настройки партии», «Поделиться», общие «Настройки» и остальное — в «⋯».
   // Зрителю — только «Поделиться», «Общий доступ» и «Настройки»; удалить партию может только владелец.
   const allActions: (BarAction & { write?: boolean; owner?: boolean })[] = [
     {
@@ -132,28 +140,32 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       onClick: undoLast,
       write: true,
     },
-    redoable
-      ? {
-          icon: 'redo' as const,
-          label: tr('Вернуть сдачу'),
-          hint: tr(`сдача ${hands.length + 1}`),
-          onClick: () => {
-            track('hand_redone', { hand_no: hands.length + 1 });
-            redoHand(matchId);
-            haptic.success();
+    ...(redoable
+      ? [
+          {
+            icon: 'redo' as const,
+            label: tr('Вернуть сдачу'),
+            hint: tr(`сдача ${hands.length + 1}`),
+            onClick: () => {
+              track('hand_redone', { hand_no: hands.length + 1 });
+              redoHand(matchId);
+              haptic.success();
+            },
+            write: true,
           },
-          write: true,
-        }
-      : {
-          icon: 'sliders' as const,
-          label: tr('Настройки партии'),
-          hint: match.roundRobin ? tr('кто сдает, расчет') : tr('правила, расчет, кто сдает'),
-          onClick: () => {
-            useStore.getState().startMatchEdit(matchId);
-            go({ name: 'matchSettings', matchId });
-          },
-          write: true,
-        },
+        ]
+      : []),
+    { icon: 'view' as const, label: tr('Вид записки'), hint: tr('формат и порядок сдач'), onClick: () => setViewOpen(true) },
+    {
+      icon: 'sliders' as const,
+      label: tr('Настройки партии'),
+      hint: match.roundRobin ? tr('кто сдает, расчет') : tr('правила, расчет, кто сдает'),
+      onClick: () => {
+        useStore.getState().startMatchEdit(matchId);
+        go({ name: 'matchSettings', matchId });
+      },
+      write: true,
+    },
     {
       icon: 'share',
       label: tr('Поделиться'),
@@ -213,8 +225,20 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         subtitle={inSeries || inRoundRobin ? subtitle : undefined}
         right={<ActionBar actions={actions} />}
       />
+      {viewOpen && (
+        <ViewSheet
+          title="Вид записки"
+          onClose={() => setViewOpen(false)}
+          more={{ label: 'Все настройки вида', onClick: () => go({ name: 'settings' }) }}
+          groups={[
+            { label: 'Формат счета', options: LEDGER_FORMATS, value: view.format, onPick: (id) => patchSettings({ ledgerFormat: id as LedgerFormat }) },
+            { label: 'Порядок сдач', options: HAND_ORDERS, value: handOrder(view.newestFirst), onPick: (id) => patchSettings({ newestFirst: id === 'top' }) },
+          ]}
+        />
+      )}
 
-      {showHeader && <ScoreHeader match={match} state={state} showNeeded={!finished} big={headerMode === 'big' || (headerMode === 'auto' && collapsed && hands.length > 0)} fill={headerMode === 'auto'} />}
+      {/* Счет вверху — всегда: в ряд, а когда история свернута — крупно, на весь экран. */}
+      <ScoreHeader match={match} state={state} showNeeded={!finished} big={collapsed && hands.length > 0} fill />
 
       {state.hanging && (
         <div className="muted small center">
@@ -234,7 +258,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      {(hands.length > 0 || showNextDeal) && dealBar === 'strokes' && (
+      {(hands.length > 0 || showNextDeal) && (
         // Строка сдач со штрихами: слева — плашка «кто сдает» (развернуто ее нет: сдающий виден в строке записки),
         // справа — штрихи сдач по кругам и «развернуть / свернуть».
         <div className="deal-bar ledger-bar">
@@ -269,46 +293,9 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      {(hands.length > 0 || showNextDeal) && dealBar === 'calm' && (
-        <div className="row-flex between ledger-bar">
-          {/* Слева — кто сдает (желтая плашка с колодой, как строка следующей сдачи в записке), справа — история текстом. */}
-          {showNextDeal && !nextDealVisible ? (
-            <span className="sr-only" data-testid="next-deal">
-              {tr(nextDeal)}
-            </span>
-          ) : showNextDeal ? (
-            <button
-              type="button"
-              className="next-deal"
-              data-testid="next-deal"
-              onClick={writable ? () => go({ name: 'hand', matchId }) : undefined}
-              disabled={!writable}
-            >
-              <MarkIcon kind="dealer" style="line" size={18} />
-              <span>{tr(nextDeal)}</span>
-            </button>
-          ) : (
-            <span />
-          )}
-          {hands.length > 0 && (
-            <button
-              type="button"
-              className="ledger-toggle"
-              aria-expanded={!collapsed}
-              onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}
-            >
-              {collapsed ? tr(`Все сдачи · ${hands.length}`) : tr('Свернуть')}
-              <Icon name={collapsed ? 'expand' : 'collapse'} size={14} />
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Свернули историю: со счетом вверху записку прячем целиком, без счета — оставляем последнюю сдачу. */}
-      {!(collapsed && showHeader && hands.length > 0) && (
+      {!(collapsed && hands.length > 0) && (
       <Ledger
-        onlyLast={collapsed && !showHeader}
-        bigLast={!showHeader}
         match={match}
         state={state}
         markStyle={view.markStyle}

@@ -11,11 +11,14 @@ export interface SheetAction {
   onClick: () => void;
 }
 
-/** Меню действий снизу экрана (например, «⋯» в записке). */
-export function ActionSheet({ title, actions, onClose }: { title?: string; actions: SheetAction[]; onClose: () => void }) {
+/**
+ * Меню действий. По умолчанию — лист снизу экрана; top — выпадает сверху, под значком «⋯» (без кнопки «Закрыть»:
+ * закрывается нажатием мимо).
+ */
+export function ActionSheet({ title, actions, onClose, top = false }: { title?: string; actions: SheetAction[]; onClose: () => void; top?: boolean }) {
   return (
-    <div className="sheet-backdrop" role="presentation" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={t(title ?? 'Действия')} onClick={(e) => e.stopPropagation()}>
+    <div className={top ? 'sheet-backdrop sheet-backdrop--top' : 'sheet-backdrop'} role="presentation" onClick={onClose}>
+      <div className={top ? 'sheet sheet--top' : 'sheet'} role="dialog" aria-modal="true" aria-label={t(title ?? 'Действия')} onClick={(e) => e.stopPropagation()}>
         {title && <div className="sheet__title">{t(title)}</div>}
         <div className="card list">
           {actions.map((a) => (
@@ -42,9 +45,11 @@ export function ActionSheet({ title, actions, onClose }: { title?: string; actio
             </button>
           ))}
         </div>
-        <button className="btn btn--plain" onClick={onClose}>
-          {t('Закрыть')}
-        </button>
+        {!top && (
+          <button className="btn btn--plain" onClick={onClose}>
+            {t('Закрыть')}
+          </button>
+        )}
       </div>
     </div>
   );

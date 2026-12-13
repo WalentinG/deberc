@@ -209,7 +209,6 @@ describe('украинский интерфейс: ключевые экраны
     ['шрифт', { name: 'ledgerFont' }],
     ['кто сдавал', { name: 'dealerStyle' }],
     ['порядок сдач', { name: 'handOrder' }],
-    ['строка сдач', { name: 'dealBar' }],
     ['оформление', { name: 'appearance' }],
     ['история (пустая)', { name: 'history' }],
     ['справка: как вести записку', { name: 'helpHowTo' }],
@@ -307,7 +306,8 @@ describe('украинский интерфейс: ключевые экраны
     await user.type(screen.getByLabelText('Ставка'), '1');
     await user.click(button('Почати партію'));
     expect(screen.getByTestId('stake-line').textContent).toBe('Розрахунок: 1 грн за 10 очок · марс +100 грн');
-    await user.click(button('Налаштування партії'));
+    await user.click(button('Ще'));
+    await user.click(button(/^Налаштування партії/));
     expect(currentScreen().name).toBe('matchSettings');
     expect(button('Зберегти')).toBeTruthy();
     expect(untranslated()).toEqual([]);

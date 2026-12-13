@@ -30,11 +30,8 @@ export type Screen =
   | { name: 'markStyle' }
   | { name: 'ledgerFont' }
   | { name: 'dealerStyle' }
-  | { name: 'scoreHeader' }
   /** Вид записки → Порядок сдач (новые снизу / сверху). */
   | { name: 'handOrder' }
-  /** Вид записки → Строка сдач (со штрихами / спокойная). */
-  | { name: 'dealBar' }
   | { name: 'changelog' }
   /** Справка: как вести записку, правила игры, помощник для спорных сдач. */
   | { name: 'helpHowTo' }

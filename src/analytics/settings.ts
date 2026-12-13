@@ -3,7 +3,7 @@
 // SETTING_VALUES — по строке на каждую настройку AppSettings со своей логикой чтения (Record по ключам: новая
 // настройка без строки здесь не соберется — TypeScript напомнит); простые берутся из UNSET_SETTINGS сами. Значение — действующее (с учетом «не задано — …»), а не сырое.
 
-import { resolveLedgerView, resolveScoreHeader, resolveDealBar } from '../components/ledgerView';
+import { resolveLedgerView } from '../components/ledgerView';
 import { findPreset } from '../domain/rules';
 import { resolveSeriesPrefs } from '../domain/series';
 import type { Rules } from '../domain/types';
@@ -11,7 +11,7 @@ import { setting, UNSET_SETTINGS, type AppSettings, type SimpleSetting } from '.
 import type { PropValue, Props } from './core';
 
 /** Служебные поля настроек: не настройки игрока — не отслеживаем. */
-export const INTERNAL_SETTINGS = ['lastStake', 'themeReset', 'nextDealerReset', 'settingsReset', 'seenVersion', 'showScoreHeader', 'showDealer'] as const;
+export const INTERNAL_SETTINGS = ['lastStake', 'themeReset', 'nextDealerReset', 'settingsReset', 'seenVersion', 'showDealer'] as const;
 type InternalKey = (typeof INTERNAL_SETTINGS)[number];
 export type TrackedSettingKey = Exclude<keyof AppSettings, InternalKey>;
 
@@ -33,8 +33,6 @@ export const SETTING_VALUES: Record<TrackedSettingKey, (s: AppSettings) => PropV
   dealerStyle: (s) => resolveLedgerView(s).dealerStyle,
   showNextDealer: (s) => resolveLedgerView(s).nextDealer,
   ledgerAlign: (s) => resolveLedgerView(s).align,
-  scoreHeader: (s) => resolveScoreHeader(s),
-  dealBar: (s) => resolveDealBar(s),
   colorScheme: (s) => s.colorScheme ?? 'auto',
   language: (s) => s.language ?? 'auto',
   seriesEnabled: (s) => resolveSeriesPrefs(s).enabled,

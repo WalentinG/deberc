@@ -23,9 +23,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { DEFAULT_PRESET } from '../domain/rules';
 import { computeMatch, type MatchState } from '../domain/scoring';
-import { ScoreHeader } from '../components/ScoreHeader';
-import { DEAL_BARS, handOrder, HAND_ORDERS, resolveDealBar, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
-import { DealStrokes } from '../components/DealStrokes';
+import { handOrder, HAND_ORDERS, type HandOrder } from '../components/ledgerView';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -283,26 +281,6 @@ export function LedgerFontScreen() {
   );
 }
 
-/** Настройки → Вид записки → Счет вверху. В превью — шапка в выбранном виде (крупная — уменьшенной). */
-export function ScoreHeaderScreen() {
-  const view = useLedgerView();
-  const mode = useStore((s) => resolveScoreHeader(s.settings));
-  const patchSettings = useStore((s) => s.patchSettings);
-  return (
-    <PreviewLayout
-      title="Счет вверху"
-      hint="Карточки пар со счетом над запиской."
-      view={view}
-      ledger={mode === 'off' ? 'last' : 'none'}
-      extra={(match, state) => mode !== 'off' && <ScoreHeader match={match} state={state} big={mode === 'big'} />}
-    >
-      {SCORE_HEADERS.map((h) => (
-        <OptionRow key={h.id} title={h.title} description={h.description} selected={h.id === mode} onSelect={() => patchSettings({ scoreHeader: h.id })} />
-      ))}
-    </PreviewLayout>
-  );
-}
-
 /** Настройки → Вид записки → Кто сдавал. */
 export function DealerStyleScreen() {
   const view = useLedgerView();
@@ -371,53 +349,6 @@ export function HandOrderScreen() {
           ))}
         </div>
       </div>
-    </PreviewLayout>
-  );
-}
-
-/** Настройки → Вид записки → Строка сдач. В превью — сама строка: со штрихами сдач или спокойная. */
-export function DealBarScreen() {
-  const view = useLedgerView();
-  const style = useStore((s) => resolveDealBar(s.settings));
-  const patchSettings = useStore((s) => s.patchSettings);
-  return (
-    <PreviewLayout
-      title={tr('Строка сдач')}
-      hint={tr('Строка над запиской: кто сдает и история сдач.')}
-      view={view}
-      ledger="none"
-      extra={(match, state) => {
-        const next = tr(`Сдача ${match.hands.length + 1} · сдают ${match.teams[dealers(match.firstDealer, match.hands, match.rules).next].name}`);
-        return style === 'strokes' ? (
-          <div className="deal-bar" data-testid="deal-bar-preview">
-            <span className="deal-bar__main">
-              <MarkIcon kind="dealer" style="line" size={18} />
-              <span className="deal-bar__text">
-                <span className="deal-bar__title">{next}</span>
-              </span>
-            </span>
-            <span className="deal-bar__toggle">
-              <DealStrokes rows={state.rows} withNext />
-              <Icon name="expand" size={14} />
-            </span>
-          </div>
-        ) : (
-          <div className="row-flex between" data-testid="deal-bar-preview">
-            <span className="next-deal">
-              <MarkIcon kind="dealer" style="line" size={18} />
-              <span>{next}</span>
-            </span>
-            <span className="ledger-toggle">
-              {tr(`Все сдачи · ${match.hands.length}`)}
-              <Icon name="expand" size={14} />
-            </span>
-          </div>
-        );
-      }}
-    >
-      {DEAL_BARS.map((d) => (
-        <OptionRow key={d.id} title={d.title} description={d.description} selected={d.id === style} onSelect={() => patchSettings({ dealBar: d.id })} />
-      ))}
     </PreviewLayout>
   );
 }

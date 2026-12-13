@@ -22,7 +22,6 @@ import {
   DealerStyleScreen,
   DisputesScreen,
   HandOrderScreen,
-  DealBarScreen,
   HistoryScreen,
   HomeScreenGuide,
   HowToScreen,
@@ -35,7 +34,6 @@ import {
   RoundRobinScreen,
   RoundRobinSeatingScreen,
   RulesHelpScreen,
-  ScoreHeaderScreen,
   SeriesScreen,
   SeriesSettingsScreen,
   SettingsScreen,
@@ -175,12 +173,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <LedgerFontScreen />;
     case 'dealerStyle':
       return <DealerStyleScreen />;
-    case 'scoreHeader':
-      return <ScoreHeaderScreen />;
     case 'handOrder':
       return <HandOrderScreen />;
-    case 'dealBar':
-      return <DealBarScreen />;
     case 'changelog':
       return <ChangelogScreen />;
     case 'helpHowTo':

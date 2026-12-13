@@ -135,17 +135,18 @@ describe('сервер настроен, вошли', () => {
     const server = serverWithBob();
     bobSharesWithAlice(server, 'viewer');
     startAccount({ fetch: server.fetch });
-    renderApp();
+    const user = renderApp();
     await waitFor(() => expect(store().shared.matches.bm?.role).toBe('viewer'));
     store().go({ name: 'scoresheet', matchId: 'bm' });
     expect(await screen.findByText('Зритель · только смотрите')).toBeTruthy();
     expect(queryButton('+ Сдача')).toBeNull();
     expect(queryButton('Отменить последнюю сдачу')).toBeNull();
-    // Зрителю — только «Настройки», «Поделиться» и «Общий доступ»: три значка, без «⋯».
-    expect(queryButton('Еще')).toBeNull();
+    // Зрителю — «Вид записки» и «Поделиться» значками; «Общий доступ» и «Настройки» — в «⋯». Удалить и завершить нельзя.
+    expect(queryButton('Вид записки')).toBeTruthy();
+    await user.click(button('Еще'));
     expect(queryButton(/Удалить партию/)).toBeNull();
     expect(queryButton(/Завершить партию/)).toBeNull();
-    expect(queryButton('Общий доступ')).toBeTruthy();
+    expect(queryButton(/^Общий доступ/)).toBeTruthy();
   });
 
   it('редактор: пишет сдачи в партию Боба — сдача уходит на сервер', async () => {

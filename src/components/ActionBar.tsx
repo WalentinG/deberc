@@ -28,7 +28,7 @@ export function splitActions<T>(actions: T[]): { icons: T[]; more: T[] } {
 
 /**
  * Действия вверху экрана — капсула значков, как в Telegram: максимум 3 значка,
- * если действий больше — третьим «⋯», он открывает лист с остальными (ActionSheet).
+ * если действий больше — третьим «⋯», он открывает меню с остальными — оно выпадает сверху, под значком (ActionSheet top).
  * Одно действие — просто значок без капсулы. Удаление везде — корзиной (icon: 'trash'); крестик — только «Закрыть».
  */
 export function ActionBar({ actions, title }: { actions: BarAction[]; /** Заголовок листа «⋯». */ title?: string }) {
@@ -44,7 +44,7 @@ export function ActionBar({ actions, title }: { actions: BarAction[]; /** Заг
       {more.length > 0 && (
         <BarButton action={{ icon: 'more', label: tr('Еще'), hint: more.map((a) => t(a.label)).join(', '), onClick: () => setOpen(true) }} />
       )}
-      {open && <ActionSheet title={title} actions={more} onClose={() => setOpen(false)} />}
+      {open && <ActionSheet top title={title} actions={more} onClose={() => setOpen(false)} />}
     </div>
   );
 }

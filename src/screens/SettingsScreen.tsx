@@ -19,7 +19,7 @@ import { MARK_STYLES } from '../components/marks/icons';
 import { useSeriesPrefs } from '../components/SeriesBits';
 import { hasBackend, useAccount } from '../api';
 import { connectionText, fullName } from '../components/Avatar';
-import { DEAL_BARS, resolveDealBar, DEALER_STYLES, HAND_ORDERS, handOrder, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView, resolveScoreHeader, SCORE_HEADERS } from '../components/ledgerView';
+import { DEALER_STYLES, HAND_ORDERS, handOrder, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 
 /** 09 · Настройки (меню). */
 export function SettingsScreen() {
@@ -31,7 +31,6 @@ export function SettingsScreen() {
   const cloud = useStore((s) => s.cloud);
   const syncEnabled = useStore((s) => s.sync.enabled);
   const view = resolveLedgerView(settings);
-  const headerMode = resolveScoreHeader(settings);
   const lang = getLang();
   const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
   const markTitle = view.paper ? 'словами' : (MARK_STYLES.find((m) => m.id === view.markStyle)?.title ?? '');
@@ -63,15 +62,13 @@ export function SettingsScreen() {
       </ListSection>
 
       <ListSection title={tr("Вид записки")}>
-        {/* Самой первой — строка сдач (штрихи / спокойная). Дальше — ввод сдачи (за слово и счет над «Записать» — одним экраном с примером); дальше — в том порядке,
+        {/* Первым — ввод сдачи (за слово и счет над «Записать» — одним экраном с примером); дальше — в том порядке,
             в каком это видно на записке сверху вниз. */}
-        <Row label={tr('Строка сдач')} value={tr(DEAL_BARS.find((d) => d.id === resolveDealBar(settings))!.title)} onClick={() => go({ name: 'dealBar' })} />
         <Row
           label={tr('Ввод сдачи')}
           value={tr(setting(settings, 'wordInput') === 'game' ? 'Номером игры' : 'Комбинациями')}
           onClick={() => go({ name: 'wordInput' })}
         />
-        <Row label="Счет вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Порядок сдач"
           value={HAND_ORDERS.find((o) => o.id === handOrder(view.newestFirst))?.title}

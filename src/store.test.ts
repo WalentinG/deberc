@@ -367,7 +367,7 @@ describe('сохранение (localStorage)', () => {
       themeId: 'newyear',
       defaultRules: { ...klabor, target: 501 },
       settings: { haptics: false, confirmUndo: true, showKeypad: false, wordInput: 'combos', markStyle: 'line', ledgerFormat: 'paper', ledgerFont: 'mono',
-        ledgerAlign: 'left', newestFirst: true, scoreHeader: 'big', dealerStyle: 'off', fullscreen: false, keepAwake: false, voiceInput: true, seriesEnabled: true,
+        ledgerAlign: 'left', newestFirst: true, dealerStyle: 'off', fullscreen: false, keepAwake: false, voiceInput: true, seriesEnabled: true,
         colorScheme: 'dark', hiddenMarks: ['bella'], themeReset: 1, nextDealerReset: 1, language: 'uk', seenVersion: '0.80.0', lastStake, analytics: false },
       settingsAt: 5,
     });

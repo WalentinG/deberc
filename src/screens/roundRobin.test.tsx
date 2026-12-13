@@ -84,7 +84,8 @@ describe('правила и расчет заданы для всей круго
     expect(second.rules.target).toBe(301);
     expect(second.stake).toMatchObject({ matchAmount: 100 });
     const user = renderApp({ name: 'scoresheet', matchId: ids[1]! });
-    await user.click(button('Настройки партии'));
+    await user.click(button('Еще'));
+    await user.click(button(/^Настройки партии/));
     expect(currentScreen()).toEqual({ name: 'matchSettings', matchId: ids[1] });
     // Правила и цель — одни на всю круговую: только посмотреть, переключателей нет.
     expect(screen.getByRole('group', { name: 'Условия круговой' })).toBeTruthy();

@@ -24,7 +24,7 @@ export class SheetPage {
   /** Цель и правила партии («До 1001 · Клабор»): вверху записки их нет — смотрим в «Настройках партии» и возвращаемся. */
   async expectTitle(text: string) {
     const [, target, preset] = /(\d+) · (.+)$/.exec(text)!;
-    await this.page.getByRole('button', { name: /^(Настройки партии|Налаштування партії)$/ }).click();
+    await this.openMatchSettings();
     const screen = this.page.locator('.screen');
     await expect(screen).toContainText(preset!);
     const goal = this.page.getByRole('group', { name: /^(Играем до|Граємо до)$/ });
@@ -116,7 +116,7 @@ export class SheetPage {
   async editHand(n: number) {
     await this.page.getByRole('button', { name: L(`Сдача ${n}, исправить`) }).first().click();
   }
-  /** Значки вверху записки (ActionBar): «Отменить последнюю сдачу», «Настройки», «⋯» (там «Поделиться» и редкие действия). */
+  /** Значки вверху записки (ActionBar): «Отменить последнюю сдачу», «Вид записки», «⋯» (там «Настройки партии», «Поделиться» и редкие действия). */
   get actionBar(): Locator {
     return this.page.getByRole('group', { name: L('Действия') });
   }
@@ -132,9 +132,10 @@ export class SheetPage {
    * Действие записки — где бы оно ни было: значок в капсуле или пункт открытого листа «⋯».
    * У значка подсказка (hint) — в скрытом описании, поэтому toContainText работает и для него.
    */
-  /** Значок «Настройки партии» вверху записки: правила, кто сдает, начальный счет, расчет — с пересчетом. */
+  /** ⋯ → «Настройки партии»: правила, кто сдает, начальный счет, расчет — с пересчетом. */
   async openMatchSettings() {
-    await this.actionBar.getByRole('button', { name: L('Настройки партии'), exact: true }).click();
+    await this.openMenu();
+    await this.menu.getByRole('button', { name: startsWith('Настройки партии') }).click();
   }
   menuItem(name: string): Locator {
     return this.actionBar
@@ -158,6 +159,7 @@ export class SheetPage {
     await this.dialogs.accept('Завершить');
   }
   async closeMenu() {
-    await this.menu.getByRole('button', { name: L('Закрыть'), exact: true }).click();
+    // Меню «⋯» выпадает сверху и закрывается нажатием мимо (кнопки «Закрыть» в нем нет).
+    await this.page.locator('.sheet-backdrop').click({ position: { x: 6, y: 6 } });
   }
 }

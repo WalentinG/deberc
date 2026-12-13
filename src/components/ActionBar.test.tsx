@@ -33,7 +33,7 @@ describe('ActionBar — капсула действий вверху', () => {
     expect(shown()).toEqual(['Действие 1', 'Действие 2', 'Действие 3']);
   });
 
-  it('пять действий — два значка и «⋯»; «⋯» открывает лист с остальными тремя', async () => {
+  it('пять действий — два значка и «⋯»; «⋯» открывает меню сверху с остальными тремя', async () => {
     const actions = make(5);
     render(<ActionBar actions={actions} title="Партия" />);
     expect(shown()).toEqual(['Действие 1', 'Действие 2', 'Еще']);
@@ -41,7 +41,8 @@ describe('ActionBar — капсула действий вверху', () => {
     expect(bar().getByRole('button', { name: 'Еще' }).textContent).toBe('Действие 3, Действие 4, Действие 5');
     await userEvent.click(bar().getByRole('button', { name: 'Еще' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Партия' }));
-    expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual(['Действие 3', 'Действие 4', 'Действие 5', 'Закрыть']);
+    expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual(['Действие 3', 'Действие 4', 'Действие 5']);
+    expect(screen.getByRole('dialog', { name: 'Партия' }).className).toContain('sheet--top');
     await userEvent.click(sheet.getByRole('button', { name: 'Действие 4' }));
     expect(actions[3]!.onClick).toHaveBeenCalledOnce();
     expect(screen.queryByRole('dialog')).toBeNull();

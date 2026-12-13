@@ -7,7 +7,7 @@
 //   со своей логикой чтения (вид записки, серии) — поле в AppSettings + resolve* рядом с логикой + строка в
 //     analytics/settings.ts: SETTING_VALUES (TypeScript не соберет без нее).
 import type { Lang } from '../i18n';
-import { DEFAULT_LEDGER_FORMAT, type DealBarStyle, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat, type ScoreHeaderMode } from '../components/ledgerView';
+import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat } from '../components/ledgerView';
 import { type HideableMark, type MarkStyle } from '../components/marks/icons';
 import type { SeriesAutoClose } from '../domain/series';
 import { DEFAULT_PRESET } from '../domain/rules';
@@ -72,12 +72,6 @@ export interface AppSettings {
   lastStake?: Stake;
   /** Какой разовый сброс темы уже применен (см. THEME_RESET в themes.ts). */
   themeReset?: number;
-  /** Счет вверху записки: не показывать / обычный / авто / крупный. Не задано — авто. */
-  scoreHeader?: ScoreHeaderMode;
-  /** Старый тумблер «Счет вверху» (до 0.30): false читается как «не показывать». */
-  showScoreHeader?: boolean;
-  /** Строка над запиской: со штрихами сдач или спокойная. Не задано — со штрихами. */
-  dealBar?: DealBarStyle;
   /** История сдач свернута. Не задано — развернута. */
   ledgerCollapsed?: boolean;
   /**

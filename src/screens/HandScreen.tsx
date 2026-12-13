@@ -1,5 +1,6 @@
 import { LinkButton, PrimaryButton } from '../components/Button';
-import { Badge } from '../components/Chip';
+import { Icon } from '../components/Icon';
+import { ViewSheet } from '../components/ViewSheet';
 import { GamePicker } from '../components/GamePicker';
 import { resolveLedgerView } from '../components/ledgerView';
 import type { IconStyle } from '../components/marks/icons';
@@ -15,6 +16,7 @@ import { PointsEntry } from './hand/PointsEntry';
 import { ResultBox } from './hand/ResultBox';
 import { SpecialChips } from './hand/SpecialChips';
 import { useHandForm } from './hand/useHandForm';
+import { useState } from 'react';
 import { VoiceInput } from './hand/VoiceInput';
 import { WordBoard } from './hand/WordBoard';
 
@@ -40,6 +42,20 @@ export function HandScreen({ matchId, handId }: { matchId: string; handId?: stri
   return <HandEntry match={match} handId={handId} />;
 }
 
+/** Варианты для шторки «Вид ввода». */
+const WORD_INPUTS = [
+  { id: 'combos', title: 'Комбинациями' },
+  { id: 'game', title: 'Номером игры' },
+];
+const KEYPADS = [
+  { id: 'own', title: 'Своя' },
+  { id: 'system', title: 'Телефона' },
+];
+const ON_OFF = [
+  { id: 'on', title: 'Показывать' },
+  { id: 'off', title: 'Нет' },
+];
+
 function HandEntry({ match, handId }: { match: Match; handId?: string }) {
   const voiceInput = useStore((s) => setting(s.settings, 'voiceInput'));
   // Значки как в записке; «Словами» и «Без пометок» — только слова.
@@ -47,6 +63,10 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
   const icons: IconStyle | null = markStyle === 'words' || markStyle === 'none' ? null : markStyle;
   const removeHand = useStore((s) => s.removeHand);
   const back = useStore((s) => s.back);
+  const go = useStore((s) => s.go);
+  const settings = useStore((s) => s.settings);
+  const patchSettings = useStore((s) => s.patchSettings);
+  const [viewOpen, setViewOpen] = useState(false);
 
   const f = useHandForm(match, handId);
   const { existing, handIndex, showKeypad, gameInput, gameNumber } = f;
@@ -90,20 +110,30 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
       <TopBar
         title={tr(`Сдача ${handIndex + 1}`)}
         left={<LinkButton onClick={back}>{tr('Отмена')}</LinkButton>}
-        // Системная клавиатура закрывает низ — «Записать» справа вверху, номер игры подзаголовком.
-        // Своя клавиатура — «Записать» внизу, а справа вверху номер игры.
-        subtitle={showKeypad ? undefined : tr(`Игра ${gameNumber}`)}
+        // Номер игры — подзаголовком. Справа вверху — «Вид ввода»; с системной клавиатурой (она закрывает низ) рядом еще и «Записать».
+        subtitle={tr(`Игра ${gameNumber}`)}
         right={
-          showKeypad ? (
-            <Badge tone="outline">
-              {tr('Игра ')}
-              {gameNumber}
-            </Badge>
-          ) : (
-            saveButton
-          )
+          <span className="hand-top-right">
+            <button type="button" className="icon-btn hand-view-btn" aria-label={tr('Вид ввода')} onClick={() => setViewOpen(true)}>
+              <Icon name="view" size={22} />
+            </button>
+            {!showKeypad && saveButton}
+          </span>
         }
       />
+      {viewOpen && (
+        <ViewSheet
+          title="Вид ввода"
+          onClose={() => setViewOpen(false)}
+          more={{ label: 'Все настройки', onClick: () => go({ name: 'settings' }) }}
+          groups={[
+            { label: '«За слово»', options: WORD_INPUTS, value: gameInput ? 'game' : 'combos', onPick: (id) => patchSettings({ wordInput: id as 'combos' | 'game' }) },
+            { label: 'Клавиатура', options: KEYPADS, value: showKeypad ? 'own' : 'system', onPick: (id) => patchSettings({ showKeypad: id === 'own' }) },
+            { label: 'Счет над «Записать»', options: ON_OFF, value: setting(settings, 'handScore') ? 'on' : 'off', onPick: (id) => patchSettings({ handScore: id === 'on' }) },
+            { label: 'Голосовой ввод', options: ON_OFF, value: voiceInput ? 'on' : 'off', onPick: (id) => patchSettings({ voiceInput: id === 'on' }) },
+          ]}
+        />
+      )}
 
       {voiceInput && <VoiceInput onApply={f.applyVoice} />}
       <HandTop match={match} f={f} icons={icons} />
