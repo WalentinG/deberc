@@ -272,8 +272,14 @@ export class SharingPage {
   get viewerBadge(): Locator {
     return this.page.getByTestId('viewer-badge');
   }
-  /** «За столом» на экране новой партии: тап по аватарке. */
+  /** Новая партия: нажали на первое пустое поле игрока и выбрали человека из выпавшего списка «С кем играл». */
   async pickPlayer(name: string) {
-    await this.page.getByRole('group', { name: L('С кем играл') }).getByRole('button', { name: L(`За стол: ${name}`) }).click();
+    for (let i = 1; i <= 4; i++) {
+      const field = this.page.getByLabel(L(`Игрок ${i}`), { exact: true });
+      if ((await field.inputValue()) !== '') continue;
+      await field.click();
+      break;
+    }
+    await this.page.getByRole('listbox', { name: L('С кем играл') }).getByRole('option', { name, exact: true }).click();
   }
 }

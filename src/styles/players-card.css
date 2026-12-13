@@ -1,0 +1,81 @@
+/* Карточка «Игроки» (новая партия и круговая): две пары по два поля и выпадающий список имён под полем. */
+.players-card {
+  position: relative;
+}
+.pair-names__team {
+  width: 100%;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--dn-hint);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pair-names__team::placeholder {
+  color: var(--dn-hint);
+  font-weight: 400;
+}
+.pair-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+.pair-slot .pair-names__input {
+  min-width: 0;
+}
+.pair-slot .pair-names__input:focus {
+  box-shadow: 0 2px 0 var(--dn-accent);
+}
+.pair-names__input--error {
+  color: var(--dn-danger);
+}
+.players-drop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  max-height: 220px;
+  overflow-y: auto;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.players-drop__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 16px;
+  text-align: left;
+}
+.players-drop__row + .players-drop__row {
+  border-top: 1px solid var(--dn-separator);
+}
+.players-drop__row:active {
+  background: var(--dn-accent-soft);
+}
+.players-drop__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.players-drop__sub {
+  flex: none;
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.pair-slot .pair-names__input::placeholder {
+  color: var(--dn-hint);
+  font-weight: 600;
+  opacity: 0.6;
+}

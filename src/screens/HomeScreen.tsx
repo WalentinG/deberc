@@ -3,7 +3,7 @@ import { ActionBar, type BarAction } from '../components/ActionBar';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { MatchDate } from '../components/MatchCard';
 import { PairAvatars } from '../components/PairAvatars';
-import { usePeopleWithMe } from './NewMatchScreen';
+import { usePeopleWithMe } from '../components/PlayersCard';
 import { Icon } from '../components/Icon';
 import { MarkIcon } from '../components/marks/Mark';
 import { BaitDots, ProgressBar } from '../components/ScoreHeader';

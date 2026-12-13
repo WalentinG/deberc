@@ -4,7 +4,7 @@ import { matchCreatedProps, matchFinishedProps, roundRobinProps } from '../analy
 import { track } from '../analytics/core';
 import { TOMBSTONE_TTL } from '../cloud/merge';
 import { applyMatchEdit, editedFields, matchEditOf, type MatchEdit } from '../domain/matchSettings';
-import { roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from '../domain/roundRobin';
+import { pairName, roundRobinTemplate, type LayoutIndex, type RoundRobinMatchSetup, type RoundRobinSummary } from '../domain/roundRobin';
 import { reopenSeries, resolveSeriesPrefs, type SeriesDraft, type SeriesStart } from '../domain/series';
 import { stakeMode } from '../domain/stake';
 import type { HandInput, Match, Rules, Stake, Team, TeamId } from '../domain/types';
@@ -67,6 +67,18 @@ export interface MatchDraft {
   playersMode?: boolean;
   /** Посадка партии игроками: места по часовой и кто сдаёт первым (индексы [A1, A2, B1, B2]). */
   seating?: { table: number[]; dealer: number };
+}
+
+const rematchPlayers = (m: Match) => [...m.teams.A.players, ...m.teams.B.players].map((n) => n.trim());
+/** Названия пар для реванша. Название, собранное из имён («Вася·Петя»), не фиксируем — пересоберётся, если игроков поменяют. */
+function rematchNames(m: Match): Record<TeamId, string> {
+  const players = rematchPlayers(m);
+  const seatNames = players.map((n, i) => n || t(`Игрок ${i + 1}`));
+  const auto = (team: TeamId) => {
+    const at = team === 'A' ? 0 : 2;
+    return Boolean(players[at] || players[at + 1]) && m.teams[team].name === pairName(seatNames, team === 'A' ? [0, 1] : [2, 3]);
+  };
+  return { A: auto('A') ? t('Мы') : m.teams.A.name, B: auto('B') ? t('Вы') : m.teams.B.name };
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -152,21 +164,22 @@ export const createMatches: Slice<MatchesSlice> = (set, get) => ({
     set((s) => ({
       draft: rematchOf
         ? {
-            names: { A: rematchOf.teams.A.name, B: rematchOf.teams.B.name },
+            names: rematchNames(rematchOf),
             rules: { ...rematchOf.rules },
             firstDealer: rematchOf.firstDealer,
             // Реванш — на тех же условиях. В новой партии расчёт выключен, пока его не включат.
             stake: rematchOf.stake ? { ...rematchOf.stake } : null,
             rematchOf: rematchOf.id,
-            // Те же игроки за столом (выбранные по аватарке — тоже).
-            ...(rematchOf.teams.A.userIds || rematchOf.teams.B.userIds
+            // Те же игроки (выбранные по аватарке — тоже) и та же посадка.
+            ...(rematchPlayers(rematchOf).some(Boolean)
               ? {
                   players: {
-                    names: [...rematchOf.teams.A.players, ...rematchOf.teams.B.players],
+                    names: rematchPlayers(rematchOf),
                     userIds: [...(rematchOf.teams.A.userIds ?? [null, null]), ...(rematchOf.teams.B.userIds ?? [null, null])],
                   },
                 }
               : {}),
+            ...(rematchOf.seating ? { seating: { table: [...rematchOf.seating.table], dealer: rematchOf.seating.dealer } } : {}),
           }
         : { names: { A: t('Мы'), B: t('Вы') }, rules: { ...s.defaultRules }, firstDealer: 'A', stake: null },
     }));

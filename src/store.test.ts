@@ -85,7 +85,7 @@ describe('черновик новой партии', () => {
     expect(d.rules).not.toBe(store().defaultRules);
   });
 
-  it('реванш: команды, правила и сдающий — из прошлой партии; игроков в черновике нет (даже если они есть в старой партии)', () => {
+  it('реванш: команды, правила, сдающий и игроки — из прошлой партии', () => {
     const id = store().createMatch({ A: { name: 'Одесса', players: ['Я', 'Дима'] }, B: { name: 'Киев', players: ['Аня', ''] } }, rulesWith({ target: 301 }), 'B');
     store().startDraft(store().matches.find((m) => m.id === id));
     expect(store().draft).toEqual({
@@ -94,7 +94,22 @@ describe('черновик новой партии', () => {
       firstDealer: 'B',
       stake: null,
       rematchOf: id,
+      players: { names: ['Я', 'Дима', 'Аня', ''], userIds: [null, null, null, null] },
     });
+  });
+
+  it('реванш партии «игроками»: посадка та же, а название, собранное из имён, не фиксируется', () => {
+    const id = store().createMatch(
+      { A: { name: 'Валик·Петя', players: ['Валик', 'Петя'] }, B: { name: 'Одесса', players: ['Костя', 'Саша'] } },
+      rulesWith({ target: 301 }),
+      'B',
+      null,
+      null,
+      undefined,
+      { table: [0, 2, 1, 3], dealer: 2 },
+    );
+    store().startDraft(store().matches.find((m) => m.id === id));
+    expect(store().draft).toMatchObject({ names: { A: 'Мы', B: 'Одесса' }, seating: { table: [0, 2, 1, 3], dealer: 2 } });
   });
 
   it('расчёт: новая партия — без него, даже если раньше играли на интерес; реванш — на тех же условиях (копией)', () => {

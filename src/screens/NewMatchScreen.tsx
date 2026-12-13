@@ -14,17 +14,16 @@ import type { TeamId } from '../domain/types';
 import { presetName, ruleChips } from '../format';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
-import { hasBackend, usePeople, type PlayedWith } from '../api';
-import { PeoplePicker, SlotAvatar } from '../components/PeoplePicker';
+import { hasBackend } from '../api';
+import { PlayersCard } from '../components/PlayersCard';
 import { JoinByQr } from '../components/JoinByQr';
-import { playerName } from '../api/shareModel';
 import type { Team } from '../domain/types';
 import { SeatingTable } from '../components/SeatingTable';
 import { defaultTable, pairName } from '../domain/roundRobin';
 
 const TARGETS = [301, 501, 1001];
 
-/** 02 · Новая партия: названия команд (без игроков), до скольки играем, правила, начальный счёт, кто сдаёт первым, расчёт, серия. */
+/** 02 · Новая партия: игроки и названия пар (одна карточка), до скольки играем, правила, начальный счёт, кто сдаёт первым, расчёт, серия. */
 export function NewMatchScreen() {
   const draft = useStore((s) => s.draft);
   const patchDraft = useStore((s) => s.patchDraft);
@@ -41,14 +40,19 @@ export function NewMatchScreen() {
   // Серия: есть что продолжать (реванш, открытая серия тех же пар, только что сыгранная партия тех же пар) —
   // тумблер «Серия» включён сам и подставлены правила, цель и расчёт прошлой партии. Нечего — выключен; включили — новая серия.
   // Серии выключены в настройках — карточки нет. Решает домен: seriesCandidate / seriesChoice.
-  // Игроками — названия пар из имён («Вася·Петя»), пустое имя — «Игрок N».
-  const playersMode = draft?.playersMode ?? false;
-  const seatNames = [0, 1, 2, 3].map((i) => draft?.players?.names[i]?.trim() || tr(`Игрок ${i + 1}`));
-  const names: [string, string] = !draft
-    ? ['', '']
-    : playersMode
-      ? [pairName(seatNames, [0, 1]), pairName(seatNames, [2, 3])]
-      : [draft.names.A.trim() || tr('Мы'), draft.names.B.trim() || tr('Вы')];
+  // Игроки — в одной карточке с названиями пар. В паре вписан хоть кто-то, а название не трогали — оно собирается
+  // из имён («Вася·Петя», пустое место — «Игрок N»); никого — «Мы» / «Вы». Своё название пары всегда главнее.
+  const typed = [0, 1, 2, 3].map((i) => draft?.players?.names[i]?.trim() ?? '');
+  const seatNames = typed.map((n, i) => n || tr(`Игрок ${i + 1}`));
+  const allSeated = typed.every(Boolean);
+  const defaults = { A: tr('Мы'), B: tr('Вы') };
+  const pairHas = (t: TeamId) => Boolean(t === 'A' ? typed[0] || typed[1] : typed[2] || typed[3]);
+  const ownName = (t: TeamId) => {
+    const own = draft?.names[t].trim() ?? '';
+    return own && !(pairHas(t) && own === defaults[t]) ? own : '';
+  };
+  const nameOf = (t: TeamId) => ownName(t) || (pairHas(t) ? pairName(seatNames, t === 'A' ? [0, 1] : [2, 3]) : defaults[t]);
+  const names: [string, string] = !draft ? ['', ''] : [nameOf('A'), nameOf('B')];
   const candidate = draft ? seriesCandidate(matches, names, Date.now(), seriesPrefs, draft.rematchOf) : null;
   const choice = seriesChoice(candidate, draft?.series, seriesPrefs);
   const prefillFrom = choice.on && choice.mode === 'continue' && candidate ? candidate.from : null;
@@ -80,20 +84,12 @@ export function NewMatchScreen() {
   // Расчёт включили, но ставку стёрли — начинать с таким нельзя.
   const ready = rules.target > 0 && startErrors.length === 0 && (stake === null || isStakeValid(stake));
 
-  // Игроки за столом (только с сервером): имена и, если выбраны по аватарке, их аккаунты.
-  const players = draft.players;
-  // Посадка (только игроками): по умолчанию — пары напротив, первым сдаёт «Игрок 1».
+  const players = draft.players ?? { names: ['', '', '', ''], userIds: [null, null, null, null] };
+  // Посадка — когда вписаны все четверо: по умолчанию пары напротив, первым сдаёт «Игрок 1».
   const seating = draft.seating ?? { table: defaultTable(0), dealer: 0 };
   const team = (t: TeamId): Team => {
-    const out: Team = { name: teamName(t), players: ['', ''] };
-    if (playersMode) {
-      const at = t === 'A' ? 0 : 2;
-      out.players = [seatNames[at]!, seatNames[at + 1]!];
-      return out;
-    }
-    if (!players) return out;
     const at = t === 'A' ? 0 : 2;
-    out.players = [players.names[at]?.trim() ?? '', players.names[at + 1]?.trim() ?? ''];
+    const out: Team = { name: teamName(t), players: [typed[at]!, typed[at + 1]!] };
     const ids: [number | null, number | null] = [players.userIds[at] ?? null, players.userIds[at + 1] ?? null];
     if (ids.some((id) => id !== null)) out.userIds = ids;
     return out;
@@ -106,11 +102,11 @@ export function NewMatchScreen() {
     const id = createMatch(
       { A: team('A'), B: team('B') },
       { ...rules },
-      playersMode ? (seating.dealer < 2 ? 'A' : 'B') : firstDealer,
+      allSeated ? (seating.dealer < 2 ? 'A' : 'B') : firstDealer,
       draft.start ?? null,
       stake,
       choice.start,
-      playersMode ? seating : null,
+      allSeated ? seating : null,
     );
     haptic.success();
     reset({ name: 'scoresheet', matchId: id });
@@ -126,89 +122,24 @@ export function NewMatchScreen() {
     >
       <TopBar title={tr('Новая партия')} />
 
-      {/* Как вписать партию: названиями команд или игроками (тогда пары 1·2 против 3·4 и обязательно — кто где сидит). */}
-      <SegmentedControl<'teams' | 'players'>
-        label={tr('Как вписать')}
-        value={playersMode ? 'players' : 'teams'}
-        options={[
-          { value: 'teams', label: tr('Команды') },
-          { value: 'players', label: tr('Игроки') },
-        ]}
-        onChange={(v) => patchDraft({ playersMode: v === 'players' })}
+      {/* Игроки и названия пар — одной карточкой; стол с посадкой — когда вписаны все четверо. */}
+      <PlayersCard
+        names={players.names}
+        userIds={players.userIds}
+        onChange={(n, ids) => patchDraft({ players: { names: n, userIds: ids } })}
+        teams={{
+          values: [ownName('A') ? draft.names.A : pairHas('A') ? '' : draft.names.A, ownName('B') ? draft.names.B : pairHas('B') ? '' : draft.names.B],
+          placeholders: [pairHas('A') ? nameOf('A') : defaults.A, pairHas('B') ? nameOf('B') : defaults.B],
+          onChange: (t, v) => patchDraft({ names: { ...draft.names, [t === 0 ? 'A' : 'B']: v } }),
+        }}
       />
-
-      {playersMode ? (
-        <>
-          <div className="card pair-names" role="group" aria-label={tr('Игроки')}>
-            {(['A', 'B'] as const).map((t) => (
-              <div key={t} className="pair-names__field">
-                <span className="pair-names__label">
-                  {tr('Пара ')}
-                  {t === 'A' ? 1 : 2}
-                </span>
-                <span className="pair-players">
-                  {[0, 1].map((k) => {
-                    const i = (t === 'A' ? 0 : 2) + k;
-                    return (
-                      <input
-                        key={i}
-                        className="pair-names__input"
-                        type="text"
-                        maxLength={16}
-                        aria-label={tr(`Игрок ${i + 1}`)}
-                        placeholder={tr(`Игрок ${i + 1}`)}
-                        value={draft.players?.names[i] ?? ''}
-                        onChange={(e) => {
-                          const cur = draft.players ?? {
-                            names: ['', '', '', ''],
-                            userIds: [null, null, null, null],
-                          };
-                          patchDraft({
-                            players: {
-                              ...cur,
-                              names: cur.names.map((n, j) => (j === i ? e.target.value : n)),
-                            },
-                          });
-                        }}
-                      />
-                    );
-                  })}
-                </span>
-              </div>
-            ))}
-          </div>
-          <div className="card card--pad" role="group" aria-label={tr('Порядок за столом')}>
-            <SeatingTable players={seatNames} layout={0} seating={seating} onChange={(next) => patchDraft({ seating: next })} />
-          </div>
-        </>
-      ) : (
-        <>
-          {/* Обе пары — в одной карточке, через тонкую черту. */}
-          <div className="card pair-names">
-            {(['A', 'B'] as const).map((t) => (
-              <label key={t} className="pair-names__field">
-                <span className="pair-names__label">
-                  {tr('Команда ')}
-                  {t === 'A' ? 1 : 2}
-                </span>
-                <input
-                  className="pair-names__input"
-                  type="text"
-                  maxLength={12}
-                  placeholder={t === 'A' ? tr('Мы') : tr('Вы')}
-                  value={draft.names[t]}
-                  onChange={(e) =>
-                    patchDraft({
-                      names: { ...draft.names, [t]: e.target.value },
-                    })
-                  }
-                />
-              </label>
-            ))}
-          </div>
-
-          {hasBackend() && <TablePlayers players={players} onChange={(next) => patchDraft({ players: next })} teamName={teamName} />}
-        </>
+      {hasBackend() && players.userIds.some((id) => id !== null) && (
+        <span className="muted small">{tr('Игроки с аккаунтом получат доступ к записке — смогут записывать сдачи')}</span>
+      )}
+      {allSeated && (
+        <div className="card card--pad" role="group" aria-label={tr('Порядок за столом')}>
+          <SeatingTable players={seatNames} layout={0} seating={seating} onChange={(next) => patchDraft({ seating: next })} />
+        </div>
       )}
 
       <div className="label">{tr('Играем до')}</div>
@@ -250,7 +181,7 @@ export function NewMatchScreen() {
           </span>
         </button>
 
-        {!playersMode && (
+        {!allSeated && (
           <div className="form-row">
             <span className="form-row__text">
               <span>{tr('Первыми сдают')}</span>
@@ -324,88 +255,4 @@ export function NewMatchScreen() {
       {hasBackend() && <JoinByQr />}
     </Screen>
   );
-}
-
-type Players = NonNullable<NonNullable<ReturnType<typeof useStore.getState>['draft']>['players']>;
-const EMPTY_PLAYERS: Players = {
-  names: ['', '', '', ''],
-  userIds: [null, null, null, null],
-};
-
-/**
- * «За столом»: ряд аватарок «С кем играл» (и «Я») — тап кладёт человека в свободное место; имя можно поправить.
- * Игроки с аккаунтом получат доступ редактора к партии. Без кэша «С кем играл» и без выбранных — карточки нет.
- */
-function TablePlayers({ players, onChange, teamName }: { players: Players | undefined; onChange: (p: Players) => void; teamName: (t: TeamId) => string }) {
-  const people = usePeopleWithMe();
-  if (people.length === 0 && !players) return null;
-  // «Я» — первым в ряду (usePeopleWithMe), только если есть с кем играть.
-  const cur = players ?? EMPTY_PLAYERS;
-  const byId = new Map(people.map((p) => [p.id, p]));
-  const pick = (p: PlayedWith) => {
-    const slot = cur.names.findIndex((n, i) => !n.trim() && cur.userIds[i] === null);
-    if (slot < 0) return;
-    haptic.tap();
-    onChange({
-      names: cur.names.map((n, i) => (i === slot ? playerName(p) : n)),
-      userIds: cur.userIds.map((id, i) => (i === slot ? p.id : id)),
-    });
-  };
-  const edit = (i: number, name: string) =>
-    onChange({
-      names: cur.names.map((n, j) => (j === i ? name : n)),
-      // Стёрли имя — место свободно (и аккаунт не привязан).
-      userIds: cur.userIds.map((id, j) => (j === i && !name.trim() ? null : id)),
-    });
-  return (
-    <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }} role="group" aria-label={tr('За столом')}>
-      <span className="row-flex between">
-        <b>{tr('За столом')}</b>
-        <span className="muted small">{tr('необязательно')}</span>
-      </span>
-      <PeoplePicker people={people} chosen={cur.userIds} onPick={pick} meId={people[0]?.id} />
-      <div className="player-slots">
-        {[0, 1, 2, 3].map((i) => {
-          const t: TeamId = i < 2 ? 'A' : 'B';
-          const person = cur.userIds[i] !== null ? byId.get(cur.userIds[i]!) : undefined;
-          return (
-            <label key={i} className="label field">
-              {tr(`${teamName(t)}: игрок ${(i % 2) + 1}`)}
-              <span className="player-slot">
-                <SlotAvatar person={person} />
-                <input
-                  className="input"
-                  type="text"
-                  maxLength={16}
-                  aria-label={tr(`${teamName(t)}: игрок ${(i % 2) + 1}`)}
-                  placeholder={tr('имя')}
-                  value={cur.names[i] ?? ''}
-                  onChange={(e) => edit(i, e.target.value)}
-                />
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      <span className="muted small">{tr('Игроки с аккаунтом получат доступ к записке — смогут записывать сдачи')}</span>
-    </div>
-  );
-}
-
-/** «С кем играл» и первым — я сам (тоже сижу за столом). */
-export function usePeopleWithMe(): PlayedWith[] {
-  const people = usePeople();
-  const me = useStore((s) => s.account.profile);
-  if (!me || people.length === 0) return people;
-  return [
-    {
-      id: me.id,
-      firstName: me.firstName,
-      lastName: me.lastName,
-      username: me.username,
-      photoUrl: me.photoUrl,
-      lastPlayedAt: null,
-    },
-    ...people,
-  ];
 }

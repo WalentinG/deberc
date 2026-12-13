@@ -244,10 +244,15 @@ describe('Новая партия', () => {
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: created().id });
   });
 
-  it('игроками: 4 имени (пары 1·2 и 3·4), стол обязателен — игрок 1 снизу, нажали на игрока — он сдаёт первым', async () => {
+  it('игроками: 4 имени (пары 1·2 и 3·4) — появляется стол: игрок 1 снизу, нажали на игрока — он сдаёт первым', async () => {
     const user = open();
-    await user.click(group('Как вписать').getByRole('button', { name: 'Игроки' }));
-    for (const [i, name] of ['Валентин', 'Петя', 'Костя', 'Саша'].entries()) await user.type(screen.getByLabelText(`Игрок ${i + 1}`), name);
+    // Пока вписаны не все четверо — стола нет, сдающего выбирают парой.
+    await user.type(screen.getByLabelText('Игрок 1'), 'Валентин');
+    expect(screen.queryByRole('group', { name: 'Порядок за столом' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Первыми сдают' })).toBeTruthy();
+    for (const [i, name] of ['Петя', 'Костя', 'Саша'].entries()) await user.type(screen.getByLabelText(`Игрок ${i + 2}`), name);
+    // Названия пар собрались из имён — они подсказкой в полях названий.
+    expect((screen.getByLabelText('Команда 1') as HTMLInputElement).placeholder).toBe('Вал·Петя');
     // «Первыми сдают» нет — кто сдаёт, выбирают на столе; игрок 1 (кто записывает) — снизу.
     expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Валентин: сдаёт первым' }).className).toContain('seating__seat--bottom');
@@ -263,11 +268,35 @@ describe('Новая партия', () => {
     expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 1 · сдаёт Костя');
   });
 
-  it('названия, цель и кто сдаёт попадают в партию; поля игроков нет', async () => {
+  it('имена запоминаются: нажали на поле — выпал список из прошлых партий; выбранного второй раз не предлагают', async () => {
+    store().createMatch({ A: { name: 'Вал·Петя', players: ['Валик', 'Петя'] }, B: { name: 'Костя·Саша', players: ['Костя', 'Саша'] } }, klabor, 'A');
     const user = open();
-    // По умолчанию — командами: только два названия.
-    expect(screen.getAllByRole('textbox')).toHaveLength(2);
-    expect(screen.queryByLabelText(/Игрок 1/)).toBeNull();
+    const names = () => screen.getAllByRole('option').map((o) => o.getAttribute('aria-label'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await user.click(screen.getByLabelText('Игрок 1'));
+    expect(names()).toEqual(['Валик', 'Петя', 'Костя', 'Саша']);
+    // Выбрали — имя в поле, фокус перешёл на следующее пустое место, а выбранного в списке больше нет.
+    await user.click(screen.getByRole('option', { name: 'Петя' }));
+    expect((screen.getByLabelText('Игрок 1') as HTMLInputElement).value).toBe('Петя');
+    expect(document.activeElement).toBe(screen.getByLabelText('Игрок 2'));
+    expect(names()).toEqual(['Валик', 'Костя', 'Саша']);
+    // Набираем — список сужается по первым буквам; новое имя просто остаётся в поле.
+    await user.keyboard('к');
+    expect(names()).toEqual(['Костя']);
+    await user.keyboard('оля');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await user.click(button('Начать партию'));
+    const m = store().matches.find((x) => x.teams.A.players[0] === 'Петя')!;
+    expect(m.teams.A).toEqual({ name: 'Петя·коля', players: ['Петя', 'коля'] });
+    expect(m.teams.B).toMatchObject({ name: 'Вы', players: ['', ''] });
+    expect(m.seating).toBeUndefined();
+  });
+
+  it('названия, цель и кто сдаёт попадают в партию; игроков можно не вписывать', async () => {
+    const user = open();
+    // Одна карточка: два названия пар и четыре места игроков; переключателя «Команды / Игроки» нет.
+    expect(screen.getAllByRole('textbox')).toHaveLength(6);
+    expect(screen.queryByRole('group', { name: 'Как вписать' })).toBeNull();
     expect(screen.queryByPlaceholderText(/через запятую/)).toBeNull();
     const [nameA, nameB] = screen.getAllByLabelText(/^Команда/) as HTMLInputElement[];
     await user.clear(nameA!);
@@ -284,7 +313,7 @@ describe('Новая партия', () => {
     });
   });
 
-  it('старое сохранение с игроками у пары: записка, итоги и реванш открываются, игроков не показывают', async () => {
+  it('партия с игроками у пары: в записке и итогах — названия пар; в реванше игроки уже вписаны', async () => {
     const id = store().createMatch(
       { A: { name: 'Одесса', players: ['Петя', 'Дима'] }, B: { name: 'Киев', players: ['Аня', 'Оля'] } },
       rulesWith({ target: 301 }),
@@ -299,9 +328,10 @@ describe('Новая партия', () => {
     expect(await screen.findByRole('button', { name: 'Реванш' })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Петя|Дима|Аня|Оля/);
     await user.click(button('Реванш'));
-    expect(store().draft).not.toHaveProperty('players');
+    expect(store().draft!.players!.names).toEqual(['Петя', 'Дима', 'Аня', 'Оля']);
+    expect((screen.getByLabelText('Игрок 3') as HTMLInputElement).value).toBe('Аня');
     await user.click(button('Начать партию'));
-    expect(created().teams).toEqual({ A: { name: 'Одесса', players: ['', ''] }, B: { name: 'Киев', players: ['', ''] } });
+    expect(created().teams).toEqual({ A: { name: 'Одесса', players: ['Петя', 'Дима'] }, B: { name: 'Киев', players: ['Аня', 'Оля'] } });
   });
 
   it.each([301, 501, 1001])('цель %i выбирается кнопкой', async (target) => {

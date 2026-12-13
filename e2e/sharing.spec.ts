@@ -104,7 +104,7 @@ test.describe('общий доступ', () => {
       await app.sheet.expectScore(142, 182);
     });
 
-    await test.step('Алиса: в новой партии «За столом» — Боб из «С кем играл»; партия у него появляется', async () => {
+    await test.step('Алиса: в новой партии в списке под полем игрока — Боб из «С кем играл»; партия у него появляется', async () => {
       await app.profile.back();
       await app.profile.open();
       await app.profile.syncNow();
@@ -112,9 +112,9 @@ test.describe('общий доступ', () => {
       await app.profile.back();
       await app.home.newMatch();
       await app.newMatch.teamName(1, 'Алиса');
-      await share.pickPlayer('Я');
+      await share.pickPlayer('Alice');
       await share.pickPlayer('Bob');
-      await expect(page.getByLabel('Алиса: игрок 2')).toHaveValue('Bob');
+      await expect(page.getByLabel(app.t('Игрок 2'), { exact: true })).toHaveValue('Bob');
       await app.newMatch.start();
       await app.sheet.expectOpen();
       await expect.poll(() => server.matches().find((m) => (m as { teams?: { A: { name: string } } }).teams?.A.name === 'Алиса')?.id).toBeTruthy();

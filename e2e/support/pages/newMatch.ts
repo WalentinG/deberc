@@ -9,9 +9,8 @@ export class NewMatchPage {
   async teamName(n: 1 | 2, name: string) {
     await this.page.getByLabel(L(`Команда ${n}`)).fill(name);
   }
-  /** «Игроки»: четыре имени (пары 1·2 и 3·4); стол с посадкой появляется сам. */
+  /** Четыре имени (пары 1·2 и 3·4) в карточке «Игроки»; стол с посадкой появляется, когда вписаны все. */
   async players(names: [string, string, string, string]) {
-    await this.group('Как вписать').getByRole('button', { name: L('Игроки') }).click();
     for (const [i, name] of names.entries()) await this.page.getByLabel(L(`Игрок ${i + 1}`), { exact: true }).fill(name);
   }
   /** На столе — кто сдаёт первым. */

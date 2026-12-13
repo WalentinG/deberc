@@ -2,7 +2,6 @@ import { tr } from '../i18n';
 import { useState } from 'react';
 import { LinkButton, PrimaryButton } from '../components/Button';
 import { Badge } from '../components/Chip';
-import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { StakeCard } from '../components/StakeCard';
@@ -11,12 +10,9 @@ import {
   defaultPlayerName,
   firstRoundRobinMatch,
   defaultTable,
-  LAYOUT_INDEXES,
   LAYOUTS,
-  layoutNames,
   tableValid,
   playersValid,
-  ROUND_ROBIN_PLAYERS,
   type LayoutIndex,
 } from '../domain/roundRobin';
 import { setTarget } from '../domain/rules';
@@ -24,16 +20,13 @@ import { DEFAULT_STAKE, isStakeValid } from '../domain/stake';
 import { presetName, ruleChips } from '../format';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
-import { hasBackend, type PlayedWith } from '../api';
-import { playerName } from '../api/shareModel';
-import { PeoplePicker, SlotAvatar } from '../components/PeoplePicker';
-import { usePeopleWithMe } from './NewMatchScreen';
+import { PlayersCard } from '../components/PlayersCard';
 
 const TARGETS = [301, 501, 1001];
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 /**
- * Новая круговая: 4 игрока (без названий команд), до скольки играем, правила, первая пара (3 расклада),
+ * Новая круговая: 4 игрока (без названий команд), до скольки играем, правила (первая партия — игроки 1·2 против 3·4),
  * кто сдаёт первым, расчёт. Правила, цель и расчёт задаются здесь один раз — на всю круговую.
  */
 export function NewRoundRobinScreen() {
@@ -44,29 +37,21 @@ export function NewRoundRobinScreen() {
   const reset = useStore((s) => s.reset);
   const lastStake = useStore((s) => s.settings.lastStake);
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
-  const people = usePeopleWithMe();
 
   // Черновик создаётся перед переходом сюда (startRoundRobinDraft). Его нет только после перезагрузки страницы.
   if (!draft?.roundRobin) return <Screen><TopBar title={tr('Новая круговая')} /></Screen>;
 
   const { rules, firstDealer } = draft;
-  const { players, layout } = draft.roundRobin;
+  const { players } = draft.roundRobin;
+  // Первая партия — как вписали: игроки 1·2 против 3·4.
+  const layout: LayoutIndex = 0;
   const userIds = draft.roundRobin.userIds ?? [null, null, null, null];
-  const byId = new Map(people.map((p) => [p.id, p]));
   const names = players.map((p, i) => p.trim() || tr(defaultPlayerName(i)));
   const isCustom = custom || !TARGETS.includes(rules.target);
   const stake = draft.stake ?? null;
   const unique = playersValid(names);
   const ready = rules.target > 0 && unique && (stake === null || isStakeValid(stake));
   const setRr = (patch: Partial<NonNullable<typeof draft.roundRobin>>) => patchDraft({ roundRobin: { ...draft.roundRobin!, ...patch } });
-  // «С кем играл»: тап кладёт человека в первое пустое место; стёрли имя — место свободно.
-  const pick = (p: PlayedWith) => {
-    const slot = players.findIndex((n, i) => !n.trim() && (userIds[i] ?? null) === null);
-    if (slot < 0) return;
-    haptic.tap();
-    setRr({ players: players.map((n, i) => (i === slot ? playerName(p) : n)), userIds: userIds.map((id, i) => (i === slot ? p.id : (id ?? null))) });
-  };
-
   // «Порядок за столом» — всегда: стол должен подходить выбранной паре (после смены пары — посадка по умолчанию).
   const seatingDraft = draft.roundRobin.seating;
   const seating =
@@ -83,39 +68,14 @@ export function NewRoundRobinScreen() {
     <Screen footer={<PrimaryButton disabled={!ready} onClick={start}>{tr('Начать круговую')}</PrimaryButton>}>
       <TopBar title={tr('Новая круговая')} subtitle={tr('4 игрока, пары меняются')} />
 
-      <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {hasBackend() && <PeoplePicker people={people} chosen={userIds} onPick={pick} meId={people[0]?.id} />}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
-          {Array.from({ length: ROUND_ROBIN_PLAYERS }, (_, i) => (
-            <label key={i} className="label field">
-              {tr(`Игрок ${i + 1}`)}
-              <span className="player-slot">
-                <SlotAvatar person={userIds[i] != null ? byId.get(userIds[i]!) : undefined} />
-                <input
-                  className={unique ? 'input input--strong' : 'input input--strong input--error'}
-                  type="text"
-                  maxLength={16}
-                  placeholder={tr(defaultPlayerName(i))}
-                  value={players[i] ?? ''}
-                  onChange={(e) =>
-                    setRr({
-                      players: players.map((p, j) => (j === i ? e.target.value : p)),
-                      userIds: userIds.map((id, j) => (j === i && !e.target.value.trim() ? null : (id ?? null))),
-                    })
-                  }
-                />
-              </span>
-            </label>
-          ))}
-        </div>
-        {unique ? (
-          <span className="muted small">{tr('Названия пар соберутся из имён: «Вася·Петя»')}</span>
-        ) : (
-          <span className="small danger" role="alert">
-            {tr('Имена игроков должны различаться')}
-          </span>
-        )}
-      </div>
+      <PlayersCard names={players} userIds={userIds} onChange={(n, ids) => setRr({ players: n, userIds: ids })} invalid={!unique} />
+      {unique ? (
+        <span className="muted small">{tr('Это пары первой партии — дальше они меняются. Названия пар соберутся из имён: «Вася·Петя»')}</span>
+      ) : (
+        <span className="small danger" role="alert">
+          {tr('Имена игроков должны различаться')}
+        </span>
+      )}
 
       <div className="label">{tr('Играем до')}</div>
       <SegmentedControl<number | 'custom'>
@@ -157,23 +117,6 @@ export function NewRoundRobinScreen() {
           ))}
         </div>
         <span className="muted small">{tr('Правила, цель и расчёт — одни на всю круговую')}</span>
-      </div>
-
-      <div className="label">{tr('Первая партия')}</div>
-      <div className="card list" role="group" aria-label={tr('Первая партия')}>
-        {LAYOUT_INDEXES.map((l: LayoutIndex) => {
-          const n = layoutNames(names, l);
-          return (
-            <button key={l} type="button" className="list-row rr-pair" aria-pressed={layout === l} onClick={() => setRr({ layout: l })}>
-              <span className="list-row__text">{`${n.A} — ${n.B}`}</span>
-              {layout === l && (
-                <span className="sheet__check">
-                  <Icon name="check" size={20} />
-                </span>
-              )}
-            </button>
-          );
-        })}
       </div>
 
       {/* Кто где сидит и кто сдаёт первым — на столе (в записке будет имя сдающего). */}

@@ -206,21 +206,24 @@ describe('сервер настроен, вошли', () => {
     expect(queryButton('Присоединиться')).toBeNull();
   });
 
-  it('«За столом»: аватарки «С кем играл», тап кладёт игрока в место — у партии его userId; в профиле — список', async () => {
+  it('игроки: в списке под полем — «С кем играл» с аватарками; выбрали — у партии его userId; в профиле — список', async () => {
     savedSignIn();
     const server = serverWithBob();
     bobSharesWithAlice(server, 'viewer', 'old');
     startAccount({ fetch: server.fetch });
     store().startDraft();
     const user = renderApp({ name: 'newMatch' });
-    const picker = await screen.findByRole('group', { name: 'С кем играл' });
-    await user.click(within(picker).getByRole('button', { name: 'За стол: Я' }));
-    await user.click(within(picker).getByRole('button', { name: 'За стол: Bob' }));
-    expect(within(picker).getByRole('button', { name: 'За стол: Bob' }).getAttribute('aria-pressed')).toBe('true');
-    expect((screen.getByLabelText('Мы: игрок 2') as HTMLInputElement).value).toBe('Bob');
+    await user.click(screen.getByLabelText('Игрок 1'));
+    const picker = await screen.findByRole('listbox', { name: 'С кем играл' });
+    await user.click(await within(picker).findByRole('option', { name: 'Alice' }));
+    await user.click(screen.getByRole('option', { name: 'Bob' }));
+    // Выбранного второй раз не предлагают.
+    expect(screen.queryByRole('option', { name: 'Bob' })).toBeNull();
+    expect((screen.getByLabelText('Игрок 2') as HTMLInputElement).value).toBe('Bob');
+    expect(screen.getByText('Игроки с аккаунтом получат доступ к записке — смогут записывать сдачи')).toBeTruthy();
     await user.click(button('Начать партию'));
     const created = store().matches.find((m) => m.id !== 'old')!;
-    expect(created.teams.A).toMatchObject({ players: ['Alice', 'Bob'], userIds: [ALICE.id, BOB.id] });
+    expect(created.teams.A).toMatchObject({ name: 'Alice·Bob', players: ['Alice', 'Bob'], userIds: [ALICE.id, BOB.id] });
     expect(created.teams.B.userIds).toBeUndefined();
 
     store().go({ name: 'profile' });
@@ -244,7 +247,9 @@ describe('сервер настроен, вошли', () => {
     expect(queryButton('Показать QR')).toBeNull();
     store().startDraft();
     store().go({ name: 'newMatch' });
-    expect(await screen.findByRole('button', { name: 'За стол: Bob' })).toBeTruthy();
+    const field = await screen.findByLabelText('Игрок 1');
+    field.focus();
+    expect(await screen.findByRole('option', { name: 'Bob' })).toBeTruthy();
   });
 
   it('по-украински: «Спільний доступ», участники, приглашение — без непереведённых строк', async () => {

@@ -38,11 +38,8 @@ describe('вход и «Новая круговая»', () => {
     expect(screen.getByText('4 игрока, пары меняются')).toBeTruthy();
     for (const [i, name] of PLAYERS.entries()) await typeName(user, i + 1, name);
 
-    // Три расклада, по умолчанию 1+2 против 3+4.
-    const layouts = group('Первая партия').getAllByRole('button');
-    expect(layouts.map((b) => b.textContent)).toEqual(['Вася·Петя — Дима·Коля', 'Вася·Дима — Петя·Коля', 'Вася·Коля — Петя·Дима']);
-    expect(isOn(layouts[0]!)).toBe(true);
-    await user.click(layouts[1]!);
+    // Раскладов на выбор нет: первая партия — как вписали, 1+2 против 3+4.
+    expect(screen.queryByRole('group', { name: 'Первая партия' })).toBeNull();
     // «Первыми сдают» парой больше нет — кто сдаёт первым, выбирают на столе.
     expect(screen.queryByRole('group', { name: 'Первыми сдают' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Петя: сдаёт первым' }));
@@ -54,12 +51,12 @@ describe('вход и «Новая круговая»', () => {
     await user.click(button('Начать круговую'));
     const m = latest();
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId: m.id });
-    expect(m.teams.A).toEqual({ name: 'Вася·Дима', players: ['Вася', 'Дима'] });
-    expect(m.teams.B.name).toBe('Петя·Коля');
-    expect(m.firstDealer).toBe('B');
+    expect(m.teams.A).toEqual({ name: 'Вася·Петя', players: ['Вася', 'Петя'] });
+    expect(m.teams.B.name).toBe('Дима·Коля');
+    expect(m.firstDealer).toBe('A');
     expect(m.rules.target).toBe(301);
     expect(m.stake).toMatchObject({ mode: 'match', matchAmount: 100 });
-    expect(m.roundRobin).toMatchObject({ players: PLAYERS, seats: { A: [0, 2], B: [1, 3] }, dealer: 1 });
+    expect(m.roundRobin).toMatchObject({ players: PLAYERS, seats: { A: [0, 1], B: [2, 3] }, dealer: 1 });
     // Партия круговой не встаёт в серию.
     expect(m.seriesId).toBeUndefined();
     expect(screen.getByTestId('rr-line').textContent).toBe('Круговая · партия 1');
