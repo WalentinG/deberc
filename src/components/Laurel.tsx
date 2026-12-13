@@ -1,6 +1,6 @@
 /**
  * Лавровый венок победителя (итоги партии): две ветки по дуге снизу вверх, листья парами — наружу и внутрь.
- * Рисуется один раз при загрузке модуля; цвет — currentColor (задаёт CSS через токены).
+ * Рисуется один раз при загрузке модуля; цвет — currentColor (задает CSS через токены).
  */
 const W = 200;
 const H = 170;
@@ -38,7 +38,7 @@ function branch(from: number, to: number): { stem: string; leaves: Leaf[] } {
     const t = i / (LEAVES - 1);
     const a = from + (to - from) * t;
     const [x, y] = pt(a);
-    const grow = a + 90 * s; // куда растёт ветка
+    const grow = a + 90 * s; // куда растет ветка
     const k = 1 - t * 0.35; // к верхушке листья мельче
     leaves.push({ x, y, angle: grow - 34 * s, len: LEN * k, wid: WID * k, opacity: 0.95 });
     leaves.push({ x, y, angle: grow + 30 * s, len: LEN * k * 0.86, wid: WID * k * 0.9, opacity: 0.8 });

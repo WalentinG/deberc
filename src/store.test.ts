@@ -67,7 +67,7 @@ describe('навигация', () => {
     expect(store().stack).toEqual([{ name: 'home' }]);
   });
 
-  it('назад с главной — остаёмся на главной', () => {
+  it('назад с главной — остаемся на главной', () => {
     store().back();
     store().back();
     expect(store().stack).toEqual([{ name: 'home' }]);
@@ -75,7 +75,7 @@ describe('навигация', () => {
 });
 
 describe('черновик новой партии', () => {
-  it('пустой черновик берёт правила по умолчанию (копией)', () => {
+  it('пустой черновик берет правила по умолчанию (копией)', () => {
     store().setDefaultRules(rulesWith({ target: 501, hundred: true }));
     store().startDraft();
     const d = store().draft!;
@@ -98,7 +98,7 @@ describe('черновик новой партии', () => {
     });
   });
 
-  it('реванш партии «игроками»: посадка та же, а название, собранное из имён, не фиксируется', () => {
+  it('реванш партии «игроками»: посадка та же, а название, собранное из имен, не фиксируется', () => {
     const id = store().createMatch(
       { A: { name: 'Валик·Петя', players: ['Валик', 'Петя'] }, B: { name: 'Одесса', players: ['Костя', 'Саша'] } },
       rulesWith({ target: 301 }),
@@ -112,7 +112,7 @@ describe('черновик новой партии', () => {
     expect(store().draft).toMatchObject({ names: { A: 'Мы', B: 'Одесса' }, seating: { table: [0, 2, 1, 3], dealer: 2 } });
   });
 
-  it('расчёт: новая партия — без него, даже если раньше играли на интерес; реванш — на тех же условиях (копией)', () => {
+  it('расчет: новая партия — без него, даже если раньше играли на интерес; реванш — на тех же условиях (копией)', () => {
     const stake = stakeWith({ amount: 5, perPoints: 100 });
     const id = store().createMatch(teams(), klabor, 'A', null, stake);
     store().startDraft();
@@ -134,7 +134,7 @@ describe('черновик новой партии', () => {
 });
 
 describe('партии и сдачи', () => {
-  it('новая партия встаёт первой в списке', () => {
+  it('новая партия встает первой в списке', () => {
     const first = store().createMatch(teams(), klabor, 'A');
     const second = store().createMatch(teams(), klabor, 'B');
     expect(first).not.toBe(second);
@@ -148,7 +148,7 @@ describe('партии и сдачи', () => {
     { start: { A: 0, B: 0 }, saved: undefined },
     { start: { A: 900, B: 400 }, saved: { A: 900, B: 400 } },
     { start: { A: 0, B: 62 }, saved: { A: 0, B: 62 } },
-  ])('начальный счёт $start сохраняется как $saved (нулевой — не хранится)', ({ start, saved }) => {
+  ])('начальный счет $start сохраняется как $saved (нулевой — не хранится)', ({ start, saved }) => {
     const id = store().createMatch(teams(), klabor, 'A', start);
     const m = store().matches.find((x) => x.id === id)!;
     expect(m.start).toEqual(saved);
@@ -156,7 +156,7 @@ describe('партии и сдачи', () => {
     expect(computeMatch(m).totals).toEqual(saved ?? { A: 0, B: 0 });
   });
 
-  it('у сдачи стабильный id и время записи; исправление двигает updatedAt, id остаётся', () => {
+  it('у сдачи стабильный id и время записи; исправление двигает updatedAt, id остается', () => {
     vi.useFakeTimers({ now: 1_000 });
     try {
       const a = store().createMatch(teams(), klabor, 'A');
@@ -195,7 +195,7 @@ describe('партии и сдачи', () => {
     expect(get(a).hands).toHaveLength(1);
   });
 
-  it('удаление сдачи снова открывает завершённую партию', () => {
+  it('удаление сдачи снова открывает завершенную партию', () => {
     const a = store().createMatch(teams(), klabor, 'A');
     store().addHand(a, input());
     store().addHand(a, input());
@@ -218,8 +218,8 @@ describe('партии и сдачи', () => {
     expect(store().matches).toHaveLength(1);
   });
 
-  describe('расчёт', () => {
-    it('партия без расчёта: поля нет, последний расчёт не трогаем', () => {
+  describe('расчет', () => {
+    it('партия без расчета: поля нет, последний расчет не трогаем', () => {
       store().createMatch(teams(), klabor, 'A');
       store().createMatch(teams(), klabor, 'A', null, null);
       expect(store().matches.map((m) => 'stake' in m)).toEqual([false, false]);
@@ -227,7 +227,7 @@ describe('партии и сдачи', () => {
       expect(store().settingsAt).toBeUndefined();
     });
 
-    it('партия с расчётом: он в партии (копией) и запомнен как последний — вместе с настройками', () => {
+    it('партия с расчетом: он в партии (копией) и запомнен как последний — вместе с настройками', () => {
       const stake = stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 });
       const id = store().createMatch(teams(), klabor, 'A', null, stake);
       const created = store().matches.find((m) => m.id === id)!;
@@ -236,12 +236,12 @@ describe('партии и сдачи', () => {
       expect(store().settings.lastStake).toEqual(stake);
       expect(store().settings.haptics).toBe(true);
       expect(store().settingsAt).toBeGreaterThan(0);
-      // Следующая партия без расчёта последний не стирает.
+      // Следующая партия без расчета последний не стирает.
       store().createMatch(teams(), klabor, 'A');
       expect(store().settings.lastStake).toEqual(stake);
     });
 
-    it('setStake: добавить, изменить и убрать расчёт идущей партии', () => {
+    it('setStake: добавить, изменить и убрать расчет идущей партии', () => {
       const id = store().createMatch(teams(), klabor, 'A');
       const other = store().createMatch(teams(), klabor, 'A');
       const stakeOf = (matchId: string) => store().matches.find((m) => m.id === matchId)!.stake;
@@ -285,7 +285,7 @@ describe('сохранение (localStorage)', () => {
     expect(saved().version).toBe(2);
   });
 
-  /** Кладёт в localStorage «старое» сохранение и перечитывает стор, как при запуске приложения. */
+  /** Кладет в localStorage «старое» сохранение и перечитывает стор, как при запуске приложения. */
   /** Сохранение до разового сброса всех настроек (SETTINGS_RESET) — как есть, без отметки. */
   async function loadBeforeReset(state: Record<string, unknown>) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, version: 1 }));
@@ -322,7 +322,7 @@ describe('сохранение (localStorage)', () => {
     expect(resolveLedgerView(store().settings)).toMatchObject({ newestFirst: false, align: 'left', dealerStyle: 'off', format: 'side', markStyle: 'line' });
   });
 
-  it('светлая/тёмная схема: старое сохранение без поля и мусор — «Авто»; выбор сохраняется, «Сбросить настройки» — снова «Авто»', async () => {
+  it('светлая/темная схема: старое сохранение без поля и мусор — «Авто»; выбор сохраняется, «Сбросить настройки» — снова «Авто»', async () => {
     await loadSaved({ settings: { haptics: true, confirmUndo: false } });
     expect(store().settings.colorScheme).toBeUndefined();
     expect(knownSchemeMode(store().settings.colorScheme)).toBe('auto');
@@ -336,7 +336,7 @@ describe('сохранение (localStorage)', () => {
 
     const before = store().settingsAt ?? 0;
     store().resetSettings();
-    // Явное 'auto', а не «нет поля»: иначе сброс не дойдёт через облако (там поля сливаются).
+    // Явное 'auto', а не «нет поля»: иначе сброс не дойдет через облако (там поля сливаются).
     expect(store().settings.colorScheme).toBe('auto');
     expect(store().settingsAt).toBeGreaterThanOrEqual(before);
   });
@@ -358,7 +358,7 @@ describe('сохранение (localStorage)', () => {
     expect(view.markStyle).toBe('fill');
   });
 
-  it('разовый сброс всех настроек: сохранение без settingsReset получает настройки нового игрока; язык, расчёт, статистика и партии — как были', async () => {
+  it('разовый сброс всех настроек: сохранение без settingsReset получает настройки нового игрока; язык, расчет, статистика и партии — как были', async () => {
     const before = Date.now();
     const lastStake = { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' };
     const old = { id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', finishedAt: null, hands: [] };
@@ -404,7 +404,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().settingsAt).toBe(5);
   });
 
-  it('разовое включение «Кто сдаёт следующим»: у всех, кто выключал или не трогал, — включено; потом выбор сохраняется', async () => {
+  it('разовое включение «Кто сдает следующим»: у всех, кто выключал или не трогал, — включено; потом выбор сохраняется', async () => {
     await loadSaved({ themeId: 'telegram', settings: { haptics: true, confirmUndo: false, themeReset: 1, showNextDealer: false }, settingsAt: 5 });
     expect(store().settings).toMatchObject({ showNextDealer: true, nextDealerReset: 1 });
     expect(store().settingsAt).toBeGreaterThan(5);
@@ -422,7 +422,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().stack).toEqual([{ name: 'home' }]);
   });
 
-  it('удалённая тема «Зелёное сукно» (felt) и неизвестная тема читаются как «Как в Telegram»', async () => {
+  it('удаленная тема «Зеленое сукно» (felt) и неизвестная тема читаются как «Как в Telegram»', async () => {
     await loadSaved({ themeId: 'felt', settings: { haptics: false, confirmUndo: true, themeReset: 1 } });
     expect(store().themeId).toBe('telegram');
     expect(store().settings.haptics).toBe(false);
@@ -470,12 +470,12 @@ describe('сохранение (localStorage)', () => {
     expect(state.rows[2]!.result.scored).toEqual({ A: 39, B: 0 });
     // Старая пометка «партия!» в скрытых пометках просто пропадает.
     expect(resolveLedgerView(store().settings).hiddenMarks).toEqual(['terz']);
-    // Новая партия по старым правилам по умолчанию создаётся без ошибок.
+    // Новая партия по старым правилам по умолчанию создается без ошибок.
     store().startDraft();
     expect(store().draft!.rules.target).toBe(1001);
   });
 
-  it('старая партия без расчёта: открывается, рассчитываться не за что, реванш — без расчёта', async () => {
+  it('старая партия без расчета: открывается, рассчитываться не за что, реванш — без расчета', async () => {
     const hands = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `h${n}`, createdAt: n, input: input({ cardsA: 162 }) }));
     await loadSaved({ matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands, finishedAt: 9 }] });
     const old = store().matches[0]!;
@@ -487,7 +487,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().draft!.stake).toBeNull();
   });
 
-  it('старый расчёт без поля способа (и в партии, и «последний») — это «за очки»: считается как раньше, реванш — тоже', async () => {
+  it('старый расчет без поля способа (и в партии, и «последний») — это «за очки»: считается как раньше, реванш — тоже', async () => {
     const hands = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `h${n}`, createdAt: n, input: input({ cardsA: 162 }) }));
     const oldStake = { amount: 1, perPoints: 10, mars: 'double', marsBonus: 100, currency: 'грн' };
     await loadSaved({
@@ -503,7 +503,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().draft!.stake).toEqual(oldStake);
   });
 
-  it('расчёт «за партию» и последний способ переживают «перезапуск»', async () => {
+  it('расчет «за партию» и последний способ переживают «перезапуск»', async () => {
     const stake = stakeByMatch({ matchAmount: 250 });
     store().createMatch(teams(), klabor, 'A', null, stake);
     const snapshot = saved().state;
@@ -515,7 +515,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().draft!.stake).toEqual(stake);
   });
 
-  it('расчёт партии и последний расчёт переживают «перезапуск»', async () => {
+  it('расчет партии и последний расчет переживают «перезапуск»', async () => {
     const stake = stakeWith({ amount: 2, currency: '$' });
     store().createMatch(teams(), klabor, 'A', null, stake);
     const snapshot = saved().state;
@@ -534,7 +534,7 @@ describe('сохранение (localStorage)', () => {
     expect(store().matches[0]!.updatedAt).toBeGreaterThan(1);
   });
 
-  it('старое сохранение без общего доступа (shared, people, userIds игроков) открывается: всё пусто, партии — свои', async () => {
+  it('старое сохранение без общего доступа (shared, people, userIds игроков) открывается: все пусто, партии — свои', async () => {
     await loadSaved({ matches: [{ id: 'old', createdAt: 1, teams: teams(), rules: klabor, firstDealer: 'A', hands: [], finishedAt: null }] });
     expect(store().shared).toEqual(EMPTY_SHARED);
     expect(store().people).toEqual({ userId: null, list: [] });
@@ -657,7 +657,7 @@ describe('серия партий', () => {
     expect(matchSeries(store().matches, byId(third), Date.now())!.no).toBe(3);
   });
 
-  it('реванш после партии, которой уже нет или которая уже в серии, — новая партия остаётся без серии, чужую серию не трогаем', () => {
+  it('реванш после партии, которой уже нет или которая уже в серии, — новая партия остается без серии, чужую серию не трогаем', () => {
     const first = start();
     const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
     const seriesId = byId(second).seriesId;
@@ -684,7 +684,7 @@ describe('серия партий', () => {
     expect(seriesSummary(store().matches, seriesId, Date.now())!.closedAt).toBe(closedAt);
   });
 
-  it('удалили партию серии — серия считается без неё; удалили все — серии нет', () => {
+  it('удалили партию серии — серия считается без нее; удалили все — серии нет', () => {
     const first = start();
     const second = store().createMatch(teams(), klabor, 'A', null, null, { kind: 'start', withMatch: first });
     const seriesId = byId(second).seriesId!;
@@ -711,7 +711,7 @@ describe('серия партий', () => {
     const old = store().matches[0]!;
     expect(old.seriesId).toBeUndefined();
     expect(matchSeries(store().matches, old, Date.now())).toBeNull();
-    // Реванш после старой партии начинает серию с неё.
+    // Реванш после старой партии начинает серию с нее.
     store().startDraft(old);
     expect(store().draft!.rematchOf).toBe('old');
   });

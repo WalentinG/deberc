@@ -1,5 +1,5 @@
 import { t } from './i18n';
-// Тонкая обёртка над Telegram WebApp. Приложение должно работать и в обычном браузере (для разработки),
+// Тонкая обертка над Telegram WebApp. Приложение должно работать и в обычном браузере (для разработки),
 // поэтому все вызовы — через optional chaining.
 
 interface TelegramBackButton {
@@ -83,7 +83,7 @@ export const tg: TelegramWebApp | undefined = window.Telegram?.WebApp;
 /** true, если открыто внутри Telegram (есть initData). */
 export const isInTelegram = Boolean(tg?.initData);
 
-/** Облачное хранилище — только внутри Telegram 6.9+; в браузере и старых клиентах его нет (остаётся localStorage). */
+/** Облачное хранилище — только внутри Telegram 6.9+; в браузере и старых клиентах его нет (остается localStorage). */
 export const cloudStorage: TelegramCloudStorage | undefined =
   isInTelegram && tg?.isVersionAtLeast?.('6.9') ? tg?.CloudStorage : undefined;
 
@@ -101,7 +101,7 @@ export function systemScheme(): 'light' | 'dark' {
 }
 
 /**
- * Красит шапку, фон и нижнюю полосу Telegram под приложение — чтобы над тёмным приложением не было светлой шапки
+ * Красит шапку, фон и нижнюю полосу Telegram под приложение — чтобы над темным приложением не было светлой шапки
  * (схему можно выбрать в «Оформлении» не такой, как у Telegram). Методы — только там, где клиент их знает:
  * фон — 6.1+, шапка любым цветом — 6.9+, нижняя полоса — 7.10+.
  */

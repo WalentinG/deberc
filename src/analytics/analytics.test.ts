@@ -229,7 +229,7 @@ describe('свойства партии', () => {
     start: { A: 0, B: 50 },
   };
 
-  it('создание: пресет, цель, начальный счёт, сдающие, серия, расчёт, игроки по аватарке — без имён', () => {
+  it('создание: пресет, цель, начальный счет, сдающие, серия, расчет, игроки по аватарке — без имен', () => {
     const p = matchCreatedProps(match, { names: { A: 'Зорро', B: 'Бэтмен' }, rules: match.rules, firstDealer: 'B', rematchOf: 'x', players: { names: ['a', 'b', 'c', 'd'], userIds: [1, null, 2, null] } }, { kind: 'new' });
     expect(p).toEqual({ kind: 'rematch', preset: 'klabor', target: 301, start_score: true, first_dealer: 'B', series: 'new', stake: 'none', players_picked: 2, hundred: false, players_mode: false });
     expect(JSON.stringify(p)).not.toMatch(/Зорро|Бэтмен|Петя|Дима/);
@@ -242,7 +242,7 @@ describe('свойства партии', () => {
 });
 
 describe('приватность', () => {
-  it('id устройства — случайный UUID, живёт в хранилище', () => {
+  it('id устройства — случайный UUID, живет в хранилище', () => {
     const mem = new Map<string, string>();
     const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
     const id = anonId(storage);

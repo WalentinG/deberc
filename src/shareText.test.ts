@@ -5,7 +5,7 @@ import { hands, match, rulesWith, stakeByMatch, stakeWith } from './test/builder
 
 // Текст для «Поделиться»: итог партии и короткие строки по сдачам.
 
-/** Терц, бэйт, висяк, лыжа, штраф с пересдачей, висяк у соперников. Счёт 344 : 205. */
+/** Терц, бэйт, висяк, лыжа, штраф с пересдачей, висяк у соперников. Счет 344 : 205. */
 const running = () =>
   match([
     hands.made({ combos: { A: ['terz'], B: [] } }),
@@ -16,7 +16,7 @@ const running = () =>
     hands.hanging({ playing: 'B' }),
   ]);
 
-/** Законченная партия до 301 с начальным счётом; вторая сдача — старая (наследие), закрытая досрочно. */
+/** Законченная партия до 301 с начальным счетом; вторая сдача — старая (наследие), закрытая досрочно. */
 const finished = () =>
   match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 162, closing: { team: 'A', cards: 150 } })], {
     rules: rulesWith({ target: 301 }),
@@ -25,12 +25,12 @@ const finished = () =>
   });
 
 describe('итог партии («Поделиться в чат»)', () => {
-  it('законченная партия: команды, счёт, победитель, число сдач, правила', () => {
+  it('законченная партия: команды, счет, победитель, число сдач, правила', () => {
     expect(matchShareText(finished())).toBe(['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301', 'ачивки Мы: Марс'].join('\n'));
   });
 
-  it('партия идёт: победителя нет, незакрытый висяк — отдельной строкой', () => {
-    expect(matchShareText(running())).toBe(['Мы 344 : 205 Вы', 'Партия идёт · 6 сдач · Клабор до 1001', 'висяк Вы 81'].join('\n'));
+  it('партия идет: победителя нет, незакрытый висяк — отдельной строкой', () => {
+    expect(matchShareText(running())).toBe(['Мы 344 : 205 Вы', 'Партия идет · 6 сдач · Клабор до 1001', 'висяк Вы 81'].join('\n'));
   });
 
   it('завершили досрочно, без победителя', () => {
@@ -39,7 +39,7 @@ describe('итог партии («Поделиться в чат»)', () => {
 
   it('пустая партия и свои названия команд', () => {
     const m = match([], { teams: { A: { name: 'Одесса', players: ['', ''] }, B: { name: 'Киев', players: ['', ''] } }, rules: rulesWith({ baitPenalty: 50 }) });
-    expect(matchShareText(m, { hands: true })).toBe(['Одесса 0 : 0 Киев', 'Партия идёт · 0 сдач · Свои до 1001'].join('\n'));
+    expect(matchShareText(m, { hands: true })).toBe(['Одесса 0 : 0 Киев', 'Партия идет · 0 сдач · Свои до 1001'].join('\n'));
   });
 });
 
@@ -65,7 +65,7 @@ describe('ачивки в тексте', () => {
     expect(matchShareText(plain)).toBe(['Мы 1062 : 700 Вы', 'Победа «Мы» · 1 сдача · Клабор до 1001'].join('\n'));
   });
 
-  it('партия идёт или завершена без победителя — без ачивок', () => {
+  it('партия идет или завершена без победителя — без ачивок', () => {
     expect(matchShareText(running())).not.toContain('ачивки');
     expect(matchShareText(match([hands.ski()], { finishedAt: 1 }))).not.toContain('ачивки');
   });
@@ -77,7 +77,7 @@ describe('ачивки в тексте', () => {
 });
 
 describe('записка со сдачами («Поделиться запиской»)', () => {
-  it('строка на сдачу: нарастающий счёт и пометки — бэйт, висяк, лыжа, штраф', () => {
+  it('строка на сдачу: нарастающий счет и пометки — бэйт, висяк, лыжа, штраф', () => {
     expect(matchShareText(running(), { hands: true }).split('\n').slice(3)).toEqual([
       '',
       '1. 120 : 62',
@@ -89,7 +89,7 @@ describe('записка со сдачами («Поделиться запис�
     ]);
   });
 
-  it('начальный счёт; старая сдача с досрочным закрытием считается как раньше, без пометки', () => {
+  it('начальный счет; старая сдача с досрочным закрытием считается как раньше, без пометки', () => {
     expect(matchShareText(finished(), { hands: true }).split('\n').slice(3)).toEqual(['', 'начало 10 : 20', '1. 172 : 20', '2. 322 : 20']);
   });
 
@@ -98,7 +98,7 @@ describe('записка со сдачами («Поделиться запис�
     expect(matchShareText(m, { hands: true }).split('\n').pop()).toBe('1. 162 : -150 · лыжа Вы · штраф Вы −50');
   });
 
-  it('последняя строка сдач совпадает со счётом в шапке', () => {
+  it('последняя строка сдач совпадает со счетом в шапке', () => {
     const [head, , , , ...rows] = matchShareText(running(), { hands: true }).split('\n');
     expect(head).toBe('Мы 344 : 205 Вы');
     expect(rows[rows.length - 1]).toContain('344 : 205');
@@ -139,11 +139,11 @@ describe('статистика в тексте', () => {
     expect(matchShareText(oneBait).split('\n').slice(2)).toEqual(['Мы: 1 бэйт']);
   });
 
-  it('пока партия идёт — без статистики', () => {
+  it('пока партия идет — без статистики', () => {
     expect(matchShareText(running()).split('\n')).toHaveLength(3);
   });
 
-  it('без победителя — в порядке команд; со сдачами статистика идёт до строк сдач', () => {
+  it('без победителя — в порядке команд; со сдачами статистика идет до строк сдач', () => {
     const early = match([hands.bait({ playing: 'B', cardsA: 100, bella: 'B' }), hands.bait()], { finishedAt: 1 });
     expect(matchShareText(early, { hands: true }).split('\n').slice(1, 5)).toEqual([
       'Партия завершена · 2 сдачи · Клабор до 1001',
@@ -159,27 +159,27 @@ describe('статистика в тексте', () => {
   });
 });
 
-describe('расчёт (игра на интерес)', () => {
+describe('расчет (игра на интерес)', () => {
   it('законченная партия с победителем: строка «кто кому сколько» сразу под итогом', () => {
     // 322 : 20 до 301 — разница 302 → 30 грн, марс ×2 → 60.
     expect(matchShareText({ ...finished(), stake: stakeWith() })).toBe(
-      ['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301', 'расчёт: Вы → Мы: 60 грн (по 30 грн с игрока)', 'ачивки Мы: Марс'].join('\n'),
+      ['Мы 322 : 20 Вы', 'Победа «Мы» · 2 сдачи · Клабор до 301', 'расчет: Вы → Мы: 60 грн (по 30 грн с игрока)', 'ачивки Мы: Марс'].join('\n'),
     );
     expect(matchShareText({ ...finished(), stake: stakeWith({ amount: 5, mars: 'bonus', marsBonus: 150, currency: '₴' }) }).split('\n')[2]).toBe(
-      'расчёт: Вы → Мы: 301 ₴ (по 150,5 ₴ с игрока)',
+      'расчет: Вы → Мы: 301 ₴ (по 150,5 ₴ с игрока)',
     );
   });
 
-  it('расчёт «за партию»: та же строка, сумма — цена партии (с марсом)', () => {
-    expect(matchShareText({ ...finished(), stake: stakeByMatch() }).split('\n')[2]).toBe('расчёт: Вы → Мы: 200 грн (по 100 грн с игрока)');
-    expect(matchShareText({ ...finished(), stake: stakeByMatch({ mars: 'none' }) }).split('\n')[2]).toBe('расчёт: Вы → Мы: 100 грн (по 50 грн с игрока)');
-    expect(matchShareText(match([hands.made()], { finishedAt: 1, stake: stakeByMatch() }))).not.toContain('расчёт');
+  it('расчет «за партию»: та же строка, сумма — цена партии (с марсом)', () => {
+    expect(matchShareText({ ...finished(), stake: stakeByMatch() }).split('\n')[2]).toBe('расчет: Вы → Мы: 200 грн (по 100 грн с игрока)');
+    expect(matchShareText({ ...finished(), stake: stakeByMatch({ mars: 'none' }) }).split('\n')[2]).toBe('расчет: Вы → Мы: 100 грн (по 50 грн с игрока)');
+    expect(matchShareText(match([hands.made()], { finishedAt: 1, stake: stakeByMatch() }))).not.toContain('расчет');
   });
 
-  it('без расчёта, без победителя или пока партия идёт — строки нет', () => {
-    expect(matchShareText({ ...finished(), stake: null })).not.toContain('расчёт');
-    expect(matchShareText(match([hands.made()], { finishedAt: 1, stake: stakeWith() }))).not.toContain('расчёт');
-    expect(matchShareText({ ...running(), stake: stakeWith() }, { hands: true })).not.toContain('расчёт');
+  it('без расчета, без победителя или пока партия идет — строки нет', () => {
+    expect(matchShareText({ ...finished(), stake: null })).not.toContain('расчет');
+    expect(matchShareText(match([hands.made()], { finishedAt: 1, stake: stakeWith() }))).not.toContain('расчет');
+    expect(matchShareText({ ...running(), stake: stakeWith() }, { hands: true })).not.toContain('расчет');
   });
 
   it('по-украински', () => {

@@ -16,7 +16,7 @@ beforeEach(freshApp);
 /** Буквы, которых нет в украинском алфавите: если они на экране — строка осталась без перевода. */
 const RUSSIAN_ONLY = /[ыэъёЫЭЪЁ]/;
 
-/** Всё, что видит и слышит (скринридер) пользователь на экране. */
+/** Все, что видит и слышит (скринридер) пользователь на экране. */
 function visibleStrings(): string[] {
   const attrs = [...document.querySelectorAll('[aria-label], [placeholder], [title]')].flatMap((el) =>
     ['aria-label', 'placeholder', 'title'].map((a) => el.getAttribute(a) ?? ''),
@@ -75,7 +75,7 @@ describe('переключатель языка в настройках', () => 
     expect(document.documentElement.lang).toBe('ru');
   });
 
-  it('язык не задан: берётся из Telegram/браузера — украинский только для uk', () => {
+  it('язык не задан: берется из Telegram/браузера — украинский только для uk', () => {
     expect(detectLang('uk')).toBe('uk');
     expect(detectLang('uk-UA')).toBe('uk');
     expect(detectLang('ru')).toBe('ru');
@@ -196,7 +196,7 @@ describe('украинский интерфейс: ключевые экраны
     await user.click(teamChips(0)[0]!);
     await user.click(teamChips(1)[0]!); // комбинации уже у соперников
     expect(untranslated()).toEqual([]);
-    for (let i = 0; i < 4; i++) await user.click(teamChips(0)[0]!); // больше четырёх
+    for (let i = 0; i < 4; i++) await user.click(teamChips(0)[0]!); // больше четырех
     expect(untranslated()).toEqual([]);
     expect(document.querySelector('.result__title.danger')?.textContent ?? '').not.toBe('');
   });
@@ -204,7 +204,7 @@ describe('украинский интерфейс: ключевые экраны
   it.each([
     ['настройки', { name: 'settings' }],
     ['правила', { name: 'rules', scope: 'defaults' }],
-    ['формат счёта', { name: 'ledgerFormat' }],
+    ['формат счета', { name: 'ledgerFormat' }],
     ['значки', { name: 'markStyle' }],
     ['шрифт', { name: 'ledgerFont' }],
     ['кто сдавал', { name: 'dealerStyle' }],
@@ -244,10 +244,10 @@ describe('украинский интерфейс: ключевые экраны
     expect(win).toBeTruthy();
   });
 
-  it('новая партия с начальным счётом и записка с ним', async () => {
+  it('новая партия с начальным счетом и записка с ним', async () => {
     const user = openUk();
     await user.click(button('+ Нова партія'));
-    await user.click(button(UK['Начальный счёт']!));
+    await user.click(button(UK['Начальный счет']!));
     expect(untranslated()).toEqual([]);
     await user.type(screen.getByLabelText('Початковий рахунок «Ми»'), '900');
     await user.click(button('Почати партію'));
@@ -293,7 +293,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it('расчёт: новая партия, записка с меню «⋯», экран расчёта и итоги', async () => {
+  it('расчет: новая партия, записка с меню «⋯», экран расчета и итоги', async () => {
     const user = openUk();
     await user.click(button('+ Нова партія'));
     await user.click(button('Розрахунок'));
@@ -313,7 +313,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it('расчёт «за партию»: новая партия, записка и итоги', async () => {
+  it('расчет «за партию»: новая партия, записка и итоги', async () => {
     const user = openUk();
     await user.click(button('+ Нова партія'));
     await user.click(button('Розрахунок'));
@@ -329,7 +329,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it('расчёт «за партию» на экране итогов', () => {
+  it('расчет «за партию» на экране итогов', () => {
     const big = hands.made({ cardsA: 162 });
     const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeByMatch() });
     openUk({ name: 'end', matchId });
@@ -342,7 +342,7 @@ describe('украинский интерфейс: ключевые экраны
     expect(untranslated()).toEqual([]);
   });
 
-  it('расчёт на экране итогов', () => {
+  it('расчет на экране итогов', () => {
     const big = hands.made({ cardsA: 162 });
     const matchId = seedUk({ rules: rulesWith({ target: 301 }), hands: [big, big], finished: true, stake: stakeWith() });
     openUk({ name: 'end', matchId });
@@ -402,7 +402,7 @@ describe('украинский интерфейс: ключевые экраны
 });
 
 describe('украинский интерфейс: круговая', () => {
-  it('новая круговая, итоги с выбором пары, экран круговой, расчёт только для чтения, главная, история', async () => {
+  it('новая круговая, итоги с выбором пары, экран круговой, расчет только для чтения, главная, история', async () => {
     const players = ['Олег', 'Петро', 'Іван', 'Юрій'];
     const big = (team: 'A' | 'B') => hands.made({ playing: team, cardsA: team === 'A' ? 162 : 0 });
     const { ids, id } = seedRoundRobin(players, [{ layout: 0, hands: [big('A'), big('A')], finished: true }, { layout: 1, hands: [big('B')] }], {
@@ -457,7 +457,7 @@ describe('форматирование и словарь', () => {
     }
   });
 
-  it('без перевода строка остаётся русской, а не пропадает', () => {
+  it('без перевода строка остается русской, а не пропадает', () => {
     setLang('uk');
     expect(t('строка, которой нет в словаре')).toBe('строка, которой нет в словаре');
   });

@@ -19,7 +19,7 @@ import { debtText } from '../format';
 import { shareEndImage } from '../share/lazyShare';
 
 /**
- * 07 · Конец партии: кубок и победитель, счёт, расчёт, серия, статистика пар (пометки — как в записке), ачивки,
+ * 07 · Конец партии: кубок и победитель, счет, расчет, серия, статистика пар (пометки — как в записке), ачивки,
  * график партии. Внизу — только «Реванш»; вверху — «Закрыть» и капсула «Поделиться» (картинка итогов) + «Записка».
  * Что показывать, решает endSummary — то же рисует картинка итогов (share/endImage.ts).
  */
@@ -29,7 +29,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
   const go = useStore((s) => s.go);
   const back = useStore((s) => s.back);
   const startDraft = useStore((s) => s.startDraft);
-  // Значки — по настройке записки; скрытые в записке пометки здесь всё равно показываем (это итоги).
+  // Значки — по настройке записки; скрытые в записке пометки здесь все равно показываем (это итоги).
   const markStyle = useStore((s) => resolveLedgerView(s.settings).markStyle);
   const seriesOn = useSeriesPrefs().enabled;
   // Зритель общей партии только смотрит: ни реванша, ни следующей пары круговой.
@@ -72,7 +72,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
     <Screen footer={footer}>
       {/*
         Вверху: слева «Закрыть» (туда, откуда пришли), справа — капсула со значками «Поделиться» и «Записка».
-        Капсула — общий ActionBar: до трёх действий — без «⋯».
+        Капсула — общий ActionBar: до трех действий — без «⋯».
       */}
       <TopBar
         small
@@ -109,7 +109,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
               <span className={`end-wreath__name end-wreath__name--${nameSize(match.teams[winner].name)}`} aria-hidden="true">
                 «{match.teams[winner].name}»
               </span>
-              {/* В венке — и очки победителей, зелёным. */}
+              {/* В венке — и очки победителей, зеленым. */}
               <span className="end-wreath__total" data-testid="end-wreath-total">
                 {sum.totals[winner]}
               </span>
@@ -119,7 +119,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
         ) : (
           <div className="hero__title">{sum.status}</div>
         )}
-        {/* Под венком — проигравшие и их очки; без победителя — обычный счёт «A : B». */}
+        {/* Под венком — проигравшие и их очки; без победителя — обычный счет «A : B». */}
         {winner ? (
           <div className="end-loser" data-testid="end-loser">
             <span className="end-loser__total">{sum.totals[other(winner)]}</span>
@@ -142,8 +142,8 @@ export function EndScreen({ matchId }: { matchId: string }) {
       </div>
 
       {sum.settlement && (
-        <section className="card card--pad center" role="group" aria-label={tr('Расчёт')} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span className="label">{tr('Расчёт')}</span>
+        <section className="card card--pad center" role="group" aria-label={tr('Расчет')} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <span className="label">{tr('Расчет')}</span>
           {sum.settlement.settled ? <b className="settlement__main">{sum.settlement.main}</b> : <span>{sum.settlement.main}</span>}
           {sum.settlement.lines.map((line) => (
             <span key={line} className="muted small">

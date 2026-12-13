@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { checkSession, PROFILE_KEY, SESSION_KEY, SIGNED_OUT_KEY, sessionStore } from './session';
 import { DAY, memoryStorage, NOW, profile, session } from '../test/api';
 
-describe('проверка сохранённой сессии', () => {
+describe('проверка сохраненной сессии', () => {
   it.each([
     ['нет сессии', null, undefined, 'none'],
     ['20 дней до конца — годна', session({ expiresAt: new Date(NOW + 20 * DAY).toISOString() }), 111, 'valid'],
-    ['ровно 7 дней — ещё годна', session({ expiresAt: new Date(NOW + 7 * DAY).toISOString() }), 111, 'valid'],
+    ['ровно 7 дней — еще годна', session({ expiresAt: new Date(NOW + 7 * DAY).toISOString() }), 111, 'valid'],
     ['меньше 7 дней — перевойти заранее', session({ expiresAt: new Date(NOW + 6 * DAY).toISOString() }), 111, 'renew'],
     ['срок вышел', session({ expiresAt: new Date(NOW - 1).toISOString() }), 111, 'expired'],
-    ['испорченная дата — как истёкшая', session({ expiresAt: 'когда-нибудь' }), 111, 'expired'],
+    ['испорченная дата — как истекшая', session({ expiresAt: 'когда-нибудь' }), 111, 'expired'],
     ['другой аккаунт Telegram на этом телефоне', session({ userId: 111 }), 222, 'other-user'],
     ['вне Telegram (id неизвестен) — не сравниваем', session(), undefined, 'valid'],
   ] as const)('%s', (_, s, tgId, expected) => {

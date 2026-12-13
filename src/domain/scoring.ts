@@ -26,7 +26,7 @@ export function complementCards(cardsA: number): number {
 
 const inCardsRange = (n: number) => Number.isInteger(n) && n >= 0 && n <= BASE_GAME_POINTS;
 
-/** Проверка ввода сдачи без учёта счёта партии. Пустой массив — всё в порядке. */
+/** Проверка ввода сдачи без учета счета партии. Пустой массив — все в порядке. */
 export function validateHand(input: HandInput, rules: Rules): string[] {
   const errors = validateCombos(input.combos, rules);
   if (input.forcedBait && input.penalty && !input.penalty.withScore) errors.push('Выберите что-то одно: бэйт или штраф');
@@ -51,7 +51,7 @@ export function validateHand(input: HandInput, rules: Rules): string[] {
 
 /**
  * Похоже на лыжу: все очки в картах у одной команды, а лыжа не отмечена.
- * Возвращает команду, которой стоит поставить лыжу (у неё 0 в картах), иначе null.
+ * Возвращает команду, которой стоит поставить лыжу (у нее 0 в картах), иначе null.
  * Только для обычной сдачи (не бэйт, не штраф без сдачи).
  */
 export function suspectedSki(input: HandInput): TeamId | null {
@@ -63,15 +63,15 @@ export function suspectedSki(input: HandInput): TeamId | null {
 }
 
 /**
- * Подсчёт одной сдачи (2 на 2, клабор).
+ * Подсчет одной сдачи (2 на 2, клабор).
  *
  * - Каждая команда: карты + «за слово» (комбинации — только если взяла хоть одну взятку, + белла).
  * - Играющие должны набрать строго больше соперника. Иначе:
- *   - меньше → бэйт: всё уходит соперникам, играющим 0;
- *   - поровну → висяк: соперники записывают своё, играющим пока 0.
- * - «Бэйт» без подсчёта (forcedBait): соперникам вся игра (162 + за слово).
+ *   - меньше → бэйт: все уходит соперникам, играющим 0;
+ *   - поровну → висяк: соперники записывают свое, играющим пока 0.
+ * - «Бэйт» без подсчета (forcedBait): соперникам вся игра (162 + за слово).
  * - Наследие: старая сдача с closing (досрочное закрытие, ввести больше нельзя) — закрывшим их карты
- *   + за слово, соперникам за сдачу ничего. Так её считали раньше — так и читаем старые сохранения.
+ *   + за слово, соперникам за сдачу ничего. Так ее считали раньше — так и читаем старые сохранения.
  * - Штраф: только штраф (сдача не пишется) или штраф поверх обычной сдачи.
  * - Что делать с очками висяка — решает правило из hanging.ts (rules.hanging).
  * - Лыжа — штраф rules.skiPenalty. Штраф за бэйты считается на уровне партии (computeMatch).
@@ -86,7 +86,7 @@ export function scoreHand(input: HandInput, rules: Rules, hangingIn: Hanging | n
   const penalties = zero();
   if (input.penalty) penalties[input.penalty.team] += input.penalty.points;
 
-  // Только штраф: сдача переигрывается, висяк ждёт дальше. Лыжа не учитывается — сдачи не было.
+  // Только штраф: сдача переигрывается, висяк ждет дальше. Лыжа не учитывается — сдачи не было.
   if (input.penalty && !input.penalty.withScore) {
     return { outcome: 'penalty', gameNumber, raw, scored, penalties, hangingOut: hangingIn };
   }
@@ -158,7 +158,7 @@ export interface MatchState {
   baits: Record<TeamId, number>;
   hanging: Hanging | null;
   winner: TeamId | null;
-  /** С какого счёта начали (обычно 0 : 0). */
+  /** С какого счета начали (обычно 0 : 0). */
   start: Record<TeamId, number>;
 }
 
@@ -201,7 +201,7 @@ export function computeMatch(match: Pick<Match, 'hands' | 'rules' | 'start'>): M
 
 /**
  * «Сколько надо»: сколько очков каждой паре осталось до цели партии.
- * Считаем от счёта в записке (начальный счёт и штрафы уже в нём; висячие очки ничьи, пока не разыграны).
+ * Считаем от счета в записке (начальный счет и штрафы уже в нем; висячие очки ничьи, пока не разыграны).
  * Есть победитель — никому ничего не надо: null.
  */
 export function pointsNeeded(

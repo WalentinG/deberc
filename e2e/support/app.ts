@@ -1,6 +1,6 @@
-// Page objects приёмочных тестов: спека читается как сценарий игрока,
+// Page objects приемочных тестов: спека читается как сценарий игрока,
 // а все «как найти кнопку» собраны в page objects по экранам — e2e/support/pages/*.ts (hand.ts — ввод сдачи, sheet.ts — записка…).
-// Здесь — только App: собирает их и держит общее (открыть приложение, язык, итоги партии). Поменялась вёрстка — правим page object экрана.
+// Здесь — только App: собирает их и держит общее (открыть приложение, язык, итоги партии). Поменялась верстка — правим page object экрана.
 
 import { expect, test as base, type Locator, type Page } from '@playwright/test';
 import type { Match, Rules } from '../../src/domain/types';
@@ -25,7 +25,7 @@ export type { SkiAnswer };
 
 const STORAGE_KEY = 'deberts-notes';
 
-/** Сохранённое состояние приложения (то, что лежит в localStorage). */
+/** Сохраненное состояние приложения (то, что лежит в localStorage). */
 export interface SavedState {
   matches?: Match[];
   settings?: Partial<AppSettings>;
@@ -50,7 +50,7 @@ export const E2E_SETTINGS: Partial<AppSettings> = {
   settingsReset: 1,
 };
 
-/** Всё приложение глазами игрока. */
+/** Все приложение глазами игрока. */
 export class App {
   readonly dialogs: Dialogs;
   readonly home: HomePage;
@@ -88,7 +88,7 @@ export class App {
    */
   async open(saved?: SavedState) {
     await this.page.goto('/');
-    // Отметка разового сброса (settingsReset): без неё приложение заменит настройки сценария настройками нового игрока.
+    // Отметка разового сброса (settingsReset): без нее приложение заменит настройки сценария настройками нового игрока.
     const state: SavedState = {
       ...saved,
       settings: saved?.settings ? { settingsReset: 1, ...(saved.themeId ? {} : { themeReset: 1 }), ...saved.settings } : E2E_SETTINGS,
@@ -115,7 +115,7 @@ export class App {
     await this.home.expectOpen();
   }
 
-  /** Стрелка «Назад» в шапке (в Telegram её заменяет системная кнопка). */
+  /** Стрелка «Назад» в шапке (в Telegram ее заменяет системная кнопка). */
   async back() {
     await this.page.getByRole('button', { name: L('Назад') }).click();
   }
@@ -131,7 +131,7 @@ export class App {
   }
 
   /**
-   * Строки на экране с буквами, которых нет в украинском (ы, э, ъ, ё), — то есть оставшиеся без перевода.
+   * Строки на экране с буквами, которых нет в украинском (ы, э, ъ, е), — то есть оставшиеся без перевода.
    * Смотрит и текст, и подписи для скринридера.
    */
   untranslated(): Promise<string[]> {
@@ -154,7 +154,7 @@ export class App {
 
   /**
    * Записывает обычную сдачу: кто играл и сколько набрал (итогом, с «за слово»).
-   * Если у кого-то выходит 0 в картах, приложение спросит про лыжу — ответ передаётся третьим аргументом.
+   * Если у кого-то выходит 0 в картах, приложение спросит про лыжу — ответ передается третьим аргументом.
    */
   async playHand(playing: string, points: number, ski?: SkiAnswer) {
     await this.sheet.addHand();
@@ -205,12 +205,12 @@ export class App {
     await expect(stat.locator('.stat-value')).toHaveText(value);
   }
 
-  /** Блок «Расчёт» на экране итогов: кто кому сколько должен. */
+  /** Блок «Расчет» на экране итогов: кто кому сколько должен. */
   get endSettlement(): Locator {
-    return this.page.getByRole('group', { name: L('Расчёт'), exact: true });
+    return this.page.getByRole('group', { name: L('Расчет'), exact: true });
   }
 
-  /** Блок «Серия» на экране итогов: счёт по партиям и общий расчёт. */
+  /** Блок «Серия» на экране итогов: счет по партиям и общий расчет. */
   get endSeries(): Locator {
     return this.page.getByRole('group', { name: L('Серия'), exact: true });
   }
@@ -220,7 +220,7 @@ export class App {
     return this.page.getByTestId('series-line');
   }
 
-  /** Заголовок серии в истории (над партиями серии): «Серия · Мы — Вы», сколько партий, счёт; нажатие — экран серии. */
+  /** Заголовок серии в истории (над партиями серии): «Серия · Мы — Вы», сколько партий, счет; нажатие — экран серии. */
   get seriesHead(): Locator {
     return this.page.getByTestId('series-head');
   }

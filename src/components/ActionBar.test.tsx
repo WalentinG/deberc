@@ -36,10 +36,10 @@ describe('ActionBar — капсула действий вверху', () => {
   it('пять действий — два значка и «⋯»; «⋯» открывает лист с остальными тремя', async () => {
     const actions = make(5);
     render(<ActionBar actions={actions} title="Партия" />);
-    expect(shown()).toEqual(['Действие 1', 'Действие 2', 'Ещё']);
+    expect(shown()).toEqual(['Действие 1', 'Действие 2', 'Еще']);
     // Подсказка у «⋯» перечисляет, что внутри.
-    expect(bar().getByRole('button', { name: 'Ещё' }).textContent).toBe('Действие 3, Действие 4, Действие 5');
-    await userEvent.click(bar().getByRole('button', { name: 'Ещё' }));
+    expect(bar().getByRole('button', { name: 'Еще' }).textContent).toBe('Действие 3, Действие 4, Действие 5');
+    await userEvent.click(bar().getByRole('button', { name: 'Еще' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Партия' }));
     expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual(['Действие 3', 'Действие 4', 'Действие 5', 'Закрыть']);
     await userEvent.click(sheet.getByRole('button', { name: 'Действие 4' }));
@@ -71,11 +71,11 @@ describe('ActionBar — капсула действий вверху', () => {
     many[3] = { ...many[3]!, danger: true };
     render(<ActionBar actions={many} />);
     const bars = screen.getAllByRole('group', { name: 'Действия' });
-    await userEvent.click(within(bars[1]!).getByRole('button', { name: 'Ещё' }));
+    await userEvent.click(within(bars[1]!).getByRole('button', { name: 'Еще' }));
     expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Действие 4' }).className).toContain('danger');
   });
 
-  it('splitActions: до трёх — все значками, больше — два значка и остальное в «⋯»', () => {
+  it('splitActions: до трех — все значками, больше — два значка и остальное в «⋯»', () => {
     expect(splitActions([1, 2, 3])).toEqual({ icons: [1, 2, 3], more: [] });
     expect(splitActions([1, 2, 3, 4])).toEqual({ icons: [1, 2], more: [3, 4] });
   });

@@ -18,9 +18,9 @@ interface SeedOptions {
   names?: Record<TeamId, string>;
   firstDealer?: TeamId;
   finished?: boolean;
-  /** Начальный счёт (партию продолжили с бумаги). */
+  /** Начальный счет (партию продолжили с бумаги). */
   start?: Record<TeamId, number>;
-  /** Расчёт (игра на интерес). */
+  /** Расчет (игра на интерес). */
   stake?: Stake;
   /** Серия: продолжить открытую или начать вместе с прошлой партией (см. seedSeries). */
   series?: SeriesStart;
@@ -28,7 +28,7 @@ interface SeedOptions {
   seriesOptions?: SeriesOptions;
 }
 
-/** Создаёт в сторе партию со сдачами и возвращает её id. */
+/** Создает в сторе партию со сдачами и возвращает ее id. */
 export function seedMatch(options: SeedOptions = {}): string {
   const { rules = klabor, hands = [], names = { A: 'Мы', B: 'Вы' }, firstDealer = 'A', finished = false, start, stake, series, seriesOptions } = options;
   const s = useStore.getState();
@@ -47,7 +47,7 @@ export function seedMatch(options: SeedOptions = {}): string {
 }
 
 /**
- * Создаёт серию партий (как «Реванш» за «Реваншем») и возвращает id партий по порядку игры и id серии.
+ * Создает серию партий (как «Реванш» за «Реваншем») и возвращает id партий по порядку игры и id серии.
  * Каждая партия — набор опций seedMatch; одна партия серию не образует.
  */
 export function seedSeries(games: SeedOptions[]): { ids: string[]; seriesId: string } {
@@ -61,7 +61,7 @@ export function seedSeries(games: SeedOptions[]): { ids: string[]; seriesId: str
 }
 const seriesIdOf = (matchId: string): string => useStore.getState().matches.find((m) => m.id === matchId)?.seriesId ?? '';
 
-/** Открывает экран (как будто пользователь перешёл на него с главной). */
+/** Открывает экран (как будто пользователь перешел на него с главной). */
 export function openScreen(screen: Screen): void {
   useStore.getState().reset(screen);
 }
@@ -71,8 +71,8 @@ export function setSettings(patch: Partial<AppSettings>): void {
 }
 
 /**
- * Создаёт круговую: игроки и партии по порядку (расклад 0/1/2, сдачи, закончена ли). Возвращает id партий и круговой.
- * Первая партия — с правилами и расчётом из options, следующие — как «Сыграть следующую».
+ * Создает круговую: игроки и партии по порядку (расклад 0/1/2, сдачи, закончена ли). Возвращает id партий и круговой.
+ * Первая партия — с правилами и расчетом из options, следующие — как «Сыграть следующую».
  */
 export function seedRoundRobin(
   players: string[],

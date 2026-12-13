@@ -19,7 +19,7 @@ function games(stake: Stake | null = stakeByMatch({ matchAmount: 100, mars: 'non
 describe('картинка круговой', () => {
   it('таблица игроков по местам и кто кому', () => {
     const c = roundRobinImageContent(roundRobinSummary(games(), 'rr')!);
-    expect(c.meta).toBe('Круговая · 2 партии · идёт');
+    expect(c.meta).toBe('Круговая · 2 партии · идет');
     expect(c.rows.map((r) => [r.place, r.name, r.record, r.diff, r.money, r.lead])).toEqual([
       [1, 'Вася', '2–0', '+324', '+100 грн', true],
       [2, 'Петя', '1–1', '0', '0 грн', false],
@@ -29,7 +29,7 @@ describe('картинка круговой', () => {
     expect(c.debts).toEqual(['Коля → Вася: 100 грн']);
   });
 
-  it('без расчёта — ни денег, ни «кто кому»; раскладка без пустых карточек', () => {
+  it('без расчета — ни денег, ни «кто кому»; раскладка без пустых карточек', () => {
     const s = roundRobinSummary(games(null), 'rr')!;
     const c = roundRobinImageContent(s);
     expect(c.rows.every((r) => r.money === '')).toBe(true);

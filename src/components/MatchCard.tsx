@@ -7,7 +7,7 @@ import { dayMonth } from '../format';
 
 /**
  * Строка партии в списке (история, «Недавние» и «На паузе» на главной):
- * крупный счёт, под ним мелкая строка (партия N, пары, сдачи), справа — метка итога и «›».
+ * крупный счет, под ним мелкая строка (партия N, пары, сдачи), справа — метка итога и «›».
  */
 export function MatchCard({
   match,
@@ -22,9 +22,9 @@ export function MatchCard({
   match: Match;
   totals: Record<TeamId, number>;
   winner: TeamId | null;
-  /** Мелкая строка под счётом. */
+  /** Мелкая строка под счетом. */
   sub: ReactNode;
-  /** Слева от счёта (в истории — дата). */
+  /** Слева от счета (в истории — дата). */
   lead?: ReactNode;
   /** Перед меткой итога (аватарки общей партии). */
   extra?: ReactNode;
@@ -75,9 +75,9 @@ export function shortName(match: Match, t: TeamId): string {
 }
 const ROW_NAME_MAX = 10;
 
-/** Метка итога: идёт — зелёная «идёт»; победа — кубок и имя победителя (без слова «победа»); ничья — «без победителя». */
+/** Метка итога: идет — зеленая «идет»; победа — кубок и имя победителя (без слова «победа»); ничья — «без победителя». */
 export function ResultChip({ match, winner }: { match: Match; winner: TeamId | null }) {
-  if (match.finishedAt === null) return <span className="match-chip match-chip--live">{tr('идёт')}</span>;
+  if (match.finishedAt === null) return <span className="match-chip match-chip--live">{tr('идет')}</span>;
   if (winner === null) return <span className="match-chip">{tr('без победителя')}</span>;
   return (
     <span className="match-chip" data-winner={winner}>

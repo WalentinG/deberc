@@ -48,7 +48,7 @@ const json = (status: number, body: unknown) =>
 const apiError = (status: number, code: string) => ({ status, body: { error: { code, message: code } } });
 
 /**
- * Сервер-заглушка. По умолчанию: вход выдаёт токен 'new-token' на 30 дней, /me отвечает профилем по 'new-token'
+ * Сервер-заглушка. По умолчанию: вход выдает токен 'new-token' на 30 дней, /me отвечает профилем по 'new-token'
  * и 'old-token', /health — ok. Ответы можно подменить: server.reply.me = …; server.down = true — сети нет.
  */
 export function fakeServer(user: Profile = profile(), now = NOW) {

@@ -86,14 +86,14 @@ describe('голосовой ввод: разбор фразы', () => {
     expect(p.combos.B).toEqual(['fifty']);
   });
 
-  it('без названной команды всё относится к первой', () => {
+  it('без названной команды все относится к первой', () => {
     const p = parse('сто терц');
     expect(p.playing).toBeNull();
     expect(p.points).toEqual({ team: 'A', value: 100 });
   });
 
   it('непонятные слова собираются отдельно, связки пропускаются', () => {
-    const p = parse('мы и ещё сто бананов');
+    const p = parse('мы и еще сто бананов');
     expect(p.points?.value).toBe(100);
     expect(p.unknown).toEqual(['бананов']);
   });

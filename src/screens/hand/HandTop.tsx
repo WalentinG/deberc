@@ -11,8 +11,8 @@ import { TEAMS } from './handForm';
 import type { HandFormApi } from './useHandForm';
 
 /**
- * Вверху — счёт партии двумя карточками (как на главной): нажатие — кто играл (обводка). Пока сдача не введена —
- * счёт сейчас, ввели — каким станет; у имени играющих — синяя плашка «играли», после ввода — плашка итога; рядом — значки лыжи и штрафа у той пары, кому они записаны. Под счётом — «за слово +N» (номером игры — «ещё N»).
+ * Вверху — счет партии двумя карточками (как на главной): нажатие — кто играл (обводка). Пока сдача не введена —
+ * счет сейчас, ввели — каким станет; у имени играющих — синяя плашка «играли», после ввода — плашка итога; рядом — значки лыжи и штрафа у той пары, кому они записаны. Под счетом — «за слово +N» (номером игры — «еще N»).
  */
 export function HandTop({ match, f, icons }: { match: Match; f: HandFormApi; icons: IconStyle | null }) {
   const { teams, rules } = match;
@@ -71,7 +71,7 @@ export function HandTop({ match, f, icons }: { match: Match; f: HandFormApi; ico
               from={f.nextScore ? f.baseScore.totals[t] : undefined}
             />
             <span className="hand-top__sub">
-              {f.gameInput ? `${tr('ещё')} ${needed?.[t] ?? ''}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
+              {f.gameInput ? `${tr('еще')} ${needed?.[t] ?? ''}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
             </span>
           </button>
         );

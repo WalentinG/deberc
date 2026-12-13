@@ -1,23 +1,21 @@
-/* Записка: строка сдач со штрихами — кто сдаёт слева, штрихи сдач по кругам и «развернуть» справа, одной мягкой плашкой. */
+/* Записка: строка сдач со штрихами — кто сдает слева, штрихи сдач по кругам и «развернуть» справа, одной мягкой плашкой. */
 .deal-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 52px;
-  padding: 0 6px 0 4px;
-  border-radius: 20px;
-  background: var(--dn-surface);
-}
-.deal-bar__main {
-  flex: 1;
-  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 0 4px 0 10px;
+}
+/* Выделена только плашка «кто сдает»; штрихи справа — без фона. */
+.deal-bar__main {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
   border: 0;
-  background: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dn-warning-soft) 60%, transparent);
   color: var(--dn-warning);
   font: inherit;
   text-align: left;
@@ -45,8 +43,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 48px;
-  padding: 0 8px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
   border: 0;
   background: none;
   color: var(--dn-hint);
@@ -67,7 +65,7 @@
   width: 5px;
   border-radius: 3px;
 }
-/* Цвет — кто играл: первая пара — акцентом (как её полоса в счёте), вторая — серым. */
+/* Цвет — кто играл: первая пара — акцентом (как ее полоса в счете), вторая — серым. */
 .deal-stroke--A {
   background: var(--dn-accent);
 }
@@ -154,8 +152,3 @@
   font-weight: 400;
 }
 
-/* Развёрнуто: слева в строке сдач — тихая подпись «Все сдачи · N». */
-.deal-bar__note {
-  font-size: 13px;
-  color: var(--dn-hint);
-}

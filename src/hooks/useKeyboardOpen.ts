@@ -6,7 +6,7 @@ import { useEffect } from 'react';
 // Убрать клавиатуру: «Готово»/Enter на клавиатуре или нажатие на пустое место экрана.
 // В числовом поле прежнее значение при фокусе выделяется целиком — новая цифра его заменяет.
 
-/** Поле, для которого телефон открывает клавиатуру (не наша цифровая: у неё inputMode="none"). */
+/** Поле, для которого телефон открывает клавиатуру (не наша цифровая: у нее inputMode="none"). */
 const opensKeyboard = (el: EventTarget | null): el is HTMLElement =>
   el instanceof HTMLElement &&
   (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') &&
@@ -27,7 +27,7 @@ const isInteractive = (el: EventTarget | null) =>
 export const CLOSE_DELAY = 350;
 
 export function useKeyboardOpen(screenKey?: unknown): void {
-  // Сменили экран, пока было открыто поле (поле исчезло вместе с экраном — «ушёл фокус» браузер может и не прислать):
+  // Сменили экран, пока было открыто поле (поле исчезло вместе с экраном — «ушел фокус» браузер может и не прислать):
   // клавиатуры больше нет — нижние кнопки снова внизу экрана.
   useEffect(() => {
     if (!opensKeyboard(document.activeElement)) document.documentElement.classList.remove('keyboard-open');
@@ -46,7 +46,7 @@ export function useKeyboardOpen(screenKey?: unknown): void {
     };
     // Переход из одного поля в другое при открытой клавиатуре: экран должен стоять на месте.
     // Телефон сам докручивает страницу к новому полю (и каждый раз по-разному), поэтому запоминаем прокрутку
-    // и ненадолго удерживаем её.
+    // и ненадолго удерживаем ее.
     let holdY: number | null = null;
     let holdUntil = 0;
     const keepScroll = () => {
@@ -72,7 +72,7 @@ export function useKeyboardOpen(screenKey?: unknown): void {
       }
       // Клавиатура выезжает не сразу — прокручиваем, когда экран уже уменьшился.
       clearTimeout(timer);
-      // Прокручиваем, только если поле и правда спряталось за клавиатурой/краем, — иначе экран дёрнется
+      // Прокручиваем, только если поле и правда спряталось за клавиатурой/краем, — иначе экран дернется
       // под пальцем в момент следующего нажатия.
       const switching = holdY !== null;
       timer = setTimeout(() => {
@@ -84,7 +84,7 @@ export function useKeyboardOpen(screenKey?: unknown): void {
       }, 300);
     };
     // Возвращаем нижние кнопки не сразу: поле теряет фокус уже при нажатии на кнопку, и если экран
-    // перестроится между «нажал» и «отпустил», нажатие уйдёт мимо (так терялся выбор марса после ввода цены).
+    // перестроится между «нажал» и «отпустил», нажатие уйдет мимо (так терялся выбор марса после ввода цены).
     let closeTimer: ReturnType<typeof setTimeout> | undefined;
     const onFocusOut = (e: FocusEvent) => {
       clearTimeout(timer);

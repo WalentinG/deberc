@@ -28,17 +28,17 @@ describe('Настройки: меню', () => {
       const card = screen.getByText(title).nextElementSibling!;
       return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
     };
-    // Самой первой — «Строка сдач»; затем «Ввод сдачи» (за слово и счёт над «Записать» — одним экраном с примером).
-    expect(section('Вид записки')).toEqual(['Строка сдач', 'Ввод сдачи', 'Счёт вверху', 'Порядок сдач', 'Формат счёта', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
+    // Самой первой — «Строка сдач»; затем «Ввод сдачи» (за слово и счет над «Записать» — одним экраном с примером).
+    expect(section('Вид записки')).toEqual(['Строка сдач', 'Ввод сдачи', 'Счет вверху', 'Порядок сдач', 'Формат счета', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
   });
 
   it('показывает текущие значения', () => {
     renderApp({ name: 'settings' });
     expect(row('Правила по умолчанию').textContent).toContain('Клабор');
-    // Цель партии выбирается только в «Новой партии» — в настройках её нет.
+    // Цель партии выбирается только в «Новой партии» — в настройках ее нет.
     expect(screen.queryByText('Играем до')).toBeNull();
-    expect(row('Формат счёта').textContent).toContain('Прибавка над итогом');
+    expect(row('Формат счета').textContent).toContain('Прибавка над итогом');
     expect(row('Значки').textContent).toContain('Игривые');
     expect(row('Шрифт').textContent).toContain('Neucha');
     expect(row('Расположение цифр').textContent).toContain('По центру');
@@ -106,7 +106,7 @@ describe('Настройки: меню', () => {
   });
 
   it.each([
-    ['Формат счёта', 'ledgerFormat'],
+    ['Формат счета', 'ledgerFormat'],
     ['Значки', 'markStyle'],
     ['Шрифт', 'ledgerFont'],
     ['Расположение цифр', 'ledgerFormat'],
@@ -121,10 +121,10 @@ describe('Настройки: меню', () => {
     expect(currentScreen()).toEqual({ name });
   });
 
-  it('«Счёт вверху» — отдельный экран с превью: четыре варианта, по умолчанию «Авто», выбор сохраняется и виден в превью', async () => {
+  it('«Счет вверху» — отдельный экран с превью: четыре варианта, по умолчанию «Авто», выбор сохраняется и виден в превью', async () => {
     const user = renderApp({ name: 'settings' });
-    expect(row('Счёт вверху').textContent).toContain('Авто');
-    await user.click(row('Счёт вверху'));
+    expect(row('Счет вверху').textContent).toContain('Авто');
+    await user.click(row('Счет вверху'));
     expect(currentScreen()).toEqual({ name: 'scoreHeader' });
     const options = () => [...document.querySelectorAll<HTMLButtonElement>('button.list-row')];
     expect(options().map((b) => b.querySelector('.list-row__text')!.firstChild!.textContent)).toEqual(['Не показывать', 'Обычный', 'Авто', 'Крупный']);
@@ -141,7 +141,7 @@ describe('Настройки: меню', () => {
 
     await user.click(options()[0]!);
     expect(store().settings.scoreHeader).toBe('off');
-    // Без счёта вверху в превью — последняя сдача, крупно.
+    // Без счета вверху в превью — последняя сдача, крупно.
     expect(preview().querySelectorAll('.score-card')).toHaveLength(0);
     expect(preview().querySelectorAll('.ledger__row--big')).toHaveLength(1);
   });
@@ -154,10 +154,10 @@ describe('Настройки: меню', () => {
     expect(options.every((b) => b.disabled)).toBe(true);
   });
 
-  it('старый выключенный тумблер «Счёт вверху» показан как «Не показывать»', () => {
+  it('старый выключенный тумблер «Счет вверху» показан как «Не показывать»', () => {
     setSettings({ showScoreHeader: false });
     renderApp({ name: 'settings' });
-    expect(row('Счёт вверху').textContent).toContain('Не показывать');
+    expect(row('Счет вверху').textContent).toContain('Не показывать');
   });
 
   it('«Правила по умолчанию» открывают правила для новых партий', async () => {
@@ -183,7 +183,7 @@ describe('Настройки: меню', () => {
   it.each([
     ['Как вести записку', 'helpHowTo', 'Записать сдачу'],
     ['Правила деберца и клабора', 'helpRules', 'Очки карт'],
-    ['Помощник для спорных сдач', 'helpDisputes', 'Очков поровну. Что писать и кто сдаёт?'],
+    ['Помощник для спорных сдач', 'helpDisputes', 'Очков поровну. Что писать и кто сдает?'],
   ])('«%s» открывает экран %s, «Назад» возвращает в настройки', async (label, name, text) => {
     const user = renderApp({ name: 'settings' });
     await user.click(row(label));
@@ -227,19 +227,19 @@ describe('Вид записки: формат', () => {
     expect(screen.getByText(hint)).toBeTruthy();
   });
 
-  it('превью переключается между светлой и тёмной темой, не меняя тему приложения', async () => {
+  it('превью переключается между светлой и темной темой, не меняя тему приложения', async () => {
     const user = renderApp({ name: 'ledgerFormat' });
     const area = document.querySelector('.preview-area') as HTMLElement;
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
-    await user.click(group('Тема превью').getByRole('button', { name: 'Тёмная' }));
+    await user.click(group('Тема превью').getByRole('button', { name: 'Темная' }));
     expect(area.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
     expect(store().themeId).toBe('telegram');
   });
 
-  it('превью открывается в текущей схеме приложения: выбрана «Тёмная» — и превью тёмное', () => {
+  it('превью открывается в текущей схеме приложения: выбрана «Темная» — и превью темное', () => {
     setSettings({ colorScheme: 'dark' });
     renderApp({ name: 'ledgerFormat' });
-    expect(isOn(group('Тема превью').getByRole('button', { name: 'Тёмная' }))).toBe(true);
+    expect(isOn(group('Тема превью').getByRole('button', { name: 'Темная' }))).toBe(true);
     expect((document.querySelector('.preview-area') as HTMLElement).style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
   });
 });
@@ -313,7 +313,7 @@ describe('Вид записки: порядок сдач', () => {
     expect(screen.queryByRole('button', { name: 'Новые сдачи сверху' })).toBeNull();
   });
 
-  it('сохранённое «новые сверху» показано в строке как «Новые сверху»', () => {
+  it('сохраненное «новые сверху» показано в строке как «Новые сверху»', () => {
     setSettings({ newestFirst: true });
     renderApp({ name: 'settings' });
     expect(row('Порядок сдач').textContent).toContain('Новые сверху');
@@ -335,7 +335,7 @@ describe('Вид записки: порядок сдач', () => {
     expect(order.getAllByRole('button').map((b) => b.textContent)).toEqual(['Новые снизу', 'Новые сверху']);
     expect(isOn(order.getByRole('button', { name: 'Новые снизу' }))).toBe(true);
     expect(screen.getByText('как на бумаге: сверху вниз')).toBeTruthy();
-    expect(screen.getByText('последняя сдача сразу под счётом')).toBeTruthy();
+    expect(screen.getByText('последняя сдача сразу под счетом')).toBeTruthy();
     expect(previewOrder()).toEqual(['1', '2', '3']);
 
     await user.click(order.getByRole('button', { name: 'Новые сверху' }));
@@ -343,7 +343,7 @@ describe('Вид записки: порядок сдач', () => {
     expect(isOn(order.getByRole('button', { name: 'Новые сверху' }))).toBe(true);
     expect(previewOrder()).toEqual(['3', '2', '1']);
     expect(newest()).toEqual(['3']);
-    // Выделена сразу верхняя строка — туда встаёт новая сдача.
+    // Выделена сразу верхняя строка — туда встает новая сдача.
     expect(preview().querySelector('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')!.classList).toContain('ledger__row--last');
 
     await user.click(button('Назад'));
@@ -408,14 +408,14 @@ describe('Вид записки: шрифт', () => {
     const groups = [...document.querySelectorAll('.list-group')].map((g) => g.textContent);
     expect(groups).toEqual([...new Set(LEDGER_FONTS.map((f) => f.group))]);
     expect(groups).toEqual(['Обычные', 'Узкие', 'Табло', 'Рукописные']);
-    // Под заголовком группы идут именно её шрифты.
+    // Под заголовком группы идут именно ее шрифты.
     const list = [...document.querySelectorAll('.card.list:not(.ledger) > *')].map((n) => (n.classList.contains('list-group') ? `# ${n.textContent}` : n.textContent!.split(' · ')[0]));
     expect(list).toEqual(LEDGER_FONTS.flatMap((f, i) => (LEDGER_FONTS[i - 1]?.group !== f.group ? [`# ${f.group}`, f.title] : [f.title])));
     expect(list).toContain('Oswald');
     expect(list).not.toContain('Inter');
   });
 
-  it('сохранённый раньше шрифт Inter (его убрали) открывается системным', () => {
+  it('сохраненный раньше шрифт Inter (его убрали) открывается системным', () => {
     setSettings({ ledgerFont: 'inter' as never });
     renderApp({ name: 'ledgerFont' });
     expect(isOn(button(/^Системный · 1 001/))).toBe(true);
@@ -434,12 +434,12 @@ describe('Вид записки: шрифт', () => {
 });
 
 describe('Оформление: темы', () => {
-  it('по умолчанию «Как в Telegram»: в браузере — светлая или тёмная по системе', () => {
+  it('по умолчанию «Как в Telegram»: в браузере — светлая или темная по системе', () => {
     renderApp();
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
   });
 
-  it('тёмная системная схема → тёмные токены', () => {
+  it('темная системная схема → темные токены', () => {
     const spy = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('dark'), media: q }) as MediaQueryList);
     renderApp();
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
@@ -472,7 +472,7 @@ describe('Оформление: темы', () => {
     expect(document.querySelector('.snow')).toBeNull();
   });
 
-  it('«Новогодняя» в тёмной схеме — тёмные цвета Telegram и свои тёмные акценты', () => {
+  it('«Новогодняя» в темной схеме — темные цвета Telegram и свои темные акценты', () => {
     const spy = vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('dark'), media: q }) as MediaQueryList);
     store().setTheme('newyear');
     renderApp();
@@ -493,10 +493,10 @@ describe('Оформление: темы', () => {
     const names = [...document.querySelectorAll('.theme-card__name')].map((n) => n.textContent);
     expect(names[0]).toMatch(/Как в Telegram/);
     expect(names[1]).toMatch(/Новогодняя/);
-    expect(names.some((n) => /Зелёное сукно/.test(n ?? ''))).toBe(false);
+    expect(names.some((n) => /Зеленое сукно/.test(n ?? ''))).toBe(false);
   });
 
-  it('сохранённая удалённая тема «Зелёное сукно» — «Как в Telegram», в «Оформлении» выбрана она', async () => {
+  it('сохраненная удаленная тема «Зеленое сукно» — «Как в Telegram», в «Оформлении» выбрана она', async () => {
     localStorage.setItem('deberts-notes', JSON.stringify({ state: { themeId: 'felt' }, version: 1 }));
     await useStore.persist.rehydrate();
     renderApp({ name: 'appearance' });
@@ -510,34 +510,34 @@ describe('Оформление: темы', () => {
     expect(screen.queryByText('скоро')).toBeNull();
   });
 
-  it('сохранённая неготовая или неизвестная тема показывается как «Как в Telegram»', () => {
+  it('сохраненная неготовая или неизвестная тема показывается как «Как в Telegram»', () => {
     store().setTheme('neon');
     renderApp();
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
   });
 });
 
-describe('Оформление: Светлая / Тёмная / Авто', () => {
+describe('Оформление: Светлая / Темная / Авто', () => {
   const darkSystem = () => vi.spyOn(window, 'matchMedia').mockImplementation((q) => ({ matches: q.includes('dark'), media: q }) as MediaQueryList);
   const previewBg = (id: string) => (document.querySelector(`[data-testid="theme-preview-${id}"]`) as HTMLElement).style.getPropertyValue('--dn-bg');
   const previewScheme = (id: string) => document.querySelector(`[data-testid="theme-preview-${id}"]`)!.getAttribute('data-scheme');
 
-  it('переключатель над темами: Светлая · Тёмная · Авто, по умолчанию «Авто»; старой строки-заглушки нет', () => {
+  it('переключатель над темами: Светлая · Темная · Авто, по умолчанию «Авто»; старой строки-заглушки нет', () => {
     renderApp({ name: 'appearance' });
-    const seg = screen.getByRole('group', { name: 'Светлая или тёмная' });
-    expect([...seg.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Светлая', 'Тёмная', 'Авто']);
+    const seg = screen.getByRole('group', { name: 'Светлая или темная' });
+    expect([...seg.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Светлая', 'Темная', 'Авто']);
     expect(isOn(button('Авто'))).toBe(true);
     expect(seg.compareDocumentPosition(document.querySelector('.theme-grid')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText('Светлый/тёмный как в Telegram')).toBeNull();
-    expect(screen.getByText(/«Авто» — светлая или тёмная, как на устройстве/)).toBeTruthy();
+    expect(screen.queryByText('Светлый/темный как в Telegram')).toBeNull();
+    expect(screen.getByText(/«Авто» — светлая или темная, как на устройстве/)).toBeTruthy();
   });
 
-  it('«Тёмная» в светлой системе — тёмные цвета сразу, превью тоже тёмные; «Авто» — снова как в системе', async () => {
+  it('«Темная» в светлой системе — темные цвета сразу, превью тоже темные; «Авто» — снова как в системе', async () => {
     const user = renderApp({ name: 'appearance' });
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.light.bg);
-    await user.click(button('Тёмная'));
+    await user.click(button('Темная'));
     expect(store().settings.colorScheme).toBe('dark');
-    expect(isOn(button('Тёмная'))).toBe(true);
+    expect(isOn(button('Темная'))).toBe(true);
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
     expect(cssVar('--dn-text')).toBe(PREVIEW_TOKENS.dark.text);
     expect(document.documentElement.style.colorScheme).toBe('dark');
@@ -551,7 +551,7 @@ describe('Оформление: Светлая / Тёмная / Авто', () =>
     expect(previewScheme('telegram')).toBe('light');
   });
 
-  it('«Светлая» в тёмной системе — светлые цвета; «Новогодняя» — со светлыми акцентами и декором', async () => {
+  it('«Светлая» в темной системе — светлые цвета; «Новогодняя» — со светлыми акцентами и декором', async () => {
     const spy = darkSystem();
     const user = renderApp({ name: 'appearance' });
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
@@ -565,7 +565,7 @@ describe('Оформление: Светлая / Тёмная / Авто', () =>
     spy.mockRestore();
   });
 
-  it('сохранённый режим применяется при запуске; картинка «Поделиться» берёт цвета выбранной схемы', () => {
+  it('сохраненный режим применяется при запуске; картинка «Поделиться» берет цвета выбранной схемы', () => {
     setSettings({ colorScheme: 'dark' });
     useStore.getState().setTheme('telegram');
     renderApp();
@@ -627,11 +627,11 @@ describe('Правила', () => {
     expect(isOn(presets.getByRole('button', { name: 'Свои' }))).toBe(true);
     await user.click(presets.getByRole('button', { name: 'Харьков' }));
     await user.click(button('Сохранить'));
-    // Пресет задаёт только штрафы: цель партии остаётся прежней.
+    // Пресет задает только штрафы: цель партии остается прежней.
     expect(store().defaultRules).toMatchObject({ skiPenalty: 50, baitPenalty: 100, target: 1001 });
   });
 
-  it('выбор пресета не сбрасывает цель и переключатели (сотня, штраф + сдача, кто пересдаёт)', async () => {
+  it('выбор пресета не сбрасывает цель и переключатели (сотня, штраф + сдача, кто пересдает)', async () => {
     const mine = rulesWith({ target: 301, hundred: true, penaltyWithScore: true, manualPenalty: 150, penaltyRedeal: 'next', baitPenalty: 50 });
     store().setDefaultRules(mine);
     const user = openRules();
@@ -657,7 +657,7 @@ describe('Правила', () => {
     expect(store().defaultRules.hundred).toBe(true);
   });
 
-  it('цели партии на экране правил нет — она выбирается в «Новой партии»; сохранение правил её не трогает', async () => {
+  it('цели партии на экране правил нет — она выбирается в «Новой партии»; сохранение правил ее не трогает', async () => {
     store().setDefaultRules(rulesWith({ target: 501 }));
     const user = openRules();
     expect(screen.queryByText('Играем до')).toBeNull();
@@ -692,10 +692,10 @@ describe('Правила', () => {
     expect(currentScreen()).toEqual({ name: 'newMatch' });
   });
 
-  it('«Можно записать и сдачу» и «кто пересдаёт» — не в правилах, а в самой сдаче', () => {
+  it('«Можно записать и сдачу» и «кто пересдает» — не в правилах, а в самой сдаче', () => {
     openRules();
     expect(screen.queryByText('Можно записать и сдачу')).toBeNull();
-    expect(screen.queryByText('После штрафа пересдаёт')).toBeNull();
+    expect(screen.queryByText('После штрафа пересдает')).toBeNull();
     expect(screen.getByText('По умолчанию')).toBeTruthy();
   });
 
@@ -831,7 +831,7 @@ describe('Значки: какие пометки показывать', () => {
 });
 
 describe('Настройки: сбросить к исходным', () => {
-  it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчёт', async () => {
+  it('спрашивает подтверждение; «Сбросить» возвращает вид, тему и правила, но не трогает партии, язык и расчет', async () => {
     setSettings({ colorScheme: 'dark', ledgerFormat: 'paper', scoreHeader: 'big', hiddenMarks: ['bella'], haptics: false, language: 'ru', lastStake: { amount: 5, perPoints: 10, mars: 'none', marsBonus: 0, currency: 'грн' } });
     act(() => {
       useStore.getState().setTheme('dark');
@@ -857,7 +857,7 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.language).toBe('ru');
     expect(s.settings.lastStake?.amount).toBe(5);
     expect(s.matches).toBe(matchesBefore);
-    expect(row('Счёт вверху').textContent).toContain('Авто');
+    expect(row('Счет вверху').textContent).toContain('Авто');
   });
 });
 
@@ -881,10 +881,10 @@ describe('QR-код приложения', () => {
   });
 });
 
-describe('Кто сдавал → «Кто сдаёт следующим»', () => {
+describe('Кто сдавал → «Кто сдает следующим»', () => {
   it('по умолчанию включено; тумблер выключает строку следующей сдачи — сразу видно в примере', async () => {
     const user = renderApp({ name: 'dealerStyle' });
-    const toggle = document.querySelector('.toggle[aria-label="Кто сдаёт следующим"]') as HTMLElement;
+    const toggle = document.querySelector('.toggle[aria-label="Кто сдает следующим"]') as HTMLElement;
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
     expect(document.querySelector('.preview-area .ledger__row--next .ledger__deck')).toBeTruthy();
     await user.click(toggle);
@@ -908,7 +908,7 @@ describe('Вид записки → «Ввод сдачи»', () => {
     expect(within(board()).getAllByRole('button', { name: 'Белла 20' })).toHaveLength(2);
     await user.click(within(board()).getAllByRole('button', { name: 'Терц 20' })[1]!);
     expect(preview().getByText('Игра 182')).toBeTruthy();
-    // Как в сдаче: «за слово +20» — под счётом пары вверху.
+    // Как в сдаче: «за слово +20» — под счетом пары вверху.
     expect(preview().getByRole('button', { name: 'Вы' }).textContent).toContain('за слово +20');
     await user.click(group('Как вводить за слово').getByRole('button', { name: 'Номером игры' }));
     expect(store().settings.wordInput).toBe('game');

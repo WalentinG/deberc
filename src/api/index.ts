@@ -77,7 +77,7 @@ const storeSyncDeps = (account: Account): Omit<SyncDeps, 'api' | 'kv' | 'now'> =
 });
 
 /**
- * Запускает вход (если сервер настроен). deps — подмена для тестов (fetch-заглушка, своё initData).
+ * Запускает вход (если сервер настроен). deps — подмена для тестов (fetch-заглушка, свое initData).
  * Возвращает контроллер или null, если сервера нет.
  */
 export function startAccount(
@@ -165,7 +165,7 @@ export function stopAccount(): void {
 /** «Войти через Telegram» на экране профиля. */
 export const signIn = (): Promise<boolean> => active?.signIn(true) ?? Promise.resolve(false);
 
-/** «Выйти на этом телефоне»: заодно забываем очередь и курсор синхронизации (следующий вход выгрузит всё заново). */
+/** «Выйти на этом телефоне»: заодно забываем очередь и курсор синхронизации (следующий вход выгрузит все заново). */
 export const signOut = (): void => {
   track('sign_out');
   active?.signOut();
@@ -229,7 +229,7 @@ export function setLiveSync(on: boolean): void {
   sync?.setLive(on);
 }
 
-/** Кто вошёл (Telegram id) — для прав; null — не вошли или сервера нет. */
+/** Кто вошел (Telegram id) — для прав; null — не вошли или сервера нет. */
 const useMe = (): number | null => useStore((s) => s.account.profile?.id ?? null);
 
 /** Моя роль в партии: без сервера и в своих партиях — owner. */
@@ -249,7 +249,7 @@ export function useGroupRole(groupId: string, matches: readonly Pick<Match, 'id'
 /** Партия общая (есть другие участники или она чужая). */
 export const isSharedMatch = (shared: SharedState, matchId: string): boolean => Boolean(shared.matches[matchId]);
 
-/** Сверяться часто, пока открыта записка: партия общая или по ней (её серии, круговой) только что позвали. */
+/** Сверяться часто, пока открыта записка: партия общая или по ней (ее серии, круговой) только что позвали. */
 export function useLiveMatch(match: Pick<Match, 'id' | 'seriesId' | 'roundRobin'> | undefined): boolean {
   return useStore((s) => {
     if (!match) return false;

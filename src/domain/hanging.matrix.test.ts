@@ -14,7 +14,7 @@ describe('applyHanging carry: исход × чей висяк × кто игра
   // sameTeam — висяк у тех, кто играл эту сдачу.
   const TABLE: { outcome: HandOutcome; sameTeam: boolean; gets: 'owner' | 'opponent' | 'nobody'; out: 'none' | 'kept' | 'grown' | 'new' }[] = [
     { outcome: 'made', sameTeam: true, gets: 'owner', out: 'none' },
-    // Висяк у соперников играющих, играющие сыграли — сейчас висяк остаётся владельцу.
+    // Висяк у соперников играющих, играющие сыграли — сейчас висяк остается владельцу.
     { outcome: 'made', sameTeam: false, gets: 'owner', out: 'none' },
     { outcome: 'bait', sameTeam: true, gets: 'opponent', out: 'none' },
     { outcome: 'bait', sameTeam: false, gets: 'owner', out: 'none' },
@@ -93,13 +93,13 @@ describe('цепочки висяков в партии', () => {
     expect(totals([hands.hanging(), hands.hanging(), hands.hanging(), hands.bait()]).totals).toEqual({ A: 0, B: 243 + 162 + 243 });
   });
 
-  it('висяк у A, потом висяк у B: A получают своё, у B зависает новое', () => {
+  it('висяк у A, потом висяк у B: A получают свое, у B зависает новое', () => {
     const s = totals([hands.hanging(), hands.hanging({ playing: 'B' })]);
     expect(s.totals).toEqual({ A: 81 + 81, B: 81 });
     expect(s.hanging).toEqual({ team: 'B', points: 81 });
   });
 
-  it('висяк у A, B играли и получили бэйт: A забирают всё', () => {
+  it('висяк у A, B играли и получили бэйт: A забирают все', () => {
     const s = totals([hands.hanging(), { playing: 'B', cardsA: 100 }]);
     expect(s.totals).toEqual({ A: 162 + 81, B: 81 });
     expect(s.rows[1]!.result.scored.B).toBe(0);

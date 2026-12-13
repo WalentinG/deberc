@@ -6,7 +6,7 @@ import { fakeServer, profile, replies, session } from '../test/api';
 import { button, freshApp, queryButton, renderApp, screen, store } from '../test/ui';
 
 // Вход внутри Telegram: тихий вход при запуске, «Войти через Telegram» после выхода, неудачный вход.
-// Обёртка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
+// Обертка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
 
 const INIT_DATA = 'query_id=1&user=%7B%22id%22%3A111%7D&auth_date=1&hash=abc';
 
@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe('вход в Telegram', () => {
-  it('при запуске — тихо входим по initData: аватарка на главной, токен сохранён', async () => {
+  it('при запуске — тихо входим по initData: аватарка на главной, токен сохранен', async () => {
     const server = fakeServer(profile(), Date.now());
     startAccount({ fetch: server.fetch });
     renderApp();
@@ -62,12 +62,12 @@ describe('вход в Telegram', () => {
     expect(screen.getByTestId('connection-status').textContent).toBe('в сети');
   });
 
-  it('вход не удался — мягкое «не получилось», кнопка входа остаётся', async () => {
+  it('вход не удался — мягкое «не получилось», кнопка входа остается', async () => {
     const server = fakeServer(profile(), Date.now());
     server.reply.auth = () => replies.error(500, 'misconfigured');
     startAccount({ fetch: server.fetch });
     renderApp({ name: 'profile' });
-    await waitFor(() => expect(screen.getByText('Не получилось войти — проверьте интернет и попробуйте ещё раз.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Не получилось войти — проверьте интернет и попробуйте еще раз.')).toBeTruthy());
     expect(button('Войти через Telegram')).toBeTruthy();
     expect(queryButton('Выйти на этом телефоне')).toBeNull();
   });

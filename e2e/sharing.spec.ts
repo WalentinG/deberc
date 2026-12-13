@@ -6,7 +6,7 @@ import { App, expect, test } from './support/app';
 // Алиса делится партией или круговой ссылкой (QR), Боб открывает приложение по ссылке и присоединяется.
 
 test.describe('общий доступ', () => {
-  test('владелец делится круговой как зритель → второй видит все её партии и не может писать', async ({ app, page, browser, baseURL }) => {
+  test('владелец делится круговой как зритель → второй видит все ее партии и не может писать', async ({ app, page, browser, baseURL }) => {
     const server = memorySyncServer();
     await ApiStub.install(page, ALICE, server);
     await openInTelegram(page);
@@ -43,13 +43,13 @@ test.describe('общий доступ', () => {
     const b = new App(phone2.page);
     const bShare = new SharingPage(phone2.page);
 
-    await test.step('Боб открывает ссылку: кто зовёт, что за круговая, роль → «Присоединиться»', async () => {
+    await test.step('Боб открывает ссылку: кто зовет, что за круговая, роль → «Присоединиться»', async () => {
       await bShare.openInvite(code);
-      await expect(bShare.inviteCard).toContainText('Alice Doe зовёт вас');
+      await expect(bShare.inviteCard).toContainText('Alice Doe зовет вас');
       await expect(bShare.inviteCard).toContainText('круговая: Вася, Петя, Дима, Коля');
       await expect(bShare.inviteCard).toContainText('зритель — только смотрит');
       await bShare.join();
-      await b.roundRobin.expectOpen('2 партии · идёт');
+      await b.roundRobin.expectOpen('2 партии · идет');
       await expect(b.roundRobin.rows).toHaveCount(2);
     });
 
@@ -72,7 +72,7 @@ test.describe('общий доступ', () => {
     await phone2.context.close();
   });
 
-  test('редактор пишет сдачу — она появляется у владельца; выбор игрока по аватарке даёт ему доступ', async ({ app, page, browser, baseURL }) => {
+  test('редактор пишет сдачу — она появляется у владельца; выбор игрока по аватарке дает ему доступ', async ({ app, page, browser, baseURL }) => {
     const server = memorySyncServer();
     await ApiStub.install(page, ALICE, server);
     await openInTelegram(page);

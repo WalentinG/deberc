@@ -7,5 +7,5 @@ import type { SettingsSlice } from './settings';
 
 export type State = NavigationSlice & MatchesSlice & SettingsSlice & CloudSlice;
 
-/** Срез стора: видит весь стор (set/get), отдаёт свою часть. */
+/** Срез стора: видит весь стор (set/get), отдает свою часть. */
 export type Slice<T> = StateCreator<State, [], [], T>;

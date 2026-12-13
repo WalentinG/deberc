@@ -67,7 +67,7 @@ describe('ввод итога с «за слово»', () => {
   });
 });
 
-describe('авто-пересчёт итога при изменении «за слово»', () => {
+describe('авто-пересчет итога при изменении «за слово»', () => {
   const none = { combos: { A: [] as CombinationKind[], B: [] as CombinationKind[] }, bella: null, ski: null };
   it('добавили терц и беллу — итог вырос на 40, карты те же', () => {
     const after = { ...none, combos: { A: ['terz' as const], B: [] }, bella: 'A' as const };

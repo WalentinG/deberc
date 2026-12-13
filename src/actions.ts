@@ -30,8 +30,8 @@ export function askDeleteMatch(match: Match, onDeleted?: () => void): void {
 }
 
 /**
- * Убирает из стека экраны, которые смотрят на удалённое (записка, итоги, ввод сдачи партии; экран серии или круговой):
- * остаёмся там, откуда пришли (история, главная). Пусто — главная.
+ * Убирает из стека экраны, которые смотрят на удаленное (записка, итоги, ввод сдачи партии; экран серии или круговой):
+ * остаемся там, откуда пришли (история, главная). Пусто — главная.
  */
 export function leaveDeleted(matchIds: readonly string[], groupId?: string): void {
   const gone = new Set(matchIds);
@@ -46,7 +46,7 @@ export function leaveDeleted(matchIds: readonly string[], groupId?: string): voi
   });
 }
 
-/** Спрашивает подтверждение и удаляет серию или круговую целиком — все её партии. */
+/** Спрашивает подтверждение и удаляет серию или круговую целиком — все ее партии. */
 export function askDeleteGroup(kind: 'series' | 'roundRobin', groupId: string, title: string, matches: readonly Match[]): void {
   const count = matches.length;
   useStore.getState().ask({
@@ -98,8 +98,8 @@ export async function shareText(text: string, what: ShareWhat = 'text'): Promise
 
 /** «Поделиться приложением»: ссылка на мини-приложение в чат (в Telegram — выбор чата, по ссылке приложение открывается сразу). */
 export function shareApp(): Promise<void> {
-  const text = tr('Klabor — записка для счёта: очки, бэйты, кто ведёт и кто кому должен.');
-  // В Telegram ссылка уходит отдельно (кнопкой-превью), в браузере — дописываем её в текст.
+  const text = tr('Klabor — записка для счета: очки, бэйты, кто ведет и кто кому должен.');
+  // В Telegram ссылка уходит отдельно (кнопкой-превью), в браузере — дописываем ее в текст.
   if (shareViaTelegram(text, APP_LINK)) {
     track('share', { what: 'app', method: 'telegram' });
     return Promise.resolve();
@@ -112,11 +112,11 @@ export function shareMatch(match: Match, options: ShareOptions = {}): Promise<vo
   return shareText(matchShareText(match, options), 'match');
 }
 
-/** «Закончить серию»: спрашивает подтверждение. Партии и расчёт остаются, новые партии в серию больше не попадут. */
+/** «Закончить серию»: спрашивает подтверждение. Партии и расчет остаются, новые партии в серию больше не попадут. */
 export function askCloseSeries(seriesId: string): void {
   useStore.getState().ask({
     title: 'Закончить серию?',
-    text: 'Счёт и общий расчёт останутся в истории. Следующая партия начнёт новую серию.',
+    text: 'Счет и общий расчет останутся в истории. Следующая партия начнет новую серию.',
     okLabel: 'Закончить',
     onOk: () => {
       useStore.getState().closeSeries(seriesId);
@@ -126,18 +126,18 @@ export function askCloseSeries(seriesId: string): void {
 }
 
 /**
- * «Возобновить серию» (закончилась вручную или сама): спрашивает подтверждение. Следующая партия этих пар продолжит её.
- * Если у этих пар идёт другая серия — она будет закончена (две идущие серии одних пар не нужны), об этом — в подтверждении.
+ * «Возобновить серию» (закончилась вручную или сама): спрашивает подтверждение. Следующая партия этих пар продолжит ее.
+ * Если у этих пар идет другая серия — она будет закончена (две идущие серии одних пар не нужны), об этом — в подтверждении.
  */
 export function askReopenSeries(seriesId: string): void {
   const { matches, settings } = useStore.getState();
   const now = Date.now();
   const conflict = reopenConflicts(matches, seriesId, now, resolveSeriesPrefs(settings).idleMs)[0];
   const text = conflict
-    ? `${tr('Следующая партия этих пар продолжит её.')} ${tr(
+    ? `${tr('Следующая партия этих пар продолжит ее.')} ${tr(
         `Идущая серия «${conflict.names[0]} — ${conflict.names[1]}» (партия ${seriesMatches(matches, conflict.id).length}) будет закончена.`,
       )}`
-    : 'Следующая партия этих пар продолжит её.';
+    : 'Следующая партия этих пар продолжит ее.';
   useStore.getState().ask({
     title: 'Возобновить серию?',
     text,
@@ -149,10 +149,10 @@ export function askReopenSeries(seriesId: string): void {
   });
 }
 
-/** Следующая партия круговой с выбранной парой: сразу открывается её записка (правила и расчёт — те же). */
+/** Следующая партия круговой с выбранной парой: сразу открывается ее записка (правила и расчет — те же). */
 export function playNextRoundRobin(summary: RoundRobinSummary, layout: LayoutIndex): void {
   const s = useStore.getState();
-  // «Порядок за столом» в круговой включён — сначала рассаживаемся (пары новые) и выбираем, кто сдаёт.
+  // «Порядок за столом» в круговой включен — сначала рассаживаемся (пары новые) и выбираем, кто сдает.
   if (usesTable(summary)) {
     s.go({ name: 'roundRobinSeating', id: summary.id, layout });
     return;
@@ -162,11 +162,11 @@ export function playNextRoundRobin(summary: RoundRobinSummary, layout: LayoutInd
   s.reset({ name: 'scoresheet', matchId: id });
 }
 
-/** «Закончить круговую»: с подтверждением. Партии и расчёт остаются; круговую можно возобновить. */
+/** «Закончить круговую»: с подтверждением. Партии и расчет остаются; круговую можно возобновить. */
 export function askCloseRoundRobin(id: string): void {
   useStore.getState().ask({
     title: 'Закончить круговую?',
-    text: 'Таблица и расчёт останутся в истории. Круговую можно возобновить.',
+    text: 'Таблица и расчет останутся в истории. Круговую можно возобновить.',
     okLabel: 'Закончить',
     onOk: () => {
       useStore.getState().closeRoundRobin(id);

@@ -44,7 +44,7 @@ const realistic = finished(
 afterEach(() => setLang('ru'));
 
 describe('что написано на картинке итогов', () => {
-  it('победа: заголовок экрана, кубок, победитель, факты, счёт; без списка сдач', () => {
+  it('победа: заголовок экрана, кубок, победитель, факты, счет; без списка сдач', () => {
     const c = content(finished(won));
     expect(c.title).toBe('Партия окончена');
     expect(c.status).toBe('Победа «Мы»');
@@ -118,7 +118,7 @@ describe('что написано на картинке итогов', () => {
     expect(strings(m).some((s) => s.startsWith('×'))).toBe(false);
   });
 
-  it('без победителя: «Партия завершена», зелёного нет, пары в порядке команд, ачивок нет', () => {
+  it('без победителя: «Партия завершена», зеленого нет, пары в порядке команд, ачивок нет', () => {
     const m = model(finished([hands.made()]));
     const c = content(finished([hands.made()]));
     expect(c.status).toBe('Партия завершена');
@@ -126,21 +126,21 @@ describe('что написано на картинке итогов', () => {
     expect(c.teams.map((t) => t.name)).toEqual(['Мы', 'Вы']);
     expect(c.teams.every((t) => !t.winner && t.achievements.length === 0)).toBe(true);
     expect(texts(m).some((t) => t.color === 'success')).toBe(false);
-    // Без победителя — без венка, «Партия завершена»; линии графика — акцент и приглушённая.
+    // Без победителя — без венка, «Партия завершена»; линии графика — акцент и приглушенная.
     expect(svgs(m).some((s) => s.svg === LAUREL_SVG)).toBe(false);
     expect(find(m, 'Партия завершена')).toBeTruthy();
     expect(polylines(m).map((p) => p.color).sort()).toEqual(['accent', 'hint']);
     expect(m.alt).toBe('Мы 100 : 62 Вы. Партия завершена');
   });
 
-  it('с расчётом: кто кому, из чего сложилось, по сколько с игрока; без победителя — условия', () => {
+  it('с расчетом: кто кому, из чего сложилось, по сколько с игрока; без победителя — условия', () => {
     const c = content(finished(won, { stake: stakeWith() }));
     expect(c.settlement).toEqual({
       settled: true,
       main: 'Вы → Мы: 64 грн',
       lines: ['разница 324 · 1 грн за 10 очков = 32 грн · марс ×2', 'по 32 грн с игрока'],
     });
-    expect(strings(model(finished(won, { stake: stakeWith() })))).toEqual(expect.arrayContaining(['Расчёт', 'Вы → Мы: 64 грн', 'по 32 грн с игрока']));
+    expect(strings(model(finished(won, { stake: stakeWith() })))).toEqual(expect.arrayContaining(['Расчет', 'Вы → Мы: 64 грн', 'по 32 грн с игрока']));
     expect(content(finished([hands.made()], { stake: stakeWith() })).settlement).toEqual({
       settled: false,
       main: 'Победителя нет — рассчитываться не за что',
@@ -148,7 +148,7 @@ describe('что написано на картинке итогов', () => {
     });
   });
 
-  it('с серией: номер партии, счёт по партиям и общий расчёт', () => {
+  it('с серией: номер партии, счет по партиям и общий расчет', () => {
     const game = (id: string, at: number, list: Partial<HandInput>[]) =>
       finished(list, { id, createdAt: at, finishedAt: at + 1000, seriesId: 's', stake: stakeByMatch({ matchAmount: 100, mars: 'none' }) });
     const theirs = hands.made({ playing: 'B', cardsA: 0 });
@@ -199,7 +199,7 @@ describe('что написано на картинке итогов', () => {
 });
 
 describe('где что стоит', () => {
-  it('ширина 1080; всё внутри картинки; секции пар — рядом и одной высоты', () => {
+  it('ширина 1080; все внутри картинки; секции пар — рядом и одной высоты', () => {
     for (const m of [model(realistic), model(finished(won, { stake: stakeWith() })), model(finished([hands.made()]))]) {
       expect(m.width).toBe(IMAGE_WIDTH);
       for (const item of m.items) {
@@ -229,7 +229,7 @@ describe('где что стоит', () => {
     }
   });
 
-  it('победитель — типографикой: в венке имя и очки зелёным, под венком — очки и имя проигравших', () => {
+  it('победитель — типографикой: в венке имя и очки зеленым, под венком — очки и имя проигравших', () => {
     const m = model(finished(won));
     expect(find(m, '«Мы»').size).toBeGreaterThanOrEqual(70);
     expect(find(m, '324').color).toBe('success');
@@ -249,7 +249,7 @@ describe('где что стоит', () => {
     expect(bait.color).toBe('danger');
   });
 
-  it('график партии внизу, под статистикой: линии пар (победители зелёным), цель пунктиром, события значками', () => {
+  it('график партии внизу, под статистикой: линии пар (победители зеленым), цель пунктиром, события значками', () => {
     const m = model(realistic, [realistic], 'line');
     const title = find(m, 'График партии');
     expect(title.y).toBeGreaterThan(find(m, 'Статистика').y);
@@ -290,7 +290,7 @@ describe('где что стоит', () => {
     expect(penalty8!.w).toBeCloseTo(bait8!.w);
     expect(penalty8!.alpha).toBeGreaterThan(bait8!.alpha!);
     expect(bands[0]!.w).toBeCloseTo(bait8!.w * 2);
-    // Кант у верхнего края полоски — цветом линии пары («Вы» — приглушённо, «Мы» — зелёным).
+    // Кант у верхнего края полоски — цветом линии пары («Вы» — приглушенно, «Мы» — зеленым).
     const caps = m.items.filter((i): i is RectItem => i.kind === 'rect' && i.alpha === undefined && i.y === bands[0]!.y && i.h < 10);
     expect(caps.map((c) => c.fill)).toEqual(['hint', 'success', 'hint', 'success', 'hint', 'hint', 'hint']);
     // Легенда — образцы тех же цветов в порядке: бэйт, лыжа, штраф, висяк.
@@ -308,7 +308,7 @@ describe('где что стоит', () => {
     expect(strings(m)).not.toContain('бэйт');
   });
 
-  it('расчёт и серия добавляют высоту, сдачи — нет', () => {
+  it('расчет и серия добавляют высоту, сдачи — нет', () => {
     const plain = layoutEndImage(content(finished(won)));
     const staked = layoutEndImage(content(finished(won, { stake: stakeWith() })));
     expect(staked.height).toBeGreaterThan(plain.height);

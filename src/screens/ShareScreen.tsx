@@ -45,7 +45,7 @@ export function ShareScreen({ entity, id }: { entity: ShareEntity; id: string })
     sharing
       .access(entity, id)
       .catch(async (e: unknown) => {
-        // Партию только что начали и она ещё не ушла на сервер (пауза перед отправкой) — отправим сейчас и спросим снова.
+        // Партию только что начали и она еще не ушла на сервер (пауза перед отправкой) — отправим сейчас и спросим снова.
         if (!(e instanceof ShareError) || e.code !== 'not_found') throw e;
         await syncNow();
         return sharing.access(entity, id);
@@ -62,7 +62,7 @@ export function ShareScreen({ entity, id }: { entity: ShareEntity; id: string })
 
   const myRole = access?.myRole ?? null;
   const canInvite = myRole === 'owner' || myRole === 'editor';
-  // Редактор зовёт только зрителей.
+  // Редактор зовет только зрителей.
   const inviteRole: InviteRole = myRole === 'owner' ? role : 'viewer';
 
   const ensureInvite = async (): Promise<Invite | null> => {
@@ -88,7 +88,7 @@ export function ShareScreen({ entity, id }: { entity: ShareEntity; id: string })
     const inv = await ensureInvite();
     if (!inv) return;
     haptic.tap();
-    // Вне Telegram — показываем QR и ссылку: её можно скопировать.
+    // Вне Telegram — показываем QR и ссылку: ее можно скопировать.
     const sent = shareViaTelegram(shareText(entity, inviteRole), linkOf(inv));
     track('invite_sent', { entity, via: sent ? 'telegram' : 'qr' });
     if (!sent) setQr(inv);
@@ -188,7 +188,7 @@ export function ShareScreen({ entity, id }: { entity: ShareEntity; id: string })
                 />
               ) : null}
               <p className="muted small center">
-                {inviteRole === 'editor' ? tr('Редактор записывает и правит сдачи.') : tr('Зритель видит счёт и сдачи, но ничего не меняет.')}
+                {inviteRole === 'editor' ? tr('Редактор записывает и правит сдачи.') : tr('Зритель видит счет и сдачи, но ничего не меняет.')}
               </p>
               <SoftButton onClick={() => void send()} disabled={busy}>
                 {tr('Отправить в Telegram')}

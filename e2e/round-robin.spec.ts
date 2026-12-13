@@ -1,9 +1,9 @@
 import { expect, test } from './support/app';
 
-// «Круговая»: 4 игрока, пары меняются от партии к партии; расчёт — по игрокам.
+// «Круговая»: 4 игрока, пары меняются от партии к партии; расчет — по игрокам.
 
 test.describe('круговая', () => {
-  test('создать круговую с расчётом → доиграть партию → предложенная пара → доиграть → закончить → таблица и «кто кому»', async ({ app }) => {
+  test('создать круговую с расчетом → доиграть партию → предложенная пара → доиграть → закончить → таблица и «кто кому»', async ({ app }) => {
     const win = async (team: string) => {
       await app.playHand(team, 162, 'Нет, записать так');
       await app.playHand(team, 162, 'Нет, записать так');
@@ -23,14 +23,14 @@ test.describe('круговая', () => {
       await win('Вася·Петя');
       await expect(app.endSettlement).toContainText('Дима·Коля → Вася·Петя: 100 грн');
       await expect(app.roundRobin.rematchButton).toHaveCount(0);
-      // Предложена следующая пара (ещё не играли), первой и с пометкой.
+      // Предложена следующая пара (еще не играли), первой и с пометкой.
       await expect(app.roundRobin.nextPairs).toHaveCount(3);
       await expect(app.roundRobin.nextPairs.first()).toContainText('Вася·Дима — Петя·Коля');
       await expect(app.roundRobin.nextPairs.first()).toContainText('предлагаем');
-      await expect(app.roundRobin.nextPairs.nth(2)).toContainText('ещё раз теми же');
+      await expect(app.roundRobin.nextPairs.nth(2)).toContainText('еще раз теми же');
     });
 
-    await test.step('предложенная пара: стол, потом новая партия с теми же правилами и расчётом', async () => {
+    await test.step('предложенная пара: стол, потом новая партия с теми же правилами и расчетом', async () => {
       await app.roundRobin.nextPairs.first().click();
       // Стол для новых пар (порядок за столом в круговой — всегда), потом «Начать партию».
       await app.page.getByRole('button', { name: app.t('Начать партию') }).click();

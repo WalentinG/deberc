@@ -34,7 +34,7 @@ export type ThemeTokens = {
   teamB: string;
 };
 
-/** Минимум, который задаёт тема; остальное достраивает deriveTokens. */
+/** Минимум, который задает тема; остальное достраивает deriveTokens. */
 export type BaseTokens = Pick<ThemeTokens, 'bg' | 'surface' | 'text' | 'hint' | 'accent' | 'accentText'> &
   Partial<ThemeTokens>;
 
@@ -45,9 +45,9 @@ export type BaseTokens = Pick<ThemeTokens, 'bg' | 'surface' | 'text' | 'hint' | 
  */
 export type ThemeDecor = 'newyear';
 
-/** Шрифты темы: цифры счёта и записки, заголовки. Подгружаются только когда тема выбрана. */
+/** Шрифты темы: цифры счета и записки, заголовки. Подгружаются только когда тема выбрана. */
 export interface ThemeFonts {
-  /** CSS font-family цифр (`--dn-font-num`): крупный счёт; записка и картинка — если в «Шрифте» оставлен «Системный». */
+  /** CSS font-family цифр (`--dn-font-num`): крупный счет; записка и картинка — если в «Шрифте» оставлен «Системный». */
   num?: string;
   /** CSS font-family заголовков (`--dn-font-head`): названия пар, заголовок экрана. */
   head?: string;
@@ -63,17 +63,17 @@ export interface Theme {
    * с `overTelegram` — поверх них, как «Новогодняя»).
    */
   tokens: ThemeTokens | null;
-  /** Тема поверх цветов Telegram: подправляет токены светлой/тёмной схемы (акценты и т. п.). */
+  /** Тема поверх цветов Telegram: подправляет токены светлой/темной схемы (акценты и т. п.). */
   overTelegram?: (base: ThemeTokens, scheme: 'light' | 'dark') => ThemeTokens;
   /** Превью на экране «Оформление»; чего нет — рисуется текущими токенами. null — целиком текущими. */
   preview: { bg?: string; text?: string; accent?: string } | null;
-  /** Тема показана в списке, но ещё не готова. */
+  /** Тема показана в списке, но еще не готова. */
   comingSoon?: boolean;
   /** Схема темы со своими цветами (для статус-бара и проверки контраста). У тем поверх Telegram — как в Telegram. */
   scheme?: 'light' | 'dark';
   fonts?: ThemeFonts;
   decor?: ThemeDecor;
-  /** Свои CSS-переменные декора (`--dn-decor-*`), например цвета шапочки. Можно свой набор для светлой/тёмной схемы. */
+  /** Свои CSS-переменные декора (`--dn-decor-*`), например цвета шапочки. Можно свой набор для светлой/темной схемы. */
   vars?: Record<string, string> | ((scheme: 'light' | 'dark') => Record<string, string>);
 }
 
@@ -129,12 +129,12 @@ export const TELEGRAM_THEME_ID = 'telegram';
 export const DEFAULT_THEME_ID = TELEGRAM_THEME_ID;
 /**
  * Номер разового сброса темы на тему по умолчанию. Сохранения и облако с меньшим номером (`settings.themeReset`)
- * получают тему по умолчанию один раз; дальше выбор игрока сохраняется. Поднять — сбросить тему всем ещё раз.
+ * получают тему по умолчанию один раз; дальше выбор игрока сохраняется. Поднять — сбросить тему всем еще раз.
  */
 export const THEME_RESET = 1;
 
 /** Заготовка темы из макета: пока только превью. TODO: подобрать полные токены и убрать comingSoon. */
-/** «Новогодняя»: цвета Telegram, акценты — мягкие красный, зелёный, золотой. */
+/** «Новогодняя»: цвета Telegram, акценты — мягкие красный, зеленый, золотой. */
 const newYearTokens = (base: ThemeTokens, scheme: 'light' | 'dark'): ThemeTokens => {
   const dark = scheme === 'dark';
   const accent = dark ? '#e8776c' : '#b23a30';
@@ -148,7 +148,7 @@ const newYearTokens = (base: ThemeTokens, scheme: 'light' | 'dark'): ThemeTokens
     successSoft: mix(base.surface, success, dark ? 0.2 : 0.12),
     warning: dark ? '#e9c463' : '#8a6200',
     warningSoft: mix(base.surface, dark ? '#e9c463' : '#c9a227', dark ? 0.2 : 0.16),
-    // Красный «опасного» чуть глубже, чем у Telegram: мягкая подложка рядом с красным акцентом остаётся читаемой.
+    // Красный «опасного» чуть глубже, чем у Telegram: мягкая подложка рядом с красным акцентом остается читаемой.
     ...(dark ? {} : { danger: '#b0261f', dangerSoft: mix(base.surface, '#b0261f', 0.12) }),
     teamA: accent,
     teamB: dark ? '#5fae74' : '#3d8a52',
@@ -196,7 +196,7 @@ export function withThemeReset<P extends { themeId: string; settings: { themeRes
   return { ...prefs, themeId: DEFAULT_THEME_ID, settings: { ...prefs.settings, themeReset: THEME_RESET } };
 }
 
-/** id для сохранения: удалённые и неготовые темы (например, «Зелёное сукно» — 'felt') читаются как тема по умолчанию. */
+/** id для сохранения: удаленные и неготовые темы (например, «Зеленое сукно» — 'felt') читаются как тема по умолчанию. */
 export function knownThemeId(themeId: unknown): string {
   return activeTheme(typeof themeId === 'string' ? themeId : null).id;
 }
@@ -258,7 +258,7 @@ export function telegramTokens(
   });
 }
 
-/** Токены темы для схемы Telegram (светлой/тёмной) и её themeParams. */
+/** Токены темы для схемы Telegram (светлой/темной) и ее themeParams. */
 export function themeTokens(
   theme: Theme,
   params: Record<string, string | undefined> | undefined,
@@ -269,18 +269,18 @@ export function themeTokens(
   return theme.overTelegram ? theme.overTelegram(base, scheme) : base;
 }
 
-/** Режим светлой/тёмной схемы (Настройки → Оформление): «Авто» — как в Telegram (в браузере — как в системе). */
+/** Режим светлой/темной схемы (Настройки → Оформление): «Авто» — как в Telegram (в браузере — как в системе). */
 export type SchemeMode = 'auto' | 'light' | 'dark';
 export type Scheme = 'light' | 'dark';
 
-/** Порядок в переключателе: Светлая · Тёмная · Авто (как на телефоне). */
+/** Порядок в переключателе: Светлая · Темная · Авто (как на телефоне). */
 export const SCHEME_MODES: { id: SchemeMode; title: string }[] = [
   { id: 'light', title: 'Светлая' },
-  { id: 'dark', title: 'Тёмная' },
+  { id: 'dark', title: 'Темная' },
   { id: 'auto', title: 'Авто' },
 ];
 
-/** Сохранённое значение режима; неизвестное и незаданное — «Авто». */
+/** Сохраненное значение режима; неизвестное и незаданное — «Авто». */
 export function knownSchemeMode(mode: unknown): SchemeMode {
   return mode === 'light' || mode === 'dark' ? mode : 'auto';
 }
@@ -292,8 +292,8 @@ export function resolveScheme(mode: SchemeMode | undefined, systemScheme: Scheme
 }
 
 /**
- * Схема и токены темы с учётом режима. themeParams Telegram берём, только если выбранная схема совпадает со схемой
- * Telegram: иначе (Telegram светлый, а выбрана «Тёмная») — встроенный набор этой схемы, поверх него — акценты темы.
+ * Схема и токены темы с учетом режима. themeParams Telegram берем, только если выбранная схема совпадает со схемой
+ * Telegram: иначе (Telegram светлый, а выбрана «Темная») — встроенный набор этой схемы, поверх него — акценты темы.
  */
 export function resolveTheme(
   theme: Theme,
@@ -320,7 +320,7 @@ const THEME_CLASS = /^theme-/;
 
 /**
  * Применяет тему целиком: токены, переменные декора и шрифтов, классы на <html>, ссылки на шрифты.
- * Всё от прошлой темы (её классы и переменные --dn-decor-* / --dn-font-*) снимается.
+ * Все от прошлой темы (ее классы и переменные --dn-decor-* / --dn-font-*) снимается.
  */
 export function applyTheme(theme: Theme, tokens: ThemeTokens, scheme: 'light' | 'dark'): void {
   applyTokens(tokens);
@@ -376,7 +376,7 @@ export function applyTokens(tokens: ThemeTokens): void {
 
 /**
  * Токены, которые сейчас на экране (их выставил applyTokens), — для рисования вне CSS, например «записки картинкой».
- * Чего нет (тема ещё не применена) — из светлой темы.
+ * Чего нет (тема еще не применена) — из светлой темы.
  */
 export function currentTokens(): ThemeTokens {
   const root = document.documentElement.style;
@@ -388,7 +388,7 @@ export function currentTokens(): ThemeTokens {
   return tokens;
 }
 
-/** Токены светлой и тёмной темы — для превью (например, на экране «Значки в записке»). */
+/** Токены светлой и темной темы — для превью (например, на экране «Значки в записке»). */
 export const PREVIEW_TOKENS: Record<'light' | 'dark', ThemeTokens> = { light: FALLBACK_LIGHT, dark: FALLBACK_DARK };
 
 /** Токены как inline-стиль: CSS-переменные --dn-* действуют только внутри элемента. */

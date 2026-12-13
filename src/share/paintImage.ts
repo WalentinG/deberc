@@ -12,7 +12,7 @@ export interface ImageStyle {
   fonts: Record<FontRole, string>;
 }
 
-/** Сколько ждём загрузки шрифта: дольше нельзя — «Поделиться» должно открыться сразу после нажатия. */
+/** Сколько ждем загрузки шрифта: дольше нельзя — «Поделиться» должно открыться сразу после нажатия. */
 const FONT_WAIT_MS = 800;
 /** Меньше этой доли кегль не уменьшаем — дальше текст обрезается с «…». */
 const MIN_SHRINK = 0.6;
@@ -20,7 +20,7 @@ const MIN_SHRINK = 0.6;
 const fontOf = (item: Pick<TextItem, 'weight' | 'font'>, size: number, style: ImageStyle) =>
   `${item.weight} ${size}px ${style.fonts[item.font]}`;
 
-/** Шрифты из настроек могут быть ещё не загружены (Google Fonts): просим браузер, но долго не ждём. */
+/** Шрифты из настроек могут быть еще не загружены (Google Fonts): просим браузер, но долго не ждем. */
 async function fontsReady(model: ShareImageModel, style: ImageStyle): Promise<void> {
   if (!document.fonts?.load) return;
   const wanted = new Set(
@@ -38,7 +38,7 @@ function drawText(ctx: CanvasRenderingContext2D, item: TextItem, style: ImageSty
   if (width > item.maxWidth) {
     size = Math.max(item.size * MIN_SHRINK, (item.size * item.maxWidth) / width);
     ctx.font = fontOf(item, size, style);
-    // Уменьшили до предела, а всё равно не влезает — обрезаем.
+    // Уменьшили до предела, а все равно не влезает — обрезаем.
     if (ctx.measureText(text).width > item.maxWidth + 0.5) {
       while (text.length > 1 && ctx.measureText(text.trimEnd() + '…').width > item.maxWidth) text = text.slice(0, -1);
       text = text.trimEnd() + '…';
@@ -60,7 +60,7 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-/** Значок SVG → картинка: currentColor — цвет токена, var(--dn-*) — токены темы. Рисуется 2× для чёткости. */
+/** Значок SVG → картинка: currentColor — цвет токена, var(--dn-*) — токены темы. Рисуется 2× для четкости. */
 function svgImage(item: SvgItem, tokens: ThemeTokens): Promise<HTMLImageElement> {
   const markup = item.svg.replace(/var\(--dn-([a-z-]+)\)/g, (_, name: string) => {
     const key = name.replace(/-([a-z])/g, (_m: string, c: string) => c.toUpperCase()) as keyof ThemeTokens;
@@ -154,10 +154,10 @@ function drawItem(ctx: CanvasRenderingContext2D, item: ImageItem, style: ImageSt
   }
 }
 
-/** Рисует модель и отдаёт PNG. Бросает ошибку, если canvas недоступен. */
+/** Рисует модель и отдает PNG. Бросает ошибку, если canvas недоступен. */
 export async function paintShareImage(model: ShareImageModel, style: ImageStyle): Promise<Blob> {
   await fontsReady(model, style);
-  // Значки SVG грузятся как картинки — заранее, чтобы рисовать всё по порядку. Не загрузился — просто без него.
+  // Значки SVG грузятся как картинки — заранее, чтобы рисовать все по порядку. Не загрузился — просто без него.
   const svgItems = model.items.filter((i): i is SvgItem => i.kind === 'svg');
   const loaded = await Promise.all(svgItems.map((i) => svgImage(i, style.tokens).catch(() => null)));
   const svgs = new Map<SvgItem, HTMLImageElement>();

@@ -1,8 +1,8 @@
 import { other, RULE_DEFAULTS, type HandInput, type Rules, type TeamId } from './types';
 
 /**
- * Какая команда сдаёт сдачу с номером handIndex (с нуля), если очередь сдвигается каждую сдачу.
- * В игре 2 на 2 сдача переходит по кругу, а партнёры сидят напротив — значит команды чередуются.
+ * Какая команда сдает сдачу с номером handIndex (с нуля), если очередь сдвигается каждую сдачу.
+ * В игре 2 на 2 сдача переходит по кругу, а партнеры сидят напротив — значит команды чередуются.
  */
 export function dealerOf(firstDealer: TeamId, handIndex: number): TeamId {
   return handIndex % 2 === 0 ? firstDealer : other(firstDealer);
@@ -10,8 +10,8 @@ export function dealerOf(firstDealer: TeamId, handIndex: number): TeamId {
 
 
 /**
- * Кто сдавал каждую сдачу и кто сдаёт следующую.
- * Штраф с пометкой «Пересдача» (`penalty.redeal`) — очередь не сдвигается, сдаёт тот же.
+ * Кто сдавал каждую сдачу и кто сдает следующую.
+ * Штраф с пометкой «Пересдача» (`penalty.redeal`) — очередь не сдвигается, сдает тот же.
  * Старые сдачи без пометки: «только штраф» + правило `penaltyRedeal: 'same'` (по умолчанию) — тот же.
  */
 export function dealers(

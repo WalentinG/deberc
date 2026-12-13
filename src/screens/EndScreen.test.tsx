@@ -4,9 +4,9 @@ import { hands, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, renderApp, screen, store, within } from '../test/ui';
 
-// Конец партии: статистика — по секции на пару (пометки — как в записке), ачивки пары — в её же секции; кубок,
+// Конец партии: статистика — по секции на пару (пометки — как в записке), ачивки пары — в ее же секции; кубок,
 // график партии; вид экрана.
-// Победитель, счёт, кнопки и сами ачивки — в matches.test.tsx.
+// Победитель, счет, кнопки и сами ачивки — в matches.test.tsx.
 
 beforeEach(freshApp);
 
@@ -112,7 +112,7 @@ describe('Конец партии: статистика пар', () => {
     expect(screen.queryByRole('group', { name: /^Ачивки/ })).toBeNull();
   });
 
-  it('ачивки пары — значками внутри её секции, один раз', async () => {
+  it('ачивки пары — значками внутри ее секции, один раз', async () => {
     const user = openEnd({ hands: realistic });
     const ours = within(section('Мы')).getByRole('group', { name: 'Ачивки — Мы' });
     // «Мы» забрали свой висяк из 3-й сдачи; у «Вы» — мягкие «Два болта подряд» (7-я и 8-я сдачи).
@@ -147,7 +147,7 @@ describe('Конец партии: пометки — как в записке',
     expect(section('Вы').querySelector('[data-stat="bait"] .tag--danger')!.textContent).toBe('бэйт');
   });
 
-  it('«Без пометок» — в статистике всё равно словами (иначе непонятно, что считали)', () => {
+  it('«Без пометок» — в статистике все равно словами (иначе непонятно, что считали)', () => {
     setSettings({ markStyle: 'none' });
     openEnd({ hands: realistic });
     expect(terz().querySelector('.tag')!.textContent).toBe('терц');
@@ -160,7 +160,7 @@ describe('Конец партии: пометки — как в записке',
     expect(terz().querySelector('.tag')!.textContent).toBe('терц');
   });
 
-  it('пометки, скрытые в записке, на итогах всё равно видны', () => {
+  it('пометки, скрытые в записке, на итогах все равно видны', () => {
     setSettings({ markStyle: 'line', hiddenMarks: ['terz', 'fifty', 'bella', 'ski', 'penalty'] });
     openEnd({ hands: realistic });
     expect(marks('Мы')).toEqual(['Терцы: ×3', 'Беллы: ×1', 'Штрафы: −100']);
@@ -191,7 +191,7 @@ describe('Конец партии: венок и график', () => {
     expect(wreath.querySelector('.end-wreath__name')!.textContent).toBe('«Мы»');
     expect(within(wreath).getByText('Победа «Мы»').className).toBe('sr-only');
     expect(screen.queryByRole('img', { name: 'Кубок' })).toBeNull();
-    // Очки победителей — в венке, зелёным; проигравшие с очками — под венком.
+    // Очки победителей — в венке, зеленым; проигравшие с очками — под венком.
     expect(screen.getByTestId('end-wreath-total').closest('[data-testid="end-wreath"]')).toBe(wreath);
     expect(wreath.compareDocumentPosition(screen.getByTestId('end-loser')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -212,11 +212,11 @@ describe('Конец партии: венок и график', () => {
     const g = chart()!;
     expect(section('Вы').compareDocumentPosition(g) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(g.querySelectorAll('polyline')).toHaveLength(2);
-    // Линия победителей — зелёная, вторая — приглушённая.
+    // Линия победителей — зеленая, вторая — приглушенная.
     expect(g.querySelector('[data-team="A"]')!.getAttribute('class')).toContain('end-chart__team--success');
     expect(g.querySelector('[data-team="B"]')!.getAttribute('class')).toContain('end-chart__team--hint');
     expect(g.querySelector('[data-chart="target"]')!.textContent).toBe('1001');
-    // Бэйты, висяк, лыжа, штрафы — полосками (3-й бэйт «Вы» — ещё и штраф за бэйты); значков и комбинаций нет.
+    // Бэйты, висяк, лыжа, штрафы — полосками (3-й бэйт «Вы» — еще и штраф за бэйты); значков и комбинаций нет.
     const bands = [...g.querySelectorAll('[data-event]')];
     expect(bands.map((e) => [e.getAttribute('data-hand'), e.getAttribute('data-event'), e.getAttribute('data-owner')])).toEqual([
       ['2', 'bait', 'B'],
@@ -275,7 +275,7 @@ describe('Конец партии: вид экрана', () => {
     const pill = within(top).getByRole('group', { name: 'Действия' });
     expect(within(pill).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Поделиться', 'Посмотреть записку', 'Удалить партию']);
     expect(within(pill).getAllByRole('button').every((b) => b.querySelector('svg') && b.textContent === '')).toBe(true);
-    expect(screen.queryByRole('button', { name: /^Ещё/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Еще/ })).toBeNull();
     expect(footer.contains(button('Посмотреть записку'))).toBe(false);
     expect(screen.getByText('Победа «Мы»').closest('.hero')).toBeTruthy();
     expect(screen.getByTestId('end-wreath-total').textContent).toBe('1019');
@@ -294,24 +294,24 @@ describe('Конец партии: вид экрана', () => {
   });
 });
 
-describe('Конец партии: расчёт', () => {
+describe('Конец партии: расчет', () => {
   // До 301: две сдачи по 162 — 324 : 0, марс.
   const big = hands.made({ cardsA: 162 });
   const openStaked = (options: Parameters<typeof seedMatch>[0] = {}) =>
     openEnd({ rules: rulesWith({ target: 301 }), hands: [big, big], stake: stakeWith(), ...options });
-  const block = () => screen.queryByRole('group', { name: 'Расчёт' });
+  const block = () => screen.queryByRole('group', { name: 'Расчет' });
   /** Строки блока: заголовок, «кто кому», из чего сложилось, сколько с игрока. */
   const lines = () => [...block()!.children].map((n) => n.textContent);
 
-  it('играли без расчёта — блока нет', () => {
+  it('играли без расчета — блока нет', () => {
     openStaked({ stake: undefined });
     expect(screen.getByText('Победа «Мы»')).toBeTruthy();
     expect(block()).toBeNull();
   });
 
-  it('кто кому сколько, из чего сложилось и сколько с игрока; блок — сразу под счётом, перед статистикой', () => {
+  it('кто кому сколько, из чего сложилось и сколько с игрока; блок — сразу под счетом, перед статистикой', () => {
     openStaked();
-    expect(lines()).toEqual(['Расчёт', 'Вы → Мы: 64 грн', 'разница 324 · 1 грн за 10 очков = 32 грн · марс ×2', 'по 32 грн с игрока']);
+    expect(lines()).toEqual(['Расчет', 'Вы → Мы: 64 грн', 'разница 324 · 1 грн за 10 очков = 32 грн · марс ×2', 'по 32 грн с игрока']);
     expect(block()!.compareDocumentPosition(section('Мы')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(document.querySelector('.hero')!.compareDocumentPosition(block()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -319,7 +319,7 @@ describe('Конец партии: расчёт', () => {
   it('победили «Вы» — платят «Мы»', () => {
     const theirs = hands.made({ playing: 'B', cardsA: 0 });
     openStaked({ hands: [theirs, theirs], stake: stakeWith({ perPoints: 1, mars: 'none' }) });
-    expect(lines()).toEqual(['Расчёт', 'Мы → Вы: 324 грн', 'разница 324 · 1 грн за очко = 324 грн', 'по 162 грн с игрока']);
+    expect(lines()).toEqual(['Расчет', 'Мы → Вы: 324 грн', 'разница 324 · 1 грн за очко = 324 грн', 'по 162 грн с игрока']);
   });
 
   it('марс «+ сумма»: доплата видна в строке', () => {
@@ -327,7 +327,7 @@ describe('Конец партии: расчёт', () => {
     expect(lines().slice(1)).toEqual(['Вы → Мы: 182 грн', 'разница 324 · 1 грн за 10 очков = 32 грн · марс +150 грн', 'по 91 грн с игрока']);
   });
 
-  it('без марса доплаты нет; нечётная сумма делится с половинкой', () => {
+  it('без марса доплаты нет; нечетная сумма делится с половинкой', () => {
     // 325 : 200 — разница 125 → 12,5 → 13 грн.
     openStaked({ start: { A: 1, B: 200 } });
     expect(lines().slice(1)).toEqual(['Вы → Мы: 13 грн', 'разница 125 · 1 грн за 10 очков = 13 грн', 'по 6,5 грн с игрока']);
@@ -335,23 +335,23 @@ describe('Конец партии: расчёт', () => {
 
   it('за партию: цена партии, марс ×2 и что получилось; по половине с игрока', () => {
     openStaked({ stake: stakeByMatch() });
-    expect(lines()).toEqual(['Расчёт', 'Вы → Мы: 200 грн', 'за партию 100 грн · марс ×2 = 200 грн', 'по 100 грн с игрока']);
+    expect(lines()).toEqual(['Расчет', 'Вы → Мы: 200 грн', 'за партию 100 грн · марс ×2 = 200 грн', 'по 100 грн с игрока']);
   });
 
   it('за партию без марса: только цена партии', () => {
     // 324 : 200 — не марс.
     openStaked({ stake: stakeByMatch(), start: { A: 0, B: 200 } });
-    expect(lines()).toEqual(['Расчёт', 'Вы → Мы: 100 грн', 'за партию 100 грн', 'по 50 грн с игрока']);
+    expect(lines()).toEqual(['Расчет', 'Вы → Мы: 100 грн', 'за партию 100 грн', 'по 50 грн с игрока']);
   });
 
   it('за партию, без победителя — рассчитываться не за что', () => {
     openStaked({ stake: stakeByMatch(), hands: [hands.made()] });
-    expect(lines()).toEqual(['Расчёт', 'Победителя нет — рассчитываться не за что', '100 грн за партию · марс ×2']);
+    expect(lines()).toEqual(['Расчет', 'Победителя нет — рассчитываться не за что', '100 грн за партию · марс ×2']);
   });
 
   it('партию завершили без победителя — рассчитываться не за что', () => {
     openStaked({ hands: [hands.made()] });
     expect(screen.getByText('Партия завершена')).toBeTruthy();
-    expect(lines()).toEqual(['Расчёт', 'Победителя нет — рассчитываться не за что', '1 грн за 10 очков · марс ×2']);
+    expect(lines()).toEqual(['Расчет', 'Победителя нет — рассчитываться не за что', '1 грн за 10 очков · марс ×2']);
   });
 });

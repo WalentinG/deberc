@@ -8,7 +8,7 @@ import { Screen, TopBar } from '../components/Screen';
 import { useStore } from '../store';
 import { isInTelegram } from '../telegram';
 
-/** Профиль: кто вошёл, режим онлайн/офлайн, выход. Открывается с аватарки на главной и из Настроек → Аккаунт. */
+/** Профиль: кто вошел, режим онлайн/офлайн, выход. Открывается с аватарки на главной и из Настроек → Аккаунт. */
 export function ProfileScreen() {
   const { profile, connection, signIn: signInState } = useAccount();
   const sync = useSync();
@@ -34,7 +34,7 @@ export function ProfileScreen() {
               <div className="profile-card__name">{tr('Вы не вошли')}</div>
               <p className="muted small center">
                 {signInState === 'failed'
-                  ? tr('Не получилось войти — проверьте интернет и попробуйте ещё раз.')
+                  ? tr('Не получилось войти — проверьте интернет и попробуйте еще раз.')
                   : tr('Партии хранятся на этом телефоне. Войдите, чтобы приложение знало, кто вы.')}
               </p>
             </>
@@ -92,7 +92,7 @@ export function ProfileScreen() {
       <p className="muted small center profile-note">
         {connection === 'online'
           ? tr('Партии хранятся на телефоне и синхронизируются между вашими телефонами.')
-          : tr('Без связи приложение работает как обычно — всё сохраняется на телефоне и уйдёт на сервер, когда связь вернётся.')}
+          : tr('Без связи приложение работает как обычно — все сохраняется на телефоне и уйдет на сервер, когда связь вернется.')}
       </p>
 
       <SecondaryButton plain onClick={askSignOut}>

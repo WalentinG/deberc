@@ -18,7 +18,7 @@ describe('записка: строка сдач', () => {
     expect(strokes()).toBe(6);
     expect(document.querySelectorAll('.deal-strokes__round')).toHaveLength(2);
     await user.click(button('Все сдачи · 5'));
-    // Развёрнуто: штрихи остаются, а сдающего не дублируем — он в строке следующей сдачи записки.
+    // Развернуто: штрихи остаются, а сдающего не дублируем — он в строке следующей сдачи записки.
     expect(store().settings.ledgerCollapsed).toBe(false);
     expect(strokes()).toBe(6);
     expect(screen.getByTestId('next-deal').classList.contains('sr-only')).toBe(true);
@@ -43,7 +43,7 @@ describe('записка: строка сдач', () => {
 
   it('настройка «Строка сдач»: первая в «Виде записки», экран с превью, выбор сохраняется', async () => {
     const user = renderApp({ name: 'settings' });
-    const section = [...document.querySelectorAll('.card.list')].find((g) => g.textContent!.includes('Формат счёта'))!;
+    const section = [...document.querySelectorAll('.card.list')].find((g) => g.textContent!.includes('Формат счета'))!;
     expect(section.querySelector('button')!.textContent).toContain('Строка сдач');
     expect(section.querySelector('button')!.textContent).toContain('Со штрихами');
     await user.click(section.querySelector('button')!);

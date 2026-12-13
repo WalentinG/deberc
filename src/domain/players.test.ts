@@ -8,10 +8,10 @@ const match = (createdAt: number, a: [string, string], b: [string, string], user
     teams: { A: { name: 'A', players: a, ...(userIds ? { userIds } : {}) }, B: { name: 'B', players: b } },
   }) as Pick<Match, 'createdAt' | 'teams'>;
 
-describe('knownPlayers — имена из сохранённых партий', () => {
+describe('knownPlayers — имена из сохраненных партий', () => {
   it('последний состав — первым и в порядке мест; дальше — кто играл раньше', () => {
-    const list = knownPlayers([match(1, ['Олег', 'Валик'], ['', '']), match(2, ['Валик', 'Серёга'], ['Дима', 'Костя'])]);
-    expect(list.map((p) => p.name)).toEqual(['Валик', 'Серёга', 'Дима', 'Костя', 'Олег']);
+    const list = knownPlayers([match(1, ['Олег', 'Валик'], ['', '']), match(2, ['Валик', 'Серега'], ['Дима', 'Костя'])]);
+    expect(list.map((p) => p.name)).toEqual(['Валик', 'Серега', 'Дима', 'Костя', 'Олег']);
     expect(list[0]).toMatchObject({ lastPlayedAt: 2, games: 2 });
   });
 

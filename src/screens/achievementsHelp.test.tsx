@@ -48,7 +48,7 @@ describe('справка «Ачивки»', () => {
     expect(document.getElementById('ach-marathon')!.className).toContain('ach-help__item--focus');
   });
 
-  it('по-украински — всё переведено', () => {
+  it('по-украински — все переведено', () => {
     setSettings({ language: 'uk' });
     renderApp({ name: 'helpAchievements' });
     setLang('uk');

@@ -7,12 +7,12 @@ export class SheetPage {
   async expectOpen() {
     await expect(this.page.locator('.score-header')).toBeVisible();
   }
-  /** Счёт в шапке записки. */
+  /** Счет в шапке записки. */
   async expectScore(a: number, b: number) {
     await expect(this.page.locator('.score-card__total')).toHaveText([String(a), String(b)]);
   }
   /**
-   * «Сдача N · сдают X» — жёлтая плашка у истории сдач; итог («партия окончена», «победа …») — вверху записки.
+   * «Сдача N · сдают X» — желтая плашка у истории сдач; итог («партия окончена», «победа …») — вверху записки.
    */
   async expectSubtitle(text: string) {
     if (/^(сдача|роздача) /.test(text)) {
@@ -36,7 +36,7 @@ export class SheetPage {
   get rows(): Locator {
     return this.ledger.locator('button:not(.ledger__row--next)');
   }
-  /** Строка следующей сдачи (колода у сдающих) — «Кто сдаёт следующим», включено по умолчанию. */
+  /** Строка следующей сдачи (колода у сдающих) — «Кто сдает следующим», включено по умолчанию. */
   get nextRow(): Locator {
     return this.ledger.locator('.ledger__row--next');
   }
@@ -87,7 +87,7 @@ export class SheetPage {
   column(team: 0 | 1): Locator {
     return this.ledger.locator(`.lcol--${'AB'[team]}`);
   }
-  /** Строка «начало» — начальный счёт партии, продолженной с бумаги. */
+  /** Строка «начало» — начальный счет партии, продолженной с бумаги. */
   get startRow(): Locator {
     return this.ledger.locator('.ledger__row--start');
   }
@@ -98,7 +98,7 @@ export class SheetPage {
   baitDots(team: 0 | 1): Locator {
     return this.page.locator('.bait-dots').nth(team);
   }
-  /** Неяркая строка под счётом: «Расчёт: 1 грн за 10 очков · марс ×2» (есть, только если играем на интерес). */
+  /** Неяркая строка под счетом: «Расчет: 1 грн за 10 очков · марс ×2» (есть, только если играем на интерес). */
   get stakeLine(): Locator {
     return this.page.getByTestId('stake-line');
   }
@@ -120,9 +120,9 @@ export class SheetPage {
   get actionBar(): Locator {
     return this.page.getByRole('group', { name: L('Действия') });
   }
-  /** Открывает «⋯» — лист с редкими действиями (расчёт, завершить, удалить). */
+  /** Открывает «⋯» — лист с редкими действиями (расчет, завершить, удалить). */
   async openMenu() {
-    await this.actionBar.getByRole('button', { name: L('Ещё'), exact: true }).click();
+    await this.actionBar.getByRole('button', { name: L('Еще'), exact: true }).click();
     await expect(this.menu).toBeVisible();
   }
   get menu(): Locator {
@@ -132,7 +132,7 @@ export class SheetPage {
    * Действие записки — где бы оно ни было: значок в капсуле или пункт открытого листа «⋯».
    * У значка подсказка (hint) — в скрытом описании, поэтому toContainText работает и для него.
    */
-  /** Значок «Настройки партии» вверху записки: правила, кто сдаёт, начальный счёт, расчёт — с пересчётом. */
+  /** Значок «Настройки партии» вверху записки: правила, кто сдает, начальный счет, расчет — с пересчетом. */
   async openMatchSettings() {
     await this.actionBar.getByRole('button', { name: L('Настройки партии'), exact: true }).click();
   }

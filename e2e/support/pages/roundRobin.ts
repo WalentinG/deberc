@@ -3,12 +3,12 @@ import type { Dialogs } from './dialogs';
 import { L } from './text';
 
 /**
- * «Круговая»: создание (имена игроков; цель и расчёт — те же поля, что в NewMatchPage), выбор следующей пары на итогах,
+ * «Круговая»: создание (имена игроков; цель и расчет — те же поля, что в NewMatchPage), выбор следующей пары на итогах,
  * экран круговой (таблица игроков, «кто кому», партии).
  */
 export class RoundRobinPage {
   constructor(private page: Page, private dialogs: Dialogs) {}
-  /** Имена четырёх игроков на экране «Новая круговая». */
+  /** Имена четырех игроков на экране «Новая круговая». */
   async players(names: string[]) {
     for (const [i, name] of names.entries()) await this.page.getByLabel(L(`Игрок ${i + 1}`), { exact: true }).fill(name);
   }
@@ -51,7 +51,7 @@ export class RoundRobinPage {
   get rows(): Locator {
     return this.page.locator('.rr-match');
   }
-  /** Кнопка «Реванш» на итогах (у партии круговой её нет). */
+  /** Кнопка «Реванш» на итогах (у партии круговой ее нет). */
   get rematchButton(): Locator {
     return this.page.getByRole('button', { name: L('Реванш') });
   }

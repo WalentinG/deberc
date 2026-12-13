@@ -7,7 +7,7 @@ import { hands, rulesWith } from '../test/builders';
 import { seedMatch, setSettings } from '../test/store';
 import { button, currentScreen, freshApp, matchById, queryButton, renderApp, screen, store, within } from '../test/ui';
 
-// «Поделиться картинкой». jsdom не рисует canvas, поэтому рисовальщик подменён: отдаёт готовый «PNG».
+// «Поделиться картинкой». jsdom не рисует canvas, поэтому рисовальщик подменен: отдает готовый «PNG».
 // Что именно нарисовано — share/imageModel.test.ts; настоящий canvas — e2e/share-image.spec.ts.
 
 vi.mock('../share/paintImage', () => ({
@@ -49,7 +49,7 @@ const openSheetMenu = async (options: Parameters<typeof seedMatch>[0] = { hands:
   const matchId = seedMatch(options);
   const user = renderApp({ name: 'scoresheet', matchId });
   // «Поделиться» в записке — в «⋯» вверху (значками — «Отменить» и «Настройки»).
-  await user.click(within(screen.getByRole('group', { name: 'Действия' })).getByRole('button', { name: 'Ещё' }));
+  await user.click(within(screen.getByRole('group', { name: 'Действия' })).getByRole('button', { name: 'Еще' }));
   return { matchId, user, item: within(screen.getByRole('dialog', { name: 'Действия' })).getByRole('button', { name: /^Поделиться/ }) };
 };
 
@@ -112,7 +112,7 @@ describe('«Поделиться картинкой» на экране итог
     expect(within(await viewer()).getByText(HINT)).toBeTruthy();
   });
 
-  it('есть «Поделиться», но без файлов (canShare — нет): картинка на экране, share не зовём', async () => {
+  it('есть «Поделиться», но без файлов (canShare — нет): картинка на экране, share не зовем', async () => {
     const { share } = stubShare({ can: false });
     const { user } = openEnd();
     await user.click(button('Поделиться'));
@@ -128,7 +128,7 @@ describe('«Поделиться картинкой» на экране итог
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('«Назад» при открытой картинке сначала закрывает её', async () => {
+  it('«Назад» при открытой картинке сначала закрывает ее', async () => {
     const { user, matchId } = openEnd();
     await user.click(button('Поделиться'));
     await viewer();
@@ -145,12 +145,12 @@ describe('«Поделиться картинкой» из «⋯» вверху 
     void user;
   });
 
-  it('незаконченная партия: текущий счёт; меню закрывается, картинка открывается', async () => {
+  it('незаконченная партия: текущий счет; меню закрывается, картинка открывается', async () => {
     const { user, item, matchId } = await openSheetMenu();
-    expect(item.textContent).toContain('текущий счёт и сдачи');
+    expect(item.textContent).toContain('текущий счет и сдачи');
     await user.click(item);
     const dialog = await viewer();
-    expect((within(dialog).getByRole('img') as HTMLImageElement).alt).toBe('Мы 100 : 224 Вы. Партия идёт');
+    expect((within(dialog).getByRole('img') as HTMLImageElement).alt).toBe('Мы 100 : 224 Вы. Партия идет');
     expect(screen.queryByRole('dialog', { name: 'Действия' })).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: 'Закрыть' }));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });

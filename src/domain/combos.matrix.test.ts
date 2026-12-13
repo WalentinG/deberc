@@ -140,7 +140,7 @@ describe('«за слово», номер игры и диапазон ввод�
     }
   });
 
-  it('ввод итогом совпадает с подсчётом сдачи: raw команды = введённый итог', () => {
+  it('ввод итогом совпадает с подсчетом сдачи: raw команды = введенный итог', () => {
     for (const w of words.filter((x) => x.ski === null)) {
       for (const team of TEAMS) {
         const { min, max } = entryRange(w, team);

@@ -37,7 +37,7 @@ export function Avatar({ profile, size = 40, status }: { profile: Pick<Profile, 
   );
 }
 
-/** Маленький индикатор режима: в сети — зелёная точка, нет связи — жёлтая, офлайн — серая. */
+/** Маленький индикатор режима: в сети — зеленая точка, нет связи — желтая, офлайн — серая. */
 export function ConnectionDot({ connection }: { connection: Connection }) {
   return <span className={`conn-dot conn-dot--${connection}`} data-connection={connection} aria-hidden="true" />;
 }
@@ -52,7 +52,7 @@ export function ConnectionStatus({ connection }: { connection: Connection }) {
   );
 }
 
-/** Несколько маленьких аватарок внахлёст — участники общей партии (на главной). Больше max — «+N». */
+/** Несколько маленьких аватарок внахлест — участники общей партии (на главной). Больше max — «+N». */
 export function AvatarStack({ people, max = 3, size = 22, label }: { people: Pick<Profile, 'id' | 'firstName' | 'lastName' | 'photoUrl'>[]; max?: number; size?: number; label: string }) {
   if (people.length === 0) return null;
   const shown = people.slice(0, max);

@@ -4,15 +4,15 @@ import type { Match, Rules, Stake, TeamId } from './types';
 
 /**
  * «Настройки партии» (из записки): что можно поменять у начатой или законченной партии.
- * Сдачи — события, всё остальное пересчитывается из них, поэтому правка правил или расчёта сразу
- * пересчитывает записку, статистику, ачивки и расчёт. В круговой правила (и цель) одни на всю круговую —
- * их здесь не меняют; расчёт круговой тоже общий — он меняется во всех её партиях.
+ * Сдачи — события, все остальное пересчитывается из них, поэтому правка правил или расчета сразу
+ * пересчитывает записку, статистику, ачивки и расчет. В круговой правила (и цель) одни на всю круговую —
+ * их здесь не меняют; расчет круговой тоже общий — он меняется во всех ее партиях.
  */
 export interface MatchEdit {
   matchId: string;
   rules: Rules;
   firstDealer: TeamId;
-  /** Круговая: кто из четырёх игроков сдаёт первым (индекс в players). */
+  /** Круговая: кто из четырех игроков сдает первым (индекс в players). */
   dealer?: number;
   start: Record<TeamId, number> | null;
   stake: Stake | null;
@@ -45,14 +45,14 @@ export function withEdit(match: Match, edit: MatchEdit): Match {
     stake: edit.stake ? { ...edit.stake } : null,
   };
   if (rr && dealer !== undefined) next.roundRobin = { ...rr, dealer };
-  // Партия игроками: кто сдаёт первым — игрок (его пара — firstDealer); посадку не меняем.
+  // Партия игроками: кто сдает первым — игрок (его пара — firstDealer); посадку не меняем.
   if (!rr && match.seating && edit.dealer !== undefined) {
     next.seating = { ...match.seating, dealer: edit.dealer };
     next.firstDealer = edit.dealer < 2 ? 'A' : 'B';
   }
   if (edit.start && (edit.start.A > 0 || edit.start.B > 0)) next.start = { ...edit.start };
   else delete next.start;
-  // Законченная партия, у которой по новым правилам победителя больше нет, — снова идёт (как после отмены сдачи).
+  // Законченная партия, у которой по новым правилам победителя больше нет, — снова идет (как после отмены сдачи).
   if (match.finishedAt !== null && computeMatch(match).winner !== null && computeMatch(next).winner === null) next.finishedAt = null;
   return next;
 }
@@ -72,8 +72,8 @@ export function editedFields(match: Match, edit: MatchEdit): string[] {
 }
 
 /**
- * Сохраняет правку: партия — с новыми правилами, сдающим, начальным счётом и расчётом;
- * в круговой расчёт меняется во всех её партиях. `now` — отметка изменения (для облака).
+ * Сохраняет правку: партия — с новыми правилами, сдающим, начальным счетом и расчетом;
+ * в круговой расчет меняется во всех ее партиях. `now` — отметка изменения (для облака).
  */
 export function applyMatchEdit(matches: Match[], edit: MatchEdit, now: number): Match[] {
   const match = matches.find((m) => m.id === edit.matchId);

@@ -1,5 +1,5 @@
-// Состояние и действия формы ввода сдачи. Что из введённого получается — чистые функции в handForm.ts;
-// вёрстка — блоки рядом (HandTop, WordBoard, PenaltyPanel, PointsEntry, ResultBox), собирает их HandScreen.
+// Состояние и действия формы ввода сдачи. Что из введенного получается — чистые функции в handForm.ts;
+// верстка — блоки рядом (HandTop, WordBoard, PenaltyPanel, PointsEntry, ResultBox), собирает их HandScreen.
 
 import { useMemo, useState } from 'react';
 import { track } from '../../analytics';
@@ -45,7 +45,7 @@ export function useHandForm(match: Match, handId: string | undefined) {
 
   const [form, setForm] = useState<HandForm>(() => initialForm(init, rules, init ? 'A' : suggestedPlaying(match)));
   const patch = (next: Partial<HandForm>) => setForm((f) => ({ ...f, ...next }));
-  /** Очки ещё прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
+  /** Очки еще прежние (правка сдачи): первая цифра с цифрового блока заменяет их, а не дописывается. */
   const [fresh, setFresh] = useState(() => initialDigits(init) !== '');
   const [hint, setHint] = useState('');
   /** Сдачу заполнили голосом — для аналитики (способ ввода). */
@@ -59,13 +59,13 @@ export function useHandForm(match: Match, handId: string | undefined) {
   /** Как ввели очки (аналитика): голосом, своей клавиатурой, системной; без очков — бэйт, лыжа, штраф-пересдача. */
   const inputMethod: HandInputMethod = voiceUsed ? 'voice' : !needsPoints ? 'none' : showKeypad ? 'keypad' : 'system';
   const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
-  // Счёт до этой сдачи (новая — сейчас; правка — до неё): пока сдача не введена.
+  // Счет до этой сдачи (новая — сейчас; правка — до нее): пока сдача не введена.
   const currentScore = useMemo(() => computeMatch(match), [match]);
-  // Каким станет счёт партии с этой сдачей: итоги, бэйты, «ещё N».
+  // Каким станет счет партии с этой сдачей: итоги, бэйты, «еще N».
   const nextScore = row ? previewState(match, draft, existing?.id) : null;
-  // Счёт вверху: пока сдача не введена — сейчас (при правке — до неё не пересчитываем: показываем как есть), ввели — каким станет.
+  // Счет вверху: пока сдача не введена — сейчас (при правке — до нее не пересчитываем: показываем как есть), ввели — каким станет.
   const shownScore = nextScore ?? currentScore;
-  // Счёт без этой сдачи — от него на полосе прогресса видно, что она даёт: прибавка зелёным, потеря красным.
+  // Счет без этой сдачи — от него на полосе прогресса видно, что она дает: прибавка зеленым, потеря красным.
   const baseScore = useMemo(
     () => (existing ? computeMatch({ ...match, hands: match.hands.filter((h) => h.id !== existing.id) }) : currentScore),
     [match, existing, currentScore],
@@ -104,7 +104,7 @@ export function useHandForm(match: Match, handId: string | undefined) {
     else patch({ mode: 'normal' });
     setHint('');
   };
-  /** Изменили «за слово» — уже введённый итог сдвигаем на разницу (очки в картах те же). */
+  /** Изменили «за слово» — уже введенный итог сдвигаем на разницу (очки в картах те же). */
   const changeWord = (raw: Word) => {
     // У пары с лыжей (ни одной взятки) беллы быть не может: отметили лыжу — белла этой пары снимается.
     const next = raw.ski !== null && raw.bella === raw.ski ? { ...raw, bella: null } : raw;
@@ -143,7 +143,7 @@ export function useHandForm(match: Match, handId: string | undefined) {
   };
   /** «За слово — номером игры»: выбрали игру. */
   const chooseGame = (g: number) => {
-    // Введённое больше новой игры — уже не подходит.
+    // Введенное больше новой игры — уже не подходит.
     patch(entered !== null && entered > g ? { game: g, digits: '' } : { game: g });
   };
 

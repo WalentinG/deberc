@@ -14,7 +14,7 @@ export function useFullscreen(): void {
   useEffect(() => {
     if (!supportsFullscreen()) return;
     // Отступы считаем сами из значений Telegram (а не только из его CSS-переменных) и класс ставим сразу:
-    // приложение может открыться уже развёрнутым, и тогда события «fullscreenChanged» не будет.
+    // приложение может открыться уже развернутым, и тогда события «fullscreenChanged» не будет.
     const applyInsets = () => {
       const root = document.documentElement;
       const on = Boolean(tg?.isFullscreen);

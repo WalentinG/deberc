@@ -1,4 +1,4 @@
-// Идентификаторы аналитики. Ни Telegram id, ни имён: только случайный id устройства и, если вошли на сервер, —
+// Идентификаторы аналитики. Ни Telegram id, ни имен: только случайный id устройства и, если вошли на сервер, —
 // хэш SHA-256 от id с солью-константой (склеить устройства одного человека, не раскрывая id).
 
 export const ANON_ID_KEY = 'dn-anon-id';
@@ -24,7 +24,7 @@ export function uuid4(): string {
   return asUuid(hex(b));
 }
 
-/** UUID v7 (время + случайность) — id сессии: так их ждёт PostHog. */
+/** UUID v7 (время + случайность) — id сессии: так их ждет PostHog. */
 export function uuid7(now = Date.now()): string {
   const b = randomBytes(16);
   let t = now;
@@ -37,7 +37,7 @@ export function uuid7(now = Date.now()): string {
   return asUuid(hex(b));
 }
 
-/** Анонимный id устройства: создаётся один раз и живёт в localStorage. Нет доступа к хранилищу — id на запуск. */
+/** Анонимный id устройства: создается один раз и живет в localStorage. Нет доступа к хранилищу — id на запуск. */
 export function anonId(storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = safeStorage()): string {
   try {
     const have = storage?.getItem(ANON_ID_KEY);

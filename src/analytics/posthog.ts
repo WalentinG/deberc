@@ -1,8 +1,8 @@
 // Адаптер PostHog без зависимостей: HTTP API `POST <host>/batch/` пачками.
-// Почему не posthog-js: ~50 КБ скрипта ради одного вызова, свой autocapture / cookies / recording, которые всё равно
+// Почему не posthog-js: ~50 КБ скрипта ради одного вызова, свой autocapture / cookies / recording, которые все равно
 // выключаем. Здесь — очередь в памяти, отправка пачкой раз в FLUSH_MS или по MAX_BATCH событий, при сворачивании —
 // сразу (fetch keepalive). Нет сети или сервер не ответил — пачка возвращается в очередь (не больше MAX_QUEUE),
-// ошибки глотаются: интерфейс никогда не ждёт аналитику.
+// ошибки глотаются: интерфейс никогда не ждет аналитику.
 
 import type { Adapter, AnalyticsEvent, Context, Props } from './core';
 
@@ -43,7 +43,7 @@ export function postHogAdapter(options: PostHogOptions): Adapter & { queued(): n
     distinct_id: ctx.distinctId,
     $session_id: ctx.sessionId,
     $lib: 'klabor-web',
-    // Не храним IP-адрес как свойство события (страна по GeoIP остаётся, если её не выключили в проекте).
+    // Не храним IP-адрес как свойство события (страна по GeoIP остается, если ее не выключили в проекте).
     $ip: null,
     $time: at / 1000,
   });

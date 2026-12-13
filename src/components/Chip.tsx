@@ -7,13 +7,13 @@ interface ChipProps {
   on?: boolean;
   /** Пунктирная рамка — редкие действия (лыжа, штраф). */
   dashed?: boolean;
-  /** Красная подсветка во включённом состоянии (бэйт, штраф). */
+  /** Красная подсветка во включенном состоянии (бэйт, штраф). */
   danger?: boolean;
-  /** Чип выглядит неактивным, но нажатие всё равно приходит — чтобы показать причину. */
+  /** Чип выглядит неактивным, но нажатие все равно приходит — чтобы показать причину. */
   dimmed?: boolean;
   disabled?: boolean;
   label?: string;
-  /** Значок перед словом (те же значки, что в записке). Слово остаётся. */
+  /** Значок перед словом (те же значки, что в записке). Слово остается. */
   icon?: ReactNode;
   onClick?: () => void;
 }
@@ -30,7 +30,7 @@ export function Chip({ children, on, dashed, danger, dimmed, disabled, label, ic
   );
 }
 
-/** Бэйдж-пилюля: «победа Мы», «идёт», «лыжа −100», «Игра 182». */
+/** Бэйдж-пилюля: «победа Мы», «идет», «лыжа −100», «Игра 182». */
 export function Badge({ children, tone }: { children: ReactNode; tone?: 'accent' | 'warning' | 'plain' | 'outline' }) {
   return <span className={tone ? `badge badge--${tone}` : 'badge'}>{tn(children)}</span>;
 }

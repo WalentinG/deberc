@@ -5,8 +5,8 @@ import type { HandOutcome, Match, TeamId } from '../domain/types';
 import { tr } from '../i18n';
 
 /**
- * Счёт над «Записать» — как карточка партии на главной: у каждой пары имя и бэйты, крупный счёт, полоса до цели, «ещё N».
- * Пока сдача не введена — счёт сейчас, ввели — каким станет. Цифры у обеих пар одинаково чёрные.
+ * Счет над «Записать» — как карточка партии на главной: у каждой пары имя и бэйты, крупный счет, полоса до цели, «еще N».
+ * Пока сдача не введена — счет сейчас, ввели — каким станет. Цифры у обеих пар одинаково черные.
  */
 export function HandScore({
   match,
@@ -24,7 +24,7 @@ export function HandScore({
   const needed = pointsNeeded(state, match.rules.target);
   const players = [...(match.teams.A.players ?? []), ...(match.teams.B.players ?? [])];
   return (
-    <div className={next ? 'card hand-score hand-score--next' : 'card hand-score'} role="status" aria-label={tr('Счёт партии')} data-testid="hand-next-score">
+    <div className={next ? 'card hand-score hand-score--next' : 'card hand-score'} role="status" aria-label={tr('Счет партии')} data-testid="hand-next-score">
       {(['A', 'B'] as const).map((t) => (
         <div key={t} className={leader !== null && leader !== t ? 'hand-score__team hand-score__team--trail' : 'hand-score__team'}>
           <div className="row-flex between">
@@ -36,14 +36,14 @@ export function HandScore({
           </div>
           <b className="hand-score__num">{totals[t]}</b>
           <ProgressBar value={totals[t]} target={match.rules.target} lead={leader === null || leader === t} />
-          <span className="muted small">{state.winner === t ? tr('победа') : needed ? `${tr('ещё')} ${needed[t]}` : '\u00a0'}</span>
+          <span className="muted small">{state.winner === t ? tr('победа') : needed ? `${tr('еще')} ${needed[t]}` : '\u00a0'}</span>
         </div>
       ))}
     </div>
   );
 }
 
-/** Маленькая мягкая плашка у имени играющих: «сыграли» зелёным, «бэйт» красным, «висяк» жёлтым. */
+/** Маленькая мягкая плашка у имени играющих: «сыграли» зеленым, «бэйт» красным, «висяк» желтым. */
 const OUTCOME_CHIPS: Partial<Record<HandOutcome, [tone: string, label: string]>> = {
   made: ['made', 'сыграли'],
   bait: ['bait', 'бэйт'],

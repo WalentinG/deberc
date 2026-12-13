@@ -1,5 +1,5 @@
 // «Поделиться картинкой» — модели и canvas грузятся отдельным файлом при первом нажатии (или в фоне после запуска).
-// Экраны зовут эти обёртки, а не share/shareImage напрямую, — так код картинок не входит в первый файл сборки.
+// Экраны зовут эти обертки, а не share/shareImage напрямую, — так код картинок не входит в первый файл сборки.
 import type { RoundRobinSummary } from '../domain/roundRobin';
 import type { SeriesSummary } from '../domain/series';
 import type { Match } from '../domain/types';

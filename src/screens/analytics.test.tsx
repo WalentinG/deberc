@@ -64,7 +64,7 @@ describe('настройки → setting_changed', () => {
     await user.click(button('Голосовой ввод'));
     await user.click(button('Назад'));
     expect(a.events.length).toBe(before);
-    // Включили снова — отправка идёт, первое событие — само включение.
+    // Включили снова — отправка идет, первое событие — само включение.
     store().go({ name: 'settings' });
     await user.click(await screen.findByRole('button', { name: 'Отправлять анонимную статистику' }));
     expect(a.of('setting_changed')).toEqual([{ key: 'analytics', value: true, from: false }]);
@@ -79,7 +79,7 @@ describe('настройки → setting_changed', () => {
 });
 
 describe('партии и сдачи', () => {
-  it('новая партия → match_created без имён; сдача → hand_recorded; экраны по стеку', async () => {
+  it('новая партия → match_created без имен; сдача → hand_recorded; экраны по стеку', async () => {
     freshApp();
     const a = recordAnalytics();
     const unwatch = watchStore('test-device');
@@ -145,10 +145,10 @@ describe('партии и сдачи', () => {
     const matchId = seedMatch({ hands: [{ cardsA: 100 }] });
     const a = recordAnalytics();
     const user = renderApp({ name: 'scoresheet', matchId });
-    await user.click(button('Ещё'));
+    await user.click(button('Еще'));
     await user.click(button('Удалить партию'));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Удалить' }));
-    expect(a.of('ui_action').map((p) => `${p.surface}:${p.action}`)).toEqual(['bar:Ещё', 'menu:Удалить партию']);
+    expect(a.of('ui_action').map((p) => `${p.surface}:${p.action}`)).toEqual(['bar:Еще', 'menu:Удалить партию']);
     expect(a.of('dialog_answered')).toEqual([{ dialog: 'Удалить партию?', answer: 'ok', screen: 'scoresheet' }]);
     expect(a.of('match_deleted')).toEqual([{ hands: 1, finished: false }]);
   });

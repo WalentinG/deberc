@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 // Экран не гаснет, пока active = true (Screen Wake Lock API). Браузер сам снимает блокировку,
 // когда приложение сворачивают, поэтому при возвращении (visibilitychange) просим снова.
-// Нет API или запрос отклонён — молча ничего не делаем.
+// Нет API или запрос отклонен — молча ничего не делаем.
 
 interface WakeLockSentinelLike {
   release(): Promise<void>;

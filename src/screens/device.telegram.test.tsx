@@ -4,7 +4,7 @@ import { setSettings } from '../test/store';
 import { freshApp, renderApp, screen } from '../test/ui';
 
 // Внутри Telegram 8.0: полноэкранный режим и ярлык на главном экране.
-// Обёртка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
+// Обертка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
 
 const tgStub = vi.hoisted(() => {
   const handlers: Record<string, ((p?: unknown) => void)[]> = {};
@@ -74,7 +74,7 @@ describe('полноэкранный режим (Telegram 8.0)', () => {
     expect(document.documentElement.classList.contains('is-fullscreen')).toBe(false);
   });
 
-  it('открыли уже развёрнутым (без события) — отступ сверху от кнопок Telegram и выреза есть сразу', () => {
+  it('открыли уже развернутым (без события) — отступ сверху от кнопок Telegram и выреза есть сразу', () => {
     tgStub.isFullscreen = true;
     setSettings({ fullscreen: true });
     renderApp({ name: 'home' });
@@ -85,7 +85,7 @@ describe('полноэкранный режим (Telegram 8.0)', () => {
     expect(tgStub.requestFullscreen).not.toHaveBeenCalled();
   });
 
-  it('сохранённая настройка применяется при запуске', () => {
+  it('сохраненная настройка применяется при запуске', () => {
     setSettings({ fullscreen: true });
     renderApp({ name: 'home' });
     expect(tgStub.requestFullscreen).toHaveBeenCalledTimes(1);

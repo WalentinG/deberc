@@ -17,7 +17,7 @@ import { tr } from '../i18n';
 
 const TEAMS = ['A', 'B'] as const;
 
-/** Партия для примера счёта над «Записать»: «Мы» только что сыграли. */
+/** Партия для примера счета над «Записать»: «Мы» только что сыграли. */
 function demoMatch(rules: Rules): Match {
   return {
     id: 'preview',
@@ -40,8 +40,8 @@ export const WORD_INPUTS: { id: WordInput; title: string; hint: string }[] = [
 ];
 
 /**
- * Настройки → «Ввод сдачи»: всё, что настраивает экран ввода сдачи, в одном месте —
- * как вводить «за слово» (комбинациями или номером игры) и «Счёт над «Записать»».
+ * Настройки → «Ввод сдачи»: все, что настраивает экран ввода сдачи, в одном месте —
+ * как вводить «за слово» (комбинациями или номером игры) и «Счет над «Записать»».
  * Как с «Оформлением»: вверху выбор, ниже — живой пример экрана сдачи.
  */
 export function WordInputScreen() {
@@ -50,7 +50,7 @@ export function WordInputScreen() {
   return (
     <Screen>
       <TopBar title={tr('Ввод сдачи')} />
-      {/* Как на всех экранах настроек: вверху «Светлая | Тёмная» и превью, ниже — сами настройки. */}
+      {/* Как на всех экранах настроек: вверху «Светлая | Темная» и превью, ниже — сами настройки. */}
       <PreviewFrame className="word-preview" testId="word-preview" sticky={false}>
         <WordPreview key={mode} mode={mode} />
       </PreviewFrame>
@@ -72,7 +72,7 @@ export function WordInputScreen() {
 }
 
 /**
- * Пример — та же «доска», что в сдаче: две колонки, в шапке выбор играющих (подчёркнут) и «+N»,
+ * Пример — та же «доска», что в сдаче: две колонки, в шапке выбор играющих (подчеркнут) и «+N»,
  * под ней у каждой пары терц / полтина / белла со значками. Номером игры — шапка без чипов и выбор игры.
  */
 function WordPreview({ mode }: { mode: WordInput }) {
@@ -90,7 +90,7 @@ function WordPreview({ mode }: { mode: WordInput }) {
   const demo = computeMatch(demoMatch(rules));
   return (
     <>
-      {/* Как вверху экрана сдачи: счёт пар карточками, нажатие — кто играл (обводка), под счётом «за слово +N». */}
+      {/* Как вверху экрана сдачи: счет пар карточками, нажатие — кто играл (обводка), под счетом «за слово +N». */}
       <div className="hand-top" role="group" aria-label={tr('Кто играл')}>
         {TEAMS.map((t) => {
           const points = wordPoints(word, t);
@@ -112,7 +112,7 @@ function WordPreview({ mode }: { mode: WordInput }) {
               <b className="hand-top__num">{demo.totals[t]}</b>
               <ProgressBar value={demo.totals[t]} target={rules.target} lead={demo.totals[t] >= demo.totals[t === 'A' ? 'B' : 'A']} />
               <span className="hand-top__sub">
-                {mode === 'game' ? `${tr('ещё')} ${rules.target - demo.totals[t]}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
+                {mode === 'game' ? `${tr('еще')} ${rules.target - demo.totals[t]}` : points > 0 ? `${tr('за слово')} +${points}` : tr('за слово —')}
               </span>
             </button>
           );

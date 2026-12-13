@@ -53,7 +53,7 @@ describe('resolveLedgerView: формат × значки × шрифт', () => 
               expect(view.newestFirst, name).toBe(newestFirst ?? false);
               expect(view.dealerStyle, name).toBe(dealerStyle ?? 'off');
               expect(view.align, name).toBe(ledgerAlign ?? 'left');
-              // Эти настройки не зависят от формата и ничего в нём не меняют.
+              // Эти настройки не зависят от формата и ничего в нем не меняют.
               expect(view.format, name).toBe(ledgerFormat);
               expect(view.markStyle, name).toBe(view.paper ? 'words' : markStyle);
             }

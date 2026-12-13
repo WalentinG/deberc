@@ -1,7 +1,7 @@
 // Клиент API сервера (контракт — docs/API.md). Ничего не знает о Telegram, сторе и localStorage:
 // базовый адрес, fetch и таймаут передаются снаружи — так его легко проверить с fetch-заглушкой.
 
-/** Профиль пользователя — как его отдаёт сервер (данные из Telegram). */
+/** Профиль пользователя — как его отдает сервер (данные из Telegram). */
 export interface Profile {
   /** Telegram user id. */
   id: number;
@@ -122,7 +122,7 @@ export interface InvitePreview {
   teams?: [string, string];
   /** Игроки круговой. */
   players?: string[];
-  /** Моя роль сейчас; null — доступа ещё нет. */
+  /** Моя роль сейчас; null — доступа еще нет. */
   myRole: Role | null;
 }
 
@@ -130,7 +130,7 @@ export interface AcceptResult {
   entity: ShareEntity;
   id: string;
   role: Role;
-  /** Всё содержимое сущности (как изменения /v1/sync) — показать сразу. */
+  /** Все содержимое сущности (как изменения /v1/sync) — показать сразу. */
   changes: SyncChange[];
 }
 

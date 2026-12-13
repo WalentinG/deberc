@@ -5,7 +5,7 @@ import { tr } from '../../i18n';
 import { markIcon } from './markIcon';
 import type { HandFormApi } from './useHandForm';
 
-/** Особые случаи: «Бэйт» без подсчёта, «Лыжа», «Штраф». У кого лыжа и штраф — видно значком на карточке пары вверху. */
+/** Особые случаи: «Бэйт» без подсчета, «Лыжа», «Штраф». У кого лыжа и штраф — видно значком на карточке пары вверху. */
 export function SpecialChips({ f, icons }: { match: Match; f: HandFormApi; icons: IconStyle | null }) {
   const { mode } = f.form;
   return (

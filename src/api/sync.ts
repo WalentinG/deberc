@@ -1,12 +1,12 @@
 // Синхронизация партий с сервером: очередь изменений (outbox) в localStorage и фоновый обмен POST /v1/sync.
 // Local-first: сдача всегда сначала пишется в стор (и localStorage), приложение полностью работает без сети;
-// сюда попадают только ключи изменённых записей, а на сервер они уходят, когда есть вход и связь.
-// Без React и без глобальных объектов — всё снаружи передаётся в createSync (подключение — src/api/index.ts).
+// сюда попадают только ключи измененных записей, а на сервер они уходят, когда есть вход и связь.
+// Без React и без глобальных объектов — все снаружи передается в createSync (подключение — src/api/index.ts).
 //
-// Когда идёт обмен: при входе и возврате связи, после записи сдачи (с паузой debounceMs), периодически
+// Когда идет обмен: при входе и возврате связи, после записи сдачи (с паузой debounceMs), периодически
 // (intervalMs), пока приложение открыто, при возврате в приложение и по кнопке «Синхронизировать сейчас».
 //
-// Первый обмен на телефоне (или под другим аккаунтом Telegram): всё, что есть на телефоне, ставится в очередь
+// Первый обмен на телефоне (или под другим аккаунтом Telegram): все, что есть на телефоне, ставится в очередь
 // целиком — так партии, сыгранные до входа, уезжают на сервер. Курсор — с нуля.
 
 import type { Api, SyncChange } from './client';
@@ -29,12 +29,12 @@ type QueuedEntry = OutboxEntry & { rev: number };
 
 /** Что лежит в localStorage под SYNC_KEY. */
 export interface SyncState {
-  /** Чей это курсор и очередь (Telegram id). null — синхронизации на этом телефоне ещё не было. */
+  /** Чей это курсор и очередь (Telegram id). null — синхронизации на этом телефоне еще не было. */
   userId: number | null;
-  /** Курсор сервера: всё до него уже получено. */
+  /** Курсор сервера: все до него уже получено. */
   cursor: string;
   lastSyncAt: number | null;
-  /** Очередь: ключ записи → что отправить. rev растёт при каждой постановке — чтобы не потерять правку во время отправки. */
+  /** Очередь: ключ записи → что отправить. rev растет при каждой постановке — чтобы не потерять правку во время отправки. */
   outbox: Record<string, QueuedEntry>;
   rev: number;
 }
@@ -55,7 +55,7 @@ export function loadSyncState(kv: KeyValue): SyncState {
       };
     }
   } catch {
-    /* мусор — начинаем заново: первая выгрузка отправит всё */
+    /* мусор — начинаем заново: первая выгрузка отправит все */
   }
   return emptyState();
 }
@@ -65,7 +65,7 @@ export interface SyncDeps {
   kv: KeyValue;
   /** Запрос с токеном (Account.call): undefined — не получилось (нет входа, нет связи, 401 без перевхода). */
   call: <T>(fn: (token: string) => Promise<T>) => Promise<T | undefined>;
-  /** Кто вошёл на этом телефоне; null — не вошли. */
+  /** Кто вошел на этом телефоне; null — не вошли. */
   userId: () => number | null;
   /** Есть ли связь с сервером сейчас (режим «в сети»). */
   online: () => boolean;
@@ -82,7 +82,7 @@ export interface SyncDeps {
   liveIntervalMs?: number;
   /** Владельцы пришедших партий (id → Telegram id): чужие партии — общий доступ. */
   noteOwners?: (owners: Record<string, number>) => void;
-  /** Обмен прошёл успешно (после него можно обновить сведения об общем доступе). */
+  /** Обмен прошел успешно (после него можно обновить сведения об общем доступе). */
   afterSync?: () => void;
 }
 
@@ -91,7 +91,7 @@ export interface Sync {
   syncNow(force?: boolean): Promise<boolean>;
   /** Обменяться после паузы (несколько изменений подряд — один обмен). */
   schedule(delayMs?: number): void;
-  /** «Выйти на этом телефоне»: забыть очередь и курсор. Следующий вход снова выгрузит всё. */
+  /** «Выйти на этом телефоне»: забыть очередь и курсор. Следующий вход снова выгрузит все. */
   reset(): void;
   view(): SyncView;
   stop(): void;
@@ -103,7 +103,7 @@ export interface Sync {
   setLive(on: boolean): void;
 }
 
-/** Сверка в живом режиме (открыта общая записка): короткий опрос — просто и надёжно за любым прокси. */
+/** Сверка в живом режиме (открыта общая записка): короткий опрос — просто и надежно за любым прокси. */
 export const SYNC_LIVE_INTERVAL_MS = 3_000;
 
 export function createSync(deps: SyncDeps): Sync {
@@ -120,7 +120,7 @@ export function createSync(deps: SyncDeps): Sync {
     try {
       deps.kv.setItem(SYNC_KEY, JSON.stringify(state));
     } catch {
-      /* нет места — очередь останется в памяти до следующего запуска; первая выгрузка всё равно отправит всё */
+      /* нет места — очередь останется в памяти до следующего запуска; первая выгрузка все равно отправит все */
     }
   };
 
@@ -131,7 +131,7 @@ export function createSync(deps: SyncDeps): Sync {
       enabled: user !== null,
       phase: user === null ? 'idle' : phase,
       lastSyncAt: mine ? state.lastSyncAt : null,
-      // Ещё не выгружались под этим аккаунтом — ждут отправки все партии телефона.
+      // Еще не выгружались под этим аккаунтом — ждут отправки все партии телефона.
       pending: mine ? Object.keys(state.outbox).length : user !== null ? everything(deps.read(), 0).length : 0,
     };
   };
@@ -151,7 +151,7 @@ export function createSync(deps: SyncDeps): Sync {
 
   const unsubscribe = deps.subscribe((next, prev) => {
     if (applying) return; // пришло с сервера — отправлять обратно не нужно
-    // Очередь копим, только если на этом телефоне уже синхронизировались; до первого входа выгрузка отправит всё.
+    // Очередь копим, только если на этом телефоне уже синхронизировались; до первого входа выгрузка отправит все.
     if (state.userId === null) {
       if (deps.userId() !== null) publish();
       return;
@@ -195,7 +195,7 @@ export function createSync(deps: SyncDeps): Sync {
     const user = deps.userId();
     if (user === null) return false;
     if (state.userId !== user) {
-      // Первый обмен на этом телефоне или другой аккаунт: всё локальное — на сервер, курсор с нуля.
+      // Первый обмен на этом телефоне или другой аккаунт: все локальное — на сервер, курсор с нуля.
       state = emptyState(user);
       enqueue(everything(deps.read(), deps.now()));
       save();
@@ -293,7 +293,7 @@ export function createSync(deps: SyncDeps): Sync {
       } finally {
         applying = false;
       }
-      // Неотправленные правки этих партий сервер всё равно не примет.
+      // Неотправленные правки этих партий сервер все равно не примет.
       for (const key of Object.keys(state.outbox)) {
         const e = state.outbox[key]!;
         if (drop.has(e.t === 'm' ? e.id : e.m!)) delete state.outbox[key];

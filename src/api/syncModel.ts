@@ -2,10 +2,10 @@
 // Без React, localStorage и сети (их связывает sync.ts). Контракт — docs/API.md → «Синхронизация».
 //
 // Записи на сервере: партия без сдач (match), каждая сдача отдельно (hand), группа — серия/круговая (group;
-// её создаёт сервер по seriesId / roundRobin.id партии, телефон групп не шлёт). Слияние — по записям,
+// ее создает сервер по seriesId / roundRobin.id партии, телефон групп не шлет). Слияние — по записям,
 // «новее побеждает» по updatedAt; удаление — тоже запись (tombstone).
 //
-// Очередь (outbox) хранит не содержимое, а КЛЮЧИ изменённых записей: что именно отправить, берём из стора
+// Очередь (outbox) хранит не содержимое, а КЛЮЧИ измененных записей: что именно отправить, берем из стора
 // в момент отправки — так уходит самое свежее, а очередь маленькая.
 
 import type { Hand, Match } from '../domain/types';
@@ -19,7 +19,7 @@ export interface OutboxEntry {
   m?: string;
   /** Партию отправить со всеми сдачами. */
   all?: boolean;
-  /** Когда поставили в очередь; для удалённой сдачи — время удаления. */
+  /** Когда поставили в очередь; для удаленной сдачи — время удаления. */
   at: number;
 }
 
@@ -30,7 +30,7 @@ export const entryKey = (e: Pick<OutboxEntry, 't' | 'id' | 'm'>) => (e.t === 'm'
 /** Данные, которые синхронизируются (часть стора). */
 export interface SyncData {
   matches: Match[];
-  /** Удалённые партии: id → когда удалили. */
+  /** Удаленные партии: id → когда удалили. */
   deleted: Record<string, number>;
 }
 
@@ -38,7 +38,7 @@ export interface SyncData {
 export const matchAt = (m: Match): number => m.updatedAt ?? m.createdAt;
 export const handAt = (h: Hand): number => h.updatedAt ?? h.createdAt;
 
-/** Партия для сервера: всё, кроме id, сдач и времени записи. */
+/** Партия для сервера: все, кроме id, сдач и времени записи. */
 export function matchData(m: Match): Record<string, unknown> {
   const { id: _id, hands: _hands, updatedAt: _at, ...rest } = m;
   return rest as Record<string, unknown>;
@@ -50,7 +50,7 @@ const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringif
 
 /**
  * Что поменялось в сторе между двумя состояниями — ключи для очереди. Сравниваем по ссылкам, а при разных
- * ссылках — по содержимому (перечитанный из localStorage стор не должен ставить в очередь всё подряд).
+ * ссылках — по содержимому (перечитанный из localStorage стор не должен ставить в очередь все подряд).
  */
 export function diffData(prev: SyncData, next: SyncData, now: number): OutboxEntry[] {
   if (prev.matches === next.matches && prev.deleted === next.deleted) return [];
@@ -82,7 +82,7 @@ export function diffData(prev: SyncData, next: SyncData, now: number): OutboxEnt
   return out;
 }
 
-/** Всё, что есть на телефоне, — для первой выгрузки на сервер (партии со сдачами и отметки об удалении). */
+/** Все, что есть на телефоне, — для первой выгрузки на сервер (партии со сдачами и отметки об удалении). */
 export function everything(data: SyncData, now: number): OutboxEntry[] {
   const live = new Set(data.matches.map((m) => m.id));
   return [
@@ -104,7 +104,7 @@ export function changesFor(entry: OutboxEntry, data: SyncData, byId?: Map<string
     return [own, ...m.hands.map((h) => handChange(m.id, h))];
   }
   const m = find(entry.m!);
-  if (!m) return []; // партию удалили — её отметка уйдёт своей записью
+  if (!m) return []; // партию удалили — ее отметка уйдет своей записью
   const h = m.hands.find((x) => x.id === entry.id);
   return [h ? handChange(m.id, h) : { type: 'hand', id: entry.id, matchId: m.id, updatedAt: entry.at, deleted: true }];
 }
@@ -123,8 +123,8 @@ export interface ApplyResult extends SyncData {
 
 /**
  * Применяет изменения с сервера к стору, не теряя локальных несинхронизированных правок.
- * По каждой записи: локальное новее — остаётся (и, если его нет в очереди, отправляется снова);
- * равное время — остаётся локальное, если оно ждёт отправки, иначе берём серверное; пришедшее новее — берём его.
+ * По каждой записи: локальное новее — остается (и, если его нет в очереди, отправляется снова);
+ * равное время — остается локальное, если оно ждет отправки, иначе берем серверное; пришедшее новее — берем его.
  * pending — очередь по ключам (entryKey).
  */
 export function applyRemote(data: SyncData, incoming: SyncChange[], pending: ReadonlyMap<string, OutboxEntry>, now: number): ApplyResult {
@@ -169,7 +169,7 @@ export function applyRemote(data: SyncData, incoming: SyncChange[], pending: Rea
     if (!m) continue; // партии нет (удалена здесь) — сдача не нужна
     const key = handKey(m.id, c.id);
     const local = m.hands.find((h) => h.id === c.id);
-    // Сдачу удалили здесь и ещё не отправили: время удаления — в очереди.
+    // Сдачу удалили здесь и еще не отправили: время удаления — в очереди.
     const localAt = local ? handAt(local) : pending.get(key)?.at;
     if (keepLocal(key, localAt, c.updatedAt, { t: 'h', id: c.id, m: m.id, at: now })) continue;
     let hands: Hand[];

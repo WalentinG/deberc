@@ -54,8 +54,8 @@ function useTheme() {
   const [tgTick, setTgTick] = useState(0);
 
   useEffect(() => {
-    // Смена схемы Telegram (или системы в браузере): в «Авто» перекрашиваемся сразу; в «Светлой»/«Тёмной» схема
-    // остаётся выбранной, но цвета шапки Telegram выставляем заново.
+    // Смена схемы Telegram (или системы в браузере): в «Авто» перекрашиваемся сразу; в «Светлой»/«Темной» схема
+    // остается выбранной, но цвета шапки Telegram выставляем заново.
     const bump = () => setTgTick((n) => n + 1);
     tg?.onEvent('themeChanged', bump);
     const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : undefined;
@@ -67,7 +67,7 @@ function useTheme() {
   }, []);
 
   useEffect(() => {
-    // Неготовая тема («скоро») или неизвестный id (например, удалённое «Зелёное сукно») — «Как в Telegram».
+    // Неготовая тема («скоро») или неизвестный id (например, удаленное «Зеленое сукно») — «Как в Telegram».
     const theme = activeTheme(themeId);
     const { scheme, tokens } = resolveTheme(theme, mode, { params: tg?.themeParams, scheme: systemScheme() });
     applyTheme(theme, tokens, scheme);
@@ -97,7 +97,7 @@ function useBackButton() {
 }
 
 export function App() {
-  // Язык ставим до рендера экранов: t() читает его синхронно. key={lang} перерисовывает всё при смене.
+  // Язык ставим до рендера экранов: t() читает его синхронно. key={lang} перерисовывает все при смене.
   const language = useStore((s) => s.settings.language);
   const lang = language ?? detectLang(tg?.initDataUnsafe?.user?.language_code ?? navigator.language);
   setLang(lang);

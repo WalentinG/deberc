@@ -1,5 +1,5 @@
-// Вход и режимы онлайн/офлайн — без React и без глобальных объектов: всё, что нужно снаружи
-// (API, хранилище, Telegram, время, сеть браузера), передаётся в createAccount. Подключение к приложению — src/api/index.ts.
+// Вход и режимы онлайн/офлайн — без React и без глобальных объектов: все, что нужно снаружи
+// (API, хранилище, Telegram, время, сеть браузера), передается в createAccount. Подключение к приложению — src/api/index.ts.
 //
 // Режимы:
 //   offline            — сервера нет, вне Telegram или не вошли: приложение работает только на телефоне, как раньше;
@@ -15,7 +15,7 @@ export type Connection = 'offline' | 'online' | 'online-no-network';
 /** Как прошла последняя попытка войти: idle — не пытались или вошли; signing-in — входим; failed — не получилось. */
 export type SignInState = 'idle' | 'signing-in' | 'failed';
 
-/** То, что видит интерфейс (кладётся в стор приложения). */
+/** То, что видит интерфейс (кладется в стор приложения). */
 export interface AccountView {
   /** Профиль из последнего ответа сервера или из кэша на телефоне. null — не вошли. */
   profile: Profile | null;
@@ -154,7 +154,7 @@ export function createAccount(deps: AccountDeps): Account {
       publish();
       return true;
     } catch (e) {
-      // Старая, но ещё годная сессия (перевход «заранее») остаётся — пользуемся ей дальше.
+      // Старая, но еще годная сессия (перевход «заранее») остается — пользуемся ей дальше.
       signInState = session ? 'idle' : 'failed';
       if (isConnectivityError(e)) markUnreachable();
       else publish();

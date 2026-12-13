@@ -10,10 +10,10 @@ export const klabor: Rules = RULE_PRESETS[0]!.rules;
 
 export const rulesWith = (over: Partial<Rules> = {}): Rules => ({ ...klabor, ...over });
 
-/** Расчёт: 1 грн за 10 очков, марс ×2 — если не сказано иначе. Партии: `match(hands, { stake: stakeWith() })`. */
+/** Расчет: 1 грн за 10 очков, марс ×2 — если не сказано иначе. Партии: `match(hands, { stake: stakeWith() })`. */
 export const stakeWith = (over: Partial<Stake> = {}): Stake => ({ ...DEFAULT_STAKE, ...over });
 
-/** Расчёт «за партию»: 100 грн, марс ×2 — если не сказано иначе. */
+/** Расчет «за партию»: 100 грн, марс ×2 — если не сказано иначе. */
 export const stakeByMatch = (over: Partial<Stake> = {}): Stake => stakeWith({ mode: 'match', matchAmount: 100, ...over });
 
 /** Сдача: играли A, у A 100 в картах, без комбинаций. */
@@ -49,9 +49,9 @@ export const hands = {
   bait: (over: Partial<HandInput> = {}) => ({ playing: 'A', cardsA: 50, ...over }) as Partial<HandInput>,
   /** A играли, 81 : 81 — висяк. */
   hanging: (over: Partial<HandInput> = {}) => ({ playing: 'A', cardsA: 81, ...over }) as Partial<HandInput>,
-  /** Бэйт кнопкой, без подсчёта. */
+  /** Бэйт кнопкой, без подсчета. */
   forcedBait: (over: Partial<HandInput> = {}) => ({ playing: 'A', forcedBait: true, ...over }) as Partial<HandInput>,
-  /** Лыжа у B: A берут всё. */
+  /** Лыжа у B: A берут все. */
   ski: (over: Partial<HandInput> = {}) => ({ playing: 'A', ski: 'B', ...over }) as Partial<HandInput>,
   /** Штраф A −100, пересдача. */
   penalty: (over: Partial<HandInput> = {}) =>

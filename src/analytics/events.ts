@@ -1,6 +1,6 @@
 // Каталог событий аналитики — единый типизированный список. Имена — snake_case.
 // Каждое событие описано в EVENT_DOCS (когда отправляется) и таблицей в docs/ANALYTICS.md (тест сверяет).
-// В свойствах — только перечисления, числа и да/нет: никаких имён команд, игроков, ников и текста.
+// В свойствах — только перечисления, числа и да/нет: никаких имен команд, игроков, ников и текста.
 
 type Team = 'A' | 'B';
 type Empty = Record<string, never>;
@@ -68,7 +68,7 @@ export interface EventProps {
   stake_changed: { on: boolean; mode: 'none' | 'points' | 'match' };
   /** «Настройки партии»: fields — что поменяли через запятую (target, rules, dealer, start, stake). */
   match_settings_changed: { fields: string; finished: boolean; round_robin: boolean };
-  /** «Вернуть сдачу» — стрелка вперёд после «Отменить последнюю сдачу». */
+  /** «Вернуть сдачу» — стрелка вперед после «Отменить последнюю сдачу». */
   hand_redone: { hand_no: number };
 
   // ---- Сдачи ----
@@ -117,9 +117,9 @@ export interface EventProps {
   sync_result: { ok: boolean; manual: boolean };
 
   // ---- Общие действия интерфейса ----
-  /** Значок вверху экрана или пункт меню «⋯». action — подпись (ключ словаря, без имён). */
+  /** Значок вверху экрана или пункт меню «⋯». action — подпись (ключ словаря, без имен). */
   ui_action: { action: string; surface: 'bar' | 'menu'; screen: string };
-  /** Окно подтверждения: что ответили. dialog — заголовок (ключ словаря, без имён). */
+  /** Окно подтверждения: что ответили. dialog — заголовок (ключ словаря, без имен). */
   dialog_answered: { dialog: string; answer: 'ok' | 'cancel' | 'dismiss'; screen: string };
 }
 
@@ -131,7 +131,7 @@ export const EVENT_DOCS: Record<EventName, string> = {
   screen_view: 'смена экрана (стек навигации)',
   error: 'ошибка JS (не больше 5 за запуск, одинаковые — один раз)',
   setting_changed: 'любое изменение настройки (patchSettings), темы, кроме служебных',
-  default_rule_changed: 'сохранили «Правила по умолчанию» — по событию на каждое изменённое правило',
+  default_rule_changed: 'сохранили «Правила по умолчанию» — по событию на каждое измененное правило',
   settings_reset: '«Сбросить настройки»',
   whats_new_opened: 'открыли «Что нового»',
   match_draft_opened: 'открыли «Новую партию» / «Новую круговую» (начало воронки)',
@@ -140,7 +140,7 @@ export const EVENT_DOCS: Record<EventName, string> = {
   match_deleted: 'партия удалена',
   match_reopened: 'законченную партию открыли снова (отменили / удалили сдачу)',
   rematch: '«Реванш» на итогах',
-  stake_changed: 'сохранили расчёт идущей партии',
+  stake_changed: 'сохранили расчет идущей партии',
   match_settings_changed: 'сохранили «Настройки партии» (записка пересчиталась)',
   hand_redone: '«Вернуть сдачу» после отмены',
   hand_recorded: 'записали новую сдачу',

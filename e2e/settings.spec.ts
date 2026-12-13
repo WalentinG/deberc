@@ -3,7 +3,7 @@ import { expect, test, type App } from './support/app';
 
 // Настройки → что меняется в записке и при вводе сдачи.
 
-/** Партия, в которой есть всё, что показывает записка: терц, бэйт, лыжа. Счёт 282 : 124. */
+/** Партия, в которой есть все, что показывает записка: терц, бэйт, лыжа. Счет 282 : 124. */
 const sample = () => match([hands.made({ combos: { A: ['terz'], B: [] } }), hands.bait(), hands.ski()]);
 
 /** Главная → Настройки → строка → выбрать вариант → назад на главную. */
@@ -17,7 +17,7 @@ async function chooseInSettings(app: App, row: string, option: string) {
 }
 
 test.describe('вид записки', () => {
-  test('формат счёта: записка перерисовывается в выбранном формате, счёт тот же', async ({ app }) => {
+  test('формат счета: записка перерисовывается в выбранном формате, счет тот же', async ({ app }) => {
     await app.open({ matches: [sample()] });
     await app.home.continueMatch();
     await expect(app.page.locator('.ledger--stacked')).toBeVisible();
@@ -31,7 +31,7 @@ test.describe('вид записки', () => {
       ['Прибавка над итогом', '.ledger--stacked'],
     ] as const) {
       await test.step(title, async () => {
-        await chooseInSettings(app, 'Формат счёта', title);
+        await chooseInSettings(app, 'Формат счета', title);
         await app.home.continueMatch();
         await expect(app.page.locator(selector)).toBeVisible();
         await app.sheet.expectScore(282, 124);
@@ -57,7 +57,7 @@ test.describe('вид записки', () => {
     await expect(app.sheet.ledger.locator('.tag')).toHaveText(['терц', 'Б1', 'лыжа']);
     await app.back();
 
-    // «Без пометок»: остаётся только номер бэйта.
+    // «Без пометок»: остается только номер бэйта.
     await chooseInSettings(app, 'Значки', 'Без пометок');
     await app.home.continueMatch();
     await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
@@ -87,7 +87,7 @@ test.describe('вид записки', () => {
     await expect(app.sheet.mark('сдавали')).toHaveCount(3);
     await app.sheet.expectScore(282, 124);
 
-    await test.step('новая сдача встаёт наверх, после перезапуска настройки те же', async () => {
+    await test.step('новая сдача встает наверх, после перезапуска настройки те же', async () => {
       await app.playHand('Мы', 100);
       expect(await app.sheet.handOrder()).toEqual([4, 3, 2, 1]);
       await expect(app.sheet.mark('сдавали')).toHaveCount(4);
@@ -106,7 +106,7 @@ test.describe('вид записки', () => {
     });
   });
 
-  test('«Свернуть» историю и «Счёт вверху»: без счёта и со свёрнутой историей видна только последняя сдача', async ({ app }) => {
+  test('«Свернуть» историю и «Счет вверху»: без счета и со свернутой историей видна только последняя сдача', async ({ app }) => {
     await app.open({ matches: [sample()] });
     await app.home.continueMatch();
     await expect(app.page.locator('.score-card')).toHaveCount(2);
@@ -117,7 +117,7 @@ test.describe('вид записки', () => {
     await app.back();
 
     await app.home.openSettings();
-    await app.settings.open('Счёт вверху');
+    await app.settings.open('Счет вверху');
     await app.settings.choose('Не показывать');
     await app.back();
     await app.back();
@@ -128,23 +128,23 @@ test.describe('вид записки', () => {
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
     await app.back();
 
-    // «Крупный»: счёт на весь экран и при развёрнутой истории; «Обычный» не растёт, даже когда она свёрнута.
+    // «Крупный»: счет на весь экран и при развернутой истории; «Обычный» не растет, даже когда она свернута.
     await app.home.openSettings();
-    await app.settings.open('Счёт вверху');
+    await app.settings.open('Счет вверху');
     await app.settings.choose('Крупный');
     await app.back();
     await app.back();
     await app.home.continueMatch();
     await expect(app.page.locator('.score-header--big')).toHaveCount(1);
     expect(await app.sheet.handOrder()).toEqual([1, 2, 3]);
-    // «Крупный» не дёргается: шапка та же, свёрнута история или нет.
+    // «Крупный» не дергается: шапка та же, свернута история или нет.
     const headerBox = await app.page.locator('.score-header').boundingBox();
     await app.page.getByRole('button', { name: 'Свернуть' }).click();
     expect(await app.page.locator('.score-header').boundingBox()).toEqual(headerBox);
     await app.page.getByRole('button', { name: /^Все сдачи/ }).click();
     await app.back();
     await app.home.openSettings();
-    await app.settings.open('Счёт вверху');
+    await app.settings.open('Счет вверху');
     await app.settings.choose('Обычный');
     await app.back();
     await app.back();
@@ -199,7 +199,7 @@ test.describe('вид записки', () => {
 
     await test.step('«Как на бумаге»: обводка — на строке итога, без буквы «с»', async () => {
       await app.home.openSettings();
-      await app.settings.open('Формат счёта');
+      await app.settings.open('Формат счета');
       await app.settings.choose('Как на бумаге');
       await app.back();
       await app.back();
@@ -217,7 +217,7 @@ test.describe('вид записки', () => {
     await app.sheet.expectScore(282, 124);
   });
 
-  test('«Расположение цифр»: слева, зеркально, по центру — на экране «Формат счёта»', async ({ app }) => {
+  test('«Расположение цифр»: слева, зеркально, по центру — на экране «Формат счета»', async ({ app }) => {
     await app.open({ matches: [sample()] });
     for (const [title, cls, second] of [
       ['Зеркально', 'mirror', 'right'],
@@ -236,7 +236,7 @@ test.describe('вид записки', () => {
       await app.back();
     }
     await app.home.openSettings();
-    await app.settings.open('Формат счёта');
+    await app.settings.open('Формат счета');
     await app.settings.align('Слева');
     await app.back();
     await app.back();
@@ -244,7 +244,7 @@ test.describe('вид записки', () => {
     await expect(app.sheet.ledger).toHaveClass(/ledger--align-left/);
   });
 
-  test('цель партии выбирается только в «Новой партии»: в настройках и правилах её нет', async ({ app }) => {
+  test('цель партии выбирается только в «Новой партии»: в настройках и правилах ее нет', async ({ app }) => {
     await app.open();
     await app.home.openSettings();
     await expect(app.page.getByText('Играем до')).toHaveCount(0);
@@ -282,7 +282,7 @@ test.describe('вид записки', () => {
 
   test('бумажные форматы: значки и шрифт не настраиваются, прежний выбор возвращается', async ({ app }) => {
     await app.open({ matches: [sample()], settings: { haptics: true, confirmUndo: false, markStyle: 'fill', ledgerFont: 'mono' } });
-    await chooseInSettings(app, 'Формат счёта', 'Как на бумаге');
+    await chooseInSettings(app, 'Формат счета', 'Как на бумаге');
 
     await app.home.openSettings();
     await expect(app.settings.row('Значки')).toContainText('словами');
@@ -302,7 +302,7 @@ test.describe('вид записки', () => {
     await expect(app.sheet.ledger).toContainText('Б1');
     await app.back();
 
-    await chooseInSettings(app, 'Формат счёта', 'Очки за сдачу');
+    await chooseInSettings(app, 'Формат счета', 'Очки за сдачу');
     await app.home.continueMatch();
     await expect(app.sheet.ledger).toHaveCSS('font-family', /JetBrains Mono/);
     await expect(app.sheet.ledger.getByRole('img', { name: 'бэйт 1' })).toBeVisible();
@@ -310,11 +310,11 @@ test.describe('вид записки', () => {
 
   test('вид записки сохраняется после перезапуска', async ({ app }) => {
     await app.open({ matches: [sample()] });
-    await chooseInSettings(app, 'Формат счёта', 'Символами');
+    await chooseInSettings(app, 'Формат счета', 'Символами');
     await app.restart();
     await app.home.continueMatch();
     await expect(app.page.locator('.ledger--symbols')).toBeVisible();
-    // Строка знаков пары подписана её итогом.
+    // Строка знаков пары подписана ее итогом.
     await expect(app.page.locator('.ledger--symbols').getByRole('group', { name: /^Мы: \d+$/ })).toBeVisible();
   });
 });
@@ -356,14 +356,14 @@ test.describe('оформление', () => {
     await expect(app.page.locator('html')).not.toHaveClass(/theme-newyear/);
   });
 
-  test('сохранённая удалённая тема «Зелёное сукно» открывается как «Как в Telegram»', async ({ app }) => {
+  test('сохраненная удаленная тема «Зеленое сукно» открывается как «Как в Telegram»', async ({ app }) => {
     await app.open({ matches: [sample()], themeId: 'felt' });
     expect(await app.token('--dn-bg')).toBe('#f1f2f6');
     await app.home.openSettings();
     await expect(app.settings.row('Оформление')).toContainText('Как в Telegram');
   });
 
-  test('«Как в Telegram» следует за светлой/тёмной схемой устройства', async ({ app }) => {
+  test('«Как в Telegram» следует за светлой/темной схемой устройства', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'light' });
     await app.open({ themeId: 'telegram' });
     const light = await app.token('--dn-bg');
@@ -375,14 +375,14 @@ test.describe('оформление', () => {
   });
 });
 
-test.describe('оформление: Светлая / Тёмная / Авто', () => {
-  test('«Тёмная» при светлой системе: сразу тёмная, после перезапуска тоже, системная схема не мешает; «Авто» — снова как в системе', async ({ app }) => {
+test.describe('оформление: Светлая / Темная / Авто', () => {
+  test('«Темная» при светлой системе: сразу темная, после перезапуска тоже, системная схема не мешает; «Авто» — снова как в системе', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'light' });
     await app.open({ matches: [sample()] });
     await app.home.openSettings();
     await app.settings.open('Оформление');
     await expect(app.settings.schemeMode('Авто')).toHaveAttribute('aria-pressed', 'true');
-    await app.settings.chooseSchemeMode('Тёмная');
+    await app.settings.chooseSchemeMode('Темная');
     expect(await app.token('--dn-bg')).toBe('#0f0f10');
     await expect(app.page.locator('body')).toHaveCSS('background-color', 'rgb(15, 15, 16)');
 
@@ -390,7 +390,7 @@ test.describe('оформление: Светлая / Тёмная / Авто', 
     expect(await app.token('--dn-bg')).toBe('#0f0f10');
     await app.home.continueMatch();
     await app.sheet.expectScore(282, 124);
-    // Система стала тёмной, потом снова светлой — режим «Тёмная» остаётся.
+    // Система стала темной, потом снова светлой — режим «Темная» остается.
     await app.page.emulateMedia({ colorScheme: 'dark' });
     await app.page.emulateMedia({ colorScheme: 'light' });
     expect(await app.token('--dn-bg')).toBe('#0f0f10');
@@ -405,7 +405,7 @@ test.describe('оформление: Светлая / Тёмная / Авто', 
     await expect.poll(() => app.token('--dn-bg')).toBe('#0f0f10');
   });
 
-  test('«Светлая» при тёмной системе + «Новогодняя»: светлые цвета с праздничным акцентом', async ({ app }) => {
+  test('«Светлая» при темной системе + «Новогодняя»: светлые цвета с праздничным акцентом', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'dark' });
     await app.open({ matches: [sample()] });
     await app.home.openSettings();

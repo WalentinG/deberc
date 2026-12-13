@@ -1,5 +1,5 @@
 // Текст для «Поделиться»: итог партии и (для записки) короткие строки по сдачам.
-// Чистая функция: очки не считает сама, а берёт из computeMatch.
+// Чистая функция: очки не считает сама, а берет из computeMatch.
 
 import { achievementDef, achievements } from './domain/achievements';
 import { computeMatch } from './domain/scoring';
@@ -31,7 +31,7 @@ export function handNotes(row: ScoresheetRow, input: HandInput, teams: Record<Te
  * Пример:
  *   Мы 324 : 0 Вы
  *   Победа «Мы» · 2 сдачи · Клабор до 301
- *   расчёт: Вы → Мы: 64 грн (по 32 грн с игрока)        — если играли на интерес
+ *   расчет: Вы → Мы: 64 грн (по 32 грн с игрока)        — если играли на интерес
  *   Мы: 1 терц, за слово 20
  *   ачивки Мы: Всухую, Инструктор по лыжам
  *
@@ -43,7 +43,7 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
   const { teams, rules } = match;
   const status =
     match.finishedAt === null
-      ? t('Партия идёт')
+      ? t('Партия идет')
       : state.winner
         ? t(`Победа «${teams[state.winner].name}»`)
         : t('Партия завершена');
@@ -51,11 +51,11 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
     `${teams.A.name} ${state.totals.A} : ${state.totals.B} ${teams.B.name}`,
     [status, handsCount(match.hands.length), `${presetName(rules)} ${t('до')} ${rules.target}`].join(' · '),
   ];
-  // Расчёт — сразу под итогом: кто кому сколько должен (только законченная партия с победителем).
+  // Расчет — сразу под итогом: кто кому сколько должен (только законченная партия с победителем).
   const settled = settlement(match, state);
   if (settled && match.stake) {
     const text = settlementText(settled, match.stake, teams);
-    lines.push(`${t('расчёт')}: ${text.main} (${text.perPlayer})`);
+    lines.push(`${t('расчет')}: ${text.main} (${text.perPlayer})`);
   }
   if (state.hanging) lines.push(`${t('висяк')} ${teams[state.hanging.team].name} ${state.hanging.points}`);
   // Статистика — по короткой строке на пару, только для законченной партии (победители первыми):
@@ -65,7 +65,7 @@ export function matchShareText(match: Match, options: ShareOptions = {}): string
     const order = state.winner === 'B' ? (['B', 'A'] as const) : (['A', 'B'] as const);
     for (const team of order) {
       const s = stats.teams[team];
-      // Нули не пишем — текст остаётся коротким; у пары без событий строки нет.
+      // Нули не пишем — текст остается коротким; у пары без событий строки нет.
       const facts = [
         s.baits > 0 ? baitsCount(s.baits) : '',
         s.terzes > 0 ? terzesCount(s.terzes) : '',

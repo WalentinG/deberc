@@ -30,7 +30,7 @@ describe('куски', () => {
 });
 
 describe('encode / decode', () => {
-  it('всё укладывается в ограничения облака: значение ≤ 4096, ключ — [A-Za-z0-9_-]{1,128}', () => {
+  it('все укладывается в ограничения облака: значение ≤ 4096, ключ — [A-Za-z0-9_-]{1,128}', () => {
     const kv = encode(snapshot({ matches: [bigMatch(), match([{}], { id: 'small' })], deleted: { gone: 5 } }));
     expect(Object.keys(kv).filter((k) => k.startsWith('m_big_')).length).toBeGreaterThan(1);
     for (const [key, value] of Object.entries(kv)) {
@@ -41,7 +41,7 @@ describe('encode / decode', () => {
     expect(CHUNK_SIZE).toBeLessThan(4090);
   });
 
-  it('расчёт «за партию» уходит в облако и возвращается как есть; старый, без способа, — тоже без изменений', () => {
+  it('расчет «за партию» уходит в облако и возвращается как есть; старый, без способа, — тоже без изменений', () => {
     const fixed = stakeByMatch({ matchAmount: 250, mars: 'bonus', marsBonus: 50 });
     const old = { amount: 1, perPoints: 10, mars: 'double' as const, marsBonus: 100, currency: 'грн' };
     const s = snapshot({
@@ -56,7 +56,7 @@ describe('encode / decode', () => {
     expect(back.prefs!.settings.lastStake).toEqual(fixed);
   });
 
-  it('расчёт партии и последний расчёт из настроек уходят в облако и возвращаются как есть', () => {
+  it('расчет партии и последний расчет из настроек уходят в облако и возвращаются как есть', () => {
     const stake = stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 });
     const s = snapshot({ matches: [match([{}], { id: 'staked', stake })], prefs: { ...prefs, settings: { ...prefs.settings, lastStake: stake } } });
     const back = decode(encode(s)).snapshot;
@@ -71,7 +71,7 @@ describe('encode / decode', () => {
     expect(back.find((m) => m.id === 'b')!.seriesId).toBeUndefined();
   });
 
-  it('туда и обратно: партии, удалённые, настройки', () => {
+  it('туда и обратно: партии, удаленные, настройки', () => {
     const s = snapshot({ matches: [bigMatch(), match([{}], { id: 'small' })], deleted: { gone: 5 }, prefsAt: 7 });
     const { snapshot: back, understood } = decode(encode(s));
     expect(back.matches).toEqual(s.matches);
@@ -81,7 +81,7 @@ describe('encode / decode', () => {
     expect(understood).toEqual(encode(s));
   });
 
-  it('партия с id, который не годится в ключ, в облако не уходит (остаётся локально)', () => {
+  it('партия с id, который не годится в ключ, в облако не уходит (остается локально)', () => {
     const kv = encode(snapshot({ matches: [match([], { id: 'плохой id' })] }));
     expect(Object.keys(kv)).toEqual(['s_0']);
   });
@@ -128,7 +128,7 @@ describe('diff', () => {
     expect(d.remove.every((k) => /^m_big_[1-9]/.test(k))).toBe(true);
   });
 
-  it('удалённая партия: её ключ заменяется отметкой об удалении', () => {
+  it('удаленная партия: ее ключ заменяется отметкой об удалении', () => {
     const before = encode(snapshot({ matches: [match([{}], { id: 'a' })] }));
     const after = encode(snapshot({ deleted: { a: 123 } }));
     expect(diff(before, after)).toEqual({ set: [['m_a_0', '1|{"d":123}']], remove: [] });

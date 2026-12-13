@@ -50,7 +50,7 @@ describe('«Похоже на лыжу»: все очки в картах у о�
     expect([...document.querySelectorAll('.score-card__total')].map((n) => n.textContent)).toEqual(['-100', '162']);
   });
 
-  it('нажали мимо окна — ничего не записано, остаёмся на вводе', async () => {
+  it('нажали мимо окна — ничего не записано, остаемся на вводе', async () => {
     const { user, matchId, saved } = openHand();
     await user.type(points(), '162');
     await user.click(saveButton());
@@ -90,7 +90,7 @@ describe('«Похоже на лыжу»: все очки в картах у о�
   });
 });
 
-describe('режим «Бэйт» (кнопкой, без подсчёта)', () => {
+describe('режим «Бэйт» (кнопкой, без подсчета)', () => {
   it('очки не нужны, соперникам вся игра; повторное нажатие возвращает обычный ввод', async () => {
     const { user, saved } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
@@ -117,7 +117,7 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     await user.click(chip('Бэйт'));
     expect(chip('Лыжа').disabled).toBe(false);
     await user.click(chip('Лыжа'));
-    // Не по кругу «Мы → Вы», а сразу у получивших бэйт: значок лыжи рядом с плашкой «бэйт», плашка остаётся.
+    // Не по кругу «Мы → Вы», а сразу у получивших бэйт: значок лыжи рядом с плашкой «бэйт», плашка остается.
     expect(isOn(chip('Лыжа'))).toBe(true);
     expect(top('Мы').querySelector('.hand-top__mark--ski')).toBeTruthy();
     expect(top('Мы').querySelector('.outcome-chip--bait')).toBeTruthy();
@@ -212,9 +212,9 @@ describe('режим «Штраф»', () => {
     const { user, saved } = openHand(rulesWith({ manualPenalty: 150 }));
     await user.click(chip('Штраф'));
     expect(group('Размер штрафа').getByText('−150')).toBeTruthy();
-    // Оба тумблера по умолчанию выключены: сдача не пишется, сдаёт следующий.
+    // Оба тумблера по умолчанию выключены: сдача не пишется, сдает следующий.
     expect(toggleOn('Записать сдачу')).toBe(false);
-    expect(toggleOn('Пересдаёт тот же')).toBe(false);
+    expect(toggleOn('Пересдает тот же')).toBe(false);
     expect(screen.queryByLabelText('Очки команды Мы')).toBeNull();
 
     // Кому штраф — нажатиями: сначала игравшим (значок на их карточке), потом их соперникам.
@@ -229,15 +229,15 @@ describe('режим «Штраф»', () => {
     expect(screen.queryByRole('group', { name: 'Кому штраф' })).toBeNull();
     await user.click(group('Размер штрафа').getByRole('button', { name: 'Больше' }));
     expect(title()).toBe('Штраф Вы −200 · пересдача');
-    expect(line()).toBe('счёт 0 : -200');
+    expect(line()).toBe('счет 0 : -200');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ penalty: { team: 'B', points: 200, withScore: false, redeal: false } });
   });
 
-  it('«Пересдаёт тот же» сохраняется в сдачу', async () => {
+  it('«Пересдает тот же» сохраняется в сдачу', async () => {
     const { user, saved } = openHand();
     await user.click(chip('Штраф'));
-    await user.click(toggle('Пересдаёт тот же'));
+    await user.click(toggle('Пересдает тот же'));
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ penalty: { withScore: false, redeal: true } });
   });
@@ -251,7 +251,7 @@ describe('режим «Штраф»', () => {
     expect(isOn(chip('Лыжа'))).toBe(false);
     expect(title()).toBe('Штраф Мы −100 · пересдача');
     expect(result()).not.toContain('Вы −100');
-    expect(line()).toBe('счёт -100 : 0');
+    expect(line()).toBe('счет -100 : 0');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ ski: null, penalty: { team: 'A', points: 100, withScore: false } });
   });
@@ -317,7 +317,7 @@ describe('досрочного закрытия «Партия!» нет', () =>
 });
 
 describe('переключение режимов', () => {
-  it('режимы взаимоисключающие: включён всегда один', async () => {
+  it('режимы взаимоисключающие: включен всегда один', async () => {
     const { user } = openHand();
     // Чипы особых случаев — с пунктирной рамкой.
     const active = () => [...document.querySelectorAll('.chip--dashed[aria-pressed="true"]')].map((c) => c.textContent);

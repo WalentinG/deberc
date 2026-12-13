@@ -2,7 +2,7 @@ import { expect, test, type App } from './support/app';
 
 // Правила партии меняют ввод сдачи. Каждое правило проверяем в обе стороны: выключено и включено.
 
-/** Новая партия с правилами, изменёнными на экране «Правила игры». */
+/** Новая партия с правилами, измененными на экране «Правила игры». */
 async function matchWithRules(app: App, change: (app: App) => Promise<void>) {
   await app.open();
   await app.startMatch(async () => {
@@ -53,14 +53,14 @@ test.describe('досрочного закрытия «Партия!» нет', 
   });
 });
 
-test.describe('штраф: «Записать сдачу» и «Пересдаёт тот же» — в самой сдаче', () => {
+test.describe('штраф: «Записать сдачу» и «Пересдает тот же» — в самой сдаче', () => {
   test('по умолчанию оба выключены: сдача не пишется, только штраф', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
     await app.hand.tap('Штраф');
     await expect(app.hand.penaltyToggle('Записать сдачу')).toHaveAttribute('aria-pressed', 'false');
-    await expect(app.hand.penaltyToggle('Пересдаёт тот же')).toHaveAttribute('aria-pressed', 'false');
+    await expect(app.hand.penaltyToggle('Пересдает тот же')).toHaveAttribute('aria-pressed', 'false');
     await expect(app.hand.pointsInput).toBeHidden();
     await app.hand.save();
     await app.sheet.expectScore(-100, 0);
@@ -81,18 +81,18 @@ test.describe('штраф: «Записать сдачу» и «Пересдаё
     await app.sheet.expectScore(100, -38);
   });
 
-  /** Сдача 1 (сдают Мы) → штраф на сдаче 2 (сдают Вы) → кто сдаёт дальше? */
+  /** Сдача 1 (сдают Мы) → штраф на сдаче 2 (сдают Вы) → кто сдает дальше? */
   async function playUntilPenalty(app: App, sameDealer: boolean) {
     await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
     await app.playHand('Мы', 100);
     await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
     await app.sheet.addHand();
     await app.hand.tap('Штраф');
-    if (sameDealer) await app.hand.penaltyOption('Пересдаёт тот же');
+    if (sameDealer) await app.hand.penaltyOption('Пересдает тот же');
     await app.hand.save();
   }
 
-  test('без пересдачи (по умолчанию): сдаёт следующий; отмена возвращает очередь', async ({ app }) => {
+  test('без пересдачи (по умолчанию): сдает следующий; отмена возвращает очередь', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await playUntilPenalty(app, false);
@@ -101,7 +101,7 @@ test.describe('штраф: «Записать сдачу» и «Пересдаё
     await app.sheet.expectSubtitle('сдача 2 · сдают Вы');
   });
 
-  test('«Пересдаёт тот же»: после штрафа сдают те же', async ({ app }) => {
+  test('«Пересдает тот же»: после штрафа сдают те же', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await playUntilPenalty(app, true);
@@ -131,7 +131,7 @@ test.describe('бэйт и лыжа вместе', () => {
     await expect(app.hand.mark('Вы', 'ski')).toBeVisible();
     await expect(app.hand.special('Бэйт')).toHaveText('Бэйт');
     await expect(app.hand.readOnlyPoints('Мы')).toHaveText('162');
-    // Второе нажатие снимает лыжу, а не отдаёт её соперникам.
+    // Второе нажатие снимает лыжу, а не отдает ее соперникам.
     await app.hand.tap('Лыжа');
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа');
     await app.hand.tap('Лыжа');
@@ -143,7 +143,7 @@ test.describe('бэйт и лыжа вместе', () => {
     await expect(app.sheet.baitDots(1)).toHaveAccessibleName('Бэйтов: 1 из 3');
   });
 
-  test('штраф-пересдача: лыжа недоступна и штраф за неё не снимается', async ({ app }) => {
+  test('штраф-пересдача: лыжа недоступна и штраф за нее не снимается', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
@@ -152,7 +152,7 @@ test.describe('бэйт и лыжа вместе', () => {
     await app.hand.tap('Штраф');
     await expect(app.hand.special('Лыжа')).toBeDisabled();
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа');
-    await expect(app.hand.resultLine).toHaveText('счёт -100 : 0');
+    await expect(app.hand.resultLine).toHaveText('счет -100 : 0');
     await app.hand.save();
     await app.sheet.expectScore(-100, 0);
     await expect(app.sheet.mark('лыжа')).toHaveCount(0);
@@ -268,7 +268,7 @@ test.describe('правила по умолчанию (Настройки)', () 
   });
 });
 
-test.describe('ввод сдачи: умолчания и авто-пересчёт', () => {
+test.describe('ввод сдачи: умолчания и авто-пересчет', () => {
   test('«Кто играл» по умолчанию — сдающая пара: сдача 1 — Мы, сдача 2 — Вы', async ({ app }) => {
     await app.open();
     await app.startMatch();
@@ -307,7 +307,7 @@ test.describe('ввод сдачи: умолчания и авто-пересч�
     await expect(app.hand.resultLine).toContainText('140 : 62 →');
     await app.hand.removeCombo('Мы', 'Терц');
     await expect(app.hand.pointsInput).toHaveValue('120');
-    // «За слово» соперников своё число не меняет.
+    // «За слово» соперников свое число не меняет.
     await app.hand.combo('Вы', 'Полтина');
     await expect(app.hand.pointsInput).toHaveValue('120');
     await expect(app.hand.resultLine).toContainText('120 : 112 →');
@@ -315,7 +315,7 @@ test.describe('ввод сдачи: умолчания и авто-пересч�
     await app.sheet.expectScore(120, 112);
   });
 
-  test('лыжу включили и сняли — введённые очки те же', async ({ app }) => {
+  test('лыжу включили и сняли — введенные очки те же', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
@@ -329,7 +329,7 @@ test.describe('ввод сдачи: умолчания и авто-пересч�
 });
 
 test.describe('ограничения ввода', () => {
-  test('очки вне диапазона ввести нельзя; комбинации только одной команде и не больше четырёх', async ({ app }) => {
+  test('очки вне диапазона ввести нельзя; комбинации только одной команде и не больше четырех', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.sheet.addHand();
@@ -341,7 +341,7 @@ test.describe('ограничения ввода', () => {
     await expect(app.hand.hint).toHaveText('Больше 162 не бывает: 162 в картах + 0 за слово');
 
     await app.hand.combo('Мы', 'Терц');
-    // Введённые 16 выросли на терц.
+    // Введенные 16 выросли на терц.
     await expect(app.hand.pointsInput).toHaveValue('36');
     await app.hand.combo('Вы', 'Полтина');
     await expect(app.hand.hint).toHaveText('Комбинации уже записаны соперникам');

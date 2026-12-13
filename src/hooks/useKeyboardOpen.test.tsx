@@ -51,7 +51,7 @@ describe('клавиатура телефона (useKeyboardOpen)', () => {
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
   });
 
-  it('«Готово» (Enter) на клавиатуре убирает её', () => {
+  it('«Готово» (Enter) на клавиатуре убирает ее', () => {
     vi.useFakeTimers();
     const { getByLabelText } = render(<Form />);
     const input = getByLabelText('очки');

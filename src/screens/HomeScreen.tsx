@@ -30,12 +30,12 @@ export function HomeScreen() {
   const matches = useStore((s) => s.matches);
   const go = useStore((s) => s.go);
   const startDraft = useStore((s) => s.startDraft);
-  // Потянули вниз в самом верху — перечитываем сохранённое и облако Telegram.
+  // Потянули вниз в самом верху — перечитываем сохраненное и облако Telegram.
   const pull = usePullToRefresh(refreshData);
   const startRoundRobinDraft = useStore((s) => s.startRoundRobinDraft);
 
-  // Текущая — последняя партия, с которой что-то делали, если она ещё идёт.
-  // Если последней закончили другую — незаконченные остаются в списке «Ещё не закончены».
+  // Текущая — последняя партия, с которой что-то делали, если она еще идет.
+  // Если последней закончили другую — незаконченные остаются в списке «Еще не закончены».
   const unfinished = matches.filter((m) => m.finishedAt === null);
   const latest = [...matches].sort((a, b) => lastActivity(b) - lastActivity(a))[0];
   const current = latest && latest.finishedAt === null ? latest : undefined;
@@ -175,7 +175,7 @@ function CurrentMatchCard({
           <span className="live-dot" aria-hidden="true" />
           {state.winner
             ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
-            : `${tr('Идёт')} · ${tr(dealerPlayer ? `сдача ${match.hands.length + 1} · сдает ${dealerPlayer}` : `сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
+            : `${tr('Идет')} · ${tr(dealerPlayer ? `сдача ${match.hands.length + 1} · сдает ${dealerPlayer}` : `сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
         </span>
         {others.length > 0 && <SharedAvatars matchId={match.id} />}
         <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />
@@ -193,7 +193,7 @@ function CurrentMatchCard({
               <ProgressBar value={state.totals[t]} target={rules.target} lead={leader === null || leader === t} />
               {needed && (
                 <div className="muted small">
-                  {tr('ещё')} {needed[t]}
+                  {tr('еще')} {needed[t]}
                 </div>
               )}
             </div>
@@ -210,9 +210,9 @@ function CurrentMatchCard({
 }
 
 /**
- * Партия в «Недавних» и «На паузе» на главной: дата, аватарки первой пары, счёт, аватарки второй пары.
- * У победителя — золотой ободок и жирный счёт, проигравшие — серым; у незаконченной — оба счёта обычные.
- * Нажатие открывает записку, а законченную партию — её итоги.
+ * Партия в «Недавних» и «На паузе» на главной: дата, аватарки первой пары, счет, аватарки второй пары.
+ * У победителя — золотой ободок и жирный счет, проигравшие — серым; у незаконченной — оба счета обычные.
+ * Нажатие открывает записку, а законченную партию — ее итоги.
  */
 export function MatchRow({ match }: { match: Match }) {
   const go = useStore((s) => s.go);

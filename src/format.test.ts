@@ -5,7 +5,7 @@ import { setLang } from './i18n';
 import { baitsCount, bellasCount, duration, handsCount, money, plural, terzesCount, presetName, ruleChips, settlementText, shortDate, dayMonth, stakeSummary } from './format';
 import { hands, klabor, match, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 
-describe('счётчики статистики', () => {
+describe('счетчики статистики', () => {
   it('бэйты, терцы и беллы склоняются', () => {
     expect([1, 2, 5, 11, 21].map(baitsCount)).toEqual(['1 бэйт', '2 бэйта', '5 бэйтов', '11 бэйтов', '21 бэйт']);
     expect([1, 3, 5, 12].map(terzesCount)).toEqual(['1 терц', '3 терца', '5 терцев', '12 терцев']);
@@ -68,7 +68,7 @@ describe('описание правил', () => {
     expect(presetName(rules)).toBe(title);
   });
 
-  it('изменённые штрафы — «Свои»; цель и переключатели на имя не влияют', () => {
+  it('измененные штрафы — «Свои»; цель и переключатели на имя не влияют', () => {
     expect(presetName(rulesWith({ baitPenalty: 50 }))).toBe('Свои');
     expect(presetName(rulesWith({ baitPenaltyFrom: 2 }))).toBe('Свои');
     expect(presetName(rulesWith({ skiPenalty: 0 }))).toBe('Свои');
@@ -81,7 +81,7 @@ describe('описание правил', () => {
   });
 });
 
-describe('расчёт словами', () => {
+describe('расчет словами', () => {
   it('одной строкой: ставка, за сколько очков, марс', () => {
     expect(stakeSummary(stakeWith())).toBe('1 грн за 10 очков · марс ×2');
     expect(stakeSummary(stakeWith({ amount: 2, perPoints: 1, mars: 'none' }))).toBe('2 грн за очко · без марса');
@@ -107,7 +107,7 @@ describe('расчёт словами', () => {
     };
     expect(text()).toEqual({ main: 'Вы → Мы: 64 грн', breakdown: 'разница 324 · 1 грн за 10 очков = 32 грн · марс ×2', perPlayer: 'по 32 грн с игрока' });
     expect(text(stakeWith({ mars: 'bonus', marsBonus: 150 })).breakdown).toBe('разница 324 · 1 грн за 10 очков = 32 грн · марс +150 грн');
-    // Марс был, но расчёт его не учитывает — и в строке его нет. Без марса — тоже.
+    // Марс был, но расчет его не учитывает — и в строке его нет. Без марса — тоже.
     expect(text(stakeWith({ mars: 'none' })).breakdown).toBe('разница 324 · 1 грн за 10 очков = 32 грн');
     expect(text(stakeWith(), { A: 1, B: 200 })).toEqual({ main: 'Вы → Мы: 13 грн', breakdown: 'разница 125 · 1 грн за 10 очков = 13 грн', perPlayer: 'по 6,5 грн с игрока' });
   });

@@ -2,14 +2,14 @@ import { useMemo } from 'react';
 import { encodeQr } from '../share/qr';
 
 /**
- * QR-код ссылки (SVG). Цвета — токены темы, но сканерам нужен контраст «тёмное на светлом»: в светлой схеме —
- * текст на карточке, в тёмной — наоборот, фон на цвете текста (класс qr--dark).
+ * QR-код ссылки (SVG). Цвета — токены темы, но сканерам нужен контраст «темное на светлом»: в светлой схеме —
+ * текст на карточке, в темной — наоборот, фон на цвете текста (класс qr--dark).
  */
 export function QrCode({ text, size = 220, label }: { text: string; size?: number; label: string }) {
   const qr = useMemo(() => encodeQr(text), [text]);
   const quiet = 4;
   const n = qr.size + quiet * 2;
-  // Один path на все тёмные модули — лёгкий SVG.
+  // Один path на все темные модули — легкий SVG.
   const d = useMemo(() => {
     let out = '';
     qr.modules.forEach((row, y) => row.forEach((dark, x) => dark && (out += `M${x + quiet} ${y + quiet}h1v1h-1z`)));

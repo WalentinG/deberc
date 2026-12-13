@@ -69,7 +69,7 @@ describe('статистика серии: пары суммой по всем �
   const g4 = game('g4', 4, [], ['Мы', 'Вы'], false);
   const stats = (list = [g1, g2, g3, g4]) => seriesStats(seriesSummary(list, 's', NOW, undefined, null)!);
 
-  it('пары — по названию, а не стороне: счётчики, пометки, «за слово», лидер серии', () => {
+  it('пары — по названию, а не стороне: счетчики, пометки, «за слово», лидер серии', () => {
     const [ours, theirsTeam] = stats();
     expect(ours).toMatchObject({ pair: 0, name: 'Мы', winner: true, played: { made: 4, of: 4, text: '4 из 4' }, wordPoints: 40 });
     expect(ours!.marks.map((m) => `${m.label}: ${m.value}`)).toEqual(['Терцы: ×1', 'Беллы: ×1']);
@@ -94,20 +94,20 @@ describe('статистика серии: пары суммой по всем �
   });
 
   it('«Неудержимые» — пара выиграла 3 партии серии подряд: в статистике серии и в итогах той партии', () => {
-    // «Мы» выигрывают 1-ю, 2-ю (пересели) и 3-ю партии; 4-я ещё идёт.
+    // «Мы» выигрывают 1-ю, 2-ю (пересели) и 3-ю партии; 4-я еще идет.
     const g2Ours = game('g2', 2, [hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })], ['Вы', 'Мы']);
     const list = [g1, g2Ours, g3, g4];
     const [ours, theirsTeam] = stats(list);
     expect(ours!.achievements.map((a) => [a.id, a.count])).toContainEqual(['unstoppable', 1]);
     expect(theirsTeam!.achievements.map((a) => a.id)).not.toContain('unstoppable');
-    // В итогах 3-й партии — у «Мы»; во 2-й ещё нет.
+    // В итогах 3-й партии — у «Мы»; во 2-й еще нет.
     expect(endSummary(g3, list, NOW).teams.find((t) => t.name === 'Мы')!.achievements.map((a) => a.id)).toContain('unstoppable');
     expect(endSummary(g2Ours, list, NOW).teams.find((t) => t.name === 'Мы')!.achievements.map((a) => a.id)).not.toContain('unstoppable');
     // Прервали: 2-ю выиграли «Вы» — значка нет.
     expect(stats([g1, g2, g3]).flatMap((t) => t.achievements.map((a) => a.id))).not.toContain('unstoppable');
   });
 
-  it('партия без сдач ничего не добавляет; удалённой партии нет — статистика без неё', () => {
+  it('партия без сдач ничего не добавляет; удаленной партии нет — статистика без нее', () => {
     expect(stats([g1, g4])).toEqual(stats([g1]));
     const [ours] = stats([g1, g3]);
     expect(ours!.played.text).toBe('4 из 4');
@@ -119,13 +119,13 @@ describe('статистика серии: пары суммой по всем �
 });
 
 describe('график партии: данные', () => {
-  it('обычная партия: нарастающий счёт с нуля, ось X — сдачи, цель пунктиром, победитель', () => {
+  it('обычная партия: нарастающий счет с нуля, ось X — сдачи, цель пунктиром, победитель', () => {
     const c = chartOf([hands.made({ cardsA: 100 }), big, big]);
     expect(c.series).toEqual({ A: [0, 100, 262, 424], B: [0, 62, 62, 62] });
     expect(c.winner).toBe('A');
     expect(c.target).toBe(301);
     expect(c.x).toEqual({ min: 0, max: 3, ticks: [1, 2, 3] });
-    // Ноль и все точки — в диапазоне; деления круглые; у самой цели деления нет — там её подпись.
+    // Ноль и все точки — в диапазоне; деления круглые; у самой цели деления нет — там ее подпись.
     expect(c.y.min).toBe(0);
     expect(c.y.max).toBeGreaterThanOrEqual(424);
     expect(c.y.ticks[0]).toBe(0);
@@ -134,13 +134,13 @@ describe('график партии: данные', () => {
     expect(c.events).toEqual([]);
   });
 
-  it('начальный счёт — первая точка графика', () => {
+  it('начальный счет — первая точка графика', () => {
     const c = chartOf([big], { start: { A: 200, B: 120 } });
     expect(c.series).toEqual({ A: [200, 362], B: [120, 120] });
     expect(c.x.ticks).toEqual([1]);
   });
 
-  it('бэйт, лыжа, штраф и висяк — события той пары, с кем случились, в своей сдаче; 3-й бэйт — ещё и штраф', () => {
+  it('бэйт, лыжа, штраф и висяк — события той пары, с кем случились, в своей сдаче; 3-й бэйт — еще и штраф', () => {
     const c = endChart(realistic)!;
     expect(c.events.map((e) => [e.hand, e.team, e.kind, e.part, e.parts])).toEqual([
       [2, 'B', 'bait', 0, 1],
@@ -185,7 +185,7 @@ describe('график партии: данные', () => {
       [4, 'B'],
       [5, 'B'],
     ]);
-    // Другое правило — со 2-го бэйта: правила не повторяем, берём из подсчёта.
+    // Другое правило — со 2-го бэйта: правила не повторяем, берем из подсчета.
     expect(at({ baitPenaltyFrom: 2, baitPenalty: 100 })).toEqual([
       [3, 'B'],
       [4, 'B'],
@@ -210,7 +210,7 @@ describe('график партии: данные', () => {
     ]);
   });
 
-  it('цвета полосок — токены: бэйт и штраф красные (штраф гуще), лыжа своим цветом, висяк — жёлтым; мягко', () => {
+  it('цвета полосок — токены: бэйт и штраф красные (штраф гуще), лыжа своим цветом, висяк — желтым; мягко', () => {
     expect(CHART_BANDS.bait.color).toBe('danger');
     expect(CHART_BANDS.penalty.color).toBe('danger');
     expect(CHART_BANDS.penalty.alpha).toBeGreaterThan(CHART_BANDS.bait.alpha);
@@ -244,14 +244,14 @@ describe('график партии: данные', () => {
     expect(chartLineColor(c, 'B')).toBe('hint');
   });
 
-  it('победители — зелёная линия, вторая — приглушённая', () => {
+  it('победители — зеленая линия, вторая — приглушенная', () => {
     const c = chartOf([hands.made({ playing: 'B', cardsA: 0 }), hands.made({ playing: 'B', cardsA: 0 })]);
     expect(c.winner).toBe('B');
     expect(chartLineColor(c, 'B')).toBe('success');
     expect(chartLineColor(c, 'A')).toBe('hint');
   });
 
-  it('отрицательный счёт (штрафы) — ось ниже нуля', () => {
+  it('отрицательный счет (штрафы) — ось ниже нуля', () => {
     const c = chartOf([hands.penalty({ penalty: { team: 'A', points: 200, withScore: false } })]);
     expect(c.series.A).toEqual([0, -200]);
     expect(c.y.min).toBeLessThanOrEqual(-200);
@@ -280,13 +280,13 @@ describe('график партии: координаты', () => {
       expect(y).toBeGreaterThanOrEqual(10);
       expect(y).toBeLessThanOrEqual(130);
     }
-    // Начало (0) — на делении «0»; лыжа увела «Мы» в минус, ниже нуля — ещё деление.
+    // Начало (0) — на делении «0»; лыжа увела «Мы» в минус, ниже нуля — еще деление.
     expect(g.lines.A[0]).toEqual([30, g.yTicks.find((t) => t.value === 0)!.y]);
     expect(g.yTicks[0]!.y).toBe(130);
     expect(g.lines.A.at(-1)![0]).toBe(280);
   });
 
-  it('полоска — в колонке сдачи (между точками до и после неё) на всю высоту; несколько событий делят ширину', () => {
+  it('полоска — в колонке сдачи (между точками до и после нее) на всю высоту; несколько событий делят ширину', () => {
     // 5 сдач на 250 по X — колонка 50; во 2-й сдаче бэйт и лыжа, в 4-й — висяк.
     const c = chartOf([big, hands.bait({ ski: 'A', cardsA: 0 }), big, hands.hanging(), big], { rules: rulesWith({ target: 5001 }) });
     const frame = { width: 300, height: 150, left: 30, right: 20, top: 10, bottom: 20 };

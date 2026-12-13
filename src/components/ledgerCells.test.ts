@@ -41,7 +41,7 @@ describe('cellMarks: пометки в клетке', () => {
     expect(cells.B.marks).toEqual(B);
   });
 
-  it('«кто сдавал»: пометка только у сдававшей пары и только если её передали; всегда последней', () => {
+  it('«кто сдавал»: пометка только у сдававшей пары и только если ее передали; всегда последней', () => {
     const m = match([hands.bait({ cardsA: 10, combos: { A: ['terz'], B: [] } })]);
     const row = computeMatch(m).rows[0]!;
     const hin = m.hands[0]!.input;
@@ -74,15 +74,15 @@ describe('cellMarks: пометки в клетке', () => {
 
 describe('handPoints: очки за сдачу и их цвет', () => {
   it.each([
-    { name: 'сыграли: зелёным у играющих', list: [hands.made()], A: ['100', '+100', 'success'], B: ['62', '+62', 'plain'] },
+    { name: 'сыграли: зеленым у играющих', list: [hands.made()], A: ['100', '+100', 'success'], B: ['62', '+62', 'plain'] },
     { name: 'бэйт: 0 и сколько набрали в скобках', list: [hands.bait()], A: ['0 (50)', '0 (50)', 'danger'], B: ['162', '+162', 'plain'] },
     { name: 'бэйт кнопкой: просто 0', list: [hands.forcedBait()], A: ['0', '0', 'danger'], B: ['162', '+162', 'plain'] },
     { name: 'третий бэйт: прибавка −100', list: [hands.bait(), hands.bait(), hands.bait()], A: ['0 (50)', '−100', 'danger'], B: ['162', '+162', 'plain'] },
     { name: 'висяк: «вис. N» у играющих', list: [hands.hanging()], A: ['вис. 81', 'вис. 81', 'warning'], B: ['81', '+81', 'plain'] },
     { name: 'лыжа: у лыжи −100 красным', list: [hands.ski()], A: ['162', '+162', 'success'], B: ['0', '−100', 'danger'] },
-    { name: 'наследие (досрочное закрытие): закрывшие зелёным, даже если не играли', list: [{ playing: 'A', closing: { team: 'B', cards: 40 } }], A: ['0', '0', 'plain'], B: ['40', '+40', 'success'] },
+    { name: 'наследие (досрочное закрытие): закрывшие зеленым, даже если не играли', list: [{ playing: 'A', closing: { team: 'B', cards: 40 } }], A: ['0', '0', 'plain'], B: ['40', '+40', 'success'] },
     { name: 'штраф-пересдача', list: [hands.penalty()], A: ['0', '−100', 'danger'], B: ['0', '0', 'plain'] },
-    { name: 'штраф + сдача: прибавка с учётом штрафа', list: [hands.made({ penalty: { team: 'A', points: 50, withScore: true } })], A: ['100', '+50', 'success'], B: ['62', '+62', 'plain'] },
+    { name: 'штраф + сдача: прибавка с учетом штрафа', list: [hands.made({ penalty: { team: 'A', points: 50, withScore: true } })], A: ['100', '+50', 'success'], B: ['62', '+62', 'plain'] },
     { name: 'забрали висяк: прибавка с висяком', list: [hands.hanging(), hands.made()], A: ['181', '+181', 'success'], B: ['62', '+62', 'plain'] },
   ] as { name: string; list: Partial<HandInput>[]; A: string[]; B: string[] }[])('$name', ({ list, A, B }) => {
     const cells = lastCells(list, rulesWith({ penaltyWithScore: true }));

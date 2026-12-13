@@ -9,7 +9,7 @@ import { useStore } from '../store';
 import { haptic, isInTelegram, systemScheme, tg } from '../telegram';
 import { knownSchemeMode, resolveTheme, SCHEME_MODES, THEMES, themeVars, tokensStyle, type SchemeMode, type Theme } from '../themes/themes';
 
-/** 10 · Оформление: светлая / тёмная / авто и выбор темы. Темы описаны в src/themes/themes.ts. */
+/** 10 · Оформление: светлая / темная / авто и выбор темы. Темы описаны в src/themes/themes.ts. */
 export function AppearanceScreen() {
   const themeId = useStore((s) => s.themeId);
   const setTheme = useStore((s) => s.setTheme);
@@ -20,7 +20,7 @@ export function AppearanceScreen() {
     <Screen>
       <TopBar title={tr("Оформление")} />
       <SegmentedControl<SchemeMode>
-        label={tr("Светлая или тёмная")}
+        label={tr("Светлая или темная")}
         value={mode}
         options={SCHEME_MODES.map((m) => ({ value: m.id, label: tr(m.title) }))}
         onChange={(value) => {
@@ -29,7 +29,7 @@ export function AppearanceScreen() {
         }}
       />
       <div className="muted" style={{ fontSize: 13, lineHeight: 1.4 }}>
-        {isInTelegram ? tr("«Авто» — светлая или тёмная, как в Telegram.") : tr("«Авто» — светлая или тёмная, как на устройстве.")}
+        {isInTelegram ? tr("«Авто» — светлая или темная, как в Telegram.") : tr("«Авто» — светлая или темная, как на устройстве.")}
       </div>
 
       <div className="theme-grid">

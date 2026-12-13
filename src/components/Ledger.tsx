@@ -36,12 +36,12 @@ interface LedgerProps {
   dealerStyle?: DealerStyle;
   /** Пометки, которые не показывать (терц, белла…). */
   hiddenMarks?: readonly MarkKind[];
-  /** Только последняя сдача (история свёрнута, а счёта вверху нет). */
+  /** Только последняя сдача (история свернута, а счета вверху нет). */
   onlyLast?: boolean;
-  /** Последняя сдача — крупно: счёта вверху нет, её итог и есть текущий счёт. */
+  /** Последняя сдача — крупно: счета вверху нет, ее итог и есть текущий счет. */
   bigLast?: boolean;
   /**
-   * Следующая сдача (партия идёт): пустая строка «N+1» с колодой на стороне пары, которая сдаёт, — как на бумаге.
+   * Следующая сдача (партия идет): пустая строка «N+1» с колодой на стороне пары, которая сдает, — как на бумаге.
    * С onClick строка — кнопка «записать сдачу».
    */
   next?: { dealer: TeamId; player?: string; onClick?: () => void };
@@ -150,7 +150,7 @@ function DeckMark({ markStyle }: { markStyle: MarkStyle }) {
   );
 }
 
-/** Строка следующей сдачи: номер и колода на стороне пары, которая сдаёт (без имени). Нажатие — записать сдачу. */
+/** Строка следующей сдачи: номер и колода на стороне пары, которая сдает (без имени). Нажатие — записать сдачу. */
 function NextRow({ next, number, markStyle, numSide, deckSide, round = false }: { next: NonNullable<LedgerProps['next']>; number: number; markStyle: MarkStyle; numSide: boolean; deckSide: boolean; round?: boolean }) {
   const cls = `ledger__row ledger__row--next${round ? ' ledger__row--round' : ''}`;
   const icon = markStyle === 'line' || markStyle === 'fill' || markStyle === 'playful' ? markStyle : 'line';
@@ -158,7 +158,7 @@ function NextRow({ next, number, markStyle, numSide, deckSide, round = false }: 
     next.dealer === team ? (
       <span className="ledger__deck">
         <MarkIcon kind="dealer" style={icon} size={22} />
-        {/* Круговая с «Порядком за столом» — рядом с колодой имя того, кто сдаёт. */}
+        {/* Круговая с «Порядком за столом» — рядом с колодой имя того, кто сдает. */}
         {next.player && <span className="ledger__deck-name">{next.player}</span>}
       </span>
     ) : null;
@@ -181,14 +181,14 @@ function NextRow({ next, number, markStyle, numSide, deckSide, round = false }: 
   );
 }
 
-/** Новые сверху: над этой сдачей (она последняя в своём круге) идёт следующий круг — линия у её верхнего края. */
+/** Новые сверху: над этой сдачей (она последняя в своем круге) идет следующий круг — линия у ее верхнего края. */
 function roundEndsAbove(index: number, count: number, hasNext: boolean): boolean {
   return (index + 1) % ROUND === 0 && (index < count - 1 || hasNext);
 }
 
 const hasStart = (state: MatchState) => state.start.A !== 0 || state.start.B !== 0;
 
-/** Предыдущая строка; для первой сдачи — начальный счёт. */
+/** Предыдущая строка; для первой сдачи — начальный счет. */
 function prevRow(state: MatchState, index: number): ScoresheetRow | undefined {
   return state.rows[index - 1] ?? (hasStart(state) ? ({ totals: state.start } as ScoresheetRow) : undefined);
 }
@@ -234,7 +234,7 @@ export function cellMarks(row: ScoresheetRow, team: TeamId, input: HandInput, de
     }
   }
   if (input.bella === team && !input.wordGame) marks.push({ kind: 'bella' });
-  // При штрафе-пересдаче сдача не записана — лыжи в ней нет (старые записи могли её сохранить).
+  // При штрафе-пересдаче сдача не записана — лыжи в ней нет (старые записи могли ее сохранить).
   if (input.ski === team && result.outcome !== 'penalty') marks.push({ kind: 'ski' });
   if (result.outcome === 'penalty' && input.penalty?.team === team) {
     marks.push({ kind: 'penalty', word: 'пересдача' });
@@ -256,14 +256,14 @@ export function handPoints(row: ScoresheetRow, prev: ScoresheetRow | undefined, 
 
   if (isPlaying && result.outcome === 'bait') {
     const zero = input.forcedBait ? '0' : `0 (${result.raw[team]})`;
-    // При штрафе за 3-й бэйт прибавка отрицательная — показываем её.
+    // При штрафе за 3-й бэйт прибавка отрицательная — показываем ее.
     return { scored: zero, delta: delta < 0 ? signed : zero, tone: 'danger' as Tone };
   }
   if (isPlaying && result.outcome === 'hanging') {
     const hang = tr(`вис. ${result.hangingOut?.points}`);
     return { scored: hang, delta: hang, tone: 'warning' as Tone };
   }
-  // Наследие: старая сдача с досрочным закрытием — зелёным у закрывших (у них очки), как раньше.
+  // Наследие: старая сдача с досрочным закрытием — зеленым у закрывших (у них очки), как раньше.
   const made = (isPlaying && result.outcome === 'made') || (result.outcome === 'closed' && result.scored[team] > 0);
   const tone: Tone = made ? 'success' : delta < 0 ? 'danger' : 'plain';
   return { scored: String(result.scored[team]), delta: signed, tone };
@@ -350,7 +350,7 @@ function Cell(props: {
   }
 }
 
-/** «Как на бумаге»: у каждой пары столбик итогов, старые зачёркнуты, последний крупно, рядом прибавка. */
+/** «Как на бумаге»: у каждой пары столбик итогов, старые зачеркнуты, последний крупно, рядом прибавка. */
 function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealers, align, dealerStyle, onlyLast, bigLast }: LedgerProps) {
   const rows = onlyLast ? state.rows.slice(-1) : newestFirst ? [...state.rows].reverse() : state.rows;
   const { teams } = match;

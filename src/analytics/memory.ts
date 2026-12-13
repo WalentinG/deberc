@@ -1,4 +1,4 @@
-// Адаптеры-заглушки: память (юнит-тесты) и массив в window (приёмочные тесты, см. e2e/analytics.spec.ts).
+// Адаптеры-заглушки: память (юнит-тесты) и массив в window (приемочные тесты, см. e2e/analytics.spec.ts).
 
 import type { Adapter, AnalyticsEvent, Props } from './core';
 
@@ -8,7 +8,7 @@ export interface Recorded {
   props: Props;
 }
 
-/** Собирает всё, что ушло бы в сервис. */
+/** Собирает все, что ушло бы в сервис. */
 export function memoryAdapter(sink: Recorded[] = []): Adapter & { events: Recorded[]; names(): string[]; clear(): void } {
   return {
     name: 'memory',
@@ -21,7 +21,7 @@ export function memoryAdapter(sink: Recorded[] = []): Adapter & { events: Record
   };
 }
 
-/** Имя массива в window для приёмочных тестов: тест создаёт его до загрузки приложения (addInitScript). */
+/** Имя массива в window для приемочных тестов: тест создает его до загрузки приложения (addInitScript). */
 export const E2E_SINK = '__KLABOR_ANALYTICS__';
 
 /** Заглушка для e2e: включается, только если массив уже лежит в window (в проде его нет). */

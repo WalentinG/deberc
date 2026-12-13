@@ -1,7 +1,7 @@
 import type { ScoresheetRow } from '../domain/scoring';
 import type { TeamId } from '../domain/types';
 
-/** Сколько сдач в круге: в паре на пару каждый из четверых сдаёт по разу. */
+/** Сколько сдач в круге: в паре на пару каждый из четверых сдает по разу. */
 export const ROUND = 4;
 /** Сколько последних кругов показываем штрихами (вместе с текущим) — чтобы строка не разъезжалась. */
 const SHOWN_ROUNDS = 3;
@@ -34,8 +34,8 @@ function strokeHeight(row: ScoresheetRow): number {
 }
 
 /**
- * Штрихи сдач по кругам: последние круги (не больше SHOWN_ROUNDS), в каждом до четырёх штрихов.
- * withNext — в конец добавляется штрих следующей сдачи (партия идёт).
+ * Штрихи сдач по кругам: последние круги (не больше SHOWN_ROUNDS), в каждом до четырех штрихов.
+ * withNext — в конец добавляется штрих следующей сдачи (партия идет).
  */
 export function dealStrokes(rows: readonly ScoresheetRow[], withNext: boolean): DealStroke[][] {
   const all: DealStroke[] = rows.map((row) => ({ no: row.index + 1, tone: row.playing, height: strokeHeight(row) }));

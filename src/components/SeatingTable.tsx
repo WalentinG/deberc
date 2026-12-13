@@ -3,12 +3,12 @@ import { LAYOUTS, swapTable, type LayoutIndex, type Seating } from '../domain/ro
 import { haptic } from '../telegram';
 import { MarkIcon } from './marks/Mark';
 
-/** Места по часовой: 0 — сверху, 1 — справа, 2 — снизу, 3 — слева. Партнёры — напротив. */
+/** Места по часовой: 0 — сверху, 1 — справа, 2 — снизу, 3 — слева. Партнеры — напротив. */
 const POS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * «Порядок за столом» (круговая): стол на четыре места. Цвет — пара; «Поменять местами» — второй вариант посадки
- * (других с партнёрами напротив нет); нажатие на игрока — он сдаёт первым (золотая колода). Ниже — очередь сдачи.
+ * (других с партнерами напротив нет); нажатие на игрока — он сдает первым (золотая колода). Ниже — очередь сдачи.
  */
 export function SeatingTable({
   players,
@@ -22,7 +22,7 @@ export function SeatingTable({
   /** Расклад пар (для цвета пар) — или сразу первая пара (pairA), когда расклада нет (настройки партии). */
   layout?: LayoutIndex;
   pairA?: readonly number[];
-  /** Посадку менять нельзя (настройки начатой партии): без «Поменять местами», только кто сдаёт первым. */
+  /** Посадку менять нельзя (настройки начатой партии): без «Поменять местами», только кто сдает первым. */
   fixed?: boolean;
   seating: Seating;
   onChange: (next: Seating) => void;
@@ -39,7 +39,7 @@ export function SeatingTable({
         {/* На столе — аккуратная стрелка по кругу (по часовой), без текста; текст — для чтения с экрана. */}
         <div className="seating__felt">
           <svg className="seating__arrow" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
-            {/* Дуга по часовой: от левого края через верх и правый край вниз; у конца — наконечник «влево» (так идёт ход внизу). */}
+            {/* Дуга по часовой: от левого края через верх и правый край вниз; у конца — наконечник «влево» (так идет ход внизу). */}
             <path d="M10 24A14 14 0 1 1 24 38" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
             <path d="M28.5 33.5L24 38l4.5 4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -55,7 +55,7 @@ export function SeatingTable({
               type="button"
               className={`seating__seat seating__seat--${POS[(seat - base + 6) % 4]} seating__seat--${pairA.includes(p) ? 'a' : 'b'}${isDealer ? ' seating__seat--dealer' : ''}`}
               aria-pressed={isDealer}
-              aria-label={tr(`${name}: сдаёт первым`)}
+              aria-label={tr(`${name}: сдает первым`)}
               onClick={() => {
                 haptic.tap();
                 onChange({ table, dealer: p });
@@ -87,10 +87,10 @@ export function SeatingTable({
         </button>
       )}
       <span className="seating__order">
-        {tr('Сдаёт')} <b>{order[0]}</b>
+        {tr('Сдает')} <b>{order[0]}</b>
         {`, ${tr('дальше')}: ${order.slice(1).join(' → ')}`}
       </span>
-      <span className="muted small center">{tr('Нажмите на игрока, который сдаёт первым')}</span>
+      <span className="muted small center">{tr('Нажмите на игрока, который сдает первым')}</span>
     </div>
   );
 }

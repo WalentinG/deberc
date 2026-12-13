@@ -7,7 +7,7 @@ import { DEFAULT_THEME_ID } from '../themes/themes';
 import { defaultSettings, freshPrefs, type AppSettings } from './appSettings';
 import type { Slice } from './state';
 
-/** Последний использованный расчёт — в настройках: вместе с ними сохраняется и уходит в облако. */
+/** Последний использованный расчет — в настройках: вместе с ними сохраняется и уходит в облако. */
 export const rememberStake = (s: { settings: AppSettings }, stake: Stake | null | undefined) =>
   stake ? { settings: { ...s.settings, lastStake: { ...stake } }, settingsAt: Date.now() } : {};
 
@@ -16,12 +16,12 @@ export interface SettingsSlice {
   settingsAt?: number;
   themeId: string;
   settings: AppSettings;
-  /** Правила, с которыми создаётся новая партия. */
+  /** Правила, с которыми создается новая партия. */
   defaultRules: Rules;
   setDefaultRules(rules: Rules): void;
   patchSettings(patch: Partial<AppSettings>): void;
   setTheme(id: string): void;
-  /** Вернуть вид записки, оформление и правила по умолчанию к исходным (партии, язык и расчёт не трогаем). */
+  /** Вернуть вид записки, оформление и правила по умолчанию к исходным (партии, язык и расчет не трогаем). */
   resetSettings(): void;
 }
 

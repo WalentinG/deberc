@@ -1,6 +1,6 @@
 // «Поделиться картинкой»: записка (или итоги партии, или серия) одной картинкой PNG. Сервера нет, поэтому:
 //  1) если устройство умеет делиться файлами — системное окно «Поделиться» (navigator.share);
-//  2) иначе — картинка на весь экран: человек сам сохраняет или пересылает её долгим нажатием.
+//  2) иначе — картинка на весь экран: человек сам сохраняет или пересылает ее долгим нажатием.
 // Stories и shareMessage в Telegram требуют сервера — их здесь нет.
 
 import { ledgerFontFamily, resolveLedgerView } from '../components/ledgerView';
@@ -37,12 +37,12 @@ function toDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-/** Рисует записку партии (законченной или текущий счёт) и отдаёт картинку наружу. */
+/** Рисует записку партии (законченной или текущий счет) и отдает картинку наружу. */
 export function shareMatchImage(match: Match): Promise<void> {
   return shareImageModel(matchImageModel(match), 'match');
 }
 
-/** «Поделиться» на экране итогов: картинка как сам экран — итог, статистика пар, ачивки, расчёт, серия (без сдач). */
+/** «Поделиться» на экране итогов: картинка как сам экран — итог, статистика пар, ачивки, расчет, серия (без сдач). */
 export function shareEndImage(match: Match, matches: readonly Match[]): Promise<void> {
   const settings = useStore.getState().settings;
   const { markStyle } = resolveLedgerView(settings);
@@ -52,7 +52,7 @@ export function shareEndImage(match: Match, matches: readonly Match[]): Promise<
   return shareImageModel(endImageModel(list.find((m) => m.id === match.id) ?? match, list, Date.now(), markStyle), 'end');
 }
 
-/** Итог серии (счёт по партиям, общий расчёт, партии) — одной картинкой. */
+/** Итог серии (счет по партиям, общий расчет, партии) — одной картинкой. */
 export function shareSeriesImage(series: SeriesSummary): Promise<void> {
   return shareImageModel(seriesImageModel(series), 'series');
 }

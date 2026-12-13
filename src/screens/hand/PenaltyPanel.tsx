@@ -3,7 +3,7 @@ import { Row } from '../../components/List';
 import { tr } from '../../i18n';
 import type { HandFormApi } from './useHandForm';
 
-/** Панель штрафа (кому — нажатиями на «Штраф», значок на карточке пары): сколько, писать ли сдачу, пересдаёт ли тот же. */
+/** Панель штрафа (кому — нажатиями на «Штраф», значок на карточке пары): сколько, писать ли сдачу, пересдает ли тот же. */
 export function PenaltyPanel({ f }: { f: HandFormApi }) {
   const { penaltyPoints, penaltyWithScore, penaltyRedeal } = f.form;
   return (
@@ -27,9 +27,9 @@ export function PenaltyPanel({ f }: { f: HandFormApi }) {
           right={<Toggle label={tr('Записать сдачу')} on={penaltyWithScore} onChange={(on) => f.patch({ penaltyWithScore: on })} />}
         />
         <Row
-          label={tr('Пересдаёт тот же')}
-          hint={penaltyRedeal ? tr('следующую сдачу сдаёт тот же') : tr('нет — сдаёт следующий по кругу')}
-          right={<Toggle label={tr('Пересдаёт тот же')} on={penaltyRedeal} onChange={(on) => f.patch({ penaltyRedeal: on })} />}
+          label={tr('Пересдает тот же')}
+          hint={penaltyRedeal ? tr('следующую сдачу сдает тот же') : tr('нет — сдает следующий по кругу')}
+          right={<Toggle label={tr('Пересдает тот же')} on={penaltyRedeal} onChange={(on) => f.patch({ penaltyRedeal: on })} />}
         />
       </div>
     </div>

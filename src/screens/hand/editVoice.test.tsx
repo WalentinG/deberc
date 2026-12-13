@@ -53,7 +53,7 @@ describe('исправление сдачи', () => {
     });
   });
 
-  it('«Удалить сдачу» убирает её и возвращает в записку', async () => {
+  it('«Удалить сдачу» убирает ее и возвращает в записку', async () => {
     const { user, matchId, saved } = openEdit([hands.made(), hands.bait()], 1);
     await user.click(button('Удалить сдачу'));
     expect(saved().map((h) => h.cardsA)).toEqual([50]);

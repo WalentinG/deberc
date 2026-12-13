@@ -24,7 +24,7 @@ import { setLang, t } from '../i18n';
 import { UK } from '../i18n/uk';
 import { hands, match, rulesWith } from '../test/builders';
 
-// Ачивки в конце партии. Счёт в примерах задаём начальным счётом: «Мы» берут все 162 и побеждают,
+// Ачивки в конце партии. Счет в примерах задаем начальным счетом: «Мы» берут все 162 и побеждают,
 // «Вы» остаются при своих.
 
 /** «Мы» играют и берут все 162 (без лыжи): соперникам 0. */
@@ -32,7 +32,7 @@ const all = (over: Partial<HandInput> = {}) => hands.made({ cardsA: 162, ...over
 /** «Вы» играют и получают бэйт: «Мы» пишут 162. */
 const theirBait = () => hands.bait({ playing: 'B', cardsA: 100 });
 
-/** Законченная партия: начальный счёт + сдачи. */
+/** Законченная партия: начальный счет + сдачи. */
 const finished = (start: Record<TeamId, number>, played: Partial<HandInput>[] = [all()], over: Partial<Match> = {}) =>
   match(played, { start, finishedAt: 1, ...over });
 
@@ -51,12 +51,12 @@ describe('isMars — проигравшие не набрали половины
     expect(isMars(wonAgainst(251, 501))).toBe(false);
   });
 
-  it('чётная цель: ровно половина — не марс', () => {
+  it('четная цель: ровно половина — не марс', () => {
     expect(isMars(wonAgainst(499, 1000))).toBe(true);
     expect(isMars(wonAgainst(500, 1000))).toBe(false);
   });
 
-  it('считается итоговый счёт: начальный счёт плюс сдачи', () => {
+  it('считается итоговый счет: начальный счет плюс сдачи', () => {
     // «Вы» начали с 450 и добрали 62 → 512: не марс. Без этих 62 был бы марс.
     const m = finished({ A: 950, B: 450 }, [hands.made()]);
     expect(isMars(m)).toBe(false);
@@ -73,7 +73,7 @@ describe('isMars — проигравшие не набрали половины
     expect(isMars(match())).toBe(false);
   });
 
-  it('победили «Вы» — смотрим счёт «Мы»', () => {
+  it('победили «Вы» — смотрим счет «Мы»', () => {
     const m = finished({ A: 500, B: 900 }, [hands.made({ playing: 'B', cardsA: 0 })]);
     expect(isMars(m)).toBe(true);
     expect(isMars(finished({ A: 501, B: 900 }, [hands.made({ playing: 'B', cardsA: 0 })]))).toBe(false);
@@ -81,11 +81,11 @@ describe('isMars — проигравшие не набрали половины
 });
 
 describe('achievements', () => {
-  it('идёт партия или завершили без победителя — ачивок нет', () => {
+  it('идет партия или завершили без победителя — ачивок нет', () => {
     const skiAndBolts = [hands.ski(), theirBait(), theirBait(), theirBait()];
     expect(achievements(match(skiAndBolts))).toEqual({ A: [], B: [] });
     expect(achievements(match(skiAndBolts, { finishedAt: 1 }))).toEqual({ A: [], B: [] });
-    // Победная сдача записана, но партию ещё не завершили.
+    // Победная сдача записана, но партию еще не завершили.
     expect(achievements(match([all()], { start: { A: 900, B: 0 } }))).toEqual({ A: [], B: [] });
   });
 
@@ -99,7 +99,7 @@ describe('achievements', () => {
     expect(achievements(wonAgainst(250, 501)).A).toEqual(['mars']);
   });
 
-  it('«Всухую» — соперники на нуле или в минусе; марс вторым значком не даём', () => {
+  it('«Всухую» — соперники на нуле или в минусе; марс вторым значком не даем', () => {
     expect(achievements(wonAgainst(0))).toEqual({ A: ['dry'], B: [] });
     expect(achievements(wonAgainst(1)).A).toEqual(['mars']);
     const minus = achievements(finished({ A: 900, B: 0 }, [hands.ski()]));
@@ -141,7 +141,7 @@ describe('achievements', () => {
     expect(achievements(finished(zero, seven)).A).toContain('fast');
     // Первую сдачу взяли «Вы» — победа только на 8-й.
     expect(achievements(finished(zero, [hands.made({ playing: 'B', cardsA: 0 }), ...seven])).A).not.toContain('fast');
-    // С начальным счётом — не считается.
+    // С начальным счетом — не считается.
     expect(achievements(finished({ A: 10, B: 0 }, seven)).A).not.toContain('fast');
     // До 501: 4 сдачи — быстро, 5 — нет.
     const to501 = { rules: rulesWith({ target: 501 }) };
@@ -233,7 +233,7 @@ describe('achievements', () => {
     const own = achievements(finished({ A: 900, B: 300 }, [hands.hanging(), all()]));
     expect(own.A).toContain('hangman');
     expect(own.B).not.toContain('hangman');
-    // «Мы» в висяке, потом бэйт — висяк ушёл «Вы».
+    // «Мы» в висяке, потом бэйт — висяк ушел «Вы».
     const lost = achievements(finished({ A: 300, B: 800 }, [hands.hanging(), hands.bait()]));
     expect(lost.B).toContain('hangman');
     expect(lost.A).not.toContain('hangman');
@@ -241,7 +241,7 @@ describe('achievements', () => {
 
   it('«Марафон» — 20 сдач и больше, обеим парам', () => {
     expect(MARATHON_HANDS).toBe(20);
-    // 82 : 80 за сдачу; до 3001 — с начального счёта, чтобы победа пришлась ровно на нужную сдачу.
+    // 82 : 80 за сдачу; до 3001 — с начального счета, чтобы победа пришлась ровно на нужную сдачу.
     const long = (n: number) =>
       achievements(finished({ A: 3001 - 82 * n, B: 0 }, Array.from({ length: n }, () => hands.made({ cardsA: 82 })), { rules: rulesWith({ target: 3001 }) }));
     expect(long(20).A).toContain('marathon');
@@ -315,14 +315,14 @@ describe('«Неудержимые» — ачивка серии', () => {
     expect(achievements(s[2]!).A).not.toContain('unstoppable');
   });
 
-  it('прерванная серия — нет; четвёртая подряд значок не повторяет', () => {
+  it('прерванная серия — нет; четвертая подряд значок не повторяет', () => {
     const broken = [game('g1', 'Мы'), game('g2', 'Вы'), game('g3', 'Мы'), game('g4', 'Мы')];
     expect(achievements(broken[3]!, broken).A).not.toContain('unstoppable');
     const four = [game('g1', 'Мы'), game('g2', 'Мы'), game('g3', 'Мы'), game('g4', 'Мы')];
     expect(achievements(four[3]!, four).A).not.toContain('unstoppable');
   });
 
-  it('пары — по названию: пересели на другие стороны — победы всё равно их; незаконченная партия серию не прерывает', () => {
+  it('пары — по названию: пересели на другие стороны — победы все равно их; незаконченная партия серию не прерывает', () => {
     const s = [game('g1', 'Мы'), game('g2', 'Мы', true), game('g0', null), game('g3', 'Мы')];
     expect(achievements(s[3]!, s).A).toContain('unstoppable');
     const swapped = [game('g1', 'Мы'), game('g2', 'Мы'), game('g3', 'Мы', true)];

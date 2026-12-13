@@ -1,6 +1,6 @@
 // «Записка картинкой»: партия → модель картинки (что и где рисовать, все тексты).
 // Чистые функции: ни canvas, ни DOM. Рисует модель отдельный рисовальщик (paintImage.ts) — он ничего не решает.
-// Очки не считаются заново: всё берётся из computeMatch / matchStats / settlement / achievements.
+// Очки не считаются заново: все берется из computeMatch / matchStats / settlement / achievements.
 
 import { achievementDef, achievements } from '../domain/achievements';
 import { computeMatch } from '../domain/scoring';
@@ -11,7 +11,7 @@ import { t } from '../i18n';
 import { handNotes } from '../shareText';
 import type { ThemeTokens } from '../themes/themes';
 
-/** Сколько последних сдач помещается на картинке; остальные — строкой «… ещё N». */
+/** Сколько последних сдач помещается на картинке; остальные — строкой «… еще N». */
 export const IMAGE_MAX_HANDS = 15;
 /** Ширина картинки в пикселях. Высота зависит от содержимого. */
 export const IMAGE_WIDTH = 1080;
@@ -21,7 +21,7 @@ export const IMAGE_SIGNATURE = 'Klabor';
 // 1. Содержимое: какие слова и числа попадут на картинку.
 // ---------------------------------------------------------------------------------------------
 
-/** Цвет счёта пары в строке сдачи — как в записке: сыграли / бэйт / висяк. */
+/** Цвет счета пары в строке сдачи — как в записке: сыграли / бэйт / висяк. */
 export type HandTone = 'made' | 'bait' | 'hanging' | null;
 
 export interface ImageHandRow {
@@ -40,21 +40,21 @@ export interface ShareImageContent {
   names: Record<TeamId, string>;
   totals: Record<TeamId, number>;
   winner: TeamId | null;
-  /** «Победа «Мы»» / «Партия идёт» / «Партия завершена». */
+  /** «Победа «Мы»» / «Партия идет» / «Партия завершена». */
   status: string;
   /** «до 1001 · Клабор · 12 сдач». */
   meta: string;
-  /** «2 бэйта» — под счётом каждой пары. */
+  /** «2 бэйта» — под счетом каждой пары. */
   baits: Record<TeamId, string>;
   /** «висяк Мы 81» — если очки висят. */
   hanging: string | null;
-  /** Строка расчёта, если играли на интерес: итог («Вы → Мы: 64 грн (по 32 грн с игрока)») или условия. */
+  /** Строка расчета, если играли на интерес: итог («Вы → Мы: 64 грн (по 32 грн с игрока)») или условия. */
   settlement: string | null;
   /** Ачивки: по строке на пару, у которой они есть. */
   achievements: { team: string; titles: string[] }[];
-  /** Начальный счёт («начало 300 : 120») — если партию продолжили с бумаги и все сдачи поместились. */
+  /** Начальный счет («начало 300 : 120») — если партию продолжили с бумаги и все сдачи поместились. */
   start: string | null;
-  /** «… ещё 5» — столько ранних сдач не поместилось. */
+  /** «… еще 5» — столько ранних сдач не поместилось. */
   more: string | null;
   /** Последние сдачи (не больше IMAGE_MAX_HANDS), от ранних к поздним. */
   hands: ImageHandRow[];
@@ -67,17 +67,17 @@ export function shareImageContent(match: Match): ShareImageContent {
   const state = computeMatch(match);
   const { teams, rules } = match;
   const finished = match.finishedAt !== null;
-  const status = !finished ? t('Партия идёт') : state.winner ? t(`Победа «${teams[state.winner].name}»`) : t('Партия завершена');
+  const status = !finished ? t('Партия идет') : state.winner ? t(`Победа «${teams[state.winner].name}»`) : t('Партия завершена');
 
-  // Расчёт: в законченной партии с победителем — кто кому сколько; иначе — условия, на которых играют.
+  // Расчет: в законченной партии с победителем — кто кому сколько; иначе — условия, на которых играют.
   let settlementLine: string | null = null;
   if (match.stake) {
     const settled = settlement(match, state);
     if (settled) {
       const text = settlementText(settled, match.stake, teams);
-      settlementLine = `${t('расчёт')}: ${text.main} (${text.perPlayer})`;
+      settlementLine = `${t('расчет')}: ${text.main} (${text.perPlayer})`;
     } else {
-      settlementLine = `${t('расчёт')}: ${stakeSummary(match.stake)}`;
+      settlementLine = `${t('расчет')}: ${stakeSummary(match.stake)}`;
     }
   }
 
@@ -114,7 +114,7 @@ export function shareImageContent(match: Match): ShareImageContent {
       .filter((team) => earned[team].length > 0)
       .map((team) => ({ team: teams[team].name, titles: earned[team].map((id) => t(achievementDef(id).title)) })),
     start: hasStart && hidden === 0 && hands.length > 0 ? `${t('начало')} ${state.start.A} : ${state.start.B}` : null,
-    more: hidden > 0 ? t(`… ещё ${hidden}`) : null,
+    more: hidden > 0 ? t(`… еще ${hidden}`) : null,
     hands,
     signature: IMAGE_SIGNATURE,
   };
@@ -168,7 +168,7 @@ export interface LineItem {
   /** Прозрачность 0–1 (по умолчанию 1). */
   alpha?: number;
 }
-/** Ломаная (линия графика): скруглённые углы и концы. */
+/** Ломаная (линия графика): скругленные углы и концы. */
 export interface PolylineItem {
   kind: 'polyline';
   points: [number, number][];
@@ -243,7 +243,7 @@ export function layoutShareImage(c: ShareImageContent): ShareImageModel {
     return bottom;
   };
 
-  // --- Счёт ---
+  // --- Счет ---
   y = card(y, (y0) => {
     let cy = y0 + 30;
     text({ x: mid, y: cy, text: c.meta, size: 32, color: 'hint', align: 'center' });
@@ -305,7 +305,7 @@ export function layoutShareImage(c: ShareImageContent): ShareImageModel {
   if (c.hands.length > 0) {
     const x0 = left + CARD_PAD;
     const x1 = right - CARD_PAD;
-    // Колонки: №, счёт пары (итог вправо, прибавка рядом), пометки — к правому краю.
+    // Колонки: №, счет пары (итог вправо, прибавка рядом), пометки — к правому краю.
     const totalX: Record<TeamId, number> = { A: x0 + 190, B: x0 + 420 };
     const noteLeft = x0 + 540;
     y = card(y + GAP, (y0) => {

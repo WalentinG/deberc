@@ -1,6 +1,6 @@
 // «Поделиться» на экране круговой: таблица игроков и «кто кому» одной картинкой.
 // Чистые функции, как seriesImage.ts: круговая → что написано (roundRobinImageContent) → где стоит (layoutRoundRobinImage).
-// Рисует тот же рисовальщик (paintImage.ts). Ничего не считает — всё из roundRobinSummary.
+// Рисует тот же рисовальщик (paintImage.ts). Ничего не считает — все из roundRobinSummary.
 
 import type { RoundRobinSummary } from '../domain/roundRobin';
 import { debtText, matchesCount, signedMoney, signedPoints } from '../format';
@@ -14,7 +14,7 @@ export interface RoundRobinImageRow {
   record: string;
   /** «+162». */
   diff: string;
-  /** «+50 грн» (несколько валют — через запятую); без расчёта — пусто. */
+  /** «+50 грн» (несколько валют — через запятую); без расчета — пусто. */
   money: string;
   lead: boolean;
   /** Знак денег: для цвета. */
@@ -22,12 +22,12 @@ export interface RoundRobinImageRow {
 }
 
 export interface RoundRobinImageContent {
-  /** «Круговая · 3 партии · идёт». */
+  /** «Круговая · 3 партии · идет». */
   meta: string;
   /** «Вася · Петя · Дима · Коля». */
   players: string;
   rows: RoundRobinImageRow[];
-  /** «Кто кому»: «Дима → Вася: 50 грн»; все в расчёте — одна строка; без расчёта — пусто. */
+  /** «Кто кому»: «Дима → Вася: 50 грн»; все в расчете — одна строка; без расчета — пусто. */
   debts: string[];
   signature: string;
 }
@@ -35,7 +35,7 @@ export interface RoundRobinImageContent {
 export function roundRobinImageContent(s: RoundRobinSummary): RoundRobinImageContent {
   const withMoney = s.balances.length > 0;
   return {
-    meta: [t('Круговая'), matchesCount(s.matches.length), s.closedAt !== null ? t('закончена') : t('идёт')].join(' · '),
+    meta: [t('Круговая'), matchesCount(s.matches.length), s.closedAt !== null ? t('закончена') : t('идет')].join(' · '),
     players: s.players.join(' · '),
     rows: s.standings.map((r) => ({
       place: r.place,
@@ -46,7 +46,7 @@ export function roundRobinImageContent(s: RoundRobinSummary): RoundRobinImageCon
       lead: r.place === 1 && r.played > 0,
       sign: Math.sign(r.money[0]?.amount ?? 0),
     })),
-    debts: !withMoney ? [] : s.debts.length === 0 ? [t('Все в расчёте')] : s.debts.map((d) => debtText(d, s.players)),
+    debts: !withMoney ? [] : s.debts.length === 0 ? [t('Все в расчете')] : s.debts.map((d) => debtText(d, s.players)),
     signature: IMAGE_SIGNATURE,
   };
 }

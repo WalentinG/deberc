@@ -15,7 +15,7 @@ import {
  *
  * Правила:
  * - Комбинации (терц, полтина, сотня) засчитываются только ОДНОЙ команде — той, у кого старше.
- *   Белла — отдельно, её получает тот, кто её забрал.
+ *   Белла — отдельно, ее получает тот, кто ее забрал.
  * - У команды не больше MAX_COMBOS_PER_TEAM комбинаций: у каждого из двух игроков 8 карт,
  *   значит максимум по 2 комбинации на руку (2 полтины = 8 карт). Итого: 4 терца, 4 полтины,
  *   3 полтины + терц и т.п.
@@ -69,20 +69,20 @@ export function validateCombos(combos: Record<TeamId, CombinationKind[]>, rules:
   return [...new Set(errors)];
 }
 
-/** Очки «за слово» команды: её комбинации (если взяла хоть одну взятку) + белла. */
+/** Очки «за слово» команды: ее комбинации (если взяла хоть одну взятку) + белла. */
 export function wordPoints(input: Pick<HandInput, 'combos' | 'bella' | 'ski'>, team: TeamId): number {
   const combos = input.ski === team ? 0 : input.combos[team].reduce((s, k) => s + COMBINATION_POINTS[k], 0);
   return combos + (input.bella === team ? BELLA_POINTS : 0);
 }
 
-/** «Номер» игры: 162 + всё, что сказали за слово обе команды. */
+/** «Номер» игры: 162 + все, что сказали за слово обе команды. */
 export function gameNumberOf(input: Pick<HandInput, 'combos' | 'bella' | 'ski'>): number {
   return BASE_GAME_POINTS + wordPoints(input, 'A') + wordPoints(input, 'B');
 }
 
 /**
- * Ввод очков: пользователь вводит ИТОГ команды за сдачу — карты вместе с её «за слово».
- * Допустимый диапазон: от её «за слово» (0 в картах) до «за слово» + 162 (все карты).
+ * Ввод очков: пользователь вводит ИТОГ команды за сдачу — карты вместе с ее «за слово».
+ * Допустимый диапазон: от ее «за слово» (0 в картах) до «за слово» + 162 (все карты).
  */
 export function entryRange(input: Pick<HandInput, 'combos' | 'bella' | 'ski'>, team: TeamId): { min: number; max: number } {
   const word = wordPoints(input, team);
@@ -99,7 +99,7 @@ export function cardsAFromTotal(
   return team === 'A' ? cards : BASE_GAME_POINTS - cards;
 }
 
-/** Итог команды за сдачу по сохранённой сдаче (для редактирования). */
+/** Итог команды за сдачу по сохраненной сдаче (для редактирования). */
 export function totalFromCardsA(input: Pick<HandInput, 'combos' | 'bella' | 'ski' | 'cardsA'>, team: TeamId): number {
   const cards = team === 'A' ? input.cardsA : BASE_GAME_POINTS - input.cardsA;
   return cards + wordPoints(input, team);
@@ -111,8 +111,8 @@ export function opponentTotal(input: Pick<HandInput, 'combos' | 'bella' | 'ski'>
 }
 
 /**
- * Пересчёт уже введённого итога, когда изменили «за слово» (добавили/убрали терц, беллу, лыжу):
- * очки в картах остаются прежними, а итог команды сдвигается на разницу её «за слово».
+ * Пересчет уже введенного итога, когда изменили «за слово» (добавили/убрали терц, беллу, лыжу):
+ * очки в картах остаются прежними, а итог команды сдвигается на разницу ее «за слово».
  * Вторая команда считается из номера игры и подстраивается сама.
  */
 export function adjustTotalForWord(
@@ -135,7 +135,7 @@ export const MAX_GAME = 382;
 
 /**
  * Как набрать «за слово» bonus очков одной паре: поменьше комбинаций, без беллы, если можно.
- * Белла добавляется, только если без неё не набрать в пределах 4 комбинаций (130 = полтина + 3 терца + белла).
+ * Белла добавляется, только если без нее не набрать в пределах 4 комбинаций (130 = полтина + 3 терца + белла).
  * Нельзя набрать (30, 10…) — null.
  */
 export function wordForBonus(bonus: number, rules: Rules): { combos: CombinationKind[]; bella: boolean } | null {
@@ -170,7 +170,7 @@ export function gameOptions(rules: Rules): number[] {
   return out;
 }
 
-/** «За слово» для выбранной игры: всё — паре team (комбинации и, если нужна, белла). */
+/** «За слово» для выбранной игры: все — паре team (комбинации и, если нужна, белла). */
 export function wordForGame(
   game: number,
   team: TeamId,

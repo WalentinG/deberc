@@ -33,7 +33,7 @@ export function plural(n: number, one: string, few: string, many: string): strin
 export const handsCount = (n: number) =>
   getLang() === 'uk' ? plural(n, 'роздача', 'роздачі', 'роздач') : plural(n, 'сдача', 'сдачи', 'сдач');
 
-// Счётчики для строки статистики в «Поделиться»: «2 бэйта, 5 терцев, 1 белла».
+// Счетчики для строки статистики в «Поделиться»: «2 бэйта, 5 терцев, 1 белла».
 export const baitsCount = (n: number) =>
   getLang() === 'uk' ? plural(n, 'бейт', 'бейти', 'бейтів') : plural(n, 'бэйт', 'бэйта', 'бэйтов');
 export const terzesCount = (n: number) =>
@@ -88,7 +88,7 @@ export function storageNote(cloud: 'off' | 'ok' | 'error', server = false): stri
   return t('Партии и настройки сохраняются на этом устройстве');
 }
 
-// ---- Расчёт (игра на интерес). Суммы считает domain/stake.ts, здесь — только слова. ----
+// ---- Расчет (игра на интерес). Суммы считает domain/stake.ts, здесь — только слова. ----
 
 export const pointsCount = (n: number) =>
   getLang() === 'uk' ? plural(n, 'очко', 'очки', 'очок') : plural(n, 'очко', 'очка', 'очков');
@@ -111,10 +111,10 @@ export function stakeMars(stake: Stake): string {
   return t('без марса');
 }
 
-/** Расчёт одной строкой: «1 грн за 10 очков · марс ×2», «100 грн за партию · марс ×2». */
+/** Расчет одной строкой: «1 грн за 10 очков · марс ×2», «100 грн за партию · марс ×2». */
 export const stakeSummary = (stake: Stake): string => `${stakeRate(stake)} · ${stakeMars(stake)}`;
 
-/** Итог расчёта словами — для экрана итогов и «Поделиться». */
+/** Итог расчета словами — для экрана итогов и «Поделиться». */
 export function settlementText(s: Settlement, stake: Stake, teams: Record<TeamId, Team>) {
   return {
     /** «Вы → Мы: 60 грн» */
@@ -129,12 +129,12 @@ export function settlementText(s: Settlement, stake: Stake, teams: Record<TeamId
   };
 }
 
-// ---- Серия партий. Счёт и суммы считает domain/series.ts, здесь — только слова. ----
+// ---- Серия партий. Счет и суммы считает domain/series.ts, здесь — только слова. ----
 
 export const matchesCount = (n: number) =>
   getLang() === 'uk' ? plural(n, 'партія', 'партії', 'партій') : plural(n, 'партия', 'партии', 'партий');
 
-/** Счёт серии по партиям: «Мы 3 : 2 Вы». */
+/** Счет серии по партиям: «Мы 3 : 2 Вы». */
 export const seriesScore = (s: Pick<SeriesSummary, 'names' | 'wins'>): string =>
   `${s.names[0]} ${s.wins[0]} : ${s.wins[1]} ${s.names[1]}`;
 
@@ -155,11 +155,11 @@ export function seriesWhen(ts: number): string {
 /** Через сколько серия заканчивается сама — подпись настройки: «12 ч», «никогда». */
 export const seriesAutoCloseTitle = (hours: number | 'never'): string => (hours === 'never' ? t('никогда') : t(`${hours} ч`));
 
-/** Строка общего расчёта серии в одной валюте. */
+/** Строка общего расчета серии в одной валюте. */
 export function seriesTotalText(total: SeriesTotal, names: readonly [string, string]) {
   if (total.from === null || total.to === null) {
     // Выиграли поровну — платить некому.
-    return { main: `${names[0]} — ${names[1]}: ${t('в расчёте')}${total.currency ? ` (${total.currency})` : ''}`, perPlayer: '' };
+    return { main: `${names[0]} — ${names[1]}: ${t('в расчете')}${total.currency ? ` (${total.currency})` : ''}`, perPlayer: '' };
   }
   return {
     /** «Вы → Мы: 140 грн» */

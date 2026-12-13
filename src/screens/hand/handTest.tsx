@@ -43,14 +43,14 @@ export function openEdit(played: Partial<HandInput>[], n: number, rules: Rules =
 
 /**
  * Поле очков команды. Новая сдача открывается на очках НЕ игравших (их записывают чаще); тесты, которым нужны очки
- * другой пары, сначала переключаются на неё — как игрок нажатием на её карточку.
+ * другой пары, сначала переключаются на нее — как игрок нажатием на ее карточку.
  */
 export const points = (team = 'Мы') => {
   const field = screen.queryByLabelText(`Очки команды ${team}`);
   if (!field) fireEvent.focus(screen.getByLabelText(`Вводить очки команды ${team}`));
   return screen.getByLabelText(`Очки команды ${team}`) as HTMLInputElement;
 };
-/** Окно результата — всегда две строки: что произошло (или предупреждение) и что запишется / счёт после. */
+/** Окно результата — всегда две строки: что произошло (или предупреждение) и что запишется / счет после. */
 export const title = () => document.querySelector('.result__title')!.textContent!.trim();
 export const line = () => document.querySelector('.result__line')!.textContent!.trim();
 export const result = () => `${title()} | ${line()}`;
@@ -58,7 +58,7 @@ export const result = () => `${title()} | ${line()}`;
 export const hint = () => document.querySelector('.result__title.danger')?.textContent ?? '';
 export const saveButton = () => (queryButton('Записать') ?? button('Сохранить')) as HTMLButtonElement;
 /** Чипы «за слово» команды. */
-/** Карточка пары вверху (счёт, «за слово +N»; нажатие — кто играл). */
+/** Карточка пары вверху (счет, «за слово +N»; нажатие — кто играл). */
 export const top = (team: string) => within(screen.getByRole('group', { name: 'Кто играл' })).getByRole('button', { name: team });
 export const word = (team: string) => within(document.querySelector(`.combo-team[data-team="${team}"]`) as HTMLElement);
 export const chip = (name: string | RegExp) => button(name) as HTMLButtonElement;

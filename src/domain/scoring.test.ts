@@ -32,13 +32,13 @@ describe('scoreHand', () => {
     expect(r.outcome).toBe('made');
   });
 
-  it('бэйт: всё уходит соперникам', () => {
+  it('бэйт: все уходит соперникам', () => {
     const r = scoreHand(input({ playing: 'A', cardsA: 56 }), klabor);
     expect(r.outcome).toBe('bait');
     expect(r.scored).toEqual({ A: 0, B: 162 });
   });
 
-  it('висяк: соперники пишут своё, очки играющих зависают', () => {
+  it('висяк: соперники пишут свое, очки играющих зависают', () => {
     const r = scoreHand(input({ playing: 'B', cardsA: 81 }), klabor);
     expect(r.outcome).toBe('hanging');
     expect(r.scored).toEqual({ A: 81, B: 0 });
@@ -56,7 +56,7 @@ describe('scoreHand', () => {
     expect(r.scored).toEqual({ A: 162 + 81, B: 0 });
   });
 
-  it('висяк у соперников, играющие получили бэйт — играющим всё равно 0', () => {
+  it('висяк у соперников, играющие получили бэйт — играющим все равно 0', () => {
     const r = scoreHand(input({ playing: 'A', cardsA: 50 }), klabor, { team: 'B', points: 81 });
     expect(r.outcome).toBe('bait');
     expect(r.scored).toEqual({ A: 0, B: 162 + 81 });
@@ -79,7 +79,7 @@ describe('computeMatch', () => {
     ]);
   });
 
-  it('третий бэйт — минус 100, четвёртый — ещё минус 100', () => {
+  it('третий бэйт — минус 100, четвертый — еще минус 100', () => {
     const bait = () => hand({ playing: 'A', cardsA: 50 });
     const s = computeMatch({ rules: klabor, hands: [bait(), bait(), bait(), bait()] });
     expect(s.baits.A).toBe(4);
@@ -100,7 +100,7 @@ describe('computeMatch', () => {
     expect(s.totals.A).toBe(1000);
   });
 
-  it('победитель — кто первым дошёл до цели', () => {
+  it('победитель — кто первым дошел до цели', () => {
     const t = (A: number, B: number): Record<TeamId, number> => ({ A, B });
     expect(decideWinner(t(1001, 500), 1001)).toBe('A');
     expect(decideWinner(t(1010, 1020), 1001)).toBe('B');
@@ -110,7 +110,7 @@ describe('computeMatch', () => {
 });
 
 describe('особые сдачи', () => {
-  it('«Бэйт» без подсчёта: соперникам вся игра, бэйт засчитан', () => {
+  it('«Бэйт» без подсчета: соперникам вся игра, бэйт засчитан', () => {
     const r = scoreHand(input({ playing: 'A', forcedBait: true, combos: { A: ['terz'], B: [] } }), klabor);
     expect(r.outcome).toBe('bait');
     expect(r.scored).toEqual({ A: 0, B: 182 });
@@ -142,7 +142,7 @@ describe('особые сдачи', () => {
     expect(r.scored).toEqual({ A: 0, B: 60 });
   });
 
-  it('штраф без сдачи: только минус, висяк ждёт', () => {
+  it('штраф без сдачи: только минус, висяк ждет', () => {
     const r = scoreHand(input({ penalty: { team: 'A', points: 100, withScore: false } }), klabor, { team: 'B', points: 81 });
     expect(r.outcome).toBe('penalty');
     expect(r.scored).toEqual({ A: 0, B: 0 });
@@ -200,8 +200,8 @@ describe('suspectedSki', () => {
   });
 });
 
-describe('computeMatch с начальным счётом', () => {
-  it('сдачи прибавляются к начальному счёту, победа считается от него', () => {
+describe('computeMatch с начальным счетом', () => {
+  it('сдачи прибавляются к начальному счету, победа считается от него', () => {
     const start = { A: 900, B: 400 };
     const s0 = computeMatch({ rules: klabor, hands: [], start });
     expect(s0.totals).toEqual(start);
@@ -216,7 +216,7 @@ describe('computeMatch с начальным счётом', () => {
 describe('«сколько надо» до победы', () => {
   const totals = (A: number, B: number) => ({ A, B });
 
-  it('цель минус счёт: до 1001 при 757 надо 244', () => {
+  it('цель минус счет: до 1001 при 757 надо 244', () => {
     expect(pointsNeeded({ totals: totals(757, 400), winner: null }, 1001)).toEqual({ A: 244, B: 601 });
   });
 
@@ -224,11 +224,11 @@ describe('«сколько надо» до победы', () => {
     expect(pointsNeeded(computeMatch({ hands: [], rules: klabor }), 501)).toEqual({ A: 501, B: 501 });
   });
 
-  it('счёт в минусе после штрафов — надо больше цели', () => {
+  it('счет в минусе после штрафов — надо больше цели', () => {
     expect(pointsNeeded({ totals: totals(-100, 162), winner: null }, 1001)).toEqual({ A: 1101, B: 839 });
   });
 
-  it('начальный счёт учитывается так же, как в счёте', () => {
+  it('начальный счет учитывается так же, как в счете', () => {
     const state = computeMatch({ hands: [], rules: klabor, start: { A: 900, B: 400 } });
     expect(pointsNeeded(state, 1001)).toEqual({ A: 101, B: 601 });
   });

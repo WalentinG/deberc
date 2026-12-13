@@ -4,7 +4,7 @@ import { expect, test } from './support/app';
 // Главный сценарий: партия от «Новая партия» до истории.
 
 test.describe('партия от начала до конца', () => {
-  test('сдачи всех видов → счёт → отмена через ⋯ → исправление → перезапуск', async ({ app }) => {
+  test('сдачи всех видов → счет → отмена через ⋯ → исправление → перезапуск', async ({ app }) => {
     await app.open();
     await app.home.expectNoCurrentMatch();
     await app.startMatch();
@@ -52,7 +52,7 @@ test.describe('партия от начала до конца', () => {
       await expect(app.sheet.baitDots(0)).toHaveAccessibleName('Бэйтов: 1 из 3');
     });
 
-    await test.step('«Лыжа» у Вы: Мы берут всё, Вы −100', async () => {
+    await test.step('«Лыжа» у Вы: Мы берут все, Вы −100', async () => {
       await app.sheet.addHand();
       await app.hand.tap('Лыжа', 2);
       await expect(app.hand.mark('Вы', 'ski')).toBeVisible();
@@ -96,7 +96,7 @@ test.describe('партия от начала до конца', () => {
       await app.page.getByRole('group', { name: 'Играем до' }).getByRole('button', { name: '501', exact: true }).click();
       await expect(app.page.getByRole('status', { name: 'После сохранения' })).toContainText('334 : 254');
       await app.page.getByRole('button', { name: 'Сохранить' }).click();
-      await expect(app.page.getByText('ещё 167')).toBeVisible();
+      await expect(app.page.getByText('еще 167')).toBeVisible();
       await app.sheet.expectScore(334, 254);
     });
 
@@ -185,7 +185,7 @@ test.describe('партия от начала до конца', () => {
       await app.expectEnd('Победа «Одесса»');
     });
 
-    await test.step('реванш: те же команды и правила, счёт с нуля', async () => {
+    await test.step('реванш: те же команды и правила, счет с нуля', async () => {
       await app.page.getByRole('button', { name: 'Реванш' }).click();
       await expect(app.page.getByLabel('Команда 1')).toHaveValue('Одесса');
       await app.newMatch.start();
@@ -196,7 +196,7 @@ test.describe('партия от начала до конца', () => {
     });
   });
 
-  test('старое сохранение со сдачей «Партия!» (досрочное закрытие, функции больше нет): считается как раньше, правка сохраняет её обычной сдачей', async ({ app }) => {
+  test('старое сохранение со сдачей «Партия!» (досрочное закрытие, функции больше нет): считается как раньше, правка сохраняет ее обычной сдачей', async ({ app }) => {
     // Старые правила с полем «можно закрыть досрочно» и старая сдача с closing: закрывшим 100, соперникам 0.
     const oldRules = { ...rulesWith({ target: 501 }), allowClosing: true };
     const old = match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 100 }), { playing: 'B', cardsA: 0, closing: { team: 'A', cards: 100 } }], {
@@ -223,7 +223,7 @@ test.describe('партия от начала до конца', () => {
     expect(saved.closing ?? null).toBeNull();
   });
 
-  test('висяк и третий бэйт: записка ведёт подсчёт сама', async ({ app }) => {
+  test('висяк и третий бэйт: записка ведет подсчет сама', async ({ app }) => {
     await app.open();
     await app.startMatch();
     await app.playHand('Мы', 81);
@@ -245,13 +245,13 @@ test.describe('партия от начала до конца', () => {
   });
 });
 
-test.describe('начальный счёт: продолжаем партию с бумаги', () => {
-  test('начальный счёт не меньше цели не даёт начать партию', async ({ app }) => {
+test.describe('начальный счет: продолжаем партию с бумаги', () => {
+  test('начальный счет не меньше цели не дает начать партию', async ({ app }) => {
     await app.open();
     await app.home.newMatch();
     await app.newMatch.playTo(501);
     await app.newMatch.startScore({ Мы: 501 });
-    await expect(app.page.getByRole('alert')).toHaveText('Начальный счёт — меньше 501');
+    await expect(app.page.getByRole('alert')).toHaveText('Начальный счет — меньше 501');
     await expect(app.page.getByRole('button', { name: 'Начать партию' })).toBeDisabled();
     await app.newMatch.startScore({ Мы: 500 });
     await expect(app.page.getByRole('alert')).toBeHidden();
@@ -259,13 +259,13 @@ test.describe('начальный счёт: продолжаем партию с
     await app.sheet.expectScore(500, 0);
   });
 
-  test('900 : 400, сдача на 120 → победа; счёт с началом виден в записке, на главной и в истории', async ({ app }) => {
+  test('900 : 400, сдача на 120 → победа; счет с началом виден в записке, на главной и в истории', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.startScore({ Мы: 900, Вы: 400 }));
 
     await app.sheet.expectScore(900, 400);
-    await expect(app.sheet.scoreCard(0)).toContainText('ещё 101');
-    await expect(app.sheet.scoreCard(1)).toContainText('ещё 601');
+    await expect(app.sheet.scoreCard(0)).toContainText('еще 101');
+    await expect(app.sheet.scoreCard(1)).toContainText('еще 601');
     await expect(app.sheet.startRow).toHaveText('начало900начало400');
     await expect(app.page.getByText('Пока ни одной сдачи')).toBeHidden();
     await app.sheet.expectSubtitle('сдача 1 · сдают Мы');
@@ -290,7 +290,7 @@ test.describe('начальный счёт: продолжаем партию с
       await app.sheet.expectScore(1020, 442);
       await expect(app.sheet.scoreCard(0)).toContainText('победа');
       await expect(app.sheet.scoreCard(1)).toContainText('проиграли');
-      await expect(app.page.locator('.score-header')).not.toContainText(/ещё \d/);
+      await expect(app.page.locator('.score-header')).not.toContainText(/еще \d/);
       await expect(app.sheet.startRow).toBeVisible();
       await expect(app.sheet.column(0).last()).toContainText('+120');
       await expect(app.sheet.mark('победа')).toHaveCount(1);
@@ -300,7 +300,7 @@ test.describe('начальный счёт: продолжаем партию с
       await expect(app.sheet.scoreCard(0)).toHaveClass(/score-card--lead/);
     });
 
-    await test.step('отмена сдачи возвращает к начальному счёту, реванш — с нуля', async () => {
+    await test.step('отмена сдачи возвращает к начальному счету, реванш — с нуля', async () => {
       await app.sheet.undoLastHand();
       await app.sheet.expectScore(900, 400);
       await expect(app.sheet.startRow).toBeVisible();
@@ -318,7 +318,7 @@ test.describe('начальный счёт: продолжаем партию с
     });
   });
 
-  test('начальный счёт включили, но оставили 0 : 0 — обычная партия', async ({ app }) => {
+  test('начальный счет включили, но оставили 0 : 0 — обычная партия', async ({ app }) => {
     await app.open();
     await app.startMatch(() => app.newMatch.startScore({}));
     await app.sheet.expectScore(0, 0);
@@ -327,8 +327,8 @@ test.describe('начальный счёт: продолжаем партию с
   });
 });
 
-test.describe('расчёт: игра на интерес', () => {
-  test('партия на интерес: расчёт в новой партии → строка в записке → победа с марсом → кто кому сколько → реванш на тех же условиях', async ({ app }) => {
+test.describe('расчет: игра на интерес', () => {
+  test('партия на интерес: расчет в новой партии → строка в записке → победа с марсом → кто кому сколько → реванш на тех же условиях', async ({ app }) => {
     await app.open();
     await app.home.newMatch();
     await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'false');
@@ -337,7 +337,7 @@ test.describe('расчёт: игра на интерес', () => {
     await expect(app.newMatch.stakeExample).toHaveText('Например: 301 : 210 → 18 грн · 301 : 120 → 72 грн (марс ×2)');
     await app.newMatch.start();
     await app.sheet.expectOpen();
-    await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+    await expect(app.sheet.stakeLine).toHaveText('Расчет: 2 грн за 10 очков · марс ×2');
 
     // 324 : 0 — марс: разница 324 → 64,8 → 65 грн, с марсом 130.
     await app.playHand('Мы', 162, 'Нет, записать так');
@@ -347,25 +347,25 @@ test.describe('расчёт: игра на интерес', () => {
     await expect(app.endSettlement).toContainText('разница 324 · 2 грн за 10 очков = 65 грн · марс ×2');
     await expect(app.endSettlement).toContainText('по 65 грн с игрока');
 
-    await test.step('после перезапуска расчёт на месте; реванш — с тем же расчётом', async () => {
+    await test.step('после перезапуска расчет на месте; реванш — с тем же расчетом', async () => {
       await app.restart();
       await app.home.openHistory();
       // Законченная партия открывается на итогах; записка — по ссылке, «Итоги партии» возвращает обратно.
       await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Мы»');
       await app.endOpenSheet();
-      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+      await expect(app.sheet.stakeLine).toHaveText('Расчет: 2 грн за 10 очков · марс ×2');
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
       await expect(app.endSettlement).toContainText('Вы → Мы: 130 грн');
       await app.page.getByRole('button', { name: 'Реванш' }).click();
       await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'true');
       await app.newMatch.start();
-      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+      await expect(app.sheet.stakeLine).toHaveText('Расчет: 2 грн за 10 очков · марс ×2');
     });
   });
 });
 
-test.describe('расчёт: за партию', () => {
+test.describe('расчет: за партию', () => {
   test('фиксированная цена: способ в новой партии → строка в записке → смена цены в «⋯» → победа с марсом → кто кому сколько → реванш', async ({ app }) => {
     await app.open();
     await app.home.newMatch();
@@ -376,16 +376,16 @@ test.describe('расчёт: за партию', () => {
     await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 100 грн, с марсом — 200 грн');
     await app.newMatch.start();
     await app.sheet.expectOpen();
-    await expect(app.sheet.stakeLine).toHaveText('Расчёт: 100 грн за партию · марс ×2');
+    await expect(app.sheet.stakeLine).toHaveText('Расчет: 100 грн за партию · марс ×2');
 
-    await test.step('«Настройки партии» → расчёт: за столом передоговорились — 150 за партию', async () => {
+    await test.step('«Настройки партии» → расчет: за столом передоговорились — 150 за партию', async () => {
       await app.playHand('Мы', 162, 'Нет, записать так');
       await app.sheet.openMatchSettings();
       await expect(app.newMatch.stakeMode).toHaveText('За партию');
       await app.newMatch.stake({ price: 150 });
       await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 150 грн, с марсом — 300 грн');
       await app.page.getByRole('button', { name: 'Сохранить' }).click();
-      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
+      await expect(app.sheet.stakeLine).toHaveText('Расчет: 150 грн за партию · марс ×2');
     });
 
     // 324 : 0 — марс: цена партии 150, ×2 → 300.
@@ -395,14 +395,14 @@ test.describe('расчёт: за партию', () => {
     await expect(app.endSettlement).toContainText('за партию 150 грн · марс ×2 = 300 грн');
     await expect(app.endSettlement).toContainText('по 150 грн с игрока');
 
-    await test.step('после перезапуска расчёт на месте; реванш — тем же способом; новая партия помнит способ', async () => {
+    await test.step('после перезапуска расчет на месте; реванш — тем же способом; новая партия помнит способ', async () => {
       await app.restart();
       await app.home.openHistory();
       // Законченная партия открывается на итогах; записка — по ссылке, «Итоги партии» возвращает обратно.
       await app.page.locator('.match-card').first().click();
       await app.expectEnd('Победа «Мы»');
       await app.endOpenSheet();
-      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
+      await expect(app.sheet.stakeLine).toHaveText('Расчет: 150 грн за партию · марс ×2');
       await app.page.getByRole('button', { name: 'Итоги партии' }).click();
       await expect(app.endSettlement).toContainText('Вы → Мы: 300 грн');
       await app.page.getByRole('button', { name: 'Реванш' }).click();
@@ -410,18 +410,18 @@ test.describe('расчёт: за партию', () => {
       await expect(app.newMatch.stakeMode).toHaveText('За партию');
       await expect(app.newMatch.stakeExample).toHaveText('Проиграли — 150 грн, с марсом — 300 грн');
       await app.newMatch.start();
-      await expect(app.sheet.stakeLine).toHaveText('Расчёт: 150 грн за партию · марс ×2');
+      await expect(app.sheet.stakeLine).toHaveText('Расчет: 150 грн за партию · марс ×2');
     });
   });
 
-  test('старое сохранение с расчётом без способа открывается как «за очки»', async ({ app }) => {
+  test('старое сохранение с расчетом без способа открывается как «за очки»', async ({ app }) => {
     await app.open();
     await app.home.newMatch();
     await app.newMatch.playTo(301);
     await app.newMatch.stake({ amount: 2 });
     await app.newMatch.start();
     await app.playHand('Мы', 162, 'Нет, записать так');
-    // Так расчёт сохраняли прежние версии: без способа и цены партии.
+    // Так расчет сохраняли прежние версии: без способа и цены партии.
     await app.page.evaluate(() => {
       for (const key of Object.keys(localStorage)) {
         const saved = JSON.parse(localStorage.getItem(key)!);
@@ -433,7 +433,7 @@ test.describe('расчёт: за партию', () => {
     });
     await app.restart();
     await app.home.continueMatch();
-    await expect(app.sheet.stakeLine).toHaveText('Расчёт: 2 грн за 10 очков · марс ×2');
+    await expect(app.sheet.stakeLine).toHaveText('Расчет: 2 грн за 10 очков · марс ×2');
     await app.sheet.openMatchSettings();
     await expect(app.newMatch.stakeMode).toHaveText('За очки');
     await app.page.getByRole('button', { name: 'Назад' }).click();
@@ -465,7 +465,7 @@ test.describe('главная: какая партия текущая', () => {
     await app.expectEnd('Победа «Быстрая»');
     await app.page.getByRole('button', { name: 'Закрыть' }).click();
 
-    await test.step('последней завершили «Быструю» — текущей нет, «Долгая» ждёт в списке', async () => {
+    await test.step('последней завершили «Быструю» — текущей нет, «Долгая» ждет в списке', async () => {
       await app.home.expectNoCurrentMatch();
       await expect(app.page.getByText('На паузе')).toBeVisible();
       await expect(app.home.unfinished('Долгая — Вы')).toBeVisible();
@@ -556,7 +556,7 @@ test.describe('досрочное завершение', () => {
     await app.startMatch();
     await app.playHand('Мы', 100);
     await app.sheet.openMenu();
-    await expect(app.sheet.menuItem('Завершить партию')).toContainText('победителя ещё нет');
+    await expect(app.sheet.menuItem('Завершить партию')).toContainText('победителя еще нет');
     await app.sheet.menuItem('Завершить партию').click();
     await expect(app.dialogs.confirm).toContainText('Победителя пока нет — партия закончится досрочно.');
     await app.dialogs.accept('Завершить');
@@ -610,16 +610,16 @@ test.describe('удаление партии', () => {
     await app.home.expectNoCurrentMatch();
   });
 
-  test('новая партия игроками: имена, стол (игрок 1 снизу), кто сдаёт — в записке по имени, дальше по часовой', async ({ app }) => {
+  test('новая партия игроками: имена, стол (игрок 1 снизу), кто сдает — в записке по имени, дальше по часовой', async ({ app }) => {
     await app.open();
     await app.startMatch(async () => {
       await app.newMatch.players(['Валик', 'Петя', 'Костя', 'Саша']);
-      await expect(app.page.getByRole('button', { name: 'Валик: сдаёт первым' })).toHaveClass(/seating__seat--bottom/);
+      await expect(app.page.getByRole('button', { name: 'Валик: сдает первым' })).toHaveClass(/seating__seat--bottom/);
       await app.newMatch.firstDealerPlayer('Костя');
     });
     await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 1 · сдает Костя');
     await app.playHand('Костя·Саша', 100);
-    // По часовой от Кости: Валик, Костя, Петя, Саша → следующим сдаёт Петя.
+    // По часовой от Кости: Валик, Костя, Петя, Саша → следующим сдает Петя.
     await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 2 · сдает Петя');
   });
 

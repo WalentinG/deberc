@@ -11,14 +11,14 @@ import { ICONS, MARK_STYLES, MARK_TONES, type IconStyle, type MarkStyle } from '
 
 // Записка во ВСЕХ форматах × ВСЕХ наборах значков. Списки берутся из настроек приложения,
 // поэтому новый формат или набор значков попадает в матрицу сам.
-// «Символами» — не строки сдач, а строка знаков; у неё свои тесты (SymbolsLedger.test.tsx).
+// «Символами» — не строки сдач, а строка знаков; у нее свои тесты (SymbolsLedger.test.tsx).
 const FORMATS = LEDGER_FORMATS.filter((f) => !f.strip).map((f) => f.id);
 const MARKS = MARK_STYLES.map((m) => m.id);
 const MATRIX = FORMATS.flatMap((format) => MARKS.map((markStyle) => ({ format, markStyle })));
 const isPaper = (format: LedgerFormat) => LEDGER_FORMATS.find((f) => f.id === format)!.paper === true;
 /** Набор значков-картинок (не «Словами» и не «Без пометок»). */
 const isIconStyle = (m: MarkStyle): m is IconStyle => m !== 'words' && m !== 'none';
-/** Номер сдачи в строке (в колонке номера может стоять ещё и стрелка «кто сдавал»). */
+/** Номер сдачи в строке (в колонке номера может стоять еще и стрелка «кто сдавал»). */
 const handNo = (row: Element) => {
   // «Номером сбоку»: номер стоит со стороны сдававших — в левой или в правой колонке номеров.
   const nums = [...row.querySelectorAll('.ledger__num')];
@@ -42,7 +42,7 @@ interface Extra {
   align?: LedgerAlign;
   /** До скольки играют (по умолчанию 1001 — в образце победителя нет). */
   target?: number;
-  /** Начальный счёт партии. */
+  /** Начальный счет партии. */
   start?: { A: number; B: number };
 }
 
@@ -125,7 +125,7 @@ describe.each(MATRIX)('записка: формат $format × значки $mar
       return;
     }
     if (!isIconStyle(markStyle)) {
-      // «Без пометок»: комбинации, белла и лыжа не рисуются вовсе — остаётся только номер бэйта.
+      // «Без пометок»: комбинации, белла и лыжа не рисуются вовсе — остается только номер бэйта.
       expect(marks).toHaveLength(0);
       expect([...root.querySelectorAll('.tag')].map((t) => t.textContent).filter((t) => !t!.startsWith('−'))).toEqual(['Б1']);
       return;
@@ -175,7 +175,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
   ])('$name: меняется только порядок строк, не итоги', ({ newestFirst, expected }) => {
     const { root } = renderLedger(format, markStyle, SAMPLE, undefined, { newestFirst });
     expect(shownTotals(root, format)).toEqual(expected);
-    // Крупно/подсвечена всё равно последняя по времени сдача, где бы она ни стояла.
+    // Крупно/подсвечена все равно последняя по времени сдача, где бы она ни стояла.
     if (format === 'paper') {
       expect([...root.querySelectorAll('.paper__total--last')].map((n) => n.textContent)).toEqual(['534', '-38']);
     } else {
@@ -286,7 +286,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
     }
   });
 
-  it('после штрафа-пересдачи пометка «сдавали» остаётся у той же пары (правило по умолчанию)', () => {
+  it('после штрафа-пересдачи пометка «сдавали» остается у той же пары (правило по умолчанию)', () => {
     const { root } = renderLedger(format, markStyle, [hands.made(), hands.penalty(), hands.made()], undefined, { dealerStyle: 'icon' });
     expect(dealerMarks(root, 'icon')).toEqual(['1A', '2B', '3B']);
   });
@@ -303,7 +303,7 @@ describe.each(MATRIX)('порядок сдач и «кто сдавал»: фо�
   });
 });
 
-describe.each(MATRIX)('начальный счёт: формат $format × значки $markStyle', ({ format, markStyle }) => {
+describe.each(MATRIX)('начальный счет: формат $format × значки $markStyle', ({ format, markStyle }) => {
   const START = { A: 500, B: 300 };
   const list = [hands.made({ cardsA: 90 }), hands.made({ cardsA: 100 })]; // 590 : 372, 690 : 434
 
@@ -322,7 +322,7 @@ describe.each(MATRIX)('начальный счёт: формат $format × зн
     return { kinds: rows.map((r) => (r.classList.contains('ledger__row--start') ? 'начало' : 'сдача')), totalsA: rows.map(total) };
   }
 
-  it('без начального счёта строки «начало» нет', () => {
+  it('без начального счета строки «начало» нет', () => {
     const { root } = renderLedger(format, markStyle, list);
     expect(lines(root).kinds).toEqual(['сдача', 'сдача']);
     expect(root.querySelector('.ledger__row--start')).toBeNull();
@@ -331,7 +331,7 @@ describe.each(MATRIX)('начальный счёт: формат $format × зн
   it.each([
     { newestFirst: false, kinds: ['начало', 'сдача', 'сдача'], totalsA: ['500', '590', '690'] },
     { newestFirst: true, kinds: ['сдача', 'сдача', 'начало'], totalsA: ['690', '590', '500'] },
-  ])('строка «начало» стоит перед первой сдачей (новые сверху: $newestFirst), итоги идут от неё', ({ newestFirst, kinds, totalsA }) => {
+  ])('строка «начало» стоит перед первой сдачей (новые сверху: $newestFirst), итоги идут от нее', ({ newestFirst, kinds, totalsA }) => {
     const { root } = renderLedger(format, markStyle, list, undefined, { start: START, newestFirst });
     expect(lines(root)).toEqual({ kinds, totalsA });
     if (format !== 'paper') {
@@ -342,7 +342,7 @@ describe.each(MATRIX)('начальный счёт: формат $format × зн
     }
   });
 
-  it('прибавка первой сдачи считается от начального счёта, а не от нуля', () => {
+  it('прибавка первой сдачи считается от начального счета, а не от нуля', () => {
     const { root } = renderLedger(format, markStyle, list, undefined, { start: START });
     if (format === 'paper') {
       expect([...root.querySelector('.paper__col')!.querySelectorAll('.paper__delta')].map((d) => d.textContent)).toEqual(['+90', '+100']);
@@ -387,7 +387,7 @@ describe.each(MATRIX)('пометка победы: формат $format × зн
     });
   }
 
-  /** Пометка «проиграли» (грустный смайлик или слово): номер сдачи и пара. На бумаге и в «Символами» её нет. */
+  /** Пометка «проиграли» (грустный смайлик или слово): номер сдачи и пара. На бумаге и в «Символами» ее нет. */
   function loseMarks(root: HTMLElement): string[] {
     const nodes = isIconStyle(markStyle) ? [...root.querySelectorAll('[aria-label="проиграли"]')] : [...root.querySelectorAll('.tag')].filter((n) => n.textContent === 'проиграли');
     return nodes.map((n) => {

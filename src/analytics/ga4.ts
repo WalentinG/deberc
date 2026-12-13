@@ -1,6 +1,6 @@
 // Адаптер Google Analytics 4 (gtag.js). Скрипт подгружается только при первом включении и только если задан
 // VITE_GA_ID. Без cookies (client_storage: 'none'), client_id — анонимный id устройства, без рекламных сигналов.
-// Экран → `page_view` вручную (page_location без адреса страницы Telegram: в нём могут быть данные запуска).
+// Экран → `page_view` вручную (page_location без адреса страницы Telegram: в нем могут быть данные запуска).
 
 import type { Adapter, AnalyticsEvent, Context, Props } from './core';
 

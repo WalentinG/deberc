@@ -37,7 +37,7 @@ export class ShareImagePage {
   get image(): Locator {
     return this.viewer.getByRole('img');
   }
-  /** Картинка нарисована: настоящий PNG нужной ширины. Возвращает её размер. */
+  /** Картинка нарисована: настоящий PNG нужной ширины. Возвращает ее размер. */
   async expectPainted(): Promise<{ width: number; height: number }> {
     await expect(this.viewer).toBeVisible();
     await expect(this.viewer).toContainText(L('Нажмите и удерживайте, чтобы сохранить или переслать'));

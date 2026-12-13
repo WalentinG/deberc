@@ -59,7 +59,7 @@ export function setTarget(rules: Rules, target: number): Rules {
 
 /**
  * Применяет пресет, не трогая то, чего в пресетах нет: цель партии, сотню,
- * размер ручного штрафа, «штраф + сдача» и кто пересдаёт. Пресет задаёт только штрафы и висяк.
+ * размер ручного штрафа, «штраф + сдача» и кто пересдает. Пресет задает только штрафы и висяк.
  */
 export function applyPreset(rules: Rules, preset: RulesPreset): Rules {
   return {
@@ -71,8 +71,8 @@ export function applyPreset(rules: Rules, preset: RulesPreset): Rules {
   };
 }
 
-/** Начальный счёт должен быть меньше цели партии — иначе партия выиграна, не начавшись. */
+/** Начальный счет должен быть меньше цели партии — иначе партия выиграна, не начавшись. */
 export function validateStart(start: Record<'A' | 'B', number> | null | undefined, target: number): string[] {
   if (!start || !(target > 0)) return [];
-  return start.A >= target || start.B >= target ? [`Начальный счёт — меньше ${target}`] : [];
+  return start.A >= target || start.B >= target ? [`Начальный счет — меньше ${target}`] : [];
 }

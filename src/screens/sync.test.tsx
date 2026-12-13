@@ -74,7 +74,7 @@ describe('сервер настроен, вошли', () => {
     expect(await screen.findByText('Они')).toBeTruthy();
   });
 
-  it('нет связи: «не синхронизировано (N)»; связь вернулась — «Синхронизировать сейчас» отправляет всё', async () => {
+  it('нет связи: «не синхронизировано (N)»; связь вернулась — «Синхронизировать сейчас» отправляет все', async () => {
     savedSignIn();
     const server = fakeServer(profile(), Date.now());
     startAccount({ fetch: server.fetch, sync: { debounceMs: 60_000 } });

@@ -18,7 +18,7 @@ interface RoundsLedgerProps {
 
 /**
  * «По кругам»: список сдач, разбитый на круги по четыре. В строке — номер, кто сдавал и сколько записала каждая пара
- * (в том же порядке, что карточки счёта). Итогов нет — они в счёте вверху.
+ * (в том же порядке, что карточки счета). Итогов нет — они в счете вверху.
  */
 export function RoundsLedger({ match, state, fontFamily, newestFirst, dealerNames, onlyLast, onRowClick, next }: RoundsLedgerProps) {
   const { teams, hands } = match;
@@ -26,7 +26,7 @@ export function RoundsLedger({ match, state, fontFamily, newestFirst, dealerName
   const shown = onlyLast ? state.rows.slice(-1) : state.rows;
   const nextNo = state.rows.length + 1;
   const showNext = next !== undefined && !onlyLast;
-  // Круги по порядку; у следующей сдачи может быть свой, ещё пустой круг.
+  // Круги по порядку; у следующей сдачи может быть свой, еще пустой круг.
   const rounds = [...new Set([...shown.map((r) => roundOf(r.index + 1)), ...(showNext ? [roundOf(nextNo)] : [])])];
   const order = <T,>(items: T[]) => (newestFirst ? [...items].reverse() : items);
 

@@ -4,14 +4,14 @@ import { startsWith, L } from './text';
 
 export class SettingsPage {
   constructor(private page: Page) {}
-  /** Строка настроек по названию: «Формат счёта», «Значки», «Шрифт», «Оформление»… */
+  /** Строка настроек по названию: «Формат счета», «Значки», «Шрифт», «Оформление»… */
   row(label: string): Locator {
     return this.page.locator('.list-row').filter({ has: this.page.locator('.list-row__text', { hasText: startsWith(label) }) });
   }
   async open(label: string) {
     await this.row(label).click();
   }
-  /** Вариант на экранах «Формат счёта» / «Значки» / «Шрифт» — по названию. */
+  /** Вариант на экранах «Формат счета» / «Значки» / «Шрифт» — по названию. */
   option(title: string): Locator {
     return this.page.locator('button.list-row').filter({ hasText: startsWith(title) });
   }
@@ -19,7 +19,7 @@ export class SettingsPage {
     await this.option(title).click();
     await expect(this.option(title)).toHaveAttribute('aria-pressed', 'true');
   }
-  /** «Расположение цифр» на экране «Формат счёта»: Слева / Зеркально / По центру. */
+  /** «Расположение цифр» на экране «Формат счета»: Слева / Зеркально / По центру. */
   async align(title: string) {
     const btn = this.page.getByRole('group', { name: L('Расположение цифр') }).getByRole('button', { name: L(title), exact: true });
     await btn.click();
@@ -32,11 +32,11 @@ export class SettingsPage {
     await this.theme(title).click();
     await expect(this.theme(title)).toHaveAttribute('aria-pressed', 'true');
   }
-  /** «Светлая / Тёмная / Авто» на экране «Оформление». */
-  schemeMode(title: 'Светлая' | 'Тёмная' | 'Авто'): Locator {
-    return this.page.getByRole('group', { name: L('Светлая или тёмная') }).getByRole('button', { name: L(title), exact: true });
+  /** «Светлая / Темная / Авто» на экране «Оформление». */
+  schemeMode(title: 'Светлая' | 'Темная' | 'Авто'): Locator {
+    return this.page.getByRole('group', { name: L('Светлая или темная') }).getByRole('button', { name: L(title), exact: true });
   }
-  async chooseSchemeMode(title: 'Светлая' | 'Тёмная' | 'Авто') {
+  async chooseSchemeMode(title: 'Светлая' | 'Темная' | 'Авто') {
     await this.schemeMode(title).click();
     await expect(this.schemeMode(title)).toHaveAttribute('aria-pressed', 'true');
   }

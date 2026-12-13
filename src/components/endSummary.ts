@@ -1,6 +1,6 @@
 // Итоги партии: партия → что показать на экране «Партия окончена» и на картинке итогов.
 // Чистая функция без React и canvas: экран (EndScreen) и картинка (share/endImage) раскладывают одно и то же.
-// Очки не считаются заново — всё из computeMatch / matchStats / settlement / achievements / matchSeries.
+// Очки не считаются заново — все из computeMatch / matchStats / settlement / achievements / matchSeries.
 
 import { achievementDef, achievements, type AchievementIcon, type AchievementId } from '../domain/achievements';
 import { computeMatch, type MatchState } from '../domain/scoring';
@@ -36,7 +36,7 @@ export interface EndAchievement {
   count: number;
 }
 
-/** Сдача в статистике: очки и номер сдачи с единицы; в серии — ещё номер партии. */
+/** Сдача в статистике: очки и номер сдачи с единицы; в серии — еще номер партии. */
 export interface StatHand {
   points: number;
   no: number;
@@ -47,7 +47,7 @@ export interface StatHand {
 /** Статистика пары — общий вид для итогов партии и серии (рисует TeamStatsCard). */
 export interface StatTeam {
   name: string;
-  /** Победители партии / лидер серии — имя зелёным. */
+  /** Победители партии / лидер серии — имя зеленым. */
   winner: boolean;
   /** «Сыграли игр 3 из 4». */
   played: { made: number; of: number; text: string };
@@ -66,7 +66,7 @@ export interface EndTeam extends StatTeam {
   team: TeamId;
 }
 
-/** Статистика пары за серию: сумма по всем партиям серии; пара — по названию, как в счёте серии. */
+/** Статистика пары за серию: сумма по всем партиям серии; пара — по названию, как в счете серии. */
 export interface SeriesStatTeam extends StatTeam {
   pair: PairIndex;
 }
@@ -79,7 +79,7 @@ export interface EndSummary {
   status: string;
   /** «Саша и Петя · 13 сдач · 1 ч 1 мин». */
   facts: string;
-  /** Расчёт (если играли на интерес). settled — есть победитель и кто кому платит; иначе — условия. */
+  /** Расчет (если играли на интерес). settled — есть победитель и кто кому платит; иначе — условия. */
   settlement: { settled: boolean; main: string; lines: string[] } | null;
   /** Блок «Серия», если партия в серии. */
   series: { summary: SeriesSummary; no: number; label: string; score: string; totals: { main: string; perPlayer: string }[] } | null;
@@ -134,7 +134,7 @@ export function endSummary(match: Match, matches: readonly Match[], now: number)
   const earned = achievements(match, inSeries?.series.matches ?? null);
   const order: TeamId[] = winner === 'B' ? ['B', 'A'] : ['A', 'B'];
 
-  // Под счётом — только сдачи и время: имена победителей не повторяем, они в венке.
+  // Под счетом — только сдачи и время: имена победителей не повторяем, они в венке.
   const facts = [handsCount(match.hands.length), match.finishedAt !== null ? duration(match.finishedAt - match.createdAt) : '']
     .filter(Boolean)
     .join(' · ');
@@ -192,10 +192,10 @@ type Counted = 'handsMade' | 'handsPlayed' | 'terzes' | 'fifties' | 'hundreds' |
 const COUNTED: Counted[] = ['handsMade', 'handsPlayed', 'terzes', 'fifties', 'hundreds', 'bellas', 'baits', 'skis', 'penaltyPoints', 'wordPoints'];
 
 /**
- * Статистика пар за серию: счётчики (игры, пометки, «за слово») — суммой по партиям серии; лучшая и худшая сдача —
+ * Статистика пар за серию: счетчики (игры, пометки, «за слово») — суммой по партиям серии; лучшая и худшая сдача —
  * самые-самые за серию (с номером партии и сдачи; при равенстве — более ранняя); ачивки — сколько партий каждая получена.
- * Пары — как в счёте серии: по названию, на какой бы стороне (A/B) они ни сидели в партии (pairSides).
- * Партии без сдач ничего не добавляют; удалённой партии просто нет в серии. Лидер по партиям — `winner`.
+ * Пары — как в счете серии: по названию, на какой бы стороне (A/B) они ни сидели в партии (pairSides).
+ * Партии без сдач ничего не добавляют; удаленной партии просто нет в серии. Лидер по партиям — `winner`.
  */
 export function seriesStats(series: Pick<SeriesSummary, 'matches' | 'names' | 'wins'>): SeriesStatTeam[] {
   const acc = ([0, 1] as const).map(() => ({
@@ -236,7 +236,7 @@ export function seriesStats(series: Pick<SeriesSummary, 'matches' | 'names' | 'w
 }
 
 // ---------------------------------------------------------------------------------------------
-// График партии: нарастающий счёт обеих пар по сдачам и события сдач (бэйт, лыжа, штраф, висяк) —
+// График партии: нарастающий счет обеих пар по сдачам и события сдач (бэйт, лыжа, штраф, висяк) —
 // мягкими вертикальными полосками в колонке сдачи. Комбинации на графике не показываем — их видно
 // в статистике. Экран (MatchChart) и картинка (share/endImage) рисуют одно и то же: данные — здесь,
 // координаты — chartGeometry, цвета полосок — CHART_BANDS.
@@ -246,9 +246,9 @@ export function seriesStats(series: Pick<SeriesSummary, 'matches' | 'names' | 'w
 export type ChartEventKind = Extract<MarkKind, 'bait' | 'ski' | 'penalty' | 'hanging'>;
 
 export interface ChartEvent {
-  /** Номер сдачи с единицы: полоска — в колонке от точки до сдачи до точки после неё. */
+  /** Номер сдачи с единицы: полоска — в колонке от точки до сдачи до точки после нее. */
   hand: number;
-  /** Чьё событие: кто получил бэйт / лыжу / штраф, у кого висяк. */
+  /** Чье событие: кто получил бэйт / лыжу / штраф, у кого висяк. */
   team: TeamId;
   kind: ChartEventKind;
   /** Часть полоски: несколько событий в одной сдаче делят колонку по ширине (part из parts, слева направо). */
@@ -264,16 +264,16 @@ export interface ChartAxis {
 }
 
 export interface EndChart {
-  /** Счёт пар по сдачам: [0] — начало (начальный счёт), [i] — после i-й сдачи. */
+  /** Счет пар по сдачам: [0] — начало (начальный счет), [i] — после i-й сдачи. */
   series: Record<TeamId, number[]>;
   events: ChartEvent[];
-  /** Цель партии — пунктиром, если до неё дошли хотя бы на три четверти; иначе null. */
+  /** Цель партии — пунктиром, если до нее дошли хотя бы на три четверти; иначе null. */
   target: number | null;
   /** Победители — их линия главная; без победителя — null. */
   winner: TeamId | null;
   /** Ось X — номера сдач, от 0 (начало) до числа сдач. */
   x: ChartAxis;
-  /** Ось Y — счёт; в диапазоне все точки, ноль и цель (если показана). */
+  /** Ось Y — счет; в диапазоне все точки, ноль и цель (если показана). */
   y: ChartAxis;
 }
 
@@ -282,8 +282,8 @@ export const CHART_EVENT_ORDER: ChartEventKind[] = ['bait', 'ski', 'penalty', 'h
 
 /**
  * Цвет полоски события — токен темы и непрозрачность (одно и то же на экране и на картинке).
- * Бэйт и штраф — оттенки красного (штраф гуще), лыжа — акцентом, висяк — жёлтым, как в записке.
- * Мягко: линии счёта поверх остаются главными.
+ * Бэйт и штраф — оттенки красного (штраф гуще), лыжа — акцентом, висяк — желтым, как в записке.
+ * Мягко: линии счета поверх остаются главными.
  */
 export const CHART_BANDS: Record<ChartEventKind, { color: 'danger' | 'accent' | 'warning'; alpha: number }> = {
   bait: { color: 'danger', alpha: 0.14 },
@@ -300,7 +300,7 @@ function niceStep(raw: number, whole = false): number {
   return 10 * pow;
 }
 
-/** Партия → данные графика. Без сдач — null. Ничего не считает сам: счёт и исходы — из computeMatch. */
+/** Партия → данные графика. Без сдач — null. Ничего не считает сам: счет и исходы — из computeMatch. */
 export function endChart(match: Match, state: MatchState = computeMatch(match)): EndChart | null {
   const n = state.rows.length;
   if (n === 0) return null;
@@ -314,10 +314,10 @@ export function endChart(match: Match, state: MatchState = computeMatch(match)):
     const { outcome } = row.result;
     const found: { kind: ChartEventKind; team: TeamId }[] = [];
     if (outcome === 'bait') found.push({ kind: 'bait', team: row.playing });
-    // Лыжа — как в записке: при пересдаче из-за штрафа её нет.
+    // Лыжа — как в записке: при пересдаче из-за штрафа ее нет.
     if (input.ski && outcome !== 'penalty') found.push({ kind: 'ski', team: input.ski });
     if (input.penalty) found.push({ kind: 'penalty', team: input.penalty.team });
-    // Штраф за бэйт (3-й и следующие) — из подсчёта (computeMatch), правила здесь не повторяем.
+    // Штраф за бэйт (3-й и следующие) — из подсчета (computeMatch), правила здесь не повторяем.
     if (row.baitPenalty > 0) found.push({ kind: 'penalty', team: row.playing });
     if (outcome === 'hanging') found.push({ kind: 'hanging', team: row.playing });
     // Один и тот же штраф одной паре дважды не рисуем (ручной и за бэйт — одна часть полоски).
@@ -356,7 +356,7 @@ export function endChart(match: Match, state: MatchState = computeMatch(match)):
   };
 }
 
-/** Поля графика: слева — подписи счёта, снизу — номера сдач. */
+/** Поля графика: слева — подписи счета, снизу — номера сдач. */
 export interface ChartFrame {
   width: number;
   height: number;
@@ -367,7 +367,7 @@ export interface ChartFrame {
 }
 
 export interface ChartBand extends ChartEvent {
-  /** Прямоугольник полоски (её части) на всю высоту области построения. */
+  /** Прямоугольник полоски (ее части) на всю высоту области построения. */
   x: number;
   y: number;
   w: number;
@@ -380,7 +380,7 @@ export interface ChartGeometry {
   yTicks: { value: number; y: number }[];
   xTicks: { value: number; x: number }[];
   target: { value: number; y: number } | null;
-  /** Полоски событий: колонка сдачи (между точками до и после неё) с зазором gap, поделённая на parts частей. */
+  /** Полоски событий: колонка сдачи (между точками до и после нее) с зазором gap, поделенная на parts частей. */
   bands: ChartBand[];
   /** Область построения. */
   plot: { x0: number; x1: number; y0: number; y1: number };
@@ -417,7 +417,7 @@ export function chartGeometry(chart: EndChart, frame: ChartFrame, gap = 0): Char
 export const chartEventKinds = (chart: Pick<EndChart, 'events'>): ChartEventKind[] =>
   CHART_EVENT_ORDER.filter((k) => chart.events.some((e) => e.kind === k));
 
-/** Цвет линии пары (имя токена темы): победители — зелёным, вторая — приглушённо; без победителя — акцент и приглушённо. */
+/** Цвет линии пары (имя токена темы): победители — зеленым, вторая — приглушенно; без победителя — акцент и приглушенно. */
 export function chartLineColor(chart: Pick<EndChart, 'winner'>, team: TeamId): 'success' | 'accent' | 'hint' {
   if (chart.winner) return chart.winner === team ? 'success' : 'hint';
   return team === 'A' ? 'accent' : 'hint';

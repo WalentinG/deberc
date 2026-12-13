@@ -5,7 +5,7 @@
 import { useStore } from '../store';
 import { activeTheme } from '../themes/themes';
 
-/** Шапочка Деда Мороза — на углу карточки счёта и на кубке победителей («Новогодняя»). */
+/** Шапочка Деда Мороза — на углу карточки счета и на кубке победителей («Новогодняя»). */
 export function SantaHat({ className }: { className?: string }) {
   return (
     <svg className={`decor decor--newyear decor-hat ${className ?? ''}`} viewBox="0 0 48 40" aria-hidden="true">

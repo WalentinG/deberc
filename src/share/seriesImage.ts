@@ -1,36 +1,36 @@
-// «Поделиться» на экране серии: итог серии одной картинкой — счёт по партиям, общий расчёт и партии строками.
+// «Поделиться» на экране серии: итог серии одной картинкой — счет по партиям, общий расчет и партии строками.
 // Чистые функции, как imageModel.ts: серия → что написано (seriesImageContent) → где стоит (layoutSeriesImage).
-// Рисует тот же рисовальщик (paintImage.ts). Счёт и суммы не считаются здесь — их дают seriesSummary / seriesRows.
+// Рисует тот же рисовальщик (paintImage.ts). Счет и суммы не считаются здесь — их дают seriesSummary / seriesRows.
 
 import { seriesRows, type PairIndex, type SeriesSummary } from '../domain/series';
 import { matchesCount, money, seriesTotalText } from '../format';
 import { t } from '../i18n';
 import { IMAGE_SIGNATURE, IMAGE_WIDTH, type ImageItem, type ShareImageModel, type TextItem } from './imageModel';
 
-/** Сколько последних партий помещается на картинке; остальные — строкой «… ещё N». */
+/** Сколько последних партий помещается на картинке; остальные — строкой «… еще N». */
 export const SERIES_IMAGE_MAX_MATCHES = 15;
 
 export interface SeriesImageRow {
   /** Номер партии в серии. */
   no: number;
-  /** Счёт партии в парах серии: слева — её первая пара. */
+  /** Счет партии в парах серии: слева — ее первая пара. */
   totals: [number, number];
   winner: PairIndex | null;
-  /** «победа Мы · 100 грн» / «идёт» / «без победителя». */
+  /** «победа Мы · 100 грн» / «идет» / «без победителя». */
   note: string;
 }
 
 export interface SeriesImageContent {
   names: [string, string];
-  /** Счёт по партиям. */
+  /** Счет по партиям. */
   wins: [number, number];
-  /** Кто ведёт по партиям; null — поровну. */
+  /** Кто ведет по партиям; null — поровну. */
   leader: PairIndex | null;
-  /** «Серия · 3 партии · идёт». */
+  /** «Серия · 3 партии · идет». */
   meta: string;
-  /** Общий расчёт: по строке на валюту — «общий расчёт: Вы → Мы: 140 грн (по 70 грн с игрока)». */
+  /** Общий расчет: по строке на валюту — «общий расчет: Вы → Мы: 140 грн (по 70 грн с игрока)». */
   totals: string[];
-  /** «… ещё 5» — столько ранних партий не поместилось. */
+  /** «… еще 5» — столько ранних партий не поместилось. */
   more: string | null;
   rows: SeriesImageRow[];
   signature: string;
@@ -42,7 +42,7 @@ export function seriesImageContent(series: SeriesSummary): SeriesImageContent {
   const hidden = Math.max(0, all.length - SERIES_IMAGE_MAX_MATCHES);
   const rows = all.slice(hidden).map((r): SeriesImageRow => {
     const result =
-      r.winner !== null ? `${t('победа')} ${names[r.winner]}` : r.match.finishedAt === null ? t('идёт') : t('без победителя');
+      r.winner !== null ? `${t('победа')} ${names[r.winner]}` : r.match.finishedAt === null ? t('идет') : t('без победителя');
     const paid = r.transfer ? ` · ${money(r.transfer.amount, r.transfer)}` : '';
     return { no: r.no, totals: r.totals, winner: r.winner, note: result + paid };
   });
@@ -50,18 +50,18 @@ export function seriesImageContent(series: SeriesSummary): SeriesImageContent {
     names,
     wins,
     leader: wins[0] === wins[1] ? null : wins[0] > wins[1] ? 0 : 1,
-    meta: [t('Серия'), matchesCount(series.matches.length), series.closedAt !== null ? t('закончена') : t('идёт')].join(' · '),
+    meta: [t('Серия'), matchesCount(series.matches.length), series.closedAt !== null ? t('закончена') : t('идет')].join(' · '),
     totals: series.totals.map((total) => {
       const text = seriesTotalText(total, names);
-      return `${t('общий расчёт')}: ${text.main}${text.perPlayer ? ` (${text.perPlayer})` : ''}`;
+      return `${t('общий расчет')}: ${text.main}${text.perPlayer ? ` (${text.perPlayer})` : ''}`;
     }),
-    more: hidden > 0 ? t(`… ещё ${hidden}`) : null,
+    more: hidden > 0 ? t(`… еще ${hidden}`) : null,
     rows,
     signature: IMAGE_SIGNATURE,
   };
 }
 
-// Раскладка — в том же стиле, что у записки картинкой: карточки на фоне, крупный счёт, строки с разделителями.
+// Раскладка — в том же стиле, что у записки картинкой: карточки на фоне, крупный счет, строки с разделителями.
 const PAD = 56;
 const CARD_PAD = 44;
 const GAP = 28;
@@ -88,7 +88,7 @@ export function layoutSeriesImage(c: SeriesImageContent): ShareImageModel {
   };
   const half = inner / 2 - CARD_PAD - 40;
 
-  // --- Счёт по партиям и общий расчёт ---
+  // --- Счет по партиям и общий расчет ---
   y = card(y, (y0) => {
     let cy = y0 + 30;
     text({ x: mid, y: cy, text: c.meta, size: 32, color: 'hint', align: 'center' });

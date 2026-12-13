@@ -11,7 +11,7 @@ export class HandPage {
     return this.page.getByRole('group', { name: L(label) });
   }
   private word(team: string): Locator {
-    // Колонка чипов пары: по data-team (полное название пары) — шапки с именем над чипами больше нет, она в карточке счёта.
+    // Колонка чипов пары: по data-team (полное название пары) — шапки с именем над чипами больше нет, она в карточке счета.
     return this.page.locator(`.combo-team[data-team="${L(team)}"]`);
   }
   async expectOpen(n: number) {
@@ -33,7 +33,7 @@ export class HandPage {
   }
   /** Ввод переключали на другую пару вручную (enterFor) — тогда points() пишет туда, а не играющим. */
   private manualEntry = false;
-  /** Добавляет комбинацию команде: «Терц», «Полтина», «Сотня» (повторный вызов — ещё одна). */
+  /** Добавляет комбинацию команде: «Терц», «Полтина», «Сотня» (повторный вызов — еще одна). */
   async combo(team: string, kind: 'Терц' | 'Полтина' | 'Сотня') {
     await this.comboChip(team, kind).click();
   }
@@ -54,7 +54,7 @@ export class HandPage {
   async tap(name: Special, times = 1) {
     for (let i = 0; i < times; i++) await this.special(name).click();
   }
-  /** Поле очков той пары, за которую вводим (поле второй пары показывает её авто-итог). */
+  /** Поле очков той пары, за которую вводим (поле второй пары показывает ее авто-итог). */
   get pointsInput(): Locator {
     return this.page.locator('.entry-input:not(.entry-input--auto)');
   }
@@ -83,16 +83,16 @@ export class HandPage {
   mark(team: string, kind: 'ski' | 'penalty'): Locator {
     return this.playingButton(team).locator(`.hand-top__mark--${kind}`);
   }
-  /** Штраф этой паре («Штраф» уже включён): он сначала у игравших, ещё нажатие — у их соперников. */
+  /** Штраф этой паре («Штраф» уже включен): он сначала у игравших, еще нажатие — у их соперников. */
   async penaltyTo(team: string) {
     if ((await this.mark(team, 'penalty').count()) === 0) await this.special('Штраф').click();
     await expect(this.mark(team, 'penalty')).toBeVisible();
   }
   /** Тумблер в панели штрафа (оба по умолчанию выключены). */
-  penaltyToggle(name: 'Записать сдачу' | 'Пересдаёт тот же'): Locator {
+  penaltyToggle(name: 'Записать сдачу' | 'Пересдает тот же'): Locator {
     return this.page.locator(`.panel .toggle[aria-label="${L(name)}"]`);
   }
-  async penaltyOption(name: 'Записать сдачу' | 'Пересдаёт тот же', on = true) {
+  async penaltyOption(name: 'Записать сдачу' | 'Пересдает тот же', on = true) {
     const t = this.penaltyToggle(name);
     if ((await t.getAttribute('aria-pressed')) !== String(on)) await t.click();
     await expect(t).toHaveAttribute('aria-pressed', String(on));
@@ -117,7 +117,7 @@ export class HandPage {
     await this.page.getByLabel(L('Скажите сдачу')).fill(phrase);
     await this.page.getByRole('button', { name: L('Готово') }).click();
   }
-  /** Окно результата — всегда две строки: resultTitle (что произошло) и resultLine (что запишется → счёт после). */
+  /** Окно результата — всегда две строки: resultTitle (что произошло) и resultLine (что запишется → счет после). */
   get result(): Locator {
     return this.page.locator('.result');
   }

@@ -35,7 +35,7 @@ export function ComboChip(props: {
   }
   return (
     <span className="chip-pair">
-      <Chip on icon={icon} label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить ещё`)} onClick={onAdd}>
+      <Chip on icon={icon} label={tr(`${COMBO_TITLES[kind]}: ${count}, добавить еще`)} onClick={onAdd}>
         {tr(COMBO_TITLES[kind])}
         {count > 1 && ` ×${count}`}
       </Chip>

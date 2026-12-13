@@ -27,7 +27,7 @@ const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(
 
 /**
  * Новая круговая: 4 игрока (без названий команд), до скольки играем, правила (первая партия — игроки 1·2 против 3·4),
- * кто сдаёт первым, расчёт. Правила, цель и расчёт задаются здесь один раз — на всю круговую.
+ * кто сдает первым, расчет. Правила, цель и расчет задаются здесь один раз — на всю круговую.
  */
 export function NewRoundRobinScreen() {
   const draft = useStore((s) => s.draft);
@@ -38,7 +38,7 @@ export function NewRoundRobinScreen() {
   const lastStake = useStore((s) => s.settings.lastStake);
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
-  // Черновик создаётся перед переходом сюда (startRoundRobinDraft). Его нет только после перезагрузки страницы.
+  // Черновик создается перед переходом сюда (startRoundRobinDraft). Его нет только после перезагрузки страницы.
   if (!draft?.roundRobin) return <Screen><TopBar title={tr('Новая круговая')} /></Screen>;
 
   const { rules, firstDealer } = draft;
@@ -70,7 +70,7 @@ export function NewRoundRobinScreen() {
 
       <PlayersCard names={players} userIds={userIds} onChange={(n, ids) => setRr({ players: n, userIds: ids })} invalid={!unique} />
       {unique ? (
-        <span className="muted small">{tr('Это пары первой партии — дальше они меняются. Названия пар соберутся из имён: «Вася·Петя»')}</span>
+        <span className="muted small">{tr('Это пары первой партии — дальше они меняются. Названия пар соберутся из имен: «Вася·Петя»')}</span>
       ) : (
         <span className="small danger" role="alert">
           {tr('Имена игроков должны различаться')}
@@ -81,7 +81,7 @@ export function NewRoundRobinScreen() {
       <SegmentedControl<number | 'custom'>
         label={tr('Играем до')}
         value={isCustom ? 'custom' : rules.target}
-        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Своё') }]}
+        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Свое') }]}
         onChange={(v) => {
           setCustom(v === 'custom');
           if (v !== 'custom') patchDraft({ rules: setTarget(rules, v) });
@@ -116,10 +116,10 @@ export function NewRoundRobinScreen() {
             </Badge>
           ))}
         </div>
-        <span className="muted small">{tr('Правила, цель и расчёт — одни на всю круговую')}</span>
+        <span className="muted small">{tr('Правила, цель и расчет — одни на всю круговую')}</span>
       </div>
 
-      {/* Кто где сидит и кто сдаёт первым — на столе (в записке будет имя сдающего). */}
+      {/* Кто где сидит и кто сдает первым — на столе (в записке будет имя сдающего). */}
       <div className="label">{tr('Порядок за столом')}</div>
       <div className="card card--pad" role="group" aria-label={tr('Порядок за столом')}>
         <SeatingTable players={names} layout={layout} seating={seating} onChange={(next) => setRr({ seating: next })} />

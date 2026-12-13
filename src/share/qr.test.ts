@@ -12,7 +12,7 @@ const fingerprint = (text: string) => {
 };
 
 describe('QR-код ссылки-приглашения', () => {
-  it('версия растёт с длиной текста; ссылка-приглашение — версия 4 (33×33)', () => {
+  it('версия растет с длиной текста; ссылка-приглашение — версия 4 (33×33)', () => {
     expect(encodeQr('hi').version).toBe(1);
     const link = encodeQr('https://t.me/Klabor_Deberc_Bot?startapp=Ab3dEf9hIjKl');
     expect(link.version).toBe(4);
@@ -21,7 +21,7 @@ describe('QR-код ссылки-приглашения', () => {
     expect(link.modules.every((r) => r.length === 33)).toBe(true);
   });
 
-  it('три искателя по углам: тёмная рамка 7×7, светлое кольцо, тёмный центр 3×3', () => {
+  it('три искателя по углам: темная рамка 7×7, светлое кольцо, темный центр 3×3', () => {
     const q = encodeQr('https://t.me/Klabor_Deberc_Bot?startapp=Ab3dEf9hIjKl');
     for (const [x0, y0] of [
       [0, 0],
@@ -35,7 +35,7 @@ describe('QR-код ссылки-приглашения', () => {
         }
       }
     }
-    // Тёмный модуль у нижнего левого искателя — всегда.
+    // Темный модуль у нижнего левого искателя — всегда.
     expect(q.modules[q.size - 8]![8]).toBe(true);
   });
 

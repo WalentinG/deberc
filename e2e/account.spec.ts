@@ -62,7 +62,7 @@ test.describe('аккаунт в Telegram', () => {
     await app.profile.expectSignedIn('Alice Doe', 'alice');
     await expect(app.profile.status).toHaveText(app.t('нет связи — изменения сохранятся'));
 
-    // Без сети партия ведётся как обычно.
+    // Без сети партия ведется как обычно.
     await app.profile.back();
     await app.startMatch();
     await app.playHand('Мы', 100);
@@ -100,7 +100,7 @@ test.describe('аккаунт в Telegram', () => {
 
     await app.home.openSettings();
     await app.profile.settingsRow.click();
-    await expect(page.getByText(app.t('Не получилось войти — проверьте интернет и попробуйте ещё раз.'))).toBeVisible();
+    await expect(page.getByText(app.t('Не получилось войти — проверьте интернет и попробуйте еще раз.'))).toBeVisible();
   });
 });
 

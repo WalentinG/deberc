@@ -8,7 +8,7 @@ import type { CloudSnapshot, Snapshot } from './codec';
 export const TOMBSTONE_TTL = 90 * 24 * 60 * 60 * 1000;
 
 /**
- * Когда партию меняли в последний раз. В старых сохранениях `updatedAt` нет — берём самое позднее
+ * Когда партию меняли в последний раз. В старых сохранениях `updatedAt` нет — берем самое позднее
  * из того, что есть: создание, завершение, последняя сдача.
  */
 export function matchStamp(m: Match): number {
@@ -39,7 +39,7 @@ export function merge(local: Snapshot, cloud: CloudSnapshot, now: number): Snaps
 
   // Настройки — целиком, одной записью. Поля, которых в облаке нет (писала старая версия), остаются местными.
   // Облако от версии до разового сброса темы (themeReset меньше местного) не перебивает местные настройки.
-  // То же для разового включения «Кто сдаёт следующим» (nextDealerReset) и разового сброса всех настроек (settingsReset).
+  // То же для разового включения «Кто сдает следующим» (nextDealerReset) и разового сброса всех настроек (settingsReset).
   const behind = (k: 'themeReset' | 'nextDealerReset' | 'settingsReset') => (cloud.prefs?.settings[k] ?? 0) < (local.prefs.settings[k] ?? 0);
   const cloudBehind = behind('themeReset') || behind('nextDealerReset') || behind('settingsReset');
   const cloudWins = cloud.prefs !== undefined && cloud.prefsAt > local.prefsAt && !cloudBehind;

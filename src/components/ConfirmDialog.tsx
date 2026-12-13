@@ -3,7 +3,7 @@ import { useStore } from '../store';
 import { trackDialog } from '../analytics/ui';
 
 /**
- * Своё окно подтверждения (вместо window.confirm / tg.showConfirm):
+ * Свое окно подтверждения (вместо window.confirm / tg.showConfirm):
  * системные окна в некоторых браузерах и встроенных webview молча блокируются.
  * Открывается через useStore.getState().ask({...}).
  */

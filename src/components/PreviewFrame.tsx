@@ -6,7 +6,7 @@ import { PREVIEW_TOKENS, resolveScheme, tokensStyle } from '../themes/themes';
 import { SegmentedControl } from './SegmentedControl';
 
 /**
- * Превью в настройках — одинаково на всех экранах: вверху «Светлая | Тёмная» (открывается в схеме приложения),
+ * Превью в настройках — одинаково на всех экранах: вверху «Светлая | Темная» (открывается в схеме приложения),
  * под ним липкое превью в токенах выбранной схемы. Сами настройки — ниже, под превью.
  */
 export function PreviewFrame({
@@ -30,7 +30,7 @@ export function PreviewFrame({
         value={scheme}
         options={[
           { value: 'light', label: tr('Светлая') },
-          { value: 'dark', label: tr('Тёмная') },
+          { value: 'dark', label: tr('Темная') },
         ]}
         onChange={setScheme}
       />

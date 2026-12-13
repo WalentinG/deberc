@@ -65,7 +65,7 @@ test.describe('ачивки', () => {
       expect(new Set(boxes.map((b) => Math.round(b.top))).size).toBeGreaterThan(2);
 
       mkdirSync('e2e-artifacts', { recursive: true });
-      // Экран, прокрученный к значкам «Мы» (внизу экрана — закреплённая кнопка «Реванш»).
+      // Экран, прокрученный к значкам «Мы» (внизу экрана — закрепленная кнопка «Реванш»).
       await ours.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await app.page.screenshot({ path: `e2e-artifacts/ach-end-${scheme}.png` });
 

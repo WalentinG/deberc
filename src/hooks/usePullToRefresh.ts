@@ -82,7 +82,7 @@ export function usePullToRefresh(onRefresh: () => Promise<void>): { state: PullS
       document.removeEventListener('touchend', onEnd);
       document.removeEventListener('touchcancel', onEnd);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- обработчики живут всё время экрана, свежие данные — через ref.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- обработчики живут все время экрана, свежие данные — через ref.
   }, []);
 
   return { state, offset };

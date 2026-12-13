@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, type AchievementDef } from '../domain/achievements';
 import { tr } from '../i18n';
 
 // Справка «Ачивки» (Настройки → Справка → Ачивки; «Все ачивки» у значка в итогах): все ачивки из ACHIEVEMENTS —
-// значок, название, за что и точное условие. Тексты не дублируются: всё из описаний ачивок.
+// значок, название, за что и точное условие. Тексты не дублируются: все из описаний ачивок.
 
 const defs = ACHIEVEMENTS as readonly AchievementDef[];
 const isSoft = (a: AchievementDef) => a.tone === 'soft';
@@ -20,7 +20,7 @@ const GROUPS: { title: string; note?: string; items: AchievementDef[] }[] = [
 export function AchievementsHelpScreen({ focus }: { focus?: string }) {
   useEffect(() => {
     if (!focus) return;
-    // После кадра: App при смене экрана прокручивает страницу в начало (его эффект идёт после нашего).
+    // После кадра: App при смене экрана прокручивает страницу в начало (его эффект идет после нашего).
     const frame = requestAnimationFrame(() => document.getElementById(`ach-${focus}`)?.scrollIntoView?.({ block: 'center' }));
     return () => cancelAnimationFrame(frame);
   }, [focus]);

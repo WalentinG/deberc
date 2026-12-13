@@ -3,7 +3,7 @@
 import { setAdapters, setContext } from '../analytics/core';
 import { memoryAdapter, type Recorded } from '../analytics/memory';
 
-/** Подключает заглушку и возвращает её: events — всё, что ушло бы в сервис. Снимается в setup.ts после теста. */
+/** Подключает заглушку и возвращает ее: events — все, что ушло бы в сервис. Снимается в setup.ts после теста. */
 export function recordAnalytics() {
   const sink = memoryAdapter();
   setContext({ anonId: 'test-device', distinctId: 'test-device', sessionId: 'test-session' });

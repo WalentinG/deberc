@@ -74,7 +74,7 @@ describe('клиент API', () => {
     expect(isConnectivityError(err)).toBe(true);
   });
 
-  it('сервер молчит дольше таймаута — kind timeout, запрос отменён', async () => {
+  it('сервер молчит дольше таймаута — kind timeout, запрос отменен', async () => {
     vi.useFakeTimers();
     let signal: AbortSignal | undefined;
     const fetch = vi.fn(

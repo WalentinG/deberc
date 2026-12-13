@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* Значок выглядит на 34px, зона нажатия — 44px за счёт ::after (как у чипа). */
+/* Значок выглядит на 34px, зона нажатия — 44px за счет ::after (как у чипа). */
 .ach {
   position: relative;
   display: inline-flex;

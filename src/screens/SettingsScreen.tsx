@@ -63,7 +63,7 @@ export function SettingsScreen() {
       </ListSection>
 
       <ListSection title={tr("Вид записки")}>
-        {/* Самой первой — строка сдач (штрихи / спокойная). Дальше — ввод сдачи (за слово и счёт над «Записать» — одним экраном с примером); дальше — в том порядке,
+        {/* Самой первой — строка сдач (штрихи / спокойная). Дальше — ввод сдачи (за слово и счет над «Записать» — одним экраном с примером); дальше — в том порядке,
             в каком это видно на записке сверху вниз. */}
         <Row label={tr('Строка сдач')} value={tr(DEAL_BARS.find((d) => d.id === resolveDealBar(settings))!.title)} onClick={() => go({ name: 'dealBar' })} />
         <Row
@@ -71,13 +71,13 @@ export function SettingsScreen() {
           value={tr(setting(settings, 'wordInput') === 'game' ? 'Номером игры' : 'Комбинациями')}
           onClick={() => go({ name: 'wordInput' })}
         />
-        <Row label="Счёт вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
+        <Row label="Счет вверху" value={SCORE_HEADERS.find((h) => h.id === headerMode)?.title} onClick={() => go({ name: 'scoreHeader' })} />
         <Row
           label="Порядок сдач"
           value={HAND_ORDERS.find((o) => o.id === handOrder(view.newestFirst))?.title}
           onClick={() => go({ name: 'handOrder' })}
         />
-        <Row label={tr("Формат счёта")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
+        <Row label={tr("Формат счета")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
         <Row
           label="Расположение цифр"
           value={LEDGER_ALIGNS.find((a) => a.id === view.align)?.title}
@@ -120,7 +120,7 @@ export function SettingsScreen() {
           }
         />
         <ToggleRow k="confirmUndo" label={tr("Спрашивать перед «Отменить»")} />
-        <ToggleRow k="analytics" label={tr('Отправлять анонимную статистику')} hint={tr('без имён и ников — помогает улучшать приложение')} />
+        <ToggleRow k="analytics" label={tr('Отправлять анонимную статистику')} hint={tr('без имен и ников — помогает улучшать приложение')} />
       </ListSection>
 
       <ListSection title={tr("О приложении")}>

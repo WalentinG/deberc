@@ -18,7 +18,7 @@ export const ACHIEVEMENT_ICONS: Record<AchievementIcon, string> = {
   hundred: ICONS.line.hundred,
   // Терц и три искры над ним.
   terzVolley: scaled(ICONS.line.terz, 0.85, 1.8, 4.6) + `<g ${L}><path d="M6 4.5v-2M12 4.2V1.8M18 4.5v-2"/></g>`,
-  // Облачко речи со звёздочкой.
+  // Облачко речи со звездочкой.
   word: `<g ${L}><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z"/><path d="M12 7.8v5.4M9.6 9.1l4.8 2.8M14.4 9.1l-4.8 2.8"/></g>`,
   // Облачко речи с многоточием.
   talker: `<g ${L}><path d="M4 5.5h16v10.5h-8.5L7 20v-4H4z"/></g><g fill="currentColor"><circle cx="8.5" cy="10.8" r="1.2"/><circle cx="12" cy="10.8" r="1.2"/><circle cx="15.5" cy="10.8" r="1.2"/></g>`,
@@ -28,7 +28,7 @@ export const ACHIEVEMENT_ICONS: Record<AchievementIcon, string> = {
   twoBolts: scaled(ICONS.line.bait, 0.72, -1, 3.4) + scaled(ICONS.line.bait, 0.72, 8.4, 3.4),
   // Планета с кольцом.
   mars: `<g ${L}><circle cx="12" cy="12" r="5.5"/><path d="M7 14.8c-2.6 1.6-4.1 3-3.6 3.8.8 1.2 5.3-.3 10.1-3.4s8-6.5 7.2-7.7c-.5-.8-2.5-.5-5.1.6"/></g>`,
-  // Перечёркнутая капля.
+  // Перечеркнутая капля.
   dry: `<g ${L}><path d="M12 3.5c3 3.6 5.5 6.6 5.5 10a5.5 5.5 0 0 1-11 0c0-3.4 2.5-6.4 5.5-10z"/><path d="M5 5l14 14"/></g>`,
   // Щит с галочкой.
   shield: `<g ${L}><path d="M12 3l7 2.5V11c0 4.4-2.9 7.9-7 10-4.1-2.1-7-5.6-7-10V5.5z"/><path d="M8.8 12l2.3 2.3 4.2-4.6"/></g>`,

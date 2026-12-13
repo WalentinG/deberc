@@ -6,13 +6,13 @@ import { setSettings } from '../test/store';
 import { fakeServer, profile, session } from '../test/api';
 import { button, currentScreen, freshApp, queryButton, renderApp, screen, store } from '../test/ui';
 
-// Аккаунт вне Telegram (обычный браузер): без сервера, с сервером без входа и с сохранённым входом.
+// Аккаунт вне Telegram (обычный браузер): без сервера, с сервером без входа и с сохраненным входом.
 // Вход внутри Telegram — profile.telegram.test.tsx.
 
 const API = 'https://api.test';
 const now = () => Date.now();
 
-/** Сохранённый вход на этом телефоне (как после входа в Telegram). */
+/** Сохраненный вход на этом телефоне (как после входа в Telegram). */
 function savedSignIn(name = 'Alice') {
   localStorage.setItem(SESSION_KEY, JSON.stringify(session({}, now())));
   localStorage.setItem(PROFILE_KEY, JSON.stringify(profile({ firstName: name })));
@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe('сервер не настроен (VITE_API_URL пуст)', () => {
-  it('никакого сетевого кода и никакого UI входа — даже с сохранённым токеном', async () => {
+  it('никакого сетевого кода и никакого UI входа — даже с сохраненным токеном', async () => {
     vi.stubEnv('VITE_API_URL', '');
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
@@ -123,7 +123,7 @@ describe('сервер настроен, вне Telegram', () => {
     await user.click(button('Профиль'));
     expect(screen.getByText('Кэш Doe')).toBeTruthy();
     expect(screen.getByTestId('connection-status').textContent).toBe('нет связи — изменения сохранятся');
-    expect(screen.getByText('Без связи приложение работает как обычно — всё сохраняется на телефоне и уйдёт на сервер, когда связь вернётся.')).toBeTruthy();
+    expect(screen.getByText('Без связи приложение работает как обычно — все сохраняется на телефоне и уйдет на сервер, когда связь вернется.')).toBeTruthy();
 
     // Назад на главную и новая партия — как без сервера.
     act(() => store().back());
@@ -142,7 +142,7 @@ describe('сервер настроен, вне Telegram', () => {
     expect(row.textContent).toContain('в сети');
   });
 
-  it('«Выйти на этом телефоне» — с подтверждением; токен и профиль стёрты, на главной снова значок приложения', async () => {
+  it('«Выйти на этом телефоне» — с подтверждением; токен и профиль стерты, на главной снова значок приложения', async () => {
     savedSignIn();
     const server = fakeServer(profile(), now());
     startAccount({ fetch: server.fetch });

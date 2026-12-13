@@ -11,7 +11,7 @@ import { SegmentedControl } from './SegmentedControl';
 
 beforeEach(resetStore);
 
-describe('ConfirmDialog — своё окно подтверждения', () => {
+describe('ConfirmDialog — свое окно подтверждения', () => {
   const ask = (onOk = vi.fn(), over = {}) => {
     render(<ConfirmDialog />);
     // act не нужен: zustand обновляет подписчиков синхронно, а запрос уходит до взаимодействий.
@@ -71,7 +71,7 @@ describe('ConfirmDialog — своё окно подтверждения', () =>
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('нажатие мимо окна — не «вторая кнопка»: её действие не выполняется', async () => {
+  it('нажатие мимо окна — не «вторая кнопка»: ее действие не выполняется', async () => {
     const onCancel = vi.fn();
     ask(vi.fn(), { cancelLabel: 'Нет', onCancel });
     fireEvent.click((await screen.findByRole('alertdialog')).parentElement!);

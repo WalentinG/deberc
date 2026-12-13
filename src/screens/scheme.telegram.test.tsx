@@ -4,8 +4,8 @@ import { setSettings } from '../test/store';
 import { button, freshApp, isOn, renderApp, store } from '../test/ui';
 import { PREVIEW_TOKENS, telegramTokens, THEMES, themeTokens, themeVars } from '../themes/themes';
 
-// Режим «Светлая / Тёмная / Авто» внутри Telegram: свои цвета Telegram, его шапка и событие themeChanged.
-// Обёртка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
+// Режим «Светлая / Темная / Авто» внутри Telegram: свои цвета Telegram, его шапка и событие themeChanged.
+// Обертка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
 
 const TG = vi.hoisted(() => ({
   light: { bg_color: '#ffffff', secondary_bg_color: '#efeff4', section_bg_color: '#ffffff', text_color: '#000000', hint_color: '#6d6d72', button_color: '#2481cc', button_text_color: '#ffffff' },
@@ -61,7 +61,7 @@ beforeEach(() => {
   tgStub.setBottomBarColor.mockClear();
 });
 
-describe('Оформление в Telegram: Светлая / Тёмная / Авто', () => {
+describe('Оформление в Telegram: Светлая / Темная / Авто', () => {
   it('«Авто» (по умолчанию): цвета Telegram; шапка, фон и нижняя полоса Telegram — цветом фона приложения', () => {
     renderApp({ name: 'appearance' });
     expect(isOn(button('Авто'))).toBe(true);
@@ -72,15 +72,15 @@ describe('Оформление в Telegram: Светлая / Тёмная / Ав
     expect(lastColor(tgStub.setBottomBarColor)).toBe(tokens.bg);
   });
 
-  it('Telegram светлый, выбрали «Тёмная» — встроенные тёмные цвета, шапка Telegram тоже тёмная; «Светлая» — снова цвета Telegram', async () => {
+  it('Telegram светлый, выбрали «Темная» — встроенные темные цвета, шапка Telegram тоже темная; «Светлая» — снова цвета Telegram', async () => {
     const user = renderApp({ name: 'appearance' });
-    await user.click(button('Тёмная'));
+    await user.click(button('Темная'));
     expect(store().settings.colorScheme).toBe('dark');
     expect(cssVar('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
     expect(cssVar('--dn-text')).toBe(PREVIEW_TOKENS.dark.text);
     expect(lastColor(tgStub.setHeaderColor)).toBe(PREVIEW_TOKENS.dark.bg);
     expect(lastColor(tgStub.setBottomBarColor)).toBe(PREVIEW_TOKENS.dark.bg);
-    // Превью тем — тоже тёмные.
+    // Превью тем — тоже темные.
     const preview = document.querySelector('[data-testid="theme-preview-telegram"]') as HTMLElement;
     expect(preview.style.getPropertyValue('--dn-bg')).toBe(PREVIEW_TOKENS.dark.bg);
 
@@ -88,7 +88,7 @@ describe('Оформление в Telegram: Светлая / Тёмная / Ав
     expect(cssVar('--dn-bg')).toBe(telegramTokens(TG.light, 'light').bg);
   });
 
-  it('Telegram тёмный, выбрана «Тёмная» — берутся тёмные цвета самого Telegram', () => {
+  it('Telegram темный, выбрана «Темная» — берутся темные цвета самого Telegram', () => {
     tgStub.colorScheme = 'dark';
     tgStub.themeParams = TG.dark;
     setSettings({ colorScheme: 'dark' });
@@ -106,7 +106,7 @@ describe('Оформление в Telegram: Светлая / Тёмная / Ав
     expect(cssVar('--dn-bg')).toBe(TG.light.secondary_bg_color);
   });
 
-  it('«Светлая»: Telegram стал тёмным — приложение остаётся светлым, шапка Telegram — светлой', () => {
+  it('«Светлая»: Telegram стал темным — приложение остается светлым, шапка Telegram — светлой', () => {
     setSettings({ colorScheme: 'light' });
     renderApp();
     telegramSwitchesTo('dark');
@@ -115,7 +115,7 @@ describe('Оформление в Telegram: Светлая / Тёмная / Ав
     expect(lastColor(tgStub.setHeaderColor)).toBe(PREVIEW_TOKENS.light.bg);
   });
 
-  it('«Новогодняя» + «Тёмная» в светлом Telegram — тёмные цвета и тёмные праздничные акценты и декор', () => {
+  it('«Новогодняя» + «Темная» в светлом Telegram — темные цвета и темные праздничные акценты и декор', () => {
     setSettings({ colorScheme: 'dark' });
     store().setTheme('newyear');
     renderApp();
@@ -133,7 +133,7 @@ describe('Оформление в Telegram: Светлая / Тёмная / Ав
     expect(tgStub.setBottomBarColor).not.toHaveBeenCalled();
   });
 
-  it('совсем старый Telegram (6.0) — цвета Telegram не трогаем, приложение всё равно в выбранной схеме', () => {
+  it('совсем старый Telegram (6.0) — цвета Telegram не трогаем, приложение все равно в выбранной схеме', () => {
     tgStub.version = '6.0';
     setSettings({ colorScheme: 'dark' });
     renderApp();

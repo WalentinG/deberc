@@ -44,7 +44,7 @@ const bobsMatch = (id = 'bm', names: [string, string] = ['Они', 'Мы']): Syn
   { type: 'hand', id: 'h1', matchId: id, updatedAt: 6, data: { createdAt: 6, input: input({ cardsA: 120 }) } },
 ];
 
-/** Боб зовёт Алису в свою партию и Алиса принимает (на сервере). */
+/** Боб зовет Алису в свою партию и Алиса принимает (на сервере). */
 function bobSharesWithAlice(server: ReturnType<typeof serverWithBob>, role: 'viewer' | 'editor', id = 'bm') {
   server.syncServer.handle({ cursor: '0', changes: bobsMatch(id) }, BOB.id);
   const inv = server.syncServer.route('POST', '/v1/invites', { entity: 'match', id, role }, BOB.id)!.body as { code: string };
@@ -60,7 +60,7 @@ afterEach(() => {
 });
 
 describe('сервер не настроен', () => {
-  it('ни «Общего доступа», ни «За столом» — всё как раньше', async () => {
+  it('ни «Общего доступа», ни «За столом» — все как раньше', async () => {
     vi.stubEnv('VITE_API_URL', '');
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
@@ -68,7 +68,7 @@ describe('сервер не настроен', () => {
     startAccount();
     const id = seedMatch();
     const user = renderApp({ name: 'scoresheet', matchId: id });
-    await user.click(button('Ещё'));
+    await user.click(button('Еще'));
     expect(queryButton(/Общий доступ/)).toBeNull();
     expect(screen.queryByText('Зритель · только смотрите')).toBeNull();
     store().startDraft();
@@ -142,7 +142,7 @@ describe('сервер настроен, вошли', () => {
     expect(queryButton('+ Сдача')).toBeNull();
     expect(queryButton('Отменить последнюю сдачу')).toBeNull();
     // Зрителю — только «Настройки», «Поделиться» и «Общий доступ»: три значка, без «⋯».
-    expect(queryButton('Ещё')).toBeNull();
+    expect(queryButton('Еще')).toBeNull();
     expect(queryButton(/Удалить партию/)).toBeNull();
     expect(queryButton(/Завершить партию/)).toBeNull();
     expect(queryButton('Общий доступ')).toBeTruthy();
@@ -174,18 +174,18 @@ describe('сервер настроен, вошли', () => {
     const { sharing } = await import('../api');
     await sharing.refresh();
     await waitFor(() => expect(store().matches).toEqual([]));
-    // Отметки об удалении нет: на сервере партия жива, удалять её никто не просил.
+    // Отметки об удалении нет: на сервере партия жива, удалять ее никто не просил.
     expect(store().deleted.bm).toBeUndefined();
   });
 
-  it('приглашение: кто зовёт, что за партия, роль — «Присоединиться» открывает записку', async () => {
+  it('приглашение: кто зовет, что за партия, роль — «Присоединиться» открывает записку', async () => {
     savedSignIn();
     const server = serverWithBob();
     server.syncServer.handle({ cursor: '0', changes: bobsMatch() }, BOB.id);
     const inv = server.syncServer.route('POST', '/v1/invites', { entity: 'match', id: 'bm', role: 'editor' }, BOB.id)!.body as { code: string };
     startAccount({ fetch: server.fetch });
     const user = renderApp({ name: 'invite', code: inv.code });
-    expect(await screen.findByText('Bob зовёт вас')).toBeTruthy();
+    expect(await screen.findByText('Bob зовет вас')).toBeTruthy();
     expect(screen.getByText('партия «Они — Мы»')).toBeTruthy();
     expect(screen.getByText('Роль: редактор — может записывать сдачи')).toBeTruthy();
     await user.click(button('Присоединиться'));
@@ -202,7 +202,7 @@ describe('сервер настроен, вошли', () => {
     server.syncServer.invites.get(inv.code)!.expiresAt = 0;
     startAccount({ fetch: server.fetch });
     renderApp({ name: 'invite', code: inv.code });
-    expect(await screen.findByText('Срок приглашения истёк — попросите новую ссылку.')).toBeTruthy();
+    expect(await screen.findByText('Срок приглашения истек — попросите новую ссылку.')).toBeTruthy();
     expect(queryButton('Присоединиться')).toBeNull();
   });
 
@@ -252,7 +252,7 @@ describe('сервер настроен, вошли', () => {
     expect(await screen.findByRole('option', { name: 'Bob' })).toBeTruthy();
   });
 
-  it('по-украински: «Спільний доступ», участники, приглашение — без непереведённых строк', async () => {
+  it('по-украински: «Спільний доступ», участники, приглашение — без непереведенных строк', async () => {
     savedSignIn();
     setSettings({ language: 'uk' });
     const server = serverWithBob();
@@ -271,13 +271,13 @@ describe('сервер настроен, вошли', () => {
     expect(document.body.textContent).not.toMatch(/[ыэъё]/);
   });
 
-  it('партия круговой: «Общий доступ» в записке зовёт сразу во всю круговую', async () => {
+  it('партия круговой: «Общий доступ» в записке зовет сразу во всю круговую', async () => {
     savedSignIn();
     const server = serverWithBob();
     const { ids, id: rrId } = seedRoundRobin(['Аня', 'Боря', 'Вера', 'Гена'], [{ layout: 0 }]);
     startAccount({ fetch: server.fetch });
     const user = renderApp({ name: 'scoresheet', matchId: ids[0]! });
-    await user.click(button('Ещё'));
+    await user.click(button('Еще'));
     await user.click(button(/Общий доступ/));
     expect(currentScreen()).toEqual({ name: 'share', entity: 'roundRobin', id: rrId });
   });

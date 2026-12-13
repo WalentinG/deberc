@@ -34,7 +34,7 @@ describe('роль в партии', () => {
     expect(canWrite('editor')).toBe(true);
   });
 
-  it('свежая чужая партия без сведений: по её круговой; совсем неизвестная — пока только смотреть', () => {
+  it('свежая чужая партия без сведений: по ее круговой; совсем неизвестная — пока только смотреть', () => {
     const s = { ...shared(), owners: { fresh: BOB, unknown: BOB, own: ME } };
     expect(roleOf(s, ME, { id: 'fresh', roundRobin: { id: 'RR', players: [], seats: { A: [0, 1], B: [2, 3] } } })).toBe('editor');
     expect(roleOf(s, ME, { id: 'unknown' })).toBe('viewer');
@@ -42,7 +42,7 @@ describe('роль в партии', () => {
     expect(roleOf(s, ME, { id: 'local-only' })).toBe('owner');
   });
 
-  it('роль в группе: из /v1/shared, иначе — самая слабая среди её партий', () => {
+  it('роль в группе: из /v1/shared, иначе — самая слабая среди ее партий', () => {
     const s = { ...shared(), owners: { a: BOB } };
     expect(groupRoleOf(s, ME, 'RR', [])).toBe('editor');
     expect(groupRoleOf(s, ME, 'S', [{ id: 'mine' }, { id: 'his' }])).toBe('viewer');
@@ -55,7 +55,7 @@ describe('доступ отозвали', () => {
     const prev = shared();
     const next = shared({ matches: [{ id: 'mine', role: 'owner', ownerId: ME, userIds: [ME, BOB] }] });
     expect(revokedMatches(prev, next, ME, ['mine', 'his', 'rr1', 'local'])).toEqual(['his', 'rr1']);
-    // Своя партия, из которой ушли все участники, остаётся.
+    // Своя партия, из которой ушли все участники, остается.
     const lonely = shared({ matches: [] });
     expect(revokedMatches(prev, lonely, ME, ['mine'])).toEqual([]);
     // Кэш другого аккаунта — ничего не убираем.

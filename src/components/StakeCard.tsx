@@ -6,10 +6,10 @@ import { Toggle } from './Controls';
 import { SegmentedControl } from './SegmentedControl';
 
 interface Props {
-  /** Текущий расчёт; null — выключен (карточка свёрнута в одну строку). */
+  /** Текущий расчет; null — выключен (карточка свернута в одну строку). */
   stake: Stake | null;
   onChange: (stake: Stake | null) => void;
-  /** Что подставить при включении: последний расчёт, с которым играли. */
+  /** Что подставить при включении: последний расчет, с которым играли. */
   initial: Stake;
   /** Цель партии — для примера «1001 : 700 → 30 грн». */
   target: number;
@@ -18,7 +18,7 @@ interface Props {
 const digits = (text: string, max: number) => Number(text.replace(/\D/g, '').slice(0, max));
 
 
-/** «Расчёт» — игра на интерес: способ (за очки / за партию), ставка или цена партии, марс. Суммы считает domain/stake.ts. */
+/** «Расчет» — игра на интерес: способ (за очки / за партию), ставка или цена партии, марс. Суммы считает domain/stake.ts. */
 export function StakeCard({ stake, onChange, initial, target }: Props) {
   const patch = (over: Partial<Stake>) => stake && onChange({ ...stake, ...over });
   const mode = stake ? stakeMode(stake) : 'points';
@@ -26,7 +26,7 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
   const examples = stakeExamples(stake, target);
   const matchExample = matchStakeExample(stake);
   const modeLabels: Record<StakeMode, string> = { points: tr('За очки'), match: tr('За партию') };
-  // Цену партии кладём в расчёт сразу при выборе «за партию» — чтобы в партии лежало то, что видел игрок.
+  // Цену партии кладем в расчет сразу при выборе «за партию» — чтобы в партии лежало то, что видел игрок.
   const setMode = (next: StakeMode) =>
     stake && patch(next === 'match' ? { mode: 'match', matchAmount: matchPrice(stake) } : { mode: 'points' });
 
@@ -34,17 +34,17 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
     <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <span className="row-flex between">
         <span>
-          {tr('Расчёт')}
+          {tr('Расчет')}
           <span className="muted small" style={{ display: 'block' }}>
             {tr('Игра на интерес: кто кому сколько должен')}
           </span>
         </span>
-        <Toggle label={tr('Расчёт')} on={!!stake} onChange={(on) => onChange(on ? { ...initial } : null)} />
+        <Toggle label={tr('Расчет')} on={!!stake} onChange={(on) => onChange(on ? { ...initial } : null)} />
       </span>
       {stake && (
         <>
           <SegmentedControl<StakeMode>
-            label={tr('Способ расчёта')}
+            label={tr('Способ расчета')}
             value={mode}
             options={STAKE_MODES.map((m) => ({ value: m, label: modeLabels[m] }))}
             onChange={setMode}
@@ -77,7 +77,7 @@ export function StakeCard({ stake, onChange, initial, target }: Props) {
                 />
               </label>
             )}
-            {/* Валюта — выбор из трёх (гривны по умолчанию); своё слово больше не вписываем. */}
+            {/* Валюта — выбор из трех (гривны по умолчанию); свое слово больше не вписываем. */}
             <div className="label field">
               {tr('Валюта')}
               <SegmentedControl<string>

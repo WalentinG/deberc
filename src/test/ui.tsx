@@ -12,10 +12,10 @@ await preloadScreens();
 
 export { screen, within };
 
-/** Рендерит всё приложение на нужном экране (под ним — главная). Стор к этому моменту уже подготовлен (seedMatch и т.п.). */
+/** Рендерит все приложение на нужном экране (под ним — главная). Стор к этому моменту уже подготовлен (seedMatch и т.п.). */
 export function renderApp(at?: Screen, ...then: Screen[]): UserEvent {
   if (at) openScreen(at);
-  // Следующие экраны открываются «поверх» — «Назад» вернёт на предыдущий.
+  // Следующие экраны открываются «поверх» — «Назад» вернет на предыдущий.
   for (const next of then) useStore.getState().go(next);
   render(<App />);
   return userEvent.setup({ delay: null });

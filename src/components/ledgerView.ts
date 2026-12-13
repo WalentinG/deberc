@@ -6,12 +6,12 @@ import { DEFAULT_MARK_STYLE, type MarkStyle, HIDEABLE_MARKS, type HideableMark }
 
 /**
  * Формат записки:
- * - rounds  — список по кругам: номер, кто сдавал, прибавка каждой пары (итогов нет — они в счёте вверху);
+ * - rounds  — список по кругам: номер, кто сдавал, прибавка каждой пары (итогов нет — они в счете вверху);
  * - stacked — прибавка мелко (+182), под ней крупно итог (по умолчанию);
  * - side    — итог крупно, рядом мелко прибавка — одна строка на сдачу;
  * - classic — крупно очки за сдачу, мелко итог «= 182»;
- * - paper   — как на бумаге: столбики итогов, старые зачёркнуты;
- * - symbols — символами: палка 20, круг 50, перечёркнутый круг 100.
+ * - paper   — как на бумаге: столбики итогов, старые зачеркнуты;
+ * - symbols — символами: палка 20, круг 50, перечеркнутый круг 100.
  */
 export type LedgerFormat = 'rounds' | 'stacked' | 'side' | 'classic' | 'paper' | 'symbols';
 export const DEFAULT_LEDGER_FORMAT: LedgerFormat = 'stacked';
@@ -30,22 +30,22 @@ export const LEDGER_FORMATS: LedgerFormatInfo[] = [
   {
     id: 'rounds',
     title: 'По кругам',
-    description: 'Список сдач по кругам: кто сдавал и сколько записала каждая пара. Итог — в счёте вверху.',
+    description: 'Список сдач по кругам: кто сдавал и сколько записала каждая пара. Итог — в счете вверху.',
     strip: true,
   },
-  { id: 'stacked', title: 'Прибавка над итогом', description: 'Сверху мелко «+182», под ней крупно счёт.' },
-  { id: 'side', title: 'Итог и прибавка рядом', description: 'Крупно счёт, рядом мелко «+182». Одна строка на сдачу.' },
+  { id: 'stacked', title: 'Прибавка над итогом', description: 'Сверху мелко «+182», под ней крупно счет.' },
+  { id: 'side', title: 'Итог и прибавка рядом', description: 'Крупно счет, рядом мелко «+182». Одна строка на сдачу.' },
   { id: 'classic', title: 'Очки за сдачу', description: 'Крупно — сколько записали за сдачу, мелко итог «= 182».' },
   {
     id: 'paper',
     title: 'Как на бумаге',
-    description: 'Столбик итогов, старые зачёркнуты, последний крупно. Рукописный шрифт, пометки словами.',
+    description: 'Столбик итогов, старые зачеркнуты, последний крупно. Рукописный шрифт, пометки словами.',
     paper: true,
   },
   {
     id: 'symbols',
     title: 'Символами',
-    description: 'Как на бумаге: у пары одна строка знаков. Палка — 20, пять палок коробкой — 100, круг — 50, перечёркнутый круг — 100; остаток мелкой цифрой сверху или снизу, старая зачёркнута.',
+    description: 'Как на бумаге: у пары одна строка знаков. Палка — 20, пять палок коробкой — 100, круг — 50, перечеркнутый круг — 100; остаток мелкой цифрой сверху или снизу, старая зачеркнута.',
     paper: true,
     strip: true,
   },
@@ -61,27 +61,27 @@ export const LEDGER_ALIGNS: { id: LedgerAlign; title: string }[] = [
   { id: 'inward', title: 'К центру' },
 ];
 
-/** Порядок сдач в записке (настройка newestFirst): новые снизу, как на бумаге, или сразу под счётом. */
+/** Порядок сдач в записке (настройка newestFirst): новые снизу, как на бумаге, или сразу под счетом. */
 export type HandOrder = 'bottom' | 'top';
 export const HAND_ORDERS: { id: HandOrder; title: string; description: string; newestFirst: boolean }[] = [
   { id: 'bottom', title: 'Новые снизу', description: 'как на бумаге: сверху вниз', newestFirst: false },
-  { id: 'top', title: 'Новые сверху', description: 'последняя сдача сразу под счётом', newestFirst: true },
+  { id: 'top', title: 'Новые сверху', description: 'последняя сдача сразу под счетом', newestFirst: true },
 ];
 export const handOrder = (newestFirst: boolean): HandOrder => (newestFirst ? 'top' : 'bottom');
 
 /**
- * Счёт вверху записки (карточки пар): не показывать, обычный (в ряд, размер не меняется),
- * авто (обычный, а при свёрнутой истории — крупный на весь экран) или всегда крупный (пары друг под другом).
+ * Счет вверху записки (карточки пар): не показывать, обычный (в ряд, размер не меняется),
+ * авто (обычный, а при свернутой истории — крупный на весь экран) или всегда крупный (пары друг под другом).
  */
 export type ScoreHeaderMode = 'off' | 'compact' | 'auto' | 'big';
 export const SCORE_HEADERS: { id: ScoreHeaderMode; title: string; description: string }[] = [
-  { id: 'off', title: 'Не показывать', description: 'Только записка. Свернули историю — остаётся последняя сдача, крупно.' },
-  { id: 'compact', title: 'Обычный', description: 'Две карточки в ряд. Размер не меняется, даже когда история свёрнута.' },
-  { id: 'auto', title: 'Авто', description: 'Обычный, а когда история свёрнута — крупный, на весь экран.' },
+  { id: 'off', title: 'Не показывать', description: 'Только записка. Свернули историю — остается последняя сдача, крупно.' },
+  { id: 'compact', title: 'Обычный', description: 'Две карточки в ряд. Размер не меняется, даже когда история свернута.' },
+  { id: 'auto', title: 'Авто', description: 'Обычный, а когда история свернута — крупный, на весь экран.' },
   { id: 'big', title: 'Крупный', description: 'Всегда крупно: пары друг под другом, записка ниже.' },
 ];
 export const DEFAULT_SCORE_HEADER: ScoreHeaderMode = 'auto';
-/** Режим счёта вверху из настроек; старый тумблер «Счёт вверху» (0.21–0.29): выключен — «не показывать». */
+/** Режим счета вверху из настроек; старый тумблер «Счет вверху» (0.21–0.29): выключен — «не показывать». */
 export function resolveScoreHeader(s: { scoreHeader?: ScoreHeaderMode; showScoreHeader?: boolean }): ScoreHeaderMode {
   if (SCORE_HEADERS.some((h) => h.id === s.scoreHeader)) return s.scoreHeader!;
   return s.showScoreHeader === false ? 'off' : DEFAULT_SCORE_HEADER;
@@ -103,11 +103,11 @@ export const DEALER_STYLES: { id: DealerStyle; title: string; description: strin
   { id: 'deck', title: 'Картами у номера', description: 'Значок карт у номера сдачи — с той стороны, где сдававшие: слева у «Мы» или справа у «Вы». Тот же значок — в строке следующей сдачи.' },
 ];
 
-/** Строка над запиской (кто сдаёт и «Все сдачи»): со штрихами сдач или спокойная, текстом. */
+/** Строка над запиской (кто сдает и «Все сдачи»): со штрихами сдач или спокойная, текстом. */
 export type DealBarStyle = 'strokes' | 'calm';
 export const DEAL_BARS: { id: DealBarStyle; title: string; description: string }[] = [
   { id: 'strokes', title: 'Со штрихами', description: 'Штрих на каждую сдачу, по четыре — круг. Выше — крупнее сдача, цвет — кто играл.' },
-  { id: 'calm', title: 'Спокойная', description: 'Плашка «кто сдаёт» и «Все сдачи · N» текстом, без штрихов.' },
+  { id: 'calm', title: 'Спокойная', description: 'Плашка «кто сдает» и «Все сдачи · N» текстом, без штрихов.' },
 ];
 export const DEFAULT_DEAL_BAR: DealBarStyle = 'strokes';
 export const resolveDealBar = (s: { dealBar?: DealBarStyle | string }): DealBarStyle =>
@@ -186,7 +186,7 @@ export interface LedgerView {
   newestFirst: boolean;
   /** Как показывать, кто сдавал (по умолчанию не показывать). */
   dealerStyle: DealerStyle;
-  /** Кто сдаёт следующим: внизу записки пустая строка следующей сдачи с колодой у сдающих (по умолчанию вкл.). */
+  /** Кто сдает следующим: внизу записки пустая строка следующей сдачи с колодой у сдающих (по умолчанию вкл.). */
   nextDealer: boolean;
   /** Расположение цифр в колонках. */
   align: LedgerAlign;
@@ -194,7 +194,7 @@ export interface LedgerView {
   hiddenMarks: HideableMark[];
 }
 
-/** Итоговый вид записки с учётом правил бумажных форматов и старых значений (например, «inline»). */
+/** Итоговый вид записки с учетом правил бумажных форматов и старых значений (например, «inline»). */
 export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
   const info = LEDGER_FORMATS.find((f) => f.id === s.ledgerFormat) ?? LEDGER_FORMATS.find((f) => f.id === DEFAULT_LEDGER_FORMAT)!;
   const paper = info.paper === true;
@@ -213,7 +213,7 @@ export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
 }
 
 /**
- * Шрифт цифр записки с учётом темы: у темы со своим шрифтом цифр («Записка в клетку», «Табло») он действует,
+ * Шрифт цифр записки с учетом темы: у темы со своим шрифтом цифр («Записка в клетку», «Табло») он действует,
  * пока в «Шрифте» оставлен «Системный». Выбранный игроком шрифт и рукописный бумажных форматов — важнее.
  */
 export function ledgerFontFamily(view: LedgerView, themeNumFont?: string): string {

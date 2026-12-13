@@ -30,12 +30,12 @@ describe('applyPreset', () => {
 });
 
 describe('validateStart', () => {
-  it('начальный счёт меньше цели — можно', () => {
+  it('начальный счет меньше цели — можно', () => {
     expect(validateStart({ A: 1000, B: 0 }, 1001)).toEqual([]);
     expect(validateStart(null, 1001)).toEqual([]);
   });
   it('равен цели или больше — нельзя', () => {
-    expect(validateStart({ A: 1001, B: 0 }, 1001)).toEqual(['Начальный счёт — меньше 1001']);
-    expect(validateStart({ A: 0, B: 600 }, 501)).toEqual(['Начальный счёт — меньше 501']);
+    expect(validateStart({ A: 1001, B: 0 }, 1001)).toEqual(['Начальный счет — меньше 1001']);
+    expect(validateStart({ A: 0, B: 600 }, 501)).toEqual(['Начальный счет — меньше 501']);
   });
 });

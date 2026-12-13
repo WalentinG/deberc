@@ -24,7 +24,7 @@ export const storeHost: SyncHost = {
     useStore.setState({
       matches: snapshot.matches,
       deleted: snapshot.deleted,
-      // Удалённая тема с другого устройства (например, 'felt') — тема по умолчанию.
+      // Удаленная тема с другого устройства (например, 'felt') — тема по умолчанию.
       themeId: knownThemeId(snapshot.prefs.themeId),
       settings: snapshot.prefs.settings,
       defaultRules: snapshot.prefs.defaultRules,
@@ -53,12 +53,12 @@ let active: ReturnType<typeof createCloudSync> | null = null;
 /**
  * Облако и сервер вместе: пока на этом телефоне вошли на сервер (есть профиль), партии синхронизирует сервер —
  * он главнее; облако Telegram тогда хранит только настройки (тема, вид записки, правила по умолчанию) и партии
- * не читает и не пишет (старые копии в облаке не стираются). Не вошли или сервера нет — облако, как раньше, всё.
+ * не читает и не пишет (старые копии в облаке не стираются). Не вошли или сервера нет — облако, как раньше, все.
  */
 export const cloudScope = (): CloudScope => (useStore.getState().account.profile ? 'prefs' : 'all');
 
 /**
- * «Потянуть, чтобы обновить»: перечитывает сохранённое на телефоне, подтягивает облако Telegram
+ * «Потянуть, чтобы обновить»: перечитывает сохраненное на телефоне, подтягивает облако Telegram
  * (то, что поменяли на другом устройстве) и сверяется с сервером, если вошли.
  */
 export async function refreshData(): Promise<void> {

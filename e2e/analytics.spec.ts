@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './support/app';
 
 // Анонимная статистика в настоящем браузере. Сборка e2e — без ключей (VITE_POSTHOG_KEY / VITE_GA_ID пусты):
-// события собирает заглушка — массив window.__KLABOR_ANALYTICS__, который тест кладёт до загрузки приложения.
+// события собирает заглушка — массив window.__KLABOR_ANALYTICS__, который тест кладет до загрузки приложения.
 
 const SINK = '__KLABOR_ANALYTICS__';
 interface Recorded {
@@ -23,7 +23,7 @@ const inOrder = (list: string[], expected: string[]) => {
 };
 
 test.describe('анонимная статистика', () => {
-  test('партия собирает ожидаемую последовательность событий — без имён команд', async ({ app, page }) => {
+  test('партия собирает ожидаемую последовательность событий — без имен команд', async ({ app, page }) => {
     await withSink(page);
     await app.open();
     await app.startMatch(async (a) => {

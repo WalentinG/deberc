@@ -16,8 +16,8 @@ import { canWrite, hasBackend, useGroupRole } from '../api';
 import { shareAction } from '../components/ShareBits';
 
 /**
- * 09 · Серия: шапка (пары, когда играли, сколько партий, идёт/закончена), крупный счёт по партиям,
- * общий расчёт отдельной карточкой, статистика пар за серию (как в итогах партии) и партии серии компактными строками. Всё считает домен (seriesSummary) из партий.
+ * 09 · Серия: шапка (пары, когда играли, сколько партий, идет/закончена), крупный счет по партиям,
+ * общий расчет отдельной карточкой, статистика пар за серию (как в итогах партии) и партии серии компактными строками. Все считает домен (seriesSummary) из партий.
  */
 export function SeriesScreen({ seriesId }: { seriesId: string }) {
   const matches = useStore((s) => s.matches);
@@ -39,7 +39,7 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
     );
   }
 
-  // Автозакрытие — из Настроек (у старых серий может быть своё). Общий расчёт — если в партиях серии есть расчёт.
+  // Автозакрытие — из Настроек (у старых серий может быть свое). Общий расчет — если в партиях серии есть расчет.
   const options = resolveSeriesOptions(series.options, prefs);
   const closed = series.closedAt !== null;
   // Вверху — капсула значков: «Поделиться» картинкой и «Закончить серию» у идущей / «Возобновить серию» у закончившейся
@@ -48,9 +48,9 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
     { icon: 'share', label: tr('Поделиться'), hint: tr('итог серии картинкой'), onClick: () => void shareSeriesImage(series) },
     ...(hasBackend() ? [shareAction('series', series.id, go)] : []),
     ...(!writable ? [] : [(closed
-      ? { icon: 'reopen', label: tr('Возобновить серию'), hint: tr('следующая партия продолжит её'), onClick: () => askReopenSeries(series.id) }
-      : { icon: 'flag', label: tr('Закончить серию'), hint: tr('следующая партия начнёт новую'), onClick: () => askCloseSeries(series.id) }) as BarAction]),
-    // Удалить серию целиком (все её партии) — только владелец.
+      ? { icon: 'reopen', label: tr('Возобновить серию'), hint: tr('следующая партия продолжит ее'), onClick: () => askReopenSeries(series.id) }
+      : { icon: 'flag', label: tr('Закончить серию'), hint: tr('следующая партия начнет новую'), onClick: () => askCloseSeries(series.id) }) as BarAction]),
+    // Удалить серию целиком (все ее партии) — только владелец.
     ...(role !== 'owner' ? [] : [{
       icon: 'trash', label: tr('Удалить серию'), hint: tr('все партии серии'), danger: true,
       onClick: () => askDeleteGroup('series', series.id, `${series.names[0]} — ${series.names[1]}`, series.matches),
@@ -63,15 +63,15 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
       <TopBar
         small
         title={tr('Серия')}
-        subtitle={`${matchesCount(series.matches.length)} · ${closed ? tr('закончена') : tr('идёт')}`}
+        subtitle={`${matchesCount(series.matches.length)} · ${closed ? tr('закончена') : tr('идет')}`}
         right={<ActionBar actions={actions} title={`${series.names[0]} — ${series.names[1]}`} />}
       />
 
       <SeriesHero series={series} closed={closed} autoClose={options.autoClose} />
 
       {series.totals.length > 0 && (
-        <section className="card card--pad series-card" role="group" aria-label={tr('Общий расчёт')}>
-          <span className="label">{tr('Общий расчёт')}</span>
+        <section className="card card--pad series-card" role="group" aria-label={tr('Общий расчет')}>
+          <span className="label">{tr('Общий расчет')}</span>
           <SeriesTotals series={series} />
         </section>
       )}
@@ -94,7 +94,7 @@ export function SeriesScreen({ seriesId }: { seriesId: string }) {
   );
 }
 
-/** Шапка: пары, когда играли, крупный счёт по партиям; лидер (победитель закрытой серии) — зелёным. */
+/** Шапка: пары, когда играли, крупный счет по партиям; лидер (победитель закрытой серии) — зеленым. */
 function SeriesHero({ series, closed, autoClose }: { series: SeriesSummary; closed: boolean; autoClose: number | 'never' }) {
   const lead = series.wins[0] === series.wins[1] ? null : series.wins[0] > series.wins[1] ? 0 : 1;
   const note = closed
@@ -102,15 +102,15 @@ function SeriesHero({ series, closed, autoClose }: { series: SeriesSummary; clos
       ? tr('Серия закончилась вничью')
       : tr(`Серию выиграли «${series.names[lead]}»`)
     : autoClose === 'never'
-      ? tr('Закончится, когда нажмёте «Закончить серию»')
+      ? tr('Закончится, когда нажмете «Закончить серию»')
       : tr(`Закончится сама через ${seriesAutoCloseTitle(autoClose)} без новых партий`);
   return (
     <section className="card series-hero">
       <div className="series-hero__head">
         <span className="series-hero__when">{seriesWhen(series.createdAt)}</span>
-        {closed ? <Badge>{tr('закончена')}</Badge> : <Badge tone="warning">{tr('идёт')}</Badge>}
+        {closed ? <Badge>{tr('закончена')}</Badge> : <Badge tone="warning">{tr('идет')}</Badge>}
       </div>
-      <div className="series-hero__score" role="group" aria-label={tr('Счёт по партиям')}>
+      <div className="series-hero__score" role="group" aria-label={tr('Счет по партиям')}>
         {([0, 1] as const).map((p) => (
           <span key={p} className={p === 0 ? 'series-hero__pair' : 'series-hero__pair series-hero__pair--right'}>
             <span className="series-hero__name">{series.names[p]}</span>
@@ -126,12 +126,12 @@ function SeriesHero({ series, closed, autoClose }: { series: SeriesSummary; clos
   );
 }
 
-/** Партия серии строкой: номер, счёт (в парах серии), победитель точкой, длительность. Нажатие — итоги или записка. */
+/** Партия серии строкой: номер, счет (в парах серии), победитель точкой, длительность. Нажатие — итоги или записка. */
 function SeriesMatchLine({ row, names }: { row: SeriesMatchRow; names: readonly [string, string] }) {
   const go = useStore((s) => s.go);
   const { match, no, totals, winner } = row;
   const going = match.finishedAt === null;
-  const result = going ? tr('идёт') : winner === null ? tr('без победителя') : `${tr('победа ')}${names[winner]}`;
+  const result = going ? tr('идет') : winner === null ? tr('без победителя') : `${tr('победа ')}${names[winner]}`;
   return (
     <button className="list-row series-match" onClick={() => go(matchScreen(match))} aria-label={`${tr(`Партия ${no}`)}: ${totals[0]} : ${totals[1]}, ${result}`}>
       <span className="series-match__no" aria-hidden="true">
@@ -144,7 +144,7 @@ function SeriesMatchLine({ row, names }: { row: SeriesMatchRow; names: readonly 
       </b>
       <span className="series-match__result">
         {going ? (
-          <Badge tone="warning">{tr('идёт')}</Badge>
+          <Badge tone="warning">{tr('идет')}</Badge>
         ) : (
           <>
             {winner !== null && <span className="series-match__dot" aria-hidden="true" />}

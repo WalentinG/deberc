@@ -42,7 +42,7 @@ export function sharedFromInfo(info: SharedInfo, prev: SharedState, userId: numb
 }
 
 /**
- * Моя роль в партии. Без сервера и для своих партий — owner. Чужая партия: роль из /v1/shared, иначе — роль в её
+ * Моя роль в партии. Без сервера и для своих партий — owner. Чужая партия: роль из /v1/shared, иначе — роль в ее
  * группе; если сведений нет совсем (только что пришла) — viewer, пока не узнаем (лучше не дать записать, чем отказ сервера).
  */
 export function roleOf(shared: SharedState, me: number | null, match: Pick<Match, 'id' | 'seriesId' | 'roundRobin'>): Role {
@@ -60,7 +60,7 @@ export function roleOf(shared: SharedState, me: number | null, match: Pick<Match
 
 export const canWrite = (role: Role): boolean => role !== 'viewer';
 
-/** Роль в серии или круговой: из /v1/shared; иначе — самая слабая роль среди её партий (своя группа — owner). */
+/** Роль в серии или круговой: из /v1/shared; иначе — самая слабая роль среди ее партий (своя группа — owner). */
 export function groupRoleOf(shared: SharedState, me: number | null, groupId: string, matches: readonly Pick<Match, 'id' | 'seriesId' | 'roundRobin'>[]): Role {
   if (me === null || shared.userId !== me) return 'owner';
   const known = shared.groups[groupId];

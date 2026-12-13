@@ -5,8 +5,8 @@ import { RULE_PRESETS } from './rules';
 import { complementCards, computeMatch, combosPoints, decideWinner, scoreHand, validateHand } from './scoring';
 import { BASE_GAME_POINTS, type CombinationKind, type Hand, type HandInput, type Hanging, type Rules, type TeamId } from './types';
 
-// Табличные тесты подсчёта: одно и то же правило проверяется на всех сочетаниях настроек.
-// Новая настройка в Rules → добавь её значения в RULE_MATRIX (см. docs/TESTING.md).
+// Табличные тесты подсчета: одно и то же правило проверяется на всех сочетаниях настроек.
+// Новая настройка в Rules → добавь ее значения в RULE_MATRIX (см. docs/TESTING.md).
 
 const TEAMS = ['A', 'B'] as const;
 const other = (t: TeamId): TeamId => (t === 'A' ? 'B' : 'A');
@@ -31,7 +31,7 @@ describe('исход сдачи по очкам играющих (таблица
     { cardsA: 0, outcome: 'bait', scored: { A: 0, B: 162 } },
   ] as const)('у играющих $cardsA → $outcome', ({ cardsA, outcome, scored }) => {
     for (const playing of TEAMS) {
-      // Зеркалим на команду B: её карты = 162 − cardsA команды A.
+      // Зеркалим на команду B: ее карты = 162 − cardsA команды A.
       const r = scoreHand(input({ playing, cardsA: playing === 'A' ? cardsA : complementCards(cardsA) }), klabor);
       expect(r.outcome).toBe(outcome);
       expect(r.scored[playing]).toBe(scored.A);
@@ -41,7 +41,7 @@ describe('исход сдачи по очкам играющих (таблица
 
   it.each([
     // «за слово» сдвигает границу: у A 71 + терц = 91, у B 91 — висяк.
-    { name: 'терц играющих даёт висяк', over: { cardsA: 71, combos: { A: ['terz'], B: [] } }, outcome: 'hanging', game: 182 },
+    { name: 'терц играющих дает висяк', over: { cardsA: 71, combos: { A: ['terz'], B: [] } }, outcome: 'hanging', game: 182 },
     { name: 'белла соперника делает бэйт', over: { cardsA: 90, bella: 'B' }, outcome: 'bait', game: 182 },
     { name: 'полтина соперника делает бэйт', over: { cardsA: 100, combos: { A: [], B: ['fifty'] } }, outcome: 'bait', game: 212 },
     { name: 'сотня играющих спасает', over: { cardsA: 40, combos: { A: ['hundred'], B: [] } }, outcome: 'made', game: 262 },
@@ -101,7 +101,7 @@ describe(`матрица правил (${RULE_MATRIX.length} сочетаний)
     expect(s.totals, name).toEqual({ A: 0 - fine, B: 162 });
   }));
 
-  it('победитель появляется, когда кто-то дошёл до цели', () => forEachRules((rules, name) => {
+  it('победитель появляется, когда кто-то дошел до цели', () => forEachRules((rules, name) => {
     const list: Hand[] = [];
     let s = computeMatch({ rules, hands: list });
     while (s.winner === null) {
@@ -190,7 +190,7 @@ describe('наследие: старые сдачи с closing (досрочно
     expect(scoreHand(closing, klabor, { team: 'B', points: 81 }).scored).toEqual({ A: 40, B: 0 });
   });
 
-  it('в партии: закрытие с достаточным счётом даёт победителя', () => {
+  it('в партии: закрытие с достаточным счетом дает победителя', () => {
     const s = computeMatch({
       rules: rulesWith({ target: 301 }),
       hands: [hand({ cardsA: 162 }), hand({ cardsA: 100 }), hand({ closing: { team: 'A', cards: 39 } })],
@@ -312,7 +312,7 @@ describe('decideWinner (таблица)', () => {
   });
 });
 
-describe('свойства подсчёта на случайных сдачах', () => {
+describe('свойства подсчета на случайных сдачах', () => {
   const KINDS: CombinationKind[] = ['terz', 'fifty', 'hundred'];
   const rules = rulesWith({ hundred: true, penaltyWithScore: true });
 
@@ -368,7 +368,7 @@ describe('свойства подсчёта на случайных сдачах
     }
   });
 
-  it('партия: итоги = сумма строк, строки не зависят от будущих сдач (отмена последней = пересчёт префикса)', () => {
+  it('партия: итоги = сумма строк, строки не зависят от будущих сдач (отмена последней = пересчет префикса)', () => {
     const rand = rng(3);
     for (let game = 0; game < 60; game++) {
       const list = Array.from({ length: int(rand, 1, 14) }, () => hand(randomInput(rand)));
@@ -392,7 +392,7 @@ describe('свойства подсчёта на случайных сдачах
     }
   });
 
-  it('пересчёт не меняет входные данные и даёт тот же результат', () => {
+  it('пересчет не меняет входные данные и дает тот же результат', () => {
     const rand = rng(4);
     const list = Array.from({ length: 12 }, () => hand(randomInput(rand)));
     const snapshot = JSON.stringify(list);
@@ -402,13 +402,13 @@ describe('свойства подсчёта на случайных сдачах
   });
 });
 
-describe('начальный счёт (партию продолжили с бумаги)', () => {
+describe('начальный счет (партию продолжили с бумаги)', () => {
   it.each([
     { start: undefined, expected: { A: 0, B: 0 } },
     { start: { A: 0, B: 0 }, expected: { A: 0, B: 0 } },
     { start: { A: 900, B: 400 }, expected: { A: 900, B: 400 } },
     { start: { A: -100, B: 62 }, expected: { A: -100, B: 62 } },
-  ])('без сдач: счёт = началу ($start), победителя нет', ({ start, expected }) => {
+  ])('без сдач: счет = началу ($start), победителя нет', ({ start, expected }) => {
     const s = computeMatch({ rules: klabor, hands: [], start });
     expect(s.totals).toEqual(expected);
     expect(s.start).toEqual(expected);
@@ -423,14 +423,14 @@ describe('начальный счёт (партию продолжили с бу
     expect(s.winner).toBe('A');
   });
 
-  it('начальный счёт не трогает бэйты, висяк и штрафы — они считаются только по записанным сдачам', () => {
+  it('начальный счет не трогает бэйты, висяк и штрафы — они считаются только по записанным сдачам', () => {
     const s = computeMatch({ rules: klabor, start: { A: 500, B: 500 }, hands: [hands.bait(), hands.bait(), hands.bait(), hands.hanging()].map((h) => hand(h)) });
     expect(s.baits).toEqual({ A: 3, B: 0 });
     expect(s.totals).toEqual({ A: 400, B: 500 + 162 * 3 + 81 });
     expect(s.hanging).toEqual({ team: 'A', points: 81 });
   });
 
-  it('свойство: счёт с началом = счёт без начала + начало, строка за строкой; сами данные не меняются', () => {
+  it('свойство: счет с началом = счет без начала + начало, строка за строкой; сами данные не меняются', () => {
     const rand = rng(21);
     for (let i = 0; i < 40; i++) {
       const start = { A: 10 * int(rand, -20, 90), B: 10 * int(rand, -20, 90) };
@@ -451,7 +451,7 @@ describe('начальный счёт (партию продолжили с бу
   });
 });
 
-describe('пресеты правил в подсчёте', () => {
+describe('пресеты правил в подсчете', () => {
   it.each(RULE_PRESETS.map((p) => ({ id: p.id, rules: p.rules })))('$id: третий бэйт и лыжа по своим штрафам', ({ rules }) => {
     const s = computeMatch({ rules, hands: [hands.bait(), hands.bait(), hands.bait(), hands.ski()].map((h) => hand(h)) });
     expect(s.totals.A).toBe(162 - rules.baitPenalty);

@@ -3,7 +3,7 @@ import { AUTHOR_LINK } from '../links';
 import { button, freshApp, renderApp } from '../test/ui';
 
 // Внутри Telegram ссылки открываются средствами Telegram.
-// Обёртка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
+// Обертка telegram.ts читает window.Telegram при загрузке модуля, поэтому «Telegram» подставляем до импортов.
 
 const tgStub = vi.hoisted(() => {
   const stub = {

@@ -189,7 +189,7 @@ export function memorySyncServer(opts: { now?: () => number } = {}) {
         const before = cur ? ids(cur.change.data) : [];
         const owner = c.type === 'hand' ? matchRec(c.matchId!)!.change.ownerId! : (cur?.change.ownerId ?? user);
         records.set(k, { change: { ...clean, ownerId: owner }, seq: ++seq });
-        // Партия вернулась — её сдачи отдаём заново.
+        // Партия вернулась — ее сдачи отдаем заново.
         if (c.type === 'match' && wasDeleted && !c.deleted) {
           for (const [hk, r] of records) if (r.change.type === 'hand' && r.change.matchId === c.id && !r.change.deleted) records.set(hk, { ...r, seq: ++seq });
         }

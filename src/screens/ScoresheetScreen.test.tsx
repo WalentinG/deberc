@@ -15,7 +15,7 @@ function openSheet(options: Parameters<typeof seedMatch>[0] = {}) {
   const user = renderApp({ name: 'scoresheet', matchId });
   return { user, matchId, handsLeft: () => matchById(matchId)?.hands.length };
 }
-const MENU = 'Ещё';
+const MENU = 'Еще';
 /** Действие записки: значок в капсуле вверху или пункт листа «⋯» (если лист открыт). */
 const menuItem = (name: RegExp) => {
   const sheet = screen.queryByRole('dialog', { name: 'Действия' });
@@ -24,37 +24,37 @@ const menuItem = (name: RegExp) => {
 };
 const scoreCards = () => [...document.querySelectorAll('.score-card__total')].map((n) => n.textContent);
 
-describe('записка: шапка и счёт', () => {
-  it('пустая партия: цель, правила, кто сдаёт, «+ Сдача»', async () => {
+describe('записка: шапка и счет', () => {
+  it('пустая партия: цель, правила, кто сдает, «+ Сдача»', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 501, skiPenalty: 50 }), firstDealer: 'B' });
     // «До 501 · Харьков» вверху больше нет — это в «Настройках партии».
     expect(screen.queryByText('До 501 · Харьков')).toBeNull();
     expect(screen.getByText('Сдача 1 · сдают Вы')).toBeTruthy();
     expect(scoreCards()).toEqual(['0', '0']);
-    expect(screen.getAllByText('ещё 501')).toHaveLength(2);
-    // «Кто сдаёт следующим» по умолчанию включено: вместо «Пока ни одной сдачи» — строка первой сдачи с колодой у «Вы».
+    expect(screen.getAllByText('еще 501')).toHaveLength(2);
+    // «Кто сдает следующим» по умолчанию включено: вместо «Пока ни одной сдачи» — строка первой сдачи с колодой у «Вы».
     expect(screen.queryByText('Пока ни одной сдачи')).toBeNull();
     expect(document.querySelector('.ledger__row--next .lcol--B .ledger__deck')).toBeTruthy();
     await user.click(button('+ Сдача'));
     expect(currentScreen()).toEqual({ name: 'hand', matchId });
   });
 
-  it('счёт, остаток до победы, точки бэйтов и очередь сдачи', () => {
+  it('счет, остаток до победы, точки бэйтов и очередь сдачи', () => {
     openSheet({ hands: [hands.made(), hands.bait(), hands.bait()] });
     expect(scoreCards()).toEqual(['100', '386']);
-    expect(screen.getByText('ещё 901')).toBeTruthy();
-    expect(screen.getByText('ещё 615')).toBeTruthy();
+    expect(screen.getByText('еще 901')).toBeTruthy();
+    expect(screen.getByText('еще 615')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Бэйтов: 2 из 3' })).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Бэйтов: 0 из 3' })).toBeTruthy();
     expect(screen.getByText('Сдача 4 · сдают Вы')).toBeTruthy();
-    // Лидер — с цветной полосой, отстающий приглушён.
+    // Лидер — с цветной полосой, отстающий приглушен.
     expect(document.querySelectorAll('.score-card--lead')).toHaveLength(1);
     expect(document.querySelectorAll('.score-card--trail')).toHaveLength(1);
   });
 
-  it('на полосе под счётом — что дала последняя сдача; без сдач и в оконченной партии кусков нет', () => {
+  it('на полосе под счетом — что дала последняя сдача; без сдач и в оконченной партии кусков нет', () => {
     const deltas = () => [...document.querySelectorAll('.score-card')].map((c) => c.querySelector('.progress__delta')?.getAttribute('data-delta') ?? null);
-    openSheet({ hands: [hands.made(), hands.bait()] }); // бэйт «Мы»: всё ушло «Вы»
+    openSheet({ hands: [hands.made(), hands.bait()] }); // бэйт «Мы»: все ушло «Вы»
     expect(deltas()).toEqual([null, 'up']);
     cleanup();
     openSheet();
@@ -68,8 +68,8 @@ describe('записка: шапка и счёт', () => {
   });
 
   it.each([
-    // После штрафа-пересдачи: 'same' (по умолчанию) — пересдаёт тот же, 'next' — следующий.
-    { name: 'по умолчанию пересдаёт тот же', rules: {}, dealer: 'Вы' },
+    // После штрафа-пересдачи: 'same' (по умолчанию) — пересдает тот же, 'next' — следующий.
+    { name: 'по умолчанию пересдает тот же', rules: {}, dealer: 'Вы' },
     { name: 'penaltyRedeal same', rules: { penaltyRedeal: 'same' as const }, dealer: 'Вы' },
     { name: 'penaltyRedeal next', rules: { penaltyRedeal: 'next' as const }, dealer: 'Мы' },
   ])('очередь сдачи после штрафа-пересдачи: $name → сдают $dealer', ({ rules, dealer }) => {
@@ -83,11 +83,11 @@ describe('записка: шапка и счёт', () => {
     expect(screen.getByText('Сдача 3 · сдают Мы')).toBeTruthy();
   });
 
-  it('партия с начальным счётом: шапка и остаток до победы считаются от него', () => {
+  it('партия с начальным счетом: шапка и остаток до победы считаются от него', () => {
     openSheet({ start: { A: 900, B: 400 }, hands: [hands.made({ cardsA: 90 })] });
     expect(scoreCards()).toEqual(['990', '472']);
-    expect(screen.getByText('ещё 11')).toBeTruthy();
-    expect(screen.getByText('ещё 529')).toBeTruthy();
+    expect(screen.getByText('еще 11')).toBeTruthy();
+    expect(screen.getByText('еще 529')).toBeTruthy();
     expect(screen.getByText('Сдача 2 · сдают Вы')).toBeTruthy();
   });
 
@@ -98,19 +98,19 @@ describe('записка: шапка и счёт', () => {
     expect(cards[0]!.querySelector('.score-card__won svg')).not.toBeNull();
     expect(cards[1]!.querySelector('.score-card__lost')!.textContent).toContain('проиграли');
     expect(cards[1]!.querySelector('.score-card__lost svg')).not.toBeNull();
-    expect(document.querySelector('.score-header')!.textContent).not.toMatch(/ещё \d/);
+    expect(document.querySelector('.score-header')!.textContent).not.toMatch(/еще \d/);
     // Цветная полоса — у того, кто впереди; после победы — у победителей.
     expect(document.querySelectorAll('.score-card--lead')).toHaveLength(1);
     expect(cards[0]!.classList.contains('score-card--lead')).toBe(true);
   });
 
-  it('«до победы» под счётом показано всегда, пока партия идёт', () => {
+  it('«до победы» под счетом показано всегда, пока партия идет', () => {
     openSheet({ start: { A: 757, B: 0 }, hands: [] });
     expect(scoreCards()).toEqual(['757', '0']);
-    expect(screen.queryAllByText('ещё 244')).toHaveLength(1);
+    expect(screen.queryAllByText('еще 244')).toHaveLength(1);
   });
 
-  it('история свёрнута — счёт крупно на весь экран; развернули — обычная шапка', async () => {
+  it('история свернута — счет крупно на весь экран; развернули — обычная шапка', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
     expect(document.querySelector('.score-header--big')).toBeNull();
     expect(document.querySelector('.legend')).not.toBeNull();
@@ -128,7 +128,7 @@ describe('записка: шапка и счёт', () => {
     { scoreHeader: 'compact', cards: 2, bigOpen: false, bigCollapsed: false },
     { scoreHeader: 'auto', cards: 2, bigOpen: false, bigCollapsed: true },
     { scoreHeader: 'big', cards: 2, bigOpen: true, bigCollapsed: true },
-  ] as const)('«Счёт вверху» = $scoreHeader: карточек $cards, крупно при развёрнутой $bigOpen / свёрнутой $bigCollapsed', async (c) => {
+  ] as const)('«Счет вверху» = $scoreHeader: карточек $cards, крупно при развернутой $bigOpen / свернутой $bigCollapsed', async (c) => {
     setSettings({ scoreHeader: c.scoreHeader });
     const { user } = openSheet({ hands: [hands.made(), hands.made()] });
     const big = () => document.querySelector('.score-header--big') !== null;
@@ -138,12 +138,12 @@ describe('записка: шапка и счёт', () => {
     await user.click(button('Свернуть'));
     expect(scoreCards()).toHaveLength(c.cards);
     expect(big()).toBe(c.bigCollapsed);
-    // «Крупный» и «Обычный» выглядят одинаково при свёрнутой и развёрнутой истории — шапка не дёргается.
+    // «Крупный» и «Обычный» выглядят одинаково при свернутой и развернутой истории — шапка не дергается.
     if (c.scoreHeader === 'big' || c.scoreHeader === 'compact') expect(document.querySelector('.score-header')!.className).toBe(cls);
     if (c.scoreHeader === 'big') expect(cls).not.toContain('score-header--fill');
   });
 
-  it('старый тумблер «Счёт вверху»: выключен — счёта нет; новый выбор важнее старого', () => {
+  it('старый тумблер «Счет вверху»: выключен — счета нет; новый выбор важнее старого', () => {
     expect(resolveScoreHeader({})).toBe('auto');
     expect(resolveScoreHeader({ showScoreHeader: true })).toBe('auto');
     expect(resolveScoreHeader({ showScoreHeader: false })).toBe('off');
@@ -151,10 +151,10 @@ describe('записка: шапка и счёт', () => {
     expect(resolveScoreHeader({ scoreHeader: 'huge' as never })).toBe('auto');
   });
 
-  it('счёт вверху скрыт и история свёрнута — последняя сдача показана крупно', async () => {
+  it('счет вверху скрыт и история свернута — последняя сдача показана крупно', async () => {
     setSettings({ showScoreHeader: false });
     const { user } = openSheet({ hands: [hands.made(), hands.made()] });
-    // Счёта вверху нет — последняя сдача крупно и в развёрнутой истории: её итог и есть текущий счёт.
+    // Счета вверху нет — последняя сдача крупно и в развернутой истории: ее итог и есть текущий счет.
     const bigRows = () => [...document.querySelectorAll('.ledger__row--big')];
     expect(document.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)')).toHaveLength(2);
     expect(bigRows()).toHaveLength(1);
@@ -164,22 +164,22 @@ describe('записка: шапка и счёт', () => {
     expect(bigRows()).toHaveLength(1);
   });
 
-  it('счёт вверху показан — крупной строки в записке нет', () => {
+  it('счет вверху показан — крупной строки в записке нет', () => {
     openSheet({ hands: [hands.made(), hands.made()] });
     expect(document.querySelector('.ledger__row--big')).toBeNull();
   });
 
   it('партию завершили досрочно, без победителя: «до победы» не пишем', () => {
     openSheet({ hands: [hands.made()], finished: true });
-    expect(document.querySelector('.score-header')!.textContent).not.toMatch(/ещё \d/);
+    expect(document.querySelector('.score-header')!.textContent).not.toMatch(/еще \d/);
   });
 
-  it('висяк виден под счётом, пока не решился', () => {
+  it('висяк виден под счетом, пока не решился', () => {
     openSheet({ hands: [hands.hanging()] });
     expect(screen.getByText('Висяк: 81 у «Мы» — решится в следующей сдаче')).toBeTruthy();
   });
 
-  it('нажатие на сдачу открывает её исправление', async () => {
+  it('нажатие на сдачу открывает ее исправление', async () => {
     const { user, matchId } = openSheet({ hands: [hands.made(), hands.bait()] });
     await user.click(button('Сдача 2, исправить'));
     expect(currentScreen()).toEqual({ name: 'hand', matchId, handId: matchById(matchId).hands[1]!.id });
@@ -195,14 +195,14 @@ describe('действия вверху: капсула и «⋯»', () => {
   it('«Отменить» и «Настройки партии» — значками, «Поделиться», общие «Настройки» и редкие действия — в «⋯»', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
     const bar = within(screen.getByRole('group', { name: 'Действия' }));
-    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Ещё']);
+    expect(bar.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Еще']);
     expect(menuItem(/Отменить последнюю сдачу/).textContent).toContain('сдача 1');
     expect(queryButton(/Удалить партию/)).toBeNull();
     await user.click(button(MENU));
     const sheet = within(screen.getByRole('dialog', { name: 'Действия' }));
     expect(sheet.getAllByRole('button').map((b) => b.textContent)).toEqual([
-      'Поделитьсятекущий счёт и сдачи',
-      'Завершить партиюпобедителя ещё нет',
+      'Поделитьсятекущий счет и сдачи',
+      'Завершить партиюпобедителя еще нет',
       'Настройкивид записки, значки, оформление',
       'Удалить партию',
       'Закрыть',
@@ -251,7 +251,7 @@ describe('действия вверху: капсула и «⋯»', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('удаление партии: вопрос со счётом, после подтверждения — на главную', async () => {
+  it('удаление партии: вопрос со счетом, после подтверждения — на главную', async () => {
     const { user, matchId } = openSheet({ hands: [hands.made()] });
     await user.click(button(MENU));
     await user.click(menuItem(/Удалить партию/));
@@ -312,7 +312,7 @@ describe('конец партии', () => {
   it('без победителя партию тоже можно завершить — досрочно, с предупреждением', async () => {
     const { user, matchId } = openSheet({ hands: [hands.made()] });
     await user.click(button(MENU));
-    expect(menuItem(/Завершить партию/).textContent).toContain('победителя ещё нет');
+    expect(menuItem(/Завершить партию/).textContent).toContain('победителя еще нет');
     await user.click(menuItem(/Завершить партию/));
     expect(screen.getByRole('alertdialog').textContent).toContain('Победителя пока нет — партия закончится досрочно.');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Завершить' }));
@@ -339,7 +339,7 @@ describe('конец партии', () => {
     expect(currentScreen()).toEqual({ name: 'end', matchId });
   });
 
-  it('у победителей на последней сдаче — пометка победы; после отмены сдачи её нет', async () => {
+  it('у победителей на последней сдаче — пометка победы; после отмены сдачи ее нет', async () => {
     setSettings({ markStyle: 'words' });
     const { user } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     const wins = () => [...document.querySelectorAll('.ledger .tag')].filter((t) => t.textContent === 'победа').length;
@@ -348,7 +348,7 @@ describe('конец партии', () => {
     expect(wins()).toBe(0);
   });
 
-  it('отмена победной сдачи открывает завершённую партию заново', async () => {
+  it('отмена победной сдачи открывает завершенную партию заново', async () => {
     const { user, matchId, handsLeft } = openSheet({ rules: rulesWith({ target: 301 }), hands: won, finished: true });
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(handsLeft()).toBe(1);
@@ -437,7 +437,7 @@ describe('вид записки из настроек: формат × знач�
       const view = resolveLedgerView(store().settings);
       const ledger = document.querySelector(format === 'paper' ? '.paper' : `.ledger--${format}`) as HTMLElement;
       expect(ledger).not.toBeNull();
-      // Счёт в шапке не зависит от вида записки.
+      // Счет в шапке не зависит от вида записки.
       expect(scoreCards()).toEqual(['282', '124']);
       expect(ledger.style.fontFamily).toContain(view.paper ? 'Caveat' : 'JetBrains Mono');
       const icons = ledger.querySelectorAll('.mark').length;
@@ -459,73 +459,73 @@ describe('вид записки из настроек: формат × знач�
   });
 });
 
-describe('записка: расчёт (игра на интерес)', () => {
+describe('записка: расчет (игра на интерес)', () => {
   const line = () => screen.queryByTestId('stake-line')?.textContent;
-  /** Расчёт теперь — в «Настройках партии» (значок вверху записки). */
+  /** Расчет теперь — в «Настройках партии» (значок вверху записки). */
   const openStakeMenu = async (_user?: ReturnType<typeof renderApp>) => menuItem(/^Настройки партии/);
 
-  it('без расчёта строки нет', () => {
+  it('без расчета строки нет', () => {
     openSheet();
     expect(line()).toBeUndefined();
   });
 
-  it('с расчётом — одна неяркая строка под счётом', () => {
+  it('с расчетом — одна неяркая строка под счетом', () => {
     openSheet({ stake: stakeWith({ amount: 5, perPoints: 100, mars: 'bonus', marsBonus: 150 }) });
-    expect(line()).toBe('Расчёт: 5 грн за 100 очков · марс +150 грн');
+    expect(line()).toBe('Расчет: 5 грн за 100 очков · марс +150 грн');
     expect(screen.getByTestId('stake-line').className).toContain('muted');
   });
 
-  it('«Настройки партии» → расчёт: договорились уже за столом — включили и сохранили', async () => {
+  it('«Настройки партии» → расчет: договорились уже за столом — включили и сохранили', async () => {
     const { user, matchId } = openSheet({ hands: [hands.made()] });
     await user.click(await openStakeMenu(user));
     expect(currentScreen()).toEqual({ name: 'matchSettings', matchId });
     expect(matchById(matchId).stake).toBeUndefined();
-    await user.click(button('Расчёт'));
+    await user.click(button('Расчет'));
     // Пока не нажали «Сохранить», в партии ничего не меняется.
     expect(matchById(matchId).stake).toBeUndefined();
     await user.click(button('Сохранить'));
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
     expect(matchById(matchId).stake).toEqual(DEFAULT_STAKE);
-    expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
+    expect(line()).toBe('Расчет: 1 грн за 10 очков · марс ×2');
     expect(store().settings.lastStake).toEqual(DEFAULT_STAKE);
   });
 
-  it('«Настройки партии» → расчёт: изменить условия и убрать расчёт совсем', async () => {
+  it('«Настройки партии» → расчет: изменить условия и убрать расчет совсем', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     await user.click(within(screen.getByRole('group', { name: 'Марс' })).getByRole('button', { name: 'без марса' }));
     await user.click(button('Сохранить'));
     expect(matchById(matchId).stake).toEqual(stakeWith({ mars: 'none' }));
-    expect(line()).toBe('Расчёт: 1 грн за 10 очков · без марса');
+    expect(line()).toBe('Расчет: 1 грн за 10 очков · без марса');
 
     await user.click(await openStakeMenu(user));
-    await user.click(button('Расчёт'));
+    await user.click(button('Расчет'));
     await user.click(button('Сохранить'));
     expect(matchById(matchId).stake).toBeNull();
     expect(line()).toBeUndefined();
   });
 
-  it('«Настройки партии» → расчёт: сменить способ на «за партию» посреди партии — и обратно', async () => {
+  it('«Настройки партии» → расчет: сменить способ на «за партию» посреди партии — и обратно', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
-    const mode = () => within(screen.getByRole('group', { name: 'Способ расчёта' }));
+    const mode = () => within(screen.getByRole('group', { name: 'Способ расчета' }));
     await user.click(mode().getByRole('button', { name: 'За партию' }));
     expect(screen.getByTestId('stake-example').textContent).toBe('Проиграли — 100 грн, с марсом — 200 грн');
-    // Пока не сохранили — в партии старый расчёт.
+    // Пока не сохранили — в партии старый расчет.
     expect(matchById(matchId).stake).toEqual(stakeWith());
     await user.click(button('Сохранить'));
     expect(matchById(matchId).stake).toEqual(stakeByMatch());
-    expect(line()).toBe('Расчёт: 100 грн за партию · марс ×2');
+    expect(line()).toBe('Расчет: 100 грн за партию · марс ×2');
     expect(store().settings.lastStake).toEqual(stakeByMatch());
 
     await user.click(await openStakeMenu(user));
     await user.click(mode().getByRole('button', { name: 'За очки' }));
     await user.click(button('Сохранить'));
-    expect(line()).toBe('Расчёт: 1 грн за 10 очков · марс ×2');
+    expect(line()).toBe('Расчет: 1 грн за 10 очков · марс ×2');
     expect(store().settings.lastStake!.mode).toBe('points');
   });
 
-  it('«Настройки партии» → расчёт: без цены партии сохранить нельзя', async () => {
+  it('«Настройки партии» → расчет: без цены партии сохранить нельзя', async () => {
     const { user, matchId } = openSheet({ stake: stakeByMatch() });
     await user.click(await openStakeMenu(user));
     await user.clear(screen.getByLabelText('Цена партии'));
@@ -534,7 +534,7 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(matchById(matchId).stake).toEqual(stakeByMatch());
   });
 
-  it('«Настройки партии» → расчёт: без ставки сохранить нельзя; «Назад» ничего не меняет', async () => {
+  it('«Настройки партии» → расчет: без ставки сохранить нельзя; «Назад» ничего не меняет', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     await user.clear(screen.getByLabelText('Ставка'));
@@ -544,7 +544,7 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(matchById(matchId).stake).toEqual(stakeWith());
   });
 
-  it('валюта — выбор из трёх: грн (по умолчанию), коп, $; выбранная — в строке расчёта', async () => {
+  it('валюта — выбор из трех: грн (по умолчанию), коп, $; выбранная — в строке расчета', async () => {
     const { user, matchId } = openSheet({ stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     const cur = group('Валюта');
@@ -556,7 +556,7 @@ describe('записка: расчёт (игра на интерес)', () => {
     expect(line()).toContain('1 коп за 10 очков');
   });
 
-  it('в оконченной партии расчёт можно поменять — итог пересчитается', async () => {
+  it('в оконченной партии расчет можно поменять — итог пересчитается', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true, stake: stakeWith() });
     await user.click(await openStakeMenu(user));
     await user.click(within(screen.getByRole('group', { name: 'Марс' })).getByRole('button', { name: 'без марса' }));
@@ -567,11 +567,11 @@ describe('записка: расчёт (игра на интерес)', () => {
   });
 });
 
-describe('записка: свернуть историю и скрыть счёт вверху', () => {
+describe('записка: свернуть историю и скрыть счет вверху', () => {
   const rows = () => document.querySelectorAll('.ledger__row:not(.ledger__row--head):not(.ledger__row--next)').length;
   const three = () => [hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 }), hands.made({ cardsA: 90 })];
 
-  it('по умолчанию: счёт вверху и все сдачи; «Свернуть» прячет записку и запоминается', async () => {
+  it('по умолчанию: счет вверху и все сдачи; «Свернуть» прячет записку и запоминается', async () => {
     const { user } = openSheet({ hands: three() });
     expect(scoreCards()).toHaveLength(2);
     expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 4 · сдают Вы');
@@ -583,7 +583,7 @@ describe('записка: свернуть историю и скрыть счё
     expect(rows()).toBe(3);
   });
 
-  it('счёт вверху скрыт: развёрнуто — все сдачи, свёрнуто — только последняя', async () => {
+  it('счет вверху скрыт: развернуто — все сдачи, свернуто — только последняя', async () => {
     setSettings({ showScoreHeader: false });
     const { user } = openSheet({ hands: three() });
     expect(scoreCards()).toHaveLength(0);
@@ -605,7 +605,7 @@ describe('записка: скрытые пометки', () => {
   const withMarks = () => [hands.made({ combos: { A: ['terz', 'terz'], B: [] }, bella: 'A' }), hands.bait()];
   const marks = () => [...document.querySelectorAll('.ledger [role="img"]')].map((n) => n.getAttribute('aria-label'));
 
-  it('по умолчанию видны все; скрыли беллу и терцы — остальные пометки и счёт на месте', () => {
+  it('по умолчанию видны все; скрыли беллу и терцы — остальные пометки и счет на месте', () => {
     openSheet({ hands: withMarks() });
     const all = marks();
     expect(all.some((m) => m?.includes('белла'))).toBe(true);
@@ -621,7 +621,7 @@ describe('записка: скрытые пометки', () => {
   });
 });
 
-describe('«Кто сдаёт следующим» (строка следующей сдачи с колодой)', () => {
+describe('«Кто сдает следующим» (строка следующей сдачи с колодой)', () => {
   const sample: Partial<HandInput>[] = [hands.made(), hands.bait(), hands.made()];
   it('включено: внизу записки — строка «4» с колодой на стороне сдающих, без имени; нажатие — ввод новой сдачи', async () => {
     setSettings({ showNextDealer: true });
@@ -664,7 +664,7 @@ describe('«Кто сдаёт следующим» (строка следующ�
 });
 
 describe('«Настройки партии»: правила по ходу дела — записка пересчитывается', () => {
-  it('поменяли штраф за бэйты в правилах — превью «было → станет», после «Сохранить» счёт пересчитан', async () => {
+  it('поменяли штраф за бэйты в правилах — превью «было → станет», после «Сохранить» счет пересчитан', async () => {
     const { user, matchId } = openSheet({ hands: [hands.bait(), hands.bait(), hands.bait()] });
     const before = scoreCards();
     await user.click(menuItem(/^Настройки партии/));
@@ -673,7 +673,7 @@ describe('«Настройки партии»: правила по ходу де
     expect(currentScreen()).toEqual({ name: 'rules', scope: 'match' });
     await user.click(group('Штраф за бэйты').getByRole('button', { name: 'Меньше' }));
     await user.click(button('Сохранить'));
-    // Обратно в настройках партии: в партии пока ничего не поменялось, превью показывает новый счёт.
+    // Обратно в настройках партии: в партии пока ничего не поменялось, превью показывает новый счет.
     expect(currentScreen()).toEqual({ name: 'matchSettings', matchId });
     expect(matchById(matchId).rules.baitPenalty).toBe(100);
     expect(screen.getByRole('status', { name: 'После сохранения' }).textContent).toContain('→');
@@ -683,7 +683,7 @@ describe('«Настройки партии»: правила по ходу де
     expect(scoreCards()).not.toEqual(before);
   });
 
-  it('законченная партия: подняли цель — предупреждение, после сохранения партия снова идёт', async () => {
+  it('законченная партия: подняли цель — предупреждение, после сохранения партия снова идет', async () => {
     const { user, matchId } = openSheet({ rules: rulesWith({ target: 301 }), hands: [hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], finished: true });
     await user.click(menuItem(/^Настройки партии/));
     await user.click(group('Играем до').getByRole('button', { name: '1001' }));
@@ -698,16 +698,16 @@ describe('«Настройки партии»: правила по ходу де
 describe('«Вернуть сдачу» после «Отменить»', () => {
   const icons = () => within(screen.getByRole('group', { name: 'Действия' })).getAllByRole('button').map((b) => b.getAttribute('aria-label'));
 
-  it('после отмены вместо «Настроек партии» — стрелка вперёд; вернула сдачу — снова «Настройки партии»', async () => {
+  it('после отмены вместо «Настроек партии» — стрелка вперед; вернула сдачу — снова «Настройки партии»', async () => {
     const { user, handsLeft } = openSheet({ hands: [hands.made({ cardsA: 100 }), hands.bait()] });
-    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Ещё']);
+    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Еще']);
     await user.click(menuItem(/Отменить последнюю сдачу/));
     expect(handsLeft()).toBe(1);
-    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Вернуть сдачу', 'Ещё']);
+    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Вернуть сдачу', 'Еще']);
     await user.click(menuItem(/Вернуть сдачу/));
     expect(handsLeft()).toBe(2);
     expect(store().matches[0]!.hands[1]!.input).toMatchObject({ playing: 'A', cardsA: 50 });
-    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Ещё']);
+    expect(icons()).toEqual(['Отменить последнюю сдачу', 'Настройки партии', 'Еще']);
   });
 
   it('отменили две подряд — возвращаются по очереди', async () => {

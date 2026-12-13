@@ -134,7 +134,7 @@ describe('первый вход: партии с телефона уезжают
     await b.engine.syncNow();
     expect(b.data.matches.map((m) => m.id)).toEqual(['old']);
     expect(b.hands('old')).toEqual(a.hands('old'));
-    // Пришедшее с сервера обратно в очередь не встаёт.
+    // Пришедшее с сервера обратно в очередь не встает.
     expect(b.engine.view().pending).toBe(0);
   });
 
@@ -240,7 +240,7 @@ describe('очередь изменений', () => {
     expect(a.engine.view().pending).toBe(0);
   });
 
-  it('после записи сдачи обмен идёт сам (с паузой), без кнопки', async () => {
+  it('после записи сдачи обмен идет сам (с паузой), без кнопки', async () => {
     const server = memorySyncServer();
     const a = phone(server);
     await a.engine.syncNow();
@@ -253,7 +253,7 @@ describe('очередь изменений', () => {
 });
 
 describe('вход и выход', () => {
-  it('«Выйти на этом телефоне» забывает очередь и курсор; следующий вход выгружает всё заново', async () => {
+  it('«Выйти на этом телефоне» забывает очередь и курсор; следующий вход выгружает все заново', async () => {
     const server = memorySyncServer();
     const a = phone(server);
     a.newMatch('m1');

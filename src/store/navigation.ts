@@ -9,14 +9,14 @@ export type Screen =
   | { name: 'newMatch' }
   /** scope: чьи правила правим — черновика новой партии или «по умолчанию» из настроек. */
   | { name: 'rules'; scope: 'draft' | 'defaults' | 'match' }
-  /** Настройки партии (из записки): цель, правила, кто сдаёт, начальный счёт, расчёт — с пересчётом. */
+  /** Настройки партии (из записки): цель, правила, кто сдает, начальный счет, расчет — с пересчетом. */
   | { name: 'matchSettings'; matchId: string }
   | { name: 'scoresheet'; matchId: string }
   | { name: 'hand'; matchId: string; handId?: string }
   | { name: 'end'; matchId: string }
-  /** Серия партий: счёт по партиям, список партий, общий расчёт. */
+  /** Серия партий: счет по партиям, список партий, общий расчет. */
   | { name: 'series'; seriesId: string }
-  /** Новая круговая: 4 игрока, правила, расчёт, первая пара. */
+  /** Новая круговая: 4 игрока, правила, расчет, первая пара. */
   | { name: 'newRoundRobin' }
   /** Круговая: таблица игроков, кто кому, партии. */
   | { name: 'roundRobin'; id: string }
@@ -47,12 +47,12 @@ export type Screen =
   | { name: 'wordInput' }
   /** Профиль: аватар, имя, режим онлайн/офлайн, «Выйти на этом телефоне». Только когда сервер настроен. */
   | { name: 'profile' }
-  /** Приглашение по ссылке / QR: кто зовёт, во что, с какой ролью, «Присоединиться». Только когда сервер настроен. */
+  /** Приглашение по ссылке / QR: кто зовет, во что, с какой ролью, «Присоединиться». Только когда сервер настроен. */
   | { name: 'invite'; code: string }
   /** Общий доступ к партии, серии или круговой: роль, «Отправить в Telegram», QR, участники. */
   | { name: 'share'; entity: ShareEntity; id: string };
 
-/** Куда ведёт нажатие на партию в списке: законченная — итоги, идущая — записка. */
+/** Куда ведет нажатие на партию в списке: законченная — итоги, идущая — записка. */
 export const matchScreen = (match: Pick<Match, 'id' | 'finishedAt'>): Screen =>
   match.finishedAt !== null ? { name: 'end', matchId: match.id } : { name: 'scoresheet', matchId: match.id };
 
@@ -105,7 +105,7 @@ export const createNavigation: Slice<NavigationSlice> = (set) => ({
   closeImage: () => set({ image: null }),
 
   go: (screen) => set((s) => ({ stack: [...s.stack, screen] })),
-  // Открыта картинка на весь экран — «Назад» сначала закрывает её.
+  // Открыта картинка на весь экран — «Назад» сначала закрывает ее.
   back: () => set((s) => (s.image ? { image: null } : { stack: s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack })),
   reset: (screen) => set({ stack: [{ name: 'home' }, screen] }),
   goHome: () => set({ stack: [{ name: 'home' }] }),

@@ -4,10 +4,10 @@ import { hands, match, stakeWith } from '../src/test/builders';
 import { expect, test } from './support/app';
 
 // «Поделиться картинкой»: итоги партии картинкой — с экрана итогов; записка со сдачами — пунктом «Поделиться» в «⋯» вверху записки.
-// Картинку рисует настоящий canvas, поэтому сценарий живёт здесь, а не в тестах экранов.
+// Картинку рисует настоящий canvas, поэтому сценарий живет здесь, а не в тестах экранов.
 
 /**
- * Длинная партия с расчётом: 18 сдач, «Мы» победили 1035 : 232.
+ * Длинная партия с расчетом: 18 сдач, «Мы» победили 1035 : 232.
  * Терцы, белла, бэйты у обеих пар (у «Вы» — до штрафа), висяк, лыжа, ручной штраф.
  */
 const long: Partial<HandInput>[] = [
@@ -80,17 +80,17 @@ test.describe('поделиться картинкой', () => {
     writeFileSync('e2e-artifacts/share-image.png', await app.shareImage.png());
   });
 
-  test('незаконченная партия: значок «Поделиться» вверху записки — текущий счёт, в тёмной теме', async ({ app }) => {
+  test('незаконченная партия: значок «Поделиться» вверху записки — текущий счет, в темной теме', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'dark' });
     await app.shareImage.withoutSystemShare();
     await app.open({ matches: [match([hands.made(), hands.bait()])] });
     await app.home.continueMatch();
     await app.sheet.openMenu();
-    await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('текущий счёт и сдачи'));
+    await expect(app.sheet.menuItem('Поделиться')).toContainText(app.t('текущий счет и сдачи'));
     await app.sheet.menuItem('Поделиться').click();
 
     await app.shareImage.expectPainted();
-    await expect(app.shareImage.image).toHaveAttribute('alt', 'Мы 100 : 224 Вы. Партия идёт');
+    await expect(app.shareImage.image).toHaveAttribute('alt', 'Мы 100 : 224 Вы. Партия идет');
     expect(await app.shareImage.pixel()).toBe((await app.token('--dn-bg')).toLowerCase());
     mkdirSync('e2e-artifacts', { recursive: true });
     writeFileSync('e2e-artifacts/share-image-dark.png', await app.shareImage.png());

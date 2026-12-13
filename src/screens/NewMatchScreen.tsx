@@ -23,7 +23,7 @@ import { defaultTable, pairName } from '../domain/roundRobin';
 
 const TARGETS = [301, 501, 1001];
 
-/** 02 · Новая партия: игроки и названия пар (одна карточка), до скольки играем, правила, начальный счёт, кто сдаёт первым, расчёт, серия. */
+/** 02 · Новая партия: игроки и названия пар (одна карточка), до скольки играем, правила, начальный счет, кто сдает первым, расчет, серия. */
 export function NewMatchScreen() {
   const draft = useStore((s) => s.draft);
   const patchDraft = useStore((s) => s.patchDraft);
@@ -34,14 +34,14 @@ export function NewMatchScreen() {
   const lastStake = useStore((s) => s.settings.lastStake);
   const matches = useStore((s) => s.matches);
   const seriesPrefs = resolveSeriesPrefs(useStore((s) => s.settings));
-  // «Своё» — цель не из списка; тогда показываем поле для числа.
+  // «Свое» — цель не из списка; тогда показываем поле для числа.
   const [custom, setCustom] = useState(() => (draft ? !TARGETS.includes(draft.rules.target) : false));
 
   // Серия: есть что продолжать (реванш, открытая серия тех же пар, только что сыгранная партия тех же пар) —
-  // тумблер «Серия» включён сам и подставлены правила, цель и расчёт прошлой партии. Нечего — выключен; включили — новая серия.
+  // тумблер «Серия» включен сам и подставлены правила, цель и расчет прошлой партии. Нечего — выключен; включили — новая серия.
   // Серии выключены в настройках — карточки нет. Решает домен: seriesCandidate / seriesChoice.
   // Игроки — в одной карточке с названиями пар. В паре вписан хоть кто-то, а название не трогали — оно собирается
-  // из имён («Вася·Петя», пустое место — «Игрок N»); никого — «Мы» / «Вы». Своё название пары всегда главнее.
+  // из имен («Вася·Петя», пустое место — «Игрок N»); никого — «Мы» / «Вы». Свое название пары всегда главнее.
   const typed = [0, 1, 2, 3].map((i) => draft?.players?.names[i]?.trim() ?? '');
   const seatNames = typed.map((n, i) => n || tr(`Игрок ${i + 1}`));
   const allSeated = typed.every(Boolean);
@@ -57,7 +57,7 @@ export function NewMatchScreen() {
   const choice = seriesChoice(candidate, draft?.series, seriesPrefs);
   const prefillFrom = choice.on && choice.mode === 'continue' && candidate ? candidate.from : null;
   useEffect(() => {
-    // Реванш уже взял всё у прошлой партии; подставляем один раз на каждую продолжаемую партию — правки не затираем.
+    // Реванш уже взял все у прошлой партии; подставляем один раз на каждую продолжаемую партию — правки не затираем.
     if (!draft || !prefillFrom || draft.prefilledFrom === prefillFrom.id) return;
     if (draft.rematchOf === prefillFrom.id) patchDraft({ prefilledFrom: prefillFrom.id });
     else
@@ -67,7 +67,7 @@ export function NewMatchScreen() {
       });
   }, [draft, prefillFrom, patchDraft]);
 
-  // Черновик создаётся перед переходом сюда (startDraft). Его нет только после перезагрузки страницы.
+  // Черновик создается перед переходом сюда (startDraft). Его нет только после перезагрузки страницы.
   if (!draft)
     return (
       <Screen>
@@ -81,11 +81,11 @@ export function NewMatchScreen() {
 
   const startErrors = validateStart(draft.start, rules.target);
   const stake = draft.stake ?? null;
-  // Расчёт включили, но ставку стёрли — начинать с таким нельзя.
+  // Расчет включили, но ставку стерли — начинать с таким нельзя.
   const ready = rules.target > 0 && startErrors.length === 0 && (stake === null || isStakeValid(stake));
 
   const players = draft.players ?? { names: ['', '', '', ''], userIds: [null, null, null, null] };
-  // Посадка — когда вписаны все четверо: по умолчанию пары напротив, первым сдаёт «Игрок 1».
+  // Посадка — когда вписаны все четверо: по умолчанию пары напротив, первым сдает «Игрок 1».
   const seating = draft.seating ?? { table: defaultTable(0), dealer: 0 };
   const team = (t: TeamId): Team => {
     const at = t === 'A' ? 0 : 2;
@@ -97,7 +97,7 @@ export function NewMatchScreen() {
 
   const start = () => {
     if (!ready) return;
-    // «начать новую серию» вместо открытой серии тех же пар — та закончена: в неё больше никто не встанет.
+    // «начать новую серию» вместо открытой серии тех же пар — та закончена: в нее больше никто не встанет.
     if (choice.start?.kind === 'new' && candidate?.link.kind === 'join') closeSeries(candidate.link.seriesId);
     const id = createMatch(
       { A: team('A'), B: team('B') },
@@ -146,7 +146,7 @@ export function NewMatchScreen() {
       <SegmentedControl<number | 'custom'>
         label={tr('Играем до')}
         value={isCustom ? 'custom' : rules.target}
-        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Своё') }]}
+        options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Свое') }]}
         onChange={(v) => {
           setCustom(v === 'custom');
           if (v !== 'custom') patchDraft({ rules: setTarget(rules, v) });
@@ -168,7 +168,7 @@ export function NewMatchScreen() {
         />
       )}
 
-      {/* Правила, кто сдаёт первым и начальный счёт — одним списком, как в настройках. */}
+      {/* Правила, кто сдает первым и начальный счет — одним списком, как в настройках. */}
       <div className="card form-list">
         <button className="form-row form-row--button" aria-label={tr('Изменить правила')} onClick={() => go({ name: 'rules', scope: 'draft' })}>
           <span className="form-row__text">
@@ -203,10 +203,10 @@ export function NewMatchScreen() {
         <div className="form-row form-row--stack">
           <span className="row-flex between" style={{ gap: 12 }}>
             <span className="form-row__text">
-              <span>{tr('Начальный счёт')}</span>
+              <span>{tr('Начальный счет')}</span>
               <span className="form-row__sub">{tr('Продолжить партию с бумаги')}</span>
             </span>
-            <Toggle label={tr('Начальный счёт')} on={!!draft.start} onChange={(on) => patchDraft({ start: on ? { A: 0, B: 0 } : null })} />
+            <Toggle label={tr('Начальный счет')} on={!!draft.start} onChange={(on) => patchDraft({ start: on ? { A: 0, B: 0 } : null })} />
           </span>
           {draft.start && (
             <div
@@ -224,7 +224,7 @@ export function NewMatchScreen() {
                     aria-invalid={draft.start![t] >= rules.target}
                     type="text"
                     inputMode="numeric"
-                    aria-label={tr(`Начальный счёт «${teamName(t)}»`)}
+                    aria-label={tr(`Начальный счет «${teamName(t)}»`)}
                     placeholder="0"
                     value={draft.start![t] || ''}
                     onChange={(e) =>

@@ -1,11 +1,11 @@
 // Синхронизация с облаком: при старте читаем облако и сливаем с локальным, дальше дописываем изменения.
-// Интерфейс никогда не ждёт облако: всё идёт в фоне, а localStorage остаётся быстрой копией и запасным вариантом.
+// Интерфейс никогда не ждет облако: все идет в фоне, а localStorage остается быстрой копией и запасным вариантом.
 // Ошибка облака ничего не ломает и не стирает — просто пробуем позже.
 
 import { decode, diff, encode, isOurKey, sameKV, type KV, type Snapshot } from './codec';
 import { merge } from './merge';
 
-/** Облако как «ключ → значение» на промисах (обёртка над Telegram CloudStorage — telegramCloud.ts). */
+/** Облако как «ключ → значение» на промисах (обертка над Telegram CloudStorage — telegramCloud.ts). */
 export interface KeyValueCloud {
   keys(): Promise<string[]>;
   get(keys: string[]): Promise<KV>;
@@ -13,11 +13,11 @@ export interface KeyValueCloud {
   remove(keys: string[]): Promise<void>;
 }
 
-/** Откуда берём локальные данные и куда кладём слитые (в приложении — zustand-стор). */
+/** Откуда берем локальные данные и куда кладем слитые (в приложении — zustand-стор). */
 export interface SyncHost {
   read(): Snapshot;
   write(snapshot: Snapshot): void;
-  /** Зовёт cb при каждом изменении данных; возвращает отписку. */
+  /** Зовет cb при каждом изменении данных; возвращает отписку. */
   subscribe(cb: () => void): () => void;
   onStatus(status: 'ok' | 'error'): void;
 }
@@ -29,7 +29,7 @@ export interface SyncOptions {
   retryMs?: number;
   now?: () => number;
   /**
-   * Что синхронизировать: all — всё (партии и настройки); prefs — только настройки. prefs — когда вошли на сервер:
+   * Что синхронизировать: all — все (партии и настройки); prefs — только настройки. prefs — когда вошли на сервер:
    * партии тогда синхронизирует сервер (src/api/sync.ts), а облако их не читает и не пишет (и не стирает старые копии).
    */
   scope?: () => CloudScope;
@@ -44,7 +44,7 @@ const GET_BATCH = 100;
 
 export function createCloudSync(cloud: KeyValueCloud, host: SyncHost, options: SyncOptions = {}) {
   const { debounceMs = 1500, retryMs = 30_000, now = Date.now, scope = () => 'all' as CloudScope } = options;
-  /** Что, по нашим сведениям, лежит в облаке. null — облако ещё не прочитано: до этого ничего туда не пишем. */
+  /** Что, по нашим сведениям, лежит в облаке. null — облако еще не прочитано: до этого ничего туда не пишем. */
   let known: KV | null = null;
   let queue: Promise<void> = Promise.resolve();
   let debounce: ReturnType<typeof setTimeout> | undefined;
@@ -83,7 +83,7 @@ export function createCloudSync(cloud: KeyValueCloud, host: SyncHost, options: S
     }
   }
 
-  /** Задачи идут строго по очереди; ошибка не рвёт очередь, а назначает повтор. */
+  /** Задачи идут строго по очереди; ошибка не рвет очередь, а назначает повтор. */
   function enqueue(task: () => Promise<void>): Promise<void> {
     queue = queue.then(async () => {
       if (stopped) return;

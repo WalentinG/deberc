@@ -36,7 +36,7 @@ export interface PlayerSuggestion {
 }
 
 /**
- * Кого предложить в поле игрока: имена из сохранённых партий (свежие — первыми), а с сервером — ещё и люди
+ * Кого предложить в поле игрока: имена из сохраненных партий (свежие — первыми), а с сервером — еще и люди
  * из «С кем играл» (и я сам), которых в партиях на этом устройстве нет.
  */
 export function usePlayerSuggestions(): PlayerSuggestion[] {
@@ -156,7 +156,7 @@ export function PlayersCard({
                       value={names[i] ?? ''}
                       onFocus={() => setFocus(i)}
                       onBlur={() => setFocus((f) => (f === i ? null : f))}
-                      // Стёрли имя — место свободно (и аккаунт не привязан).
+                      // Стерли имя — место свободно (и аккаунт не привязан).
                       onChange={(e) => put(i, e.target.value, e.target.value.trim() ? (userIds[i] ?? null) : null)}
                     />
                   </span>

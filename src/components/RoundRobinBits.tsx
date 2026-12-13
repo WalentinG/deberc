@@ -7,7 +7,7 @@ import { Badge } from './Chip';
 import { Icon } from './Icon';
 
 // Общие кусочки «Круговой»: чип, выбор следующей пары, таблица игроков, «кто кому», условия.
-// Ничего не считают — всё даёт roundRobinSummary (domain/roundRobin.ts).
+// Ничего не считают — все дает roundRobinSummary (domain/roundRobin.ts).
 
 /** Подпись чипа: «Круговая · партия 3 · лидер Вася». */
 export const roundRobinChipText = (summary: Pick<RoundRobinSummary, 'leader' | 'players'>, no: number): string =>
@@ -24,7 +24,7 @@ export function RoundRobinChip({ summary, no }: { summary: RoundRobinSummary; no
   );
 }
 
-/** Вариант следующей пары: названия пар и пометка («предлагаем», «ещё раз теми же», сколько раз играли). */
+/** Вариант следующей пары: названия пар и пометка («предлагаем», «еще раз теми же», сколько раз играли). */
 export interface PairOption {
   layout: LayoutIndex;
   title: string;
@@ -42,8 +42,8 @@ export function pairOptions(summary: RoundRobinSummary): PairOption[] {
     const same = layout === summary.lastLayout;
     const played = summary.layoutCounts[layout];
     const parts = [
-      same ? tr('ещё раз теми же') : '',
-      played === 0 ? tr('ещё не играли') : tr(`играли ${played} раз`),
+      same ? tr('еще раз теми же') : '',
+      played === 0 ? tr('еще не играли') : tr(`играли ${played} раз`),
     ].filter(Boolean);
     return { layout, title: `${names.A} — ${names.B}`, suggested: layout === summary.suggested, same, hint: parts.join(' · ') };
   });
@@ -124,10 +124,10 @@ export function StandingsTable({ summary }: { summary: RoundRobinSummary }) {
   );
 }
 
-/** «Кто кому»: наименьшим числом переводов, по строке на перевод. Все в расчёте — так и пишем. */
+/** «Кто кому»: наименьшим числом переводов, по строке на перевод. Все в расчете — так и пишем. */
 export function DebtsList({ summary }: { summary: RoundRobinSummary }) {
-  if (summary.balances.length === 0) return <span className="muted small">{tr('Партий с расчётом пока нет')}</span>;
-  if (summary.debts.length === 0) return <span className="muted small">{tr('Все в расчёте')}</span>;
+  if (summary.balances.length === 0) return <span className="muted small">{tr('Партий с расчетом пока нет')}</span>;
+  if (summary.debts.length === 0) return <span className="muted small">{tr('Все в расчете')}</span>;
   return (
     <ul className="rr-debts">
       {summary.debts.map((d) => (
@@ -139,13 +139,13 @@ export function DebtsList({ summary }: { summary: RoundRobinSummary }) {
   );
 }
 
-/** Условия круговой только для чтения: правила, цель, расчёт — «задано для всей круговой». */
+/** Условия круговой только для чтения: правила, цель, расчет — «задано для всей круговой». */
 export function RoundRobinTerms({
   summary,
   rulesOnly = false,
 }: {
   summary: Pick<RoundRobinSummary, 'rules' | 'stake'>;
-  /** Только правила (настройки партии: расчёт там же меняется — его строка и «не меняется» не нужны). */
+  /** Только правила (настройки партии: расчет там же меняется — его строка и «не меняется» не нужны). */
   rulesOnly?: boolean;
 }) {
   return (
@@ -165,7 +165,7 @@ export function RoundRobinTerms({
       </div>
       {!rulesOnly && (
         <span>
-          {tr('Расчёт')}: {summary.stake ? stakeSummary(summary.stake) : tr('без расчёта')}
+          {tr('Расчет')}: {summary.stake ? stakeSummary(summary.stake) : tr('без расчета')}
         </span>
       )}
       {summary.stake && (

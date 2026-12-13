@@ -1,4 +1,4 @@
-// «Поделиться» на экране итогов: картинка, которая выглядит как сам экран — кубок, итог, победитель, счёт, расчёт,
+// «Поделиться» на экране итогов: картинка, которая выглядит как сам экран — кубок, итог, победитель, счет, расчет,
 // серия, статистика пар (пометки — как в записке, по настройке «Значки»), ачивки и график партии.
 // Без списка сдач (он — у «Поделиться» из записки, imageModel.ts).
 // Чистые функции: партия → что написано (endImageContent, то же, что на экране, — endSummary) → где стоит (layoutEndImage).
@@ -60,7 +60,7 @@ const TONE_FILL: Record<MarkTone, ColorToken> = {
 const TONE_COLOR: Record<MarkTone, ColorToken> = { neutral: 'text', danger: 'danger', warning: 'warning', success: 'success', accent: 'accent' };
 /** Пометки, которые «словами» рисуются красной рамкой (как .tag--danger в записке). */
 const WORD_DANGER = new Set(['bait', 'ski', 'penalty']);
-/** Ширину текста без canvas не измерить — оцениваем (рисовальщик ужмёт, если не влезет). */
+/** Ширину текста без canvas не измерить — оцениваем (рисовальщик ужмет, если не влезет). */
 const textW = (text: string, size: number) => Math.ceil(text.length * size * 0.56);
 
 type TextArgs = Partial<TextItem> & Pick<TextItem, 'x' | 'y' | 'text' | 'size'>;
@@ -201,7 +201,7 @@ function chartItems(chart: EndChart, names: Record<TeamId, string>, x: number, y
   return { items, bottom: ky + 8 };
 }
 
-/** Секция пары: возвращает её содержимое (без подложки) и высоту. x, y — левый верхний угол секции. */
+/** Секция пары: возвращает ее содержимое (без подложки) и высоту. x, y — левый верхний угол секции. */
 function teamColumn(team: EndTeam, x: number, y: number, w: number, style: MarkStyle): { items: ImageItem[]; height: number } {
   const items: ImageItem[] = [];
   const x0 = x + COL_PAD;
@@ -254,7 +254,7 @@ function teamColumn(team: EndTeam, x: number, y: number, w: number, style: MarkS
     cy += 28;
     let cx = x0;
     for (const a of team.achievements) {
-      // Ширину текста здесь не измерить (нет canvas) — оцениваем; рисовальщик ужмёт, если не влезет.
+      // Ширину текста здесь не измерить (нет canvas) — оцениваем; рисовальщик ужмет, если не влезет.
       const chipW = Math.min(inner, 54 + Math.ceil(a.title.length * 17) + 22);
       if (cx > x0 && cx + chipW > x1) {
         cx = x0;
@@ -301,7 +301,7 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     const cy = y + S / 2;
     const name = `«${c.names[c.winner]}»`;
     const size = wreathNameSize(c.names[c.winner]);
-    // Как на экране: в венке «ПОБЕДА», имя и очки победителей зелёным; под венком — очки проигравших и их имя.
+    // Как на экране: в венке «ПОБЕДА», имя и очки победителей зеленым; под венком — очки проигравших и их имя.
     text({ x: mid, y: cy - 62, text: t('Победа').toUpperCase(), size: 28, weight: 700, color: 'hint', align: 'center', maxWidth: 270 });
     text({ x: mid, y: cy - 14 + Math.round(size * 0.5), text: name, size, weight: 800, align: 'center', maxWidth: 290 });
     text({ x: mid, y: cy + 92, text: String(c.totals[c.winner]), size: 84, weight: 800, color: 'success', align: 'center', font: 'num', maxWidth: 290 });
@@ -321,7 +321,7 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     text({ x: mid, y, text: c.facts, size: 32, color: 'hint', align: 'center' });
   }
 
-  // --- Счёт (без победителя — он и так в венке и под ним) ---
+  // --- Счет (без победителя — он и так в венке и под ним) ---
   if (!c.winner) y = card(y + 44, (y0) => {
     let cy = y0 + 36;
     for (const team of ['A', 'B'] as const) {
@@ -337,12 +337,12 @@ export function layoutEndImage(c: EndImageContent): ShareImageModel {
     return cy + 12;
   });
 
-  // --- Расчёт ---
+  // --- Расчет ---
   if (c.settlement) {
     const s = c.settlement;
     y = card(y + GAP, (y0) => {
       let cy = y0 + 28;
-      text({ x: mid, y: cy, text: t('Расчёт'), size: 28, weight: 600, color: 'hint', align: 'center' });
+      text({ x: mid, y: cy, text: t('Расчет'), size: 28, weight: 600, color: 'hint', align: 'center' });
       cy += s.settled ? 58 : 50;
       text({ x: mid, y: cy, text: s.main, size: s.settled ? 46 : 34, weight: s.settled ? 700 : 400, align: 'center' });
       for (const line of s.lines) {

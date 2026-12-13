@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { input, klabor, match, rulesWith } from '../../test/builders';
 import { deriveHand, handErrors, initialForm, previewRow, previewState, suggestedPlaying, type HandForm } from './handForm';
 
-// Логика формы ввода сдачи без экрана: начальные значения, что получается из введённого, ошибки, превью.
+// Логика формы ввода сдачи без экрана: начальные значения, что получается из введенного, ошибки, превью.
 
 const fresh = (over: Partial<HandForm> = {}): HandForm => ({ ...initialForm(undefined, klabor, 'A'), ...over });
 
@@ -26,14 +26,14 @@ describe('начальные значения', () => {
     expect(penalty).toMatchObject({ mode: 'penalty', penaltyTeam: 'B', penaltyPoints: 150, penaltyWithScore: false, digits: '' });
   });
 
-  it('кто играет новую сдачу: пара, которая сдаёт; после висяка — пара с висяком', () => {
+  it('кто играет новую сдачу: пара, которая сдает; после висяка — пара с висяком', () => {
     expect(suggestedPlaying(match([], { firstDealer: 'B' }))).toBe('B');
     const afterHanging = match([{ playing: 'A', cardsA: 81 }]);
     expect(suggestedPlaying(afterHanging)).toBe('A');
   });
 });
 
-describe('что получается из введённого', () => {
+describe('что получается из введенного', () => {
   it('обычная сдача: очки соперников → очки в картах первой пары, игра 162', () => {
     const d = deriveHand(fresh({ playing: 'A', entryTeam: 'B', digits: '62' }), klabor, false);
     expect(d).toMatchObject({ entered: 62, needsPoints: true, ready: true, gameNumber: 162, range: { min: 0, max: 162 } });
@@ -77,7 +77,7 @@ describe('что получается из введённого', () => {
 });
 
 describe('превью', () => {
-  it('новая сдача: строка записки и счёт, как будто она уже записана', () => {
+  it('новая сдача: строка записки и счет, как будто она уже записана', () => {
     const m = match([{ playing: 'A', cardsA: 100 }]);
     const draft = deriveHand(fresh({ playing: 'B', entryTeam: 'A', digits: '50' }), klabor, false).draft;
     expect(previewRow(m, 1, draft)?.totals).toEqual({ A: 150, B: 174 });

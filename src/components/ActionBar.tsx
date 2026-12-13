@@ -18,7 +18,7 @@ export interface BarAction {
 export const ACTION_BAR_MAX = 3;
 
 /**
- * Делит действия на значки и «⋯»: до трёх — все значками; больше — первые два значками, остальные в «⋯».
+ * Делит действия на значки и «⋯»: до трех — все значками; больше — первые два значками, остальные в «⋯».
  * Порядок действий = порядок важности (самое частое — первым).
  */
 export function splitActions<T>(actions: T[]): { icons: T[]; more: T[] } {
@@ -42,7 +42,7 @@ export function ActionBar({ actions, title }: { actions: BarAction[]; /** Заг
         <BarButton key={a.label} action={a} />
       ))}
       {more.length > 0 && (
-        <BarButton action={{ icon: 'more', label: tr('Ещё'), hint: more.map((a) => t(a.label)).join(', '), onClick: () => setOpen(true) }} />
+        <BarButton action={{ icon: 'more', label: tr('Еще'), hint: more.map((a) => t(a.label)).join(', '), onClick: () => setOpen(true) }} />
       )}
       {open && <ActionSheet title={title} actions={more} onClose={() => setOpen(false)} />}
     </div>

@@ -3,7 +3,7 @@ import { other, type HandOutcome, type Hanging, type TeamId } from './types';
 /**
  * Висяк — ничья в сдаче (играющие набрали ровно столько же, сколько соперники).
  *
- * Вся логика висяка живёт здесь. Чтобы поменять правило или добавить вариант:
+ * Вся логика висяка живет здесь. Чтобы поменять правило или добавить вариант:
  *   1. добавь значение в `HangingMode`;
  *   2. опиши его функцией в `HANGING_POLICIES`;
  *   3. добавь тест в `hanging.test.ts` и строчку в docs/RULES.md.
@@ -12,7 +12,7 @@ import { other, type HandOutcome, type Hanging, type TeamId } from './types';
 
 /**
  * Варианты правила висяка.
- * - `carry` — соперники сразу пишут своё, очки играющих зависают до следующей сдачи. В следующей сдаче
+ * - `carry` — соперники сразу пишут свое, очки играющих зависают до следующей сдачи. В следующей сдаче
  *   висячие очки забирает их команда, если выиграла, или соперники — если та получила бэйт.
  *   Новый висяк у той же команды копится вместе с прошлым.
  */
@@ -34,7 +34,7 @@ export interface HangingContext {
 }
 
 export interface HangingEffect {
-  /** Сколько добавить каждой команде к записи за сдачу (поверх обычного подсчёта). */
+  /** Сколько добавить каждой команде к записи за сдачу (поверх обычного подсчета). */
   bonus: Record<TeamId, number>;
   /** Висяк, который уходит в следующую сдачу. */
   hangingOut: Hanging | null;
@@ -48,7 +48,7 @@ const carry: HangingPolicy = ({ outcome, playing, raw, hangingIn }) => {
   const points = hangingIn?.points ?? 0;
 
   if (outcome === 'penalty') {
-    // Сдача не состоялась — висяк ждёт следующую.
+    // Сдача не состоялась — висяк ждет следующую.
     return { bonus, hangingOut: hangingIn };
   }
   if (outcome === 'closed') {
@@ -65,7 +65,7 @@ const carry: HangingPolicy = ({ outcome, playing, raw, hangingIn }) => {
     if (owner) bonus[other(playing)] += points;
     return { bonus, hangingOut: null };
   }
-  // Снова висяк: прошлый висяк той же команды копится, чужой — достаётся своему владельцу.
+  // Снова висяк: прошлый висяк той же команды копится, чужой — достается своему владельцу.
   if (owner && owner !== playing) bonus[owner] += points;
   const carried = owner === playing ? points : 0;
   return { bonus, hangingOut: { team: playing, points: raw[playing] + carried } };

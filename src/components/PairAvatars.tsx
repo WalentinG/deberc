@@ -16,8 +16,8 @@ function colorOf(name: string): number {
 const letter = (name: string): string => Array.from(name.trim())[0]?.toUpperCase() ?? '?';
 
 /**
- * Аватарки пары в строке партии на главной: два игрока — две буквы внахлёст (у игрока с аккаунтом — фото),
- * пара без имён игроков — одна буква названия. Победителю — золотой ободок.
+ * Аватарки пары в строке партии на главной: два игрока — две буквы внахлест (у игрока с аккаунтом — фото),
+ * пара без имен игроков — одна буква названия. Победителю — золотой ободок.
  */
 export function PairAvatars({ team, winner, people }: { team: Team; winner?: boolean; people?: Person[] }) {
   const players = (team.players ?? []).map((p) => p.trim());

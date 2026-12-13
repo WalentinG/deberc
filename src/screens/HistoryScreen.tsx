@@ -11,13 +11,13 @@ import { matchScreen, useStore } from '../store';
 import { MatchCard, MatchDate } from '../components/MatchCard';
 import { matchRoundRobin, type RoundRobinSummary } from '../domain/roundRobin';
 
-/** 08 · История: все партии — группами серий и круговых, у каждой дата, счёт и итог. */
+/** 08 · История: все партии — группами серий и круговых, у каждой дата, счет и итог. */
 export function HistoryScreen() {
   const matches = useStore((s) => s.matches);
   const now = Date.now();
   const seriesPrefs = useSeriesPrefs();
 
-  // Записку каждой партии считает домен. Фильтра по победителю и общего счёта нет: пары в разных партиях разные,
+  // Записку каждой партии считает домен. Фильтра по победителю и общего счета нет: пары в разных партиях разные,
   // и «победы Мы» по всем партиям ничего не значат.
   const shown = matches.map((match) => ({ match, state: computeMatch(match) }));
 
@@ -60,12 +60,12 @@ export function HistoryScreen() {
 interface Grouped {
   /** Серия группы; null — партии сами по себе (каждая отдельно). */
   series: SeriesSummary | null;
-  /** Круговая группы (партии круговой собраны под её заголовком). */
+  /** Круговая группы (партии круговой собраны под ее заголовком). */
   rr?: RoundRobinSummary;
   items: { match: Match; state: MatchState; no?: number }[];
 }
 
-/** Подряд идущие партии одной серии (или круговой) — в одну группу под её заголовком; остальные — как есть. */
+/** Подряд идущие партии одной серии (или круговой) — в одну группу под ее заголовком; остальные — как есть. */
 function groupBySeries(
   items: { match: Match; state: MatchState }[],
   seriesOf: (m: Match) => { series: SeriesSummary; no: number } | null,
@@ -90,7 +90,7 @@ function groupBySeries(
   return groups;
 }
 
-/** Заголовок серии в истории: «Серия · Мы — Вы», когда, сколько партий, счёт по партиям. Нажатие — экран серии. */
+/** Заголовок серии в истории: «Серия · Мы — Вы», когда, сколько партий, счет по партиям. Нажатие — экран серии. */
 function SeriesHead({ series }: { series: SeriesSummary }) {
   const go = useStore((s) => s.go);
   const closed = series.closedAt !== null;
@@ -101,7 +101,7 @@ function SeriesHead({ series }: { series: SeriesSummary }) {
           {tr('Серия')} · {series.names[0]} — {series.names[1]}
         </span>
         <span className="muted small">
-          {matchesCount(series.matches.length)} · {closed ? tr('закончена') : tr('идёт')}
+          {matchesCount(series.matches.length)} · {closed ? tr('закончена') : tr('идет')}
         </span>
       </span>
       <b className="series-head__score">
@@ -126,7 +126,7 @@ function RoundRobinHead({ summary }: { summary: RoundRobinSummary }) {
           {tr('Круговая')} · {summary.players.join(', ')}
         </span>
         <span className="muted small">
-          {matchesCount(summary.matches.length)} · {closed ? tr('закончена') : tr('идёт')}
+          {matchesCount(summary.matches.length)} · {closed ? tr('закончена') : tr('идет')}
           {leader && ` · ${tr(`лидер ${leader}`)}`}
         </span>
       </span>
@@ -147,7 +147,7 @@ interface ItemProps {
 
 function HistoryItem({ match, totals, winner, seriesNo }: ItemProps) {
   const go = useStore((s) => s.go);
-  // Дата — слева колонкой, поэтому под счётом без времени и «сегодня/вчера»: только номер партии и сдачи.
+  // Дата — слева колонкой, поэтому под счетом без времени и «сегодня/вчера»: только номер партии и сдачи.
   const hands = match.finishedAt === null ? tr(`сдача ${match.hands.length + 1}`) : handsCount(match.hands.length);
   const sub = seriesNo !== undefined ? `${tr(`партия ${seriesNo}`)} · ${hands}` : hands;
   return (

@@ -19,7 +19,7 @@ describe('формат «По кругам»', () => {
     expect(resolveLedgerView({ ledgerFormat: 'нет такого' }).format).toBe(DEFAULT_LEDGER_FORMAT);
   });
 
-  it('сдачи по кругам: номер, кто сдавал, прибавка каждой пары; следующая сдача — в своём круге', () => {
+  it('сдачи по кругам: номер, кто сдавал, прибавка каждой пары; следующая сдача — в своем круге', () => {
     const m = match(plain(5));
     render(<Ledger match={m} state={computeMatch(m)} markStyle="words" format="rounds" dealerNames={names(5)} next={{ dealer: 'B', player: 'Костя' }} />);
     expect(titles()).toEqual(['Круг 1', 'Круг 2']);

@@ -23,7 +23,7 @@ describe('dealers: таблица', () => {
   ])('сдачи «$seq»: same → $same (дальше $nextSame), next → $next (дальше $nextNext)', ({ seq, same, next, nextSame, nextNext }) => {
     const list = [...seq].map((c) => (c === 'R' ? redeal() : normal()));
     for (const first of TEAMS) {
-      // Для первого сдающего B всё зеркально.
+      // Для первого сдающего B все зеркально.
       const view = (teams: string) => [...teams].map((t) => (first === 'A' ? t : other(t as TeamId)));
       const flip = (t: string) => (first === 'A' ? t : other(t as TeamId));
       expect(dealers(first, list, { penaltyRedeal: 'same' })).toEqual({ perHand: view(same), next: flip(nextSame) });
@@ -33,7 +33,7 @@ describe('dealers: таблица', () => {
     }
   });
 
-  it('штраф вместе со сдачей — обычная сдача, очередь идёт дальше при любом правиле', () => {
+  it('штраф вместе со сдачей — обычная сдача, очередь идет дальше при любом правиле', () => {
     const withScore = hand(hands.made({ penalty: { team: 'A', points: 100, withScore: true } }));
     for (const penaltyRedeal of ['same', 'next'] as const) {
       expect(dealers('A', [withScore, withScore], { penaltyRedeal })).toEqual({ perHand: ['A', 'B'], next: 'A' });

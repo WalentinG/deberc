@@ -32,9 +32,9 @@ export function PointsEntry({ match, f }: { match: Match; f: HandFormApi }) {
       <div className="row-flex" style={{ alignItems: 'stretch' }}>
         {TEAMS.map((t) => {
           const isEntry = t === entryTeam;
-          // Обе карточки — одинаковые поля ввода (один и тот же элемент остаётся на месте). Нажали на поле
+          // Обе карточки — одинаковые поля ввода (один и тот же элемент остается на месте). Нажали на поле
           // второй пары — фокус просто переходит в него, клавиатура не закрывается и экран не прокручивается;
-          // ввод переключается на эту пару (её число выделено — новая цифра заменяет).
+          // ввод переключается на эту пару (ее число выделено — новая цифра заменяет).
           return (
             <label key={t} className={isEntry ? 'card card--active entry-card' : 'card entry-card'}>
               <div className="muted small">{teams[t].name}</div>

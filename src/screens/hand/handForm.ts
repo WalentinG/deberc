@@ -1,4 +1,4 @@
-// Форма ввода сдачи — чистая логика (без React и стора): начальные значения, что получается из введённого
+// Форма ввода сдачи — чистая логика (без React и стора): начальные значения, что получается из введенного
 // (слово, диапазон очков, черновик сдачи, ошибки), превью записки. Состояние и действия — useHandForm.ts.
 
 import {
@@ -22,7 +22,7 @@ import {
   type TeamId,
 } from '../../domain/types';
 
-/** Как записываем сдачу: обычно, «Бэйт» без подсчёта или штраф. */
+/** Как записываем сдачу: обычно, «Бэйт» без подсчета или штраф. */
 export type Mode = 'normal' | 'bait' | 'penalty';
 
 export const TEAMS = ['A', 'B'] as const;
@@ -34,7 +34,7 @@ export interface Word {
   ski: TeamId | null;
 }
 
-/** Всё, что вводится на экране сдачи. */
+/** Все, что вводится на экране сдачи. */
 export interface HandForm {
   playing: TeamId;
   combos: Record<TeamId, CombinationKind[]>;
@@ -46,20 +46,20 @@ export interface HandForm {
   penaltyTeam: TeamId;
   penaltyPoints: number;
   penaltyWithScore: boolean;
-  /** Пересдача после штрафа: следующую сдачу сдаёт тот же. Старые сдачи без пометки — по старому правилу. */
+  /** Пересдача после штрафа: следующую сдачу сдает тот же. Старые сдачи без пометки — по старому правилу. */
   penaltyRedeal: boolean;
   /**
    * Чьи очки вводим (в обычной сдаче). Новая сдача — очки НЕ игравших: записывают обычно меньшее число, играющие чаще
    * набирают больше (остальное посчитается). Правка — как было записано; старая сдача с досрочным закрытием — очки закрывших.
    */
   entryTeam: TeamId;
-  /** Введённые очки цифрами ('' — ещё не ввели). */
+  /** Введенные очки цифрами ('' — еще не ввели). */
   digits: string;
 }
 
 /**
  * Кто играет новую сдачу по умолчанию: пара с висяком (по клабору обязана играть следующую), иначе пара,
- * которая сдаёт эту сдачу.
+ * которая сдает эту сдачу.
  */
 export function suggestedPlaying(match: Match): TeamId {
   return computeMatch(match).hanging?.team ?? dealers(match.firstDealer, match.hands, match.rules).next ?? 'A';
@@ -108,17 +108,17 @@ export function initialDigits(init: HandInput | undefined): string {
 export interface HandDerived {
   /** Штраф-пересдача: сдача не пишется — только штраф. */
   redealOnly: boolean;
-  /** Введённые очки числом; null — не ввели. */
+  /** Введенные очки числом; null — не ввели. */
   entered: number | null;
   word: Word;
   gameNumber: number;
-  /** Лыжа с учётом режима (при штрафе-пересдаче не бывает; при бэйте — только у получивших бэйт). */
+  /** Лыжа с учетом режима (при штрафе-пересдаче не бывает; при бэйте — только у получивших бэйт). */
   activeSki: TeamId | null;
   /** Очки вводятся руками (обычная сдача или штраф с записью, без лыжи). */
   needsPoints: boolean;
   range: { min: number; max: number };
   draft: HandInput;
-  /** Введено всё, что нужно, — можно проверять и показывать превью. */
+  /** Введено все, что нужно, — можно проверять и показывать превью. */
   ready: boolean;
 }
 
@@ -129,7 +129,7 @@ export function deriveHand(form: HandForm, rules: Rules, gameInput: boolean): Ha
   const redealOnly = mode === 'penalty' && !penaltyWithScore;
   const effectiveSki = redealOnly ? null : mode === 'bait' ? (ski === playing ? ski : null) : ski;
   const entered = digits === '' ? null : Number(digits);
-  // «За слово — номером игры»: знаем только игру. Слово отдаём играющим, если их итог его вмещает, иначе соперникам;
+  // «За слово — номером игры»: знаем только игру. Слово отдаем играющим, если их итог его вмещает, иначе соперникам;
   // комбинации подбираются сами. У кого сколько за слово — не показываем (неоткуда).
   const gameWord = gameInput
     ? (() => {
@@ -144,7 +144,7 @@ export function deriveHand(form: HandForm, rules: Rules, gameInput: boolean): Ha
   const gameNumber = gameNumberOf(word);
   const activeSki = word.ski;
   const needsPoints = (mode === 'normal' || (mode === 'penalty' && penaltyWithScore)) && activeSki === null;
-  // Номером игры: у обеих пар от 0 до самой игры (чьё слово — решится по очкам).
+  // Номером игры: у обеих пар от 0 до самой игры (чье слово — решится по очкам).
   const range = gameInput ? { min: 0, max: game } : entryRange(word, entryTeam);
 
   const draft: HandInput = {
@@ -176,12 +176,12 @@ const withHand = (match: Match, input: HandInput, existingId?: string): Match =>
   return { ...match, hands: existingId ? match.hands.map((h) => (h.id === existingId ? hand : h)) : [...match.hands, hand] };
 };
 
-/** Партия так, как будто сдача уже записана (итоги, бэйты), — для счёта вверху. */
+/** Партия так, как будто сдача уже записана (итоги, бэйты), — для счета вверху. */
 export function previewState(match: Match, input: HandInput, existingId?: string): MatchState {
   return computeMatch(withHand(match, input, existingId));
 }
 
-/** Пересчитывает партию так, как будто сдача уже записана, и возвращает её строку записки. */
+/** Пересчитывает партию так, как будто сдача уже записана, и возвращает ее строку записки. */
 export function previewRow(match: Match, index: number, input: HandInput, existingId?: string): ScoresheetRow | null {
   return computeMatch(withHand(match, input, existingId)).rows[index] ?? null;
 }

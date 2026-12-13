@@ -35,7 +35,7 @@ describe('diffData — что поставить в очередь', () => {
     expect(keys(diffData(data([added]), data([edited]), T))).toEqual(['h:a:h2']);
   });
 
-  it('удалённая сдача и удалённая партия — с временем удаления', () => {
+  it('удаленная сдача и удаленная партия — с временем удаления', () => {
     const a = m('a', [h('h1', 100), h('h2', 50)]);
     const undo = { ...a, hands: [a.hands[0]!], updatedAt: T + 1 };
     const d = diffData(data([a]), data([undo]), T + 1);
@@ -54,7 +54,7 @@ describe('diffData — что поставить в очередь', () => {
 });
 
 describe('changesFor — что уходит на сервер', () => {
-  it('партия без id/hands/updatedAt; «всё» — со сдачами; нет в сторе — tombstone', () => {
+  it('партия без id/hands/updatedAt; «все» — со сдачами; нет в сторе — tombstone', () => {
     const a = m('a', [h('h1', 100)], { seriesId: 's1' });
     const [own, hand1] = changesFor({ t: 'm', id: 'a', all: true, at: 0 }, data([a]));
     expect(own).toEqual({ type: 'match', id: 'a', updatedAt: T, data: matchData(a) });
@@ -67,7 +67,7 @@ describe('changesFor — что уходит на сервер', () => {
     expect(changesFor({ t: 'h', id: 'gone', m: 'a', at: 7 }, data([a]))).toEqual([
       { type: 'hand', id: 'gone', matchId: 'a', updatedAt: 7, deleted: true },
     ]);
-    // Сдача удалённой партии — не нужна, уйдёт отметка партии.
+    // Сдача удаленной партии — не нужна, уйдет отметка партии.
     expect(changesFor({ t: 'h', id: 'h1', m: 'zz', at: 7 }, data([a]))).toEqual([]);
   });
 
@@ -82,7 +82,7 @@ describe('changesFor — что уходит на сервер', () => {
 });
 
 describe('applyRemote — применение пришедшего', () => {
-  it('новая партия и её сдачи появляются; сдачи — по порядку записи; новые партии — первыми', () => {
+  it('новая партия и ее сдачи появляются; сдачи — по порядку записи; новые партии — первыми', () => {
     const local = m('old', [], { createdAt: T - 100 });
     const remote = m('new', [], { createdAt: T + 100, updatedAt: T + 100 });
     const r = applyRemote(data([local]), [remoteMatch(remote), remoteHand('new', h('h2', 50, T + 20)), remoteHand('new', h('h1', 100, T + 10))], none, T);
@@ -92,7 +92,7 @@ describe('applyRemote — применение пришедшего', () => {
     expect(r.repush).toEqual([]);
   });
 
-  it('то же самое ещё раз (эхо своей отправки) — стор не трогаем', () => {
+  it('то же самое еще раз (эхо своей отправки) — стор не трогаем', () => {
     const a = m('a', [h('h1', 100)]);
     const before = data([a]);
     const r = applyRemote(before, [remoteMatch(a), remoteHand('a', a.hands[0]!)], none, T);
@@ -107,7 +107,7 @@ describe('applyRemote — применение пришедшего', () => {
     expect(r.matches[0]!.hands).toBe(a.hands);
   });
 
-  it('несинхронизированная локальная правка не теряется: локальное новее или равно и в очереди — остаётся', () => {
+  it('несинхронизированная локальная правка не теряется: локальное новее или равно и в очереди — остается', () => {
     const a = m('a', [h('h1', 100, T + 10)], { updatedAt: T + 10 });
     const pending = new Map([
       [matchKey('a'), { t: 'm', id: 'a', at: T } as OutboxEntry],
@@ -127,13 +127,13 @@ describe('applyRemote — применение пришедшего', () => {
     expect(keys(r.repush)).toEqual(['m:a', 'h:a:h1']);
   });
 
-  it('равное время, не в очереди — берём серверное (так телефоны сходятся)', () => {
+  it('равное время, не в очереди — берем серверное (так телефоны сходятся)', () => {
     const a = m('a', [h('h1', 100, T + 10)]);
     const r = applyRemote(data([a]), [remoteHand('a', h('h1', 7, T + 10))], none, T);
     expect(r.matches[0]!.hands[0]!.input.cardsA).toBe(7);
   });
 
-  it('удаление партии с сервера: новее локального — партия исчезает, отметка остаётся; старше — партия остаётся', () => {
+  it('удаление партии с сервера: новее локального — партия исчезает, отметка остается; старше — партия остается', () => {
     const a = m('a', [h('h1', 100)]);
     const tomb: SyncChange = { type: 'match', id: 'a', updatedAt: T + 5, deleted: true };
     const r = applyRemote(data([a]), [tomb], none, T);
@@ -146,7 +146,7 @@ describe('applyRemote — применение пришедшего', () => {
     expect(keys(kept.repush)).toEqual(['m:a']);
   });
 
-  it('удалённая здесь партия: старая правка с сервера её не возвращает, более новая — возвращает', () => {
+  it('удаленная здесь партия: старая правка с сервера ее не возвращает, более новая — возвращает', () => {
     const a = m('a');
     expect(applyRemote(data([], { a: T + 5 }), [remoteMatch(a, T + 1)], none, T).matches).toEqual([]);
     const back = applyRemote(data([], { a: T + 5 }), [remoteMatch(a, T + 8)], none, T);
@@ -154,7 +154,7 @@ describe('applyRemote — применение пришедшего', () => {
     expect(back.deleted).toEqual({});
   });
 
-  it('удалённая здесь сдача (в очереди) не возвращается от старой версии; удаление с сервера убирает сдачу', () => {
+  it('удаленная здесь сдача (в очереди) не возвращается от старой версии; удаление с сервера убирает сдачу', () => {
     const a = m('a', [h('h2', 50)]);
     const pending = new Map([[handKey('a', 'h1'), { t: 'h', id: 'h1', m: 'a', at: T + 5 } as OutboxEntry]]);
     expect(applyRemote(data([a]), [remoteHand('a', h('h1', 100, T + 1))], pending, T).changed).toBe(false);

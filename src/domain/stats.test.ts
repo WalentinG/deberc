@@ -113,7 +113,7 @@ describe('matchStats', () => {
     expect(matchStats(match([])).teams.A.worstHand).toBeNull();
   });
 
-  it('сходится с запиской: счёт, бэйты и «сыграли + бэйты + висяки = игр»', () => {
+  it('сходится с запиской: счет, бэйты и «сыграли + бэйты + висяки = игр»', () => {
     const m = realistic();
     const state = computeMatch(m);
     const stats = matchStats(m, state);
@@ -132,7 +132,7 @@ describe('matchStats', () => {
     expect(teams.A).toMatchObject({ finalScore: 0, handsPlayed: 0, bestHand: null, maxDeficit: 0 });
   });
 
-  it('начальный счёт: входит в итог и в отставание', () => {
+  it('начальный счет: входит в итог и в отставание', () => {
     const { teams } = matchStats(match([hands.made()], { start: { A: 50, B: 400 } }));
     expect(teams.A).toMatchObject({ finalScore: 150, maxDeficit: 350, bestHand: { index: 0, points: 100 } });
     expect(teams.B).toMatchObject({ finalScore: 462, maxDeficit: 0 });
@@ -184,7 +184,7 @@ describe('matchStats — серии подряд, терцы в сдаче, ви
     expect(matchStats(m).teams.A.streaks).toEqual({ word: 2, playedClean: 3, lead: 3, baits: 0 });
   });
 
-  it('другая пара сыграла — серия «играли без бэйта» обрывается; висяк её не обрывает', () => {
+  it('другая пара сыграла — серия «играли без бэйта» обрывается; висяк ее не обрывает', () => {
     const m = match([hands.made(), hands.hanging(), hands.made({ playing: 'B', cardsA: 40 }), hands.made()]);
     expect(matchStats(m).teams.A.streaks.playedClean).toBe(2);
   });
@@ -205,7 +205,7 @@ describe('matchStats — серии подряд, терцы в сдаче, ви
     expect([own.teams.A.hangingsTaken, own.teams.B.hangingsTaken]).toEqual([1, 0]);
     const lost = matchStats(match([hands.hanging(), hands.bait()]));
     expect([lost.teams.A.hangingsTaken, lost.teams.B.hangingsTaken]).toEqual([0, 1]);
-    // Висяк ещё висит — никто не забрал.
+    // Висяк еще висит — никто не забрал.
     expect(matchStats(match([hands.hanging()])).teams.A.hangingsTaken).toBe(0);
   });
 });
@@ -219,13 +219,13 @@ describe('historyTotals', () => {
     expect(historyTotals([])).toEqual({ wins: { A: 0, B: 0 }, baits: 0 });
   });
 
-  it('счёт по партиям — только законченные с победителем; бэйты — из всех партий', () => {
+  it('счет по партиям — только законченные с победителем; бэйты — из всех партий', () => {
     const list = [
       match([hands.bait(), ...won], to301), // победа «Мы», 1 бэйт
       match(won, to301), // победа «Мы»
       match(lost, to301), // победа «Вы»
       match([hands.bait({ playing: 'B', cardsA: 100 })], { finishedAt: 1 }), // завершили досрочно, 1 бэйт
-      match([hands.forcedBait(), hands.made()]), // идёт, 1 бэйт
+      match([hands.forcedBait(), hands.made()]), // идет, 1 бэйт
     ];
     expect(historyTotals(list)).toEqual({ wins: { A: 2, B: 1 }, baits: 3 });
     // Готовые записки дают тот же ответ.

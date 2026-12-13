@@ -21,10 +21,10 @@ import { haptic } from '../telegram';
 const TARGETS = [301, 501, 1001];
 
 /**
- * Настройки партии (значок в записке): цель, правила, кто сдаёт первым, начальный счёт, расчёт.
- * Можно и в законченной партии — записка, итог и расчёт пересчитаются из сдач (превью внизу).
+ * Настройки партии (значок в записке): цель, правила, кто сдает первым, начальный счет, расчет.
+ * Можно и в законченной партии — записка, итог и расчет пересчитаются из сдач (превью внизу).
  * Серия: правка касается только этой партии. Круговая: правила общие — только посмотреть;
- * кто сдаёт — в этой партии, расчёт — во всех партиях круговой.
+ * кто сдает — в этой партии, расчет — во всех партиях круговой.
  */
 export function MatchSettingsScreen({ matchId }: { matchId: string }) {
   const match = useStore((s) => s.matches.find((m) => m.id === matchId));
@@ -36,7 +36,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
   const go = useStore((s) => s.go);
   const back = useStore((s) => s.back);
   const writable = canWrite(useMatchRole(match));
-  // Черновик правки живёт в сторе: экран правил открывается поверх и пишет туда же.
+  // Черновик правки живет в сторе: экран правил открывается поверх и пишет туда же.
   useEffect(() => {
     if (match && !stored) startMatchEdit(matchId);
   }, [match, stored, matchId, startMatchEdit]);
@@ -89,7 +89,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
             <SegmentedControl<number | 'custom'>
               label={tr('Играем до')}
               value={isCustom ? 'custom' : rules.target}
-              options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Своё') }]}
+              options={[...TARGETS.map((n) => ({ value: n, label: String(n) })), { value: 'custom', label: tr('Свое') }]}
               onChange={(v) => {
                 setCustom(v === 'custom');
                 if (v !== 'custom') patch({ rules: setTarget(rules, v) });
@@ -125,10 +125,10 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
           {rr ? (
             <div className="form-row form-row--stack">
               <span className="form-row__text">
-                <span>{tr('Первым сдаёт')}</span>
+                <span>{tr('Первым сдает')}</span>
                 <span className="form-row__sub">{tr('посадка — как в начале партии; дальше по часовой')}</span>
               </span>
-              {/* Стол как при создании круговой: посадку не меняем, нажатием выбираем, кто сдаёт первым. */}
+              {/* Стол как при создании круговой: посадку не меняем, нажатием выбираем, кто сдает первым. */}
               <SeatingTable
                 players={rr.players}
                 pairA={rr.seats.A}
@@ -143,7 +143,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
           ) : match.seating ? (
             <div className="form-row form-row--stack">
               <span className="form-row__text">
-                <span>{tr('Первым сдаёт')}</span>
+                <span>{tr('Первым сдает')}</span>
                 <span className="form-row__sub">{tr('посадка — как в начале партии; дальше по часовой')}</span>
               </span>
               <SeatingTable
@@ -176,10 +176,10 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
             <div className="form-row form-row--stack">
               <span className="row-flex between" style={{ gap: 12 }}>
                 <span className="form-row__text">
-                  <span>{tr('Начальный счёт')}</span>
+                  <span>{tr('Начальный счет')}</span>
                   <span className="form-row__sub">{tr('Продолжить партию с бумаги')}</span>
                 </span>
-                <Toggle label={tr('Начальный счёт')} on={!!edit.start} onChange={(on) => patch({ start: on ? { A: 0, B: 0 } : null })} />
+                <Toggle label={tr('Начальный счет')} on={!!edit.start} onChange={(on) => patch({ start: on ? { A: 0, B: 0 } : null })} />
               </span>
               {edit.start && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
@@ -191,7 +191,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
                         aria-invalid={edit.start![t] >= rules.target}
                         type="text"
                         inputMode="numeric"
-                        aria-label={tr(`Начальный счёт «${teamName(t)}»`)}
+                        aria-label={tr(`Начальный счет «${teamName(t)}»`)}
                         placeholder="0"
                         value={edit.start![t] || ''}
                         onChange={(e) => patch({ start: { ...edit.start!, [t]: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) } })}
@@ -209,7 +209,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
           )}
         </div>
 
-        {rr && <div className="muted small">{tr('Расчёт — общий для круговой: изменится во всех её партиях.')}</div>}
+        {rr && <div className="muted small">{tr('Расчет — общий для круговой: изменится во всех ее партиях.')}</div>}
         <StakeCard stake={edit.stake} onChange={(stake) => patch({ stake })} initial={lastStake ?? DEFAULT_STAKE} target={rules.target} />
       </fieldset>
 
@@ -218,7 +218,7 @@ export function MatchSettingsScreen({ matchId }: { matchId: string }) {
   );
 }
 
-/** Что станет после сохранения: счёт, победитель, расчёт — было → станет. */
+/** Что станет после сохранения: счет, победитель, расчет — было → станет. */
 function Preview({ match, next }: { match: Match; next: Match }) {
   const before = computeMatch(match);
   const after = computeMatch(next);
@@ -226,7 +226,7 @@ function Preview({ match, next }: { match: Match; next: Match }) {
   const who = (s: typeof before) => (s.winner ? tr(`победа «${match.teams[s.winner].name}»`) : tr('победителя нет'));
   const money = (m: Match, s: typeof before) => {
     const settled = m.stake ? settlement(m, s) : null;
-    return settled && m.stake ? settlementText(settled, m.stake, m.teams).main : tr('без расчёта');
+    return settled && m.stake ? settlementText(settled, m.stake, m.teams).main : tr('без расчета');
   };
   const reopened = match.finishedAt !== null && next.finishedAt === null;
   return (

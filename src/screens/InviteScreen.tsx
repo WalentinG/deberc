@@ -23,7 +23,7 @@ export const roleText = (role: 'owner' | 'editor' | 'viewer'): string =>
 export function inviteErrorText(code: string): string {
   switch (code) {
     case 'invite_expired':
-      return tr('Срок приглашения истёк — попросите новую ссылку.');
+      return tr('Срок приглашения истек — попросите новую ссылку.');
     case 'invite_revoked':
       return tr('Приглашение отозвали — попросите новую ссылку.');
     case 'invite_not_found':
@@ -32,7 +32,7 @@ export function inviteErrorText(code: string): string {
     case 'offline':
       return tr('Нет связи с сервером — присоединиться можно, когда появится интернет.');
     default:
-      return tr('Не получилось — попробуйте ещё раз.');
+      return tr('Не получилось — попробуйте еще раз.');
   }
 }
 
@@ -44,7 +44,7 @@ export function entityScreen(entity: ShareEntity, id: string): AppScreen {
   return match ? matchScreen(match) : { name: 'scoresheet', matchId: id };
 }
 
-/** Приглашение по ссылке или QR: кто зовёт, во что, с какой ролью — и «Присоединиться». */
+/** Приглашение по ссылке или QR: кто зовет, во что, с какой ролью — и «Присоединиться». */
 export function InviteScreen({ code }: { code: string }) {
   const { profile, connection, signIn } = useAccount();
   const reset = useStore((s) => s.reset);
@@ -87,7 +87,7 @@ export function InviteScreen({ code }: { code: string }) {
   } else if (!profile) {
     body = (
       <p className="muted small center">
-        {signIn === 'failed' ? tr('Не получилось войти — проверьте интернет и попробуйте ещё раз.') : tr('Входим…')}
+        {signIn === 'failed' ? tr('Не получилось войти — проверьте интернет и попробуйте еще раз.') : tr('Входим…')}
       </p>
     );
   } else if (!online) {
@@ -98,7 +98,7 @@ export function InviteScreen({ code }: { code: string }) {
         {inviteErrorText(error)}
       </p>
     );
-    if (error === 'internal' || error === 'offline') footer = <SoftButton onClick={() => setAttempt((n) => n + 1)}>{tr('Попробовать ещё раз')}</SoftButton>;
+    if (error === 'internal' || error === 'offline') footer = <SoftButton onClick={() => setAttempt((n) => n + 1)}>{tr('Попробовать еще раз')}</SoftButton>;
   } else if (!preview) {
     body = <p className="muted small center">{tr('Загружаем приглашение…')}</p>;
   } else {
@@ -106,7 +106,7 @@ export function InviteScreen({ code }: { code: string }) {
     body = (
       <div className="card invite-card">
         {by && <Avatar profile={by} size={64} />}
-        <div className="muted small">{by ? tr(`${fullName(by)} зовёт вас`) : tr('Вас зовут')}</div>
+        <div className="muted small">{by ? tr(`${fullName(by)} зовет вас`) : tr('Вас зовут')}</div>
         <div className="invite-card__what">{inviteWhat(preview)}</div>
         <div className="muted small">{tr(`Роль: ${roleText(preview.myRole && preview.myRole !== 'viewer' ? preview.myRole : preview.role)}`)}</div>
         {preview.entity === 'roundRobin' && <div className="muted small">{tr('Доступ ко всем партиям круговой, и к будущим тоже')}</div>}

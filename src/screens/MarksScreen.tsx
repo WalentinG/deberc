@@ -31,8 +31,8 @@ import { useStore } from '../store';
 import { haptic } from '../telegram';
 import { PreviewFrame } from '../components/PreviewFrame';
 
-// Настройки → Вид записки: «Формат счёта», «Значки», «Шрифт».
-// Устройство одинаковое: сверху одно компактное превью (светлая/тёмная), ниже список вариантов.
+// Настройки → Вид записки: «Формат счета», «Значки», «Шрифт».
+// Устройство одинаковое: сверху одно компактное превью (светлая/темная), ниже список вариантов.
 // Нажатие на вариант сразу меняет превью и сохраняется.
 
 const LEGEND: MarkKind[] = ['bait', 'ski', 'terz', 'fifty', 'bella', 'penalty', 'win', 'lose'];
@@ -77,7 +77,7 @@ function PreviewLayout(props: {
   before?: ReactNode;
   /** Дополнительный блок под списком вариантов. */
   after?: ReactNode;
-  /** Выделить последнюю записанную сдачу (экран «Порядок сдач»: видно, куда встаёт новая). */
+  /** Выделить последнюю записанную сдачу (экран «Порядок сдач»: видно, куда встает новая). */
   highlightNew?: boolean;
   children: ReactNode;
 }) {
@@ -150,13 +150,13 @@ function OptionRow(props: {
 const paperHint = (view: LedgerView) =>
   `В формате «${LEDGER_FORMATS.find((f) => f.id === view.format)?.title}» значки и шрифт не меняются: пометки словами, шрифт рукописный.`;
 
-/** Настройки → Вид записки → Формат счёта. */
+/** Настройки → Вид записки → Формат счета. */
 export function LedgerFormatScreen() {
   const view = useLedgerView();
   const patchSettings = useStore((s) => s.patchSettings);
 
   return (
-    <PreviewLayout title={tr("Формат счёта")} hint={view.paper ? paperHint(view) : tr('Как писать очки в записке.')} view={view}>
+    <PreviewLayout title={tr("Формат счета")} hint={view.paper ? paperHint(view) : tr('Как писать очки в записке.')} view={view}>
       <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
         <span className="list-row__text">{tr('Расположение цифр')}</span>
         <SegmentedControl<LedgerAlign>
@@ -283,15 +283,15 @@ export function LedgerFontScreen() {
   );
 }
 
-/** Настройки → Вид записки → Счёт вверху. В превью — шапка в выбранном виде (крупная — уменьшенной). */
+/** Настройки → Вид записки → Счет вверху. В превью — шапка в выбранном виде (крупная — уменьшенной). */
 export function ScoreHeaderScreen() {
   const view = useLedgerView();
   const mode = useStore((s) => resolveScoreHeader(s.settings));
   const patchSettings = useStore((s) => s.patchSettings);
   return (
     <PreviewLayout
-      title="Счёт вверху"
-      hint="Карточки пар со счётом над запиской."
+      title="Счет вверху"
+      hint="Карточки пар со счетом над запиской."
       view={view}
       ledger={mode === 'off' ? 'last' : 'none'}
       extra={(match, state) => mode !== 'off' && <ScoreHeader match={match} state={state} big={mode === 'big'} />}
@@ -317,11 +317,11 @@ export function DealerStyleScreen() {
         // Отдельная секция — не путать со способом отметки ниже. В превью строка следующей сдачи видна сразу.
         <ListSection title={tr('Следующая сдача')}>
           <Row
-            label="Кто сдаёт следующим"
-            hint="внизу записки — строка следующей сдачи с колодой у пары, которая сдаёт"
+            label="Кто сдает следующим"
+            hint="внизу записки — строка следующей сдачи с колодой у пары, которая сдает"
             right={
               <Toggle
-                label={tr('Кто сдаёт следующим')}
+                label={tr('Кто сдает следующим')}
                 on={view.nextDealer}
                 onChange={(on) => {
                   haptic.tap();
@@ -346,13 +346,13 @@ export function DealerStyleScreen() {
   );
 }
 
-/** Настройки → Вид записки → Порядок сдач. В превью выделена последняя сдача — видно, куда встаёт новая. */
+/** Настройки → Вид записки → Порядок сдач. В превью выделена последняя сдача — видно, куда встает новая. */
 export function HandOrderScreen() {
   const view = useLedgerView();
   const patchSettings = useStore((s) => s.patchSettings);
   const order = handOrder(view.newestFirst);
   return (
-    <PreviewLayout title={tr('Порядок сдач')} hint={tr('Куда встаёт новая сдача. Последняя записанная — выделена.')} view={view} highlightNew>
+    <PreviewLayout title={tr('Порядок сдач')} hint={tr('Куда встает новая сдача. Последняя записанная — выделена.')} view={view} highlightNew>
       <div className="list-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
         <SegmentedControl<HandOrder>
           label="Порядок сдач"
@@ -383,7 +383,7 @@ export function DealBarScreen() {
   return (
     <PreviewLayout
       title={tr('Строка сдач')}
-      hint={tr('Строка над запиской: кто сдаёт и история сдач.')}
+      hint={tr('Строка над запиской: кто сдает и история сдач.')}
       view={view}
       ledger="none"
       extra={(match, state) => {

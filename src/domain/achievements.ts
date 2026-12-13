@@ -14,7 +14,7 @@ import { other, type Match, type Rules, type TeamId } from './types';
 
 // ---- Пороги (менять здесь) ----
 
-// «Марс» (порог MARS_SHARE и проверка isMars) живёт в mars.ts — от него зависит ещё и расчёт (stake.ts).
+// «Марс» (порог MARS_SHARE и проверка isMars) живет в mars.ts — от него зависит еще и расчет (stake.ts).
 export { isMars, MARS_SHARE };
 /** «Камбэк»: победители отставали не меньше чем на эту долю цели (1001 → 301 очко и больше). */
 export const COMEBACK_SHARE = 0.3;
@@ -47,7 +47,7 @@ export const MARATHON_HANDS = 20;
 /** «Два болта подряд»: столько бэйтов подряд у пары. */
 export const BOLTS_IN_ROW = 2;
 
-/** Всё, что видит проверка ачивки. Партия закончена, победитель есть. */
+/** Все, что видит проверка ачивки. Партия закончена, победитель есть. */
 export interface AchievementContext {
   /** Пара, для которой проверяем. */
   team: TeamId;
@@ -149,7 +149,7 @@ export const ACHIEVEMENTS = [
     description: 'Соперники не набрали и половины партии.',
     condition: `Победили, у соперников меньше ${pct(MARS_SHARE)}% цели`,
     icon: 'mars',
-    // «Всухую» сильнее марса — два значка за одно и то же не даём.
+    // «Всухую» сильнее марса — два значка за одно и то же не даем.
     test: (c) => isWinner(c) && loserScore(c) > 0 && isMars(c.match, c.state),
   },
   {
@@ -183,7 +183,7 @@ export const ACHIEVEMENTS = [
     description: 'Победили всего за несколько сдач.',
     condition: `Победили меньше чем за ${FAST_HANDS} сдач до 1001 (до 501 — за ${fastHands(501)}), с 0 : 0`,
     icon: 'fast',
-    // С начальным счётом (доигрываем бумажную записку) быстрой партия не считается.
+    // С начальным счетом (доигрываем бумажную записку) быстрой партия не считается.
     test: (c) => isWinner(c) && c.state.start.A === 0 && c.state.start.B === 0 && c.stats.hands < fastHands(c.rules.target),
   },
   {
@@ -262,7 +262,7 @@ export const ACHIEVEMENTS = [
     id: 'hangman',
     title: 'Висельник',
     description: 'Забрали висячие очки.',
-    condition: 'Висяк ушёл паре хотя бы раз',
+    condition: 'Висяк ушел паре хотя бы раз',
     icon: 'hanging',
     test: (c) => mine(c).hangingsTaken > 0,
   },

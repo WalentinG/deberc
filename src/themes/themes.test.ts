@@ -33,7 +33,7 @@ describe('темы', () => {
     }
   });
 
-  it('светлая и тёмная схемы «Как в Telegram» — полные и разные', () => {
+  it('светлая и темная схемы «Как в Telegram» — полные и разные', () => {
     expectFullTokens(PREVIEW_TOKENS.light, 'light');
     expectFullTokens(PREVIEW_TOKENS.dark, 'dark');
     expect(PREVIEW_TOKENS.light.bg).not.toBe(PREVIEW_TOKENS.dark.bg);
@@ -44,12 +44,12 @@ describe('готовые темы: порядок, контраст, декор'
   const ready = THEMES.filter((t) => !t.comingSoon);
   const schemes = ['light', 'dark'] as const;
 
-  it('темы: только «Как в Telegram» и «Новогодняя» — без «скоро» и без «Зелёного сукна»', () => {
+  it('темы: только «Как в Telegram» и «Новогодняя» — без «скоро» и без «Зеленого сукна»', () => {
     expect(THEMES.map((t) => t.id)).toEqual([TELEGRAM_THEME_ID, 'newyear']);
     expect(THEMES.some((t) => t.comingSoon)).toBe(false);
   });
 
-  it('контраст текста ≥ 4.5:1 в светлой и тёмной схеме', () => {
+  it('контраст текста ≥ 4.5:1 в светлой и темной схеме', () => {
     for (const theme of ready) {
       for (const scheme of schemes) {
         const k = themeTokens(theme, undefined, scheme);
@@ -91,7 +91,7 @@ describe('готовые темы: порядок, контраст, декор'
     expect(custom.accent).not.toBe('#0000ff');
   });
 
-  it('удалённая (felt), неготовая, неизвестная тема → «Как в Telegram»', () => {
+  it('удаленная (felt), неготовая, неизвестная тема → «Как в Telegram»', () => {
     for (const id of ['felt', 'neon', 'grid', 'x', '', undefined, null, 42]) {
       expect(knownThemeId(id)).toBe(TELEGRAM_THEME_ID);
     }
@@ -110,23 +110,23 @@ describe('готовые темы: порядок, контраст, декор'
     expect(root.style.getPropertyValue('--dn-decor-red')).toBe('');
   });
 
-  it('contrast: чёрный/белый — 21, одинаковые — 1', () => {
+  it('contrast: черный/белый — 21, одинаковые — 1', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 0);
     expect(contrast('#777777', '#777777')).toBe(1);
   });
 });
 
-describe('режим «Светлая / Тёмная / Авто»', () => {
+describe('режим «Светлая / Темная / Авто»', () => {
   const ready = THEMES.filter((t) => !t.comingSoon);
   const modes = SCHEME_MODES.map((m) => m.id);
   const tgSchemes = ['light', 'dark'] as const;
-  /** Свои цвета Telegram пользователя (светлые и тёмные): по ним видно, взяли ли themeParams. */
+  /** Свои цвета Telegram пользователя (светлые и темные): по ним видно, взяли ли themeParams. */
   const TG_PARAMS = {
     light: { bg_color: '#fdfdfd', secondary_bg_color: '#eaeef2', text_color: '#0a0a0a', hint_color: '#5e6670', button_color: '#3a7bd5', button_text_color: '#ffffff' },
     dark: { bg_color: '#17212b', secondary_bg_color: '#0e1621', text_color: '#f5f5f5', hint_color: '#a0a8b2', button_color: '#5288c1', button_text_color: '#ffffff' },
   };
 
-  it('переключатель: Светлая · Тёмная · Авто; неизвестное и незаданное — «Авто»', () => {
+  it('переключатель: Светлая · Темная · Авто; неизвестное и незаданное — «Авто»', () => {
     expect(modes).toEqual(['light', 'dark', 'auto']);
     for (const v of [undefined, null, '', 'sepia', 1]) expect(knownSchemeMode(v)).toBe('auto');
     expect(knownSchemeMode('dark')).toBe('dark');
@@ -155,7 +155,7 @@ describe('режим «Светлая / Тёмная / Авто»', () => {
               expect(tokens.bg).toBe(PREVIEW_TOKENS[expectedScheme].bg);
               expect(tokens.text).toBe(PREVIEW_TOKENS[expectedScheme].text);
             }
-            // Светлая схема — светлый фон, тёмная — тёмный, при любой схеме Telegram.
+            // Светлая схема — светлый фон, темная — темный, при любой схеме Telegram.
             expect(contrast(tokens.bg, '#000000') > contrast(tokens.bg, '#ffffff')).toBe(expectedScheme === 'light');
             expect(contrast(tokens.text, tokens.bg), 'text/bg').toBeGreaterThanOrEqual(4.5);
             expect(contrast(tokens.text, tokens.surface), 'text/surface').toBeGreaterThanOrEqual(4.5);

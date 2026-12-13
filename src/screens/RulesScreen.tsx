@@ -12,7 +12,7 @@ import { useStore } from '../store';
 
 const penalty = (n: number) => `−${n}`;
 
-/** Пометка у настроек, которые нарисованы по макету, но ещё не влияют на подсчёт. */
+/** Пометка у настроек, которые нарисованы по макету, но еще не влияют на подсчет. */
 const SOON = <Badge>{tr("скоро")}</Badge>;
 
 /**
@@ -69,7 +69,7 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' | 'match' }
           if (p) setRules(applyPreset(rules, p));
         }}
       />
-      <div className="muted small">{tr("Пресет заполняет всё сразу. Измените любой пункт — пресет станет «Свои».")}</div>
+      <div className="muted small">{tr("Пресет заполняет все сразу. Измените любой пункт — пресет станет «Свои».")}</div>
 
       <ListSection title={tr("Бэйт (болт) — играющие набрали меньше")}>
         <Row
@@ -104,7 +104,7 @@ export function RulesScreen({ scope }: { scope: 'draft' | 'defaults' | 'match' }
         {/* TODO: сейчас в домене всегда «да» — сделать настройкой. */}
         <Row
           label={tr("Каждый следующий тоже")}
-          hint={tr(`дальше — ещё по −${rules.baitPenalty}`)}
+          hint={tr(`дальше — еще по −${rules.baitPenalty}`)}
           value={SOON}
           right={<Toggle label={tr("Каждый следующий тоже")} on disabled />}
         />

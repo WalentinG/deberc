@@ -45,7 +45,7 @@ const close = (team: TeamId) => [big(team), big(other(team)), big(team)];
 const other = (t: TeamId): TeamId => (t === 'A' ? 'B' : 'A');
 
 let clock = 1000;
-/** Партия круговой «rr» с раскладом layout; победа winner (или идёт). */
+/** Партия круговой «rr» с раскладом layout; победа winner (или идет). */
 function game(layout: LayoutIndex, result: Partial<HandInput>[] | null, over: Partial<Match> & { rr?: Partial<RoundRobinLink> } = {}): Match {
   const seats = LAYOUTS[layout]!;
   const { rr, ...rest } = over;
@@ -75,7 +75,7 @@ describe('расклады пар', () => {
     expect(new Set(pairs).size).toBe(6);
   });
 
-  it('номер расклада — по партнёру первого игрока, стороны не важны', () => {
+  it('номер расклада — по партнеру первого игрока, стороны не важны', () => {
     expect(layoutOf({ A: [0, 1], B: [2, 3] })).toBe(0);
     expect(layoutOf({ A: [3, 2], B: [1, 0] })).toBe(0);
     expect(layoutOf({ A: [1, 3], B: [2, 0] })).toBe(1);
@@ -98,7 +98,7 @@ describe('расклады пар', () => {
   });
 });
 
-describe('сокращение имён в названиях пар', () => {
+describe('сокращение имен в названиях пар', () => {
   it('короткие имена — целиком через точку', () => {
     expect(pairName(PLAYERS, [0, 1])).toBe('Вася·Петя');
     expect(layoutNames(PLAYERS, 2)).toEqual({ A: 'Вася·Коля', B: 'Петя·Дима' });
@@ -111,7 +111,7 @@ describe('сокращение имён в названиях пар', () => {
     expect(pairName(['Вася', 'Петрович', 'Дима', 'Коля'], [0, 1])).toBe('Вася·Пет');
   });
 
-  it('одинаковые начала — берём больше букв, чтобы различались', () => {
+  it('одинаковые начала — берем больше букв, чтобы различались', () => {
     const p = ['Александр', 'Алексей', 'Саша', 'Сергей'];
     expect(distinctPrefixLength(p)).toBe(6);
     expect(pairName(p, [0, 1])).toBe('Алекса·Алексе');
@@ -139,7 +139,7 @@ describe('сокращение имён в названиях пар', () => {
   });
 });
 
-describe('деньги: по игрокам, взаимозачёт, кто кому', () => {
+describe('деньги: по игрокам, взаимозачет, кто кому', () => {
   it('партия: каждый проигравший платит одному победителю половину суммы', () => {
     const m = game(0, close('A'), { stake: priced(100) });
     expect(playerTransfers(m)).toEqual([
@@ -153,7 +153,7 @@ describe('деньги: по игрокам, взаимозачёт, кто ко
     ]);
   });
 
-  it('без расчёта, идущая или без победителя — платить не за что', () => {
+  it('без расчета, идущая или без победителя — платить не за что', () => {
     expect(playerTransfers(game(0, close('A')))).toEqual([]);
     expect(playerTransfers(game(0, null, { stake: priced(100) }))).toEqual([]);
     expect(playerTransfers(game(0, [big('A')], { stake: priced(100) }))).toEqual([]);
@@ -181,7 +181,7 @@ describe('деньги: по игрокам, взаимозачёт, кто ко
     ]);
     // Один должен троим — три перевода.
     expect(minimalTransfers([-90, 30, 30, 30], 'грн')).toHaveLength(3);
-    // Все в расчёте — переводов нет.
+    // Все в расчете — переводов нет.
     expect(minimalTransfers([0, 0, 0, 0], 'грн')).toEqual([]);
     // С половинками.
     expect(minimalTransfers([16.5, -16.5, 0, 0], 'грн')).toEqual([{ from: 1, to: 0, amount: 16.5, currency: 'грн' }]);
@@ -207,7 +207,7 @@ describe('деньги: по игрокам, взаимозачёт, кто ко
 describe('итоги круговой', () => {
   it('таблица игроков: победы, поражения, разница очков, марсы, деньги; места', () => {
     const list = [
-      game(0, crush('A'), { stake: priced(100) }), // Вася+Петя 324 : 0 Дима+Коля, марс (без марса в расчёте)
+      game(0, crush('A'), { stake: priced(100) }), // Вася+Петя 324 : 0 Дима+Коля, марс (без марса в расчете)
       game(1, close('B'), { stake: priced(100) }), // Петя+Коля 324 : 162 Вася+Дима
       game(2, close('A'), { stake: priced(100) }), // Вася+Коля 324 : 162 Петя+Дима
     ];
@@ -225,7 +225,7 @@ describe('итоги круговой', () => {
       [4, 'Дима'],
     ]);
     expect(s.leader).toBeNull();
-    // Сумма денег — ноль; Дима отдаёт по 50 каждому.
+    // Сумма денег — ноль; Дима отдает по 50 каждому.
     expect(s.balances[0]!.amounts.reduce((a, b) => a + b, 0)).toBe(0);
     expect(s.debts.map((d) => [d.from, d.to, d.amount])).toEqual([
       [2, 0, 50],
@@ -241,7 +241,7 @@ describe('итоги круговой', () => {
     expect(s.leader).toBe(0);
   });
 
-  it('разные валюты и марс в расчёте', () => {
+  it('разные валюты и марс в расчете', () => {
     const s = sum([
       game(0, crush('A'), { stake: stakeByMatch({ matchAmount: 100, mars: 'double' }) }), // марс: 200, по 100
       game(0, close('B'), { stake: priced(10, '$') }),
@@ -265,7 +265,7 @@ describe('итоги круговой', () => {
     expect(s.suggested).toBe(2);
   });
 
-  it('удалённая партия: итоги пересчитываются из оставшихся; удалили все — круговой нет', () => {
+  it('удаленная партия: итоги пересчитываются из оставшихся; удалили все — круговой нет', () => {
     const list = [game(0, crush('A')), game(1, crush('A'))];
     const rest = list.slice(1);
     expect(sum(rest).rows.map((r) => r.no)).toEqual([1]);
@@ -289,7 +289,7 @@ describe('итоги круговой', () => {
     expect(matchRoundRobin(list, match())).toBeNull();
   });
 
-  it('правила и расчёт — из первой партии (заданы для всей круговой)', () => {
+  it('правила и расчет — из первой партии (заданы для всей круговой)', () => {
     const s = sum([game(0, crush('A'), { stake: priced(100) }), game(1, null, { rules: rulesWith({ target: 501 }), stake: null })]);
     expect(s.rules.target).toBe(301);
     expect(s.stake?.matchAmount).toBe(100);
@@ -304,7 +304,7 @@ describe('итоги круговой', () => {
 });
 
 describe('новая партия круговой', () => {
-  it('первая: команды из игроков, пустые имена — «Игрок N», сдаёт первый игрок выбранной пары', () => {
+  it('первая: команды из игроков, пустые имена — «Игрок N», сдает первый игрок выбранной пары', () => {
     const setup = firstRoundRobinMatch('x', ['Вася', ' Петя ', '', 'Коля'], 1, 'B', to301, priced(100));
     expect(setup.teams.A).toEqual({ name: 'Вася·Игр', players: ['Вася', 'Игрок 3'] });
     expect(setup.teams.B.name).toBe('Петя·Коля');
@@ -312,7 +312,7 @@ describe('новая партия круговой', () => {
     expect(setup.firstDealer).toBe('B');
   });
 
-  it('следующая: те же правила и расчёт, выбранный расклад, сдаёт следующий игрок по очереди', () => {
+  it('следующая: те же правила и расчет, выбранный расклад, сдает следующий игрок по очереди', () => {
     const first = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, priced(100));
     const m1 = match(crush('A'), { id: 'a', createdAt: 1, finishedAt: 2, ...first });
     const next = nextRoundRobinMatch(sum([m1]), 1);
@@ -325,7 +325,7 @@ describe('новая партия круговой', () => {
     // Дальше по кругу: Дима (2), Коля (3), снова Вася (0).
     const m2 = match([], { id: 'b', createdAt: 3, ...next });
     expect(nextRoundRobinMatch(sum([m1, m2]), 1).roundRobin.dealer).toBe(2);
-    // Те же пары ещё раз — можно.
+    // Те же пары еще раз — можно.
     expect(nextRoundRobinMatch(sum([m1]), 0).roundRobin.seats).toEqual({ A: [0, 1], B: [2, 3] });
   });
 
@@ -366,7 +366,7 @@ describe('расклады: порядок и номера', () => {
     expect(`${n.A} — ${n.B}`).toBe(title);
   });
 
-  // Все 24 рассадки (кто в A, кто в B, порядок внутри пары) → номер расклада по партнёру первого игрока.
+  // Все 24 рассадки (кто в A, кто в B, порядок внутри пары) → номер расклада по партнеру первого игрока.
   const perms = (a: number[]): number[][] => (a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p])));
   it.each(perms([0, 1, 2, 3]).map((p) => [p] as const))('рассадка %j', (p) => {
     const seats = { A: [p[0]!, p[1]!] as [number, number], B: [p[2]!, p[3]!] as [number, number] };
@@ -376,7 +376,7 @@ describe('расклады: порядок и номера', () => {
   });
 });
 
-describe('предложение следующей пары: все сочетания счёта 0…3 и последнего расклада', () => {
+describe('предложение следующей пары: все сочетания счета 0…3 и последнего расклада', () => {
   const cases: [number[], LayoutIndex | null][] = [];
   for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3; b++) for (let c = 0; c <= 3; c++) for (const last of [null, 0, 1, 2] as const) cases.push([[a, b, c], last]);
   it.each(cases)('сыграно %j, последний %s', (counts, last) => {
@@ -417,7 +417,7 @@ describe('сдающий по очереди', () => {
     ['B', 0, [2, 3, 0, 1, 2, 3]],
     ['A', 1, [0, 1, 2, 3, 0, 1]],
     ['B', 2, [1, 2, 3, 0, 1, 2]],
-  ] as const)('первыми сдают %s в раскладе %i → сдающие по партиям %j; первой сдаёт его пара', (team, layout, dealers) => {
+  ] as const)('первыми сдают %s в раскладе %i → сдающие по партиям %j; первой сдает его пара', (team, layout, dealers) => {
     const list: Match[] = [];
     const first = firstRoundRobinMatch('rr', PLAYERS, layout, team, to301, null);
     list.push(match([], { id: 'g0', createdAt: 1, finishedAt: 2, ...first }));
@@ -448,8 +448,8 @@ describe('таблица игроков: места', () => {
     ]);
   });
 
-  it('равенство побед и разницы — выше тот, у кого больше денег; всё поровну — одно место', () => {
-    // Две партии с одинаковым счётом: первая без расчёта, вторая — с.
+  it('равенство побед и разницы — выше тот, у кого больше денег; все поровну — одно место', () => {
+    // Две партии с одинаковым счетом: первая без расчета, вторая — с.
     const s = sum([game(0, close('A')), game(1, close('B'), { stake: priced(100) })]);
     // Петя 2–0; Вася (1–1, 0, −50) и Коля (1–1, 0, +50) — Коля выше; Дима последний.
     expect(s.standings.map((r) => [r.place, r.name])).toEqual([
@@ -478,14 +478,14 @@ describe('таблица игроков: места', () => {
     expect([by('Дима').marsWins, by('Дима').marsLosses]).toEqual([0, 1]);
   });
 
-  it('начальный счёт входит в разницу (как в итоговом счёте партии)', () => {
+  it('начальный счет входит в разницу (как в итоговом счете партии)', () => {
     const s = sum([game(0, [big('A')], { start: { A: 200, B: 100 }, finishedAt: 9 })]);
     // 200+162 = 362 (победа) против 100.
     expect(s.standings[0]).toMatchObject({ name: 'Вася', wins: 1, diff: 262 });
   });
 });
 
-describe('расчёт по игрокам: способы и марс', () => {
+describe('расчет по игрокам: способы и марс', () => {
   // До 301. crush — 324 : 0 (марс), close — 324 : 162 (без марса).
   it.each([
     ['за очки, без марса', stakeWith({ mars: 'none' }), close('A'), 16], // 162 → 16,2 → 16, по 8
@@ -496,7 +496,7 @@ describe('расчёт по игрокам: способы и марс', () => {
     ['за партию, марс ×2', stakeByMatch({ matchAmount: 100, mars: 'double' }), crush('A'), 200],
     ['за партию, марс + 50', stakeByMatch({ matchAmount: 100, mars: 'bonus', marsBonus: 50 }), crush('A'), 150],
     ['за партию, марса не было', stakeByMatch({ matchAmount: 100, mars: 'double' }), close('A'), 100],
-    ['нечётная сумма — с половинкой', stakeByMatch({ matchAmount: 33, mars: 'none' }), close('A'), 33],
+    ['нечетная сумма — с половинкой', stakeByMatch({ matchAmount: 33, mars: 'none' }), close('A'), 33],
   ] as const)('%s: партия %i → каждому победителю половина', (_, stake, hs, total) => {
     const t = playerTransfers(game(0, [...hs], { stake }));
     expect(t.map((x) => [x.from, x.to])).toEqual([
@@ -521,8 +521,8 @@ describe('расчёт по игрокам: способы и марс', () => {
   });
 });
 
-describe('взаимозачёт и «кто кому»: переводы сходятся с итогами, их не больше трёх', () => {
-  // Все сочетания итогов трёх игроков от −3 до +3 (×25, с половинками), четвёртый — так, чтобы сумма была 0.
+describe('взаимозачет и «кто кому»: переводы сходятся с итогами, их не больше трех', () => {
+  // Все сочетания итогов трех игроков от −3 до +3 (×25, с половинками), четвертый — так, чтобы сумма была 0.
   const cases: number[][] = [];
   for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let c = -3; c <= 3; c++) cases.push([a * 25, b * 25 + 0.5 * (a % 2), c * 25]);
   it.each(cases.map((c) => [[...c, -c.reduce((s, x) => s + x, 0)]] as const))('итоги %j', (amounts) => {
@@ -565,7 +565,7 @@ describe('взаимозачёт и «кто кому»: переводы схо
   });
 });
 
-describe('сокращение имён: таблица случаев', () => {
+describe('сокращение имен: таблица случаев', () => {
   it.each([
     ['короткие кириллицей', ['Вася', 'Петя', 'Дима', 'Коля'], [0, 1], 'Вася·Петя'],
     ['латиница', ['Alex', 'Bob', 'Carl', 'Dan'], [0, 1], 'Alex·Bob'],
@@ -577,7 +577,7 @@ describe('сокращение имён: таблица случаев', () => {
     ['пробелы по краям', ['  Вася  ', ' Петя', 'Дима', 'Коля'], [0, 1], 'Вася·Петя'],
     ['пустое имя', ['', 'Петя', 'Дима', 'Коля'], [0, 1], '·Петя'],
     ['одинаковые имена целиком', ['Саша', 'Саша', 'Дима', 'Коля'], [0, 1], 'Саша·Саша'],
-    // Различить нельзя — коротко; «Новая круговая» одинаковых имён и не даёт (playersValid).
+    // Различить нельзя — коротко; «Новая круговая» одинаковых имен и не дает (playersValid).
     ['одинаковые длинные имена', ['Александр', 'Александр', 'Ян', 'Ия'], [0, 1], 'Але·Але'],
     ['эмодзи', ['😎', '🐱Кот', 'Дима', 'Коля'], [0, 1], '😎·🐱Кот'],
     ['флаг — один знак', ['🇺🇦Украинец', 'Петрович', 'Дима', 'Коля'], [0, 1], '🇺🇦Ук·Пет'],
@@ -587,16 +587,16 @@ describe('сокращение имён: таблица случаев', () => {
   });
 
   it('названия пар в одной круговой различаются, даже когда имена начинаются одинаково', () => {
-    const players = ['Александр', 'Алексей', 'Алёна', 'Алла'];
+    const players = ['Александр', 'Алексей', 'Алена', 'Алла'];
     for (const l of [0, 1, 2] as const) {
       const n = layoutNames(players, l);
       expect(n.A).not.toBe(n.B);
     }
-    expect(layoutNames(players, 0)).toEqual({ A: 'Алекса·Алексе', B: 'Алёна·Алла' });
+    expect(layoutNames(players, 0)).toEqual({ A: 'Алекса·Алексе', B: 'Алена·Алла' });
   });
 });
 
-describe('закрытие, возобновление, «сыграть ещё такую же»', () => {
+describe('закрытие, возобновление, «сыграть еще такую же»', () => {
   it.each([
     [[], [], null],
     [[100], [], 100],
@@ -613,7 +613,7 @@ describe('закрытие, возобновление, «сыграть ещё 
     expect(closedAtOf(list)).toBe(expected);
   });
 
-  it('«Сыграть ещё такую же»: те же игроки, правила и расчёт — копии', () => {
+  it('«Сыграть еще такую же»: те же игроки, правила и расчет — копии', () => {
     const s = sum([game(0, crush('A'), { stake: priced(100), rules: rulesWith({ target: 501 }) })]);
     const tpl = roundRobinTemplate(s);
     expect(tpl).toEqual({ players: PLAYERS, rules: rulesWith({ target: 501 }), stake: priced(100) });
@@ -624,8 +624,8 @@ describe('закрытие, возобновление, «сыграть ещё 
   });
 });
 
-describe('удалённая партия и облако', () => {
-  it('удалили партию из середины: номера, расклады, таблица и деньги — без неё', () => {
+describe('удаленная партия и облако', () => {
+  it('удалили партию из середины: номера, расклады, таблица и деньги — без нее', () => {
     const list = [game(0, crush('A'), { stake: priced(100) }), game(1, close('B'), { stake: priced(100) }), game(2, close('A'), { stake: priced(100) })];
     const rest = [list[0]!, list[2]!];
     const s = sum(rest);
@@ -636,7 +636,7 @@ describe('удалённая партия и облако', () => {
     expect(s.layoutCounts).toEqual([1, 0, 1]);
     expect(s.suggested).toBe(1);
     expect(s.balances[0]!.amounts).toEqual([100, 0, -100, 0]);
-    // Удалили первую — правила и расчёт берутся из новой первой.
+    // Удалили первую — правила и расчет берутся из новой первой.
     expect(sum([list[1]!]).stake?.matchAmount).toBe(100);
   });
 
@@ -658,14 +658,14 @@ describe('удалённая партия и облако', () => {
     const s = roundRobinSummary(merged, 'rr')!;
     expect(s.matches.map((m) => m.id)).toEqual([first.id, second.id]);
     expect(s.closedAt).toBe(closedAt);
-    // Удаление на другом телефоне доходит: партии нет — итоги без неё.
+    // Удаление на другом телефоне доходит: партии нет — итоги без нее.
     const removed = merge({ ...phoneA, matches: [...phoneA.matches, second] }, { matches: [], deleted: { [second.id]: clock + 10_000 }, prefsAt: 0 }, clock + 20_000).matches;
     expect(roundRobinSummary(removed, 'rr')!.matches).toHaveLength(1);
   });
 });
 
 describe('«Порядок за столом»', () => {
-  it('посадка по умолчанию: пара A — места 0 и 2, пара B — 1 и 3; «Поменять местами» — второй вариант, партнёры всё так же напротив', () => {
+  it('посадка по умолчанию: пара A — места 0 и 2, пара B — 1 и 3; «Поменять местами» — второй вариант, партнеры все так же напротив', () => {
     expect(defaultTable(0)).toEqual([0, 2, 1, 3]);
     expect(swapTable(defaultTable(0))).toEqual([0, 3, 1, 2]);
     expect(defaultTable(0, true)).toEqual([0, 3, 1, 2]);
@@ -674,17 +674,17 @@ describe('«Порядок за столом»', () => {
       expect(tableValid(LAYOUTS[l]!, swapTable(defaultTable(l)))).toBe(true);
       expect(swapTable(swapTable(defaultTable(l)))).toEqual(defaultTable(l));
     }
-    // Партнёры рядом — не подходит; повторы — не подходит.
+    // Партнеры рядом — не подходит; повторы — не подходит.
     expect(tableValid(LAYOUTS[0]!, [0, 1, 2, 3])).toBe(false);
     expect(tableValid(LAYOUTS[0]!, [0, 2, 0, 3])).toBe(false);
   });
 
-  it('первая партия со столом: сдаёт выбранный игрок, первой сдаёт его пара; стол сохраняется в партии', () => {
-    // Расклад 0: Вася·Петя — Дима·Коля. Стол по часовой: Вася, Дима, Петя, Коля. Сдаёт Дима.
+  it('первая партия со столом: сдает выбранный игрок, первой сдает его пара; стол сохраняется в партии', () => {
+    // Расклад 0: Вася·Петя — Дима·Коля. Стол по часовой: Вася, Дима, Петя, Коля. Сдает Дима.
     const setup = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null, undefined, { table: [0, 2, 1, 3], dealer: 2 });
     expect(setup.firstDealer).toBe('B');
     expect(setup.roundRobin).toMatchObject({ dealer: 2, table: [0, 2, 1, 3] });
-    // Без стола — как раньше: стола нет, сдаёт первый игрок пары.
+    // Без стола — как раньше: стола нет, сдает первый игрок пары.
     const plain = firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null);
     expect(plain.roundRobin.table).toBeUndefined();
     expect(plain.roundRobin.dealer).toBe(0);
@@ -692,14 +692,14 @@ describe('«Порядок за столом»', () => {
     expect(firstRoundRobinMatch('rr', PLAYERS, 0, 'A', to301, null, undefined, { table: [0, 1, 2, 3], dealer: 0 }).roundRobin.table).toBeUndefined();
   });
 
-  it('кто сдаёт по сдачам: по часовой; пересдача после штрафа — тот же игрок', () => {
+  it('кто сдает по сдачам: по часовой; пересдача после штрафа — тот же игрок', () => {
     const rr = { players: PLAYERS, seats: LAYOUTS[0]!, table: [0, 2, 1, 3], dealer: 2 };
     const ins = [hands.made(), { penalty: { team: 'A' as TeamId, points: 100, withScore: false, redeal: true } }, hands.made(), hands.made()].map(
       (i) => ({ input: { ...hands.made(), ...i } as HandInput }),
     );
     const teams = dealers('B', ins, to301);
     const who = playerDealers(rr, teams)!;
-    // Дима → Петя (штраф, пересдаёт тот же) → Петя → Коля → дальше Вася.
+    // Дима → Петя (штраф, пересдает тот же) → Петя → Коля → дальше Вася.
     expect(who.perHand).toEqual(['Дима', 'Петя', 'Петя', 'Коля']);
     expect(who.next).toBe('Вася');
     expect(teams.perHand).toEqual(['B', 'A', 'A', 'B']);
@@ -712,7 +712,7 @@ describe('«Порядок за столом»', () => {
     const summary = sum([match(crush('A'), { id: 'a', createdAt: 1, finishedAt: 2, ...first })]);
     expect(usesTable(summary)).toBe(true);
     expect(nextFirstDealer(summary)).toBe(3);
-    // Расклад 1: Вася·Дима — Петя·Коля. Сел Коля (3) — первой сдаёт пара B.
+    // Расклад 1: Вася·Дима — Петя·Коля. Сел Коля (3) — первой сдает пара B.
     const next = nextRoundRobinMatch(summary, 1, { table: defaultTable(1), dealer: 3 });
     expect(next.firstDealer).toBe('B');
     expect(next.roundRobin).toMatchObject({ dealer: 3, table: defaultTable(1) });

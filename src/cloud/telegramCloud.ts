@@ -26,7 +26,7 @@ export function telegramCloud(storage: TelegramCloudStorage, timeoutMs = 15_000)
     keys: () => call<string[]>((cb) => storage.getKeys(cb)),
     get: async (keys) => {
       const values = await call<Record<string, string>>((cb) => storage.getItems(keys, cb));
-      // Для ключа, которого нет, Telegram отдаёт пустую строку.
+      // Для ключа, которого нет, Telegram отдает пустую строку.
       return Object.fromEntries(Object.entries(values).filter(([, v]) => typeof v === 'string' && v !== ''));
     },
     set: async (key, value) => {

@@ -27,7 +27,7 @@ import { canWrite, hasBackend, setLiveSync, useLiveMatch, useMatchRole } from '.
 import { shareAction } from '../components/ShareBits';
 import { track } from '../analytics';
 
-/** 04 · Записка: счёт, прогресс, бэйты и таблица сдач с нарастающим итогом. */
+/** 04 · Записка: счет, прогресс, бэйты и таблица сдач с нарастающим итогом. */
 /** Сколько первых партий под запиской показываем подсказку по цветам. */
 export const LEGEND_MATCHES = 2;
 
@@ -39,7 +39,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const view = resolveLedgerView(settings);
   const patchSettings = useStore((s) => s.patchSettings);
   const headerMode = resolveScoreHeader(settings);
-  // Подсказку «зелёный — сыграли» видят только в первых партиях: дальше она уже не нужна.
+  // Подсказку «зеленый — сыграли» видят только в первых партиях: дальше она уже не нужна.
   const beginner = useStore((s) => s.matches.length <= LEGEND_MATCHES);
   const showHeader = headerMode !== 'off';
   const collapsed = setting(settings, 'ledgerCollapsed');
@@ -81,7 +81,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const inSeries = seriesPrefs.enabled && seriesPrefs.ledgerLine ? matchSeries(matches, match, Date.now(), seriesPrefs.idleMs) : null;
   const inRoundRobin = matchRoundRobin(matches, match);
   const lastHand = hands[hands.length - 1];
-  // Кто сдаёт: пара, а в круговой с «Порядком за столом» — конкретный игрок.
+  // Кто сдает: пара, а в круговой с «Порядком за столом» — конкретный игрок.
   const who = matchDealers(match);
   const nextDealer = who.next;
   const dealer = teams[nextDealer].name;
@@ -105,7 +105,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     reset({ name: 'end', matchId });
   };
 
-  // Пришли с итогов этой партии — возвращаемся на них (под ними остаётся то, откуда открыли итоги).
+  // Пришли с итогов этой партии — возвращаемся на них (под ними остается то, откуда открыли итоги).
   const showEnd = () => {
     const stack = useStore.getState().stack;
     const prev = stack[stack.length - 2];
@@ -113,11 +113,11 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     else reset({ name: 'end', matchId });
   };
 
-  // Под заголовком — только итог (окончена / победа). Кто сдаёт — жёлтой плашкой у истории сдач.
+  // Под заголовком — только итог (окончена / победа). Кто сдает — желтой плашкой у истории сдач.
   const subtitle = finished ? 'партия окончена' : state.winner ? `победа «${teams[state.winner].name}»` : undefined;
   const nextDeal = dealerPlayer ? `Сдача ${hands.length + 1} · сдает ${dealerPlayer}` : `Сдача ${hands.length + 1} · сдают ${dealer}`;
-  // Плашка «кто сдаёт» — пока партия идёт; видна только при свёрнутой истории (или если строки следующей сдачи
-  // в записке нет). Развёрнуто — та же строка в записке с колодой, плашка остаётся только для чтения с экрана.
+  // Плашка «кто сдает» — пока партия идет; видна только при свернутой истории (или если строки следующей сдачи
+  // в записке нет). Развернуто — та же строка в записке с колодой, плашка остается только для чтения с экрана.
   const showNextDeal = !finished && !state.winner;
   const nextDealVisible = showNextDeal && (collapsed || !view.nextDealer || hands.length === 0);
 
@@ -147,7 +147,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       : {
           icon: 'sliders' as const,
           label: tr('Настройки партии'),
-          hint: match.roundRobin ? tr('кто сдаёт, расчёт') : tr('правила, расчёт, кто сдаёт'),
+          hint: match.roundRobin ? tr('кто сдает, расчет') : tr('правила, расчет, кто сдает'),
           onClick: () => {
             useStore.getState().startMatchEdit(matchId);
             go({ name: 'matchSettings', matchId });
@@ -157,15 +157,15 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     {
       icon: 'share',
       label: tr('Поделиться'),
-      hint: finished ? tr('итог партии и сдачи') : tr('текущий счёт и сдачи'),
+      hint: finished ? tr('итог партии и сдачи') : tr('текущий счет и сдачи'),
       onClick: () => void shareMatchImage(match),
     },
-    // Партия круговой — ссылка на всю круговую (доступ сразу ко всем её партиям).
+    // Партия круговой — ссылка на всю круговую (доступ сразу ко всем ее партиям).
     ...(hasBackend() ? [shareAction(match.roundRobin ? 'roundRobin' : 'match', match.roundRobin?.id ?? match.id, go)] : []),
     {
       icon: 'flag',
       label: tr('Завершить партию'),
-      hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя ещё нет'),
+      hint: state.winner ? tr(`победа «${teams[state.winner].name}»`) : tr('победителя еще нет'),
       disabled: finished,
       onClick: () =>
         useStore.getState().ask({
@@ -230,12 +230,12 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
 
       {match.stake && (
         <div className="muted small center" data-testid="stake-line">
-          {tr('Расчёт')}: {stakeSummary(match.stake)}
+          {tr('Расчет')}: {stakeSummary(match.stake)}
         </div>
       )}
 
       {(hands.length > 0 || showNextDeal) && dealBar === 'strokes' && (
-        // Строка сдач со штрихами: слева — кто сдаёт (развёрнуто — пусто: сдающий виден в строке записки),
+        // Строка сдач со штрихами: слева — плашка «кто сдает» (развернуто ее нет: сдающий виден в строке записки),
         // справа — штрихи сдач по кругам и «развернуть / свернуть».
         <div className="deal-bar ledger-bar">
           {nextDealVisible ? (
@@ -248,14 +248,11 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
               </span>
             </button>
           ) : (
-            <span className="deal-bar__main">
-              {showNextDeal && (
-                <span className="sr-only" data-testid="next-deal">
-                  {tr(nextDeal)}
-                </span>
-              )}
-              {hands.length > 0 && <span className="deal-bar__note" aria-hidden="true">{tr(`Все сдачи · ${hands.length}`)}</span>}
-            </span>
+            showNextDeal && (
+              <span className="sr-only" data-testid="next-deal">
+                {tr(nextDeal)}
+              </span>
+            )
           )}
           {hands.length > 0 && (
             <button
@@ -274,7 +271,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
 
       {(hands.length > 0 || showNextDeal) && dealBar === 'calm' && (
         <div className="row-flex between ledger-bar">
-          {/* Слева — кто сдаёт (жёлтая плашка с колодой, как строка следующей сдачи в записке), справа — история текстом. */}
+          {/* Слева — кто сдает (желтая плашка с колодой, как строка следующей сдачи в записке), справа — история текстом. */}
           {showNextDeal && !nextDealVisible ? (
             <span className="sr-only" data-testid="next-deal">
               {tr(nextDeal)}
@@ -307,7 +304,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      {/* Свернули историю: со счётом вверху записку прячем целиком, без счёта — оставляем последнюю сдачу. */}
+      {/* Свернули историю: со счетом вверху записку прячем целиком, без счета — оставляем последнюю сдачу. */}
       {!(collapsed && showHeader && hands.length > 0) && (
       <Ledger
         onlyLast={collapsed && !showHeader}
@@ -324,8 +321,8 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         dealerStyle={view.dealerStyle}
         dealerNames={who.players?.perHand ?? who.perHand.map((t) => teams[t].name)}
         onRowClick={finished || !writable ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
-        // «Кто сдаёт следующим» (настройка, по умолчанию выкл.): партия идёт — внизу строка следующей сдачи
-        // с колодой у пары, которая сдаёт (как на бумаге).
+        // «Кто сдает следующим» (настройка, по умолчанию выкл.): партия идет — внизу строка следующей сдачи
+        // с колодой у пары, которая сдает (как на бумаге).
         next={finished || !view.nextDealer ? undefined : { dealer: nextDealer, player: dealerPlayer ?? undefined, onClick: writable ? () => go({ name: 'hand', matchId }) : undefined }}
       />
       )}
@@ -333,7 +330,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       {/* Подсказка по цветам — только новичкам (первые партии) и рядом с историей сдач. */}
       {beginner && !(collapsed && hands.length > 0) && (
         <div className="legend">
-          <span className="success">{tr("зелёный — сыграли")}</span>
+          <span className="success">{tr("зеленый — сыграли")}</span>
           <span className="danger">{tr("0 (56) — бэйт")}</span>
         </div>
       )}

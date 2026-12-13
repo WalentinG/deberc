@@ -18,7 +18,7 @@ export function buildEnv(): AnalyticsEnv {
   return { posthogKey: str(env.VITE_POSTHOG_KEY), posthogHost: str(env.VITE_POSTHOG_HOST), gaId: str(env.VITE_GA_ID) };
 }
 
-/** Адаптеры по ключам. Ни одного ключа — пустой список (плюс заглушка e2e, если тест её положил). */
+/** Адаптеры по ключам. Ни одного ключа — пустой список (плюс заглушка e2e, если тест ее положил). */
 export function adaptersFor(env: AnalyticsEnv): Adapter[] {
   const list: Adapter[] = [];
   if (env.posthogKey) list.push(postHogAdapter({ key: env.posthogKey, host: env.posthogHost }));

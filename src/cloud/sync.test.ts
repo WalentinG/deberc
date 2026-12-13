@@ -164,7 +164,7 @@ describe('изменения после старта', () => {
     expect(decode(c.data).snapshot.matches.find((x) => x.id === 'a')!.updatedAt).toBe(2);
   });
 
-  it('удаление партии удаляет её и в облаке — остаётся только отметка', async () => {
+  it('удаление партии удаляет ее и в облаке — остается только отметка', async () => {
     const big = match(Array.from({ length: 80 }, () => ({})), { id: 'big' });
     const { c, h, sync } = await started(snap({ matches: [big] }));
     expect(Object.keys(c.data).filter((k) => k.startsWith('m_big_')).length).toBeGreaterThan(1);
@@ -269,7 +269,7 @@ describe('стор приложения ↔ облако', () => {
     useStore.setState(useStore.getInitialState(), true);
   });
 
-  it('партия уходит в облако, удаление — тоже; навигация облако не дёргает', async () => {
+  it('партия уходит в облако, удаление — тоже; навигация облако не дергает', async () => {
     const c = fakeCloud();
     const sync = createCloudSync(c.cloud, storeHost, { debounceMs: 1000 });
     await sync.pull();
@@ -301,7 +301,7 @@ describe('стор приложения ↔ облако', () => {
     sync.stop();
   });
 
-  it('светлая/тёмная схема: выбор уходит в облако, с другого устройства приходит, «Сбросить» дописывает «Авто»', async () => {
+  it('светлая/темная схема: выбор уходит в облако, с другого устройства приходит, «Сбросить» дописывает «Авто»', async () => {
     const c = fakeCloud();
     const sync = createCloudSync(c.cloud, storeHost, { debounceMs: 1000 });
     await sync.pull();
@@ -324,7 +324,7 @@ describe('стор приложения ↔ облако', () => {
     sync2.stop();
   });
 
-  it('облако от версии до сброса темы (без themeReset) не возвращает старую тему — остаётся тема по умолчанию', async () => {
+  it('облако от версии до сброса темы (без themeReset) не возвращает старую тему — остается тема по умолчанию', async () => {
     const old = { ...prefs, themeId: 'newyear', settings: { haptics: false, confirmUndo: false, settingsReset: 1 } };
     const c = fakeCloud(encode(snap({ prefs: old, prefsAt: Date.now() + 1000 })));
     const sync = createCloudSync(c.cloud, storeHost);
@@ -344,7 +344,7 @@ describe('стор приложения ↔ облако', () => {
     sync.stop();
   });
 
-  it('облако от версии до включения «Кто сдаёт следующим» (без nextDealerReset) не выключает его обратно', async () => {
+  it('облако от версии до включения «Кто сдает следующим» (без nextDealerReset) не выключает его обратно', async () => {
     const old = { ...prefs, settings: { haptics: false, confirmUndo: false, themeReset: 1, settingsReset: 1, showNextDealer: false } };
     const c = fakeCloud(encode(snap({ prefs: old, prefsAt: Date.now() + 1000 })));
     const sync = createCloudSync(c.cloud, storeHost);
@@ -353,7 +353,7 @@ describe('стор приложения ↔ облако', () => {
     sync.stop();
   });
 
-  it('из облака пришла удалённая тема «Зелёное сукно» (felt) — в сторе «Как в Telegram», без ошибок', async () => {
+  it('из облака пришла удаленная тема «Зеленое сукно» (felt) — в сторе «Как в Telegram», без ошибок', async () => {
     const c = fakeCloud(encode(snap({ matches: [m('a')], prefs: { ...prefs, themeId: 'felt' }, prefsAt: 5 })));
     const sync = createCloudSync(c.cloud, storeHost);
     await sync.pull();
@@ -393,7 +393,7 @@ describe('вошли на сервер: облако — только для н�
     expect(decode(c.data).snapshot.prefs?.themeId).toBe('telegram');
     expect(decode(c.data).snapshot.matches.map((x) => x.id)).toEqual(['fromCloud']);
 
-    // Вышли с сервера — облако снова синхронизирует всё.
+    // Вышли с сервера — облако снова синхронизирует все.
     scope = 'all';
     await sync.pull();
     expect(h.get().matches.map((x) => x.id).sort()).toEqual(['fromCloud', 'local']);

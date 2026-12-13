@@ -1,7 +1,7 @@
 // Настройки → аналитика: снимок ВСЕХ настроек свойствами пользователя и события `setting_changed`.
 //
 // SETTING_VALUES — по строке на каждую настройку AppSettings со своей логикой чтения (Record по ключам: новая
-// настройка без строки здесь не соберётся — TypeScript напомнит); простые берутся из UNSET_SETTINGS сами. Значение — действующее (с учётом «не задано — …»), а не сырое.
+// настройка без строки здесь не соберется — TypeScript напомнит); простые берутся из UNSET_SETTINGS сами. Значение — действующее (с учетом «не задано — …»), а не сырое.
 
 import { resolveLedgerView, resolveScoreHeader, resolveDealBar } from '../components/ledgerView';
 import { findPreset } from '../domain/rules';

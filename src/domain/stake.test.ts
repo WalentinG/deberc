@@ -4,11 +4,11 @@ import { DEFAULT_MATCH_AMOUNT, DEFAULT_STAKE, isStakeValid, matchPrice, matchSta
 import type { HandInput, Match, Stake } from './types';
 import { hands, match, rulesWith, stakeByMatch, stakeWith } from '../test/builders';
 
-// «Расчёт»: проигравшая пара платит победившей за разницу итоговых счётов.
+// «Расчет»: проигравшая пара платит победившей за разницу итоговых счетов.
 // Партии до 301: две сдачи по 162 у «Мы» — 324 : 0 (марс: 0 < 150,5).
 
 const big = hands.made({ cardsA: 162 });
-/** Законченная партия до 301 с расчётом. */
+/** Законченная партия до 301 с расчетом. */
 const played = (stake: Partial<Stake> | null, hs: Partial<HandInput>[] = [big, big], over: Partial<Match> = {}) =>
   match(hs, { rules: rulesWith({ target: 301 }), finishedAt: 1, stake: stake && stakeWith({ mars: 'none', ...stake }), ...over });
 
@@ -44,15 +44,15 @@ describe('сумма за разницу', () => {
   });
 });
 
-describe('итоговый счёт: начало и штрафы', () => {
-  it('начальный счёт входит в разницу', () => {
+describe('итоговый счет: начало и штрафы', () => {
+  it('начальный счет входит в разницу', () => {
     // 900 : 400 с бумаги, сдача 162 : 0 → 1062 : 400.
     const m = match([big], { finishedAt: 1, start: { A: 900, B: 400 }, stake: stakeWith() });
     expect(settlement(m)).toMatchObject({ points: 662, base: 66, mars: true, marsExtra: 66, total: 132, perPlayer: 66 });
   });
 
   it('минус у проигравших увеличивает разницу', () => {
-    // Лыжа у «Вы» (−100), потом ещё 162: 324 : −100.
+    // Лыжа у «Вы» (−100), потом еще 162: 324 : −100.
     expect(settlement(played({ perPoints: 10, mars: 'double' }, [hands.ski(), big]))).toMatchObject({
       points: 424,
       base: 42,
@@ -79,7 +79,7 @@ describe('марс', () => {
     expect(at(150, { mars: 'none' })).toMatchObject({ mars: true, marsExtra: 0, total: 174 });
   });
 
-  it('«×2»: удваивается вся сумма (уже округлённая)', () => {
+  it('«×2»: удваивается вся сумма (уже округленная)', () => {
     // 325 : 0 → 32,5 → 33, с марсом 66.
     expect(settlement(played({ perPoints: 10, mars: 'double' }, [big, big], { start: { A: 1, B: 0 } }))).toMatchObject({ base: 33, marsExtra: 33, total: 66 });
   });
@@ -87,14 +87,14 @@ describe('марс', () => {
   it('«+ сумма»: к сумме за разницу прибавляется доплата — только при марсе', () => {
     expect(at(150, { mars: 'bonus', marsBonus: 150 })).toMatchObject({ base: 174, marsExtra: 150, total: 324, perPlayer: 162 });
     expect(at(151, { mars: 'bonus', marsBonus: 150 })).toMatchObject({ base: 173, marsExtra: 0, total: 173 });
-    // «×2» доплату не трогает, а «+ сумма» с нулём ничего не добавляет.
+    // «×2» доплату не трогает, а «+ сумма» с нулем ничего не добавляет.
     expect(at(150, { mars: 'double', marsBonus: 150 }).total).toBe(348);
     expect(at(150, { mars: 'bonus', marsBonus: 0 }).total).toBe(174);
   });
 });
 
 describe('когда рассчитываться не за что', () => {
-  it('без расчёта (нет поля, как в старых партиях, или null)', () => {
+  it('без расчета (нет поля, как в старых партиях, или null)', () => {
     expect(settlement(played(null))).toBeNull();
     expect(settlement(match([big, big], { rules: rulesWith({ target: 301 }), finishedAt: 1 }))).toBeNull();
   });
@@ -103,11 +103,11 @@ describe('когда рассчитываться не за что', () => {
     expect(settlement(played({}, [hands.made()]))).toBeNull();
   });
 
-  it('партия ещё не завершена — даже если победитель уже есть', () => {
+  it('партия еще не завершена — даже если победитель уже есть', () => {
     expect(settlement(played({}, [big, big], { finishedAt: null }))).toBeNull();
   });
 
-  it('расчёт без ставки или «за ноль очков» не считается', () => {
+  it('расчет без ставки или «за ноль очков» не считается', () => {
     expect(settlement(played({ amount: 0 }))).toBeNull();
     expect(settlement(played({ perPoints: 0 }))).toBeNull();
     expect(isStakeValid(stakeWith())).toBe(true);
@@ -122,7 +122,7 @@ describe('сумма и примеры', () => {
     expect(stakeSum(DEFAULT_STAKE, 300, true)).toEqual({ mode: 'points', points: 300, base: 30, mars: true, marsExtra: 30, total: 60, perPlayer: 30 });
   });
 
-  it('расчёт по умолчанию: 1 грн за 10 очков, марс ×2', () => {
+  it('расчет по умолчанию: 1 грн за 10 очков, марс ×2', () => {
     expect(DEFAULT_STAKE).toMatchObject({ amount: 1, perPoints: 10, mars: 'double', currency: 'грн' });
   });
 
@@ -165,16 +165,16 @@ describe('за партию: фиксированная цена', () => {
     expect(settlement(fixed({ mars: 'none' }, 150))).toMatchObject({ mars: true, marsExtra: 0, total: 100 });
   });
 
-  it('нечётная цена делится с половинкой', () => {
+  it('нечетная цена делится с половинкой', () => {
     expect(settlement(fixed({ matchAmount: 25, mars: 'none' }))!.perPlayer).toBe(12.5);
   });
 
-  it('рассчитываться не за что: без победителя, партия идёт, цена не задана', () => {
+  it('рассчитываться не за что: без победителя, партия идет, цена не задана', () => {
     expect(settlement(match([hands.made()], { finishedAt: 1, stake: stakeByMatch() }))).toBeNull();
     expect(settlement({ ...fixed(), finishedAt: null })).toBeNull();
     expect(settlement(fixed({ matchAmount: 0 }))).toBeNull();
     expect(isStakeValid(stakeByMatch({ matchAmount: 0 }))).toBe(false);
-    // Стёртая ставка «за очки» цене партии не мешает — и наоборот.
+    // Стертая ставка «за очки» цене партии не мешает — и наоборот.
     expect(isStakeValid(stakeByMatch({ amount: 0 }))).toBe(true);
     expect(isStakeValid(stakeWith({ matchAmount: 0 }))).toBe(true);
   });
@@ -194,7 +194,7 @@ describe('за партию: фиксированная цена', () => {
   });
 });
 
-describe('способ расчёта и старые сохранения', () => {
+describe('способ расчета и старые сохранения', () => {
   it('поля способа нет — это «за очки», и считается как раньше', () => {
     const old: Stake = { amount: 1, perPoints: 10, mars: 'double', marsBonus: 100, currency: 'грн' };
     expect(stakeMode(old)).toBe('points');
@@ -212,7 +212,7 @@ describe('способ расчёта и старые сохранения', () 
   });
 });
 
-describe('партия → платёж (для расчёта за серию)', () => {
+describe('партия → платеж (для расчета за серию)', () => {
   it('кто кому сколько и в какой валюте — для обоих способов', () => {
     expect(matchTransfer(played({ perPoints: 10, mars: 'double' }))).toEqual({ from: 'B', to: 'A', amount: 64, currency: 'грн' });
     expect(matchTransfer(played({ mode: 'match', matchAmount: 100, mars: 'double', currency: ' $ ' }))).toEqual({ from: 'B', to: 'A', amount: 200, currency: '$' });

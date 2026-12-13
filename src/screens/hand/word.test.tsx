@@ -8,22 +8,22 @@ import { openHand, points, title, line, hint, saveButton, top, word, chip, fresh
 beforeEach(freshHand);
 
 describe('комбинации («за слово»)', () => {
-  it('повторы копятся: «Терц ×2 · 40», номер игры растёт, «−» убирает', async () => {
+  it('повторы копятся: «Терц ×2 · 40», номер игры растет, «−» убирает', async () => {
     const { user } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
-    await user.click(word('Мы').getByRole('button', { name: 'Терц: 1, добавить ещё' }));
-    expect(word('Мы').getByRole('button', { name: 'Терц: 2, добавить ещё' }).textContent).toBe('Терц ×2');
+    await user.click(word('Мы').getByRole('button', { name: 'Терц: 1, добавить еще' }));
+    expect(word('Мы').getByRole('button', { name: 'Терц: 2, добавить еще' }).textContent).toBe('Терц ×2');
     expect(top('Мы').textContent).toContain('за слово +40');
     expect(screen.getByText(/^Игра 202( ·|$)/)).toBeTruthy();
 
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
-    expect(word('Мы').getByRole('button', { name: 'Терц: 1, добавить ещё' }).textContent).toBe('Терц');
+    expect(word('Мы').getByRole('button', { name: 'Терц: 1, добавить еще' }).textContent).toBe('Терц');
     await user.click(word('Мы').getByRole('button', { name: 'Убрать: Терц' }));
     expect(word('Мы').queryByText(/^\+\d/)).toBeNull(); // без «за слово» суммы нет
     expect(screen.getByText(/^Игра 162( ·|$)/)).toBeTruthy();
   });
 
-  it('комбинации только одной команде: у соперников чипы блёклые и объясняют почему', async () => {
+  it('комбинации только одной команде: у соперников чипы блеклые и объясняют почему', async () => {
     const { user } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Полтина 50' }));
     const blocked = word('Вы').getByRole('button', { name: 'Терц 20' });
@@ -31,7 +31,7 @@ describe('комбинации («за слово»)', () => {
     await user.click(blocked);
     expect(hint()).toBe('Комбинации уже записаны соперникам');
     expect(word('Вы').queryByText(/^\+\d/)).toBeNull();
-    // Белла — отдельно: её можно записать соперникам.
+    // Белла — отдельно: ее можно записать соперникам.
     await user.click(word('Вы').getByRole('button', { name: 'Белла 20' }));
     expect(top('Вы').textContent).toContain('за слово +20');
     expect(screen.getByText(/^Игра 232( ·|$)/)).toBeTruthy();
@@ -40,9 +40,9 @@ describe('комбинации («за слово»)', () => {
   it('не больше 4 комбинаций у команды', async () => {
     const { user } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
-    for (let i = 1; i < 4; i++) await user.click(word('Мы').getByRole('button', { name: `Терц: ${i}, добавить ещё` }));
+    for (let i = 1; i < 4; i++) await user.click(word('Мы').getByRole('button', { name: `Терц: ${i}, добавить еще` }));
     expect(word('Мы').getByRole('button', { name: 'Полтина 50' }).className).toContain('chip--dimmed');
-    await user.click(word('Мы').getByRole('button', { name: 'Терц: 4, добавить ещё' }));
+    await user.click(word('Мы').getByRole('button', { name: 'Терц: 4, добавить еще' }));
     expect(hint()).toBe('Не больше 4 комбинаций у команды');
     expect(top('Мы').textContent).toContain('за слово +80');
   });
@@ -58,7 +58,7 @@ describe('комбинации («за слово»)', () => {
     expect([isOn(bella('Мы')), isOn(bella('Вы'))]).toEqual([false, false]);
   });
 
-  it('комбинации и белла попадают в сохранённую сдачу, очки хранятся в картах', async () => {
+  it('комбинации и белла попадают в сохраненную сдачу, очки хранятся в картах', async () => {
     const { user, saved } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
     await user.click(word('Мы').getByRole('button', { name: 'Полтина 50' }));
@@ -70,8 +70,8 @@ describe('комбинации («за слово»)', () => {
   });
 });
 
-describe('авто-пересчёт введённых очков при изменении «за слово»', () => {
-  it('ввёл 100, добавил терц и беллу → 140, убрал терц → 120: очки в картах те же', async () => {
+describe('авто-пересчет введенных очков при изменении «за слово»', () => {
+  it('ввел 100, добавил терц и беллу → 140, убрал терц → 120: очки в картах те же', async () => {
     const { user, saved } = openHand();
     await user.type(points(), '100');
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
@@ -87,7 +87,7 @@ describe('авто-пересчёт введённых очков при изм�
     expect(saved()[0]).toMatchObject({ cardsA: 100, combos: { A: [], B: [] }, bella: 'A' });
   });
 
-  it('«за слово» соперников введённое число не меняет — растёт только их авто-итог', async () => {
+  it('«за слово» соперников введенное число не меняет — растет только их авто-итог', async () => {
     const { user, saved } = openHand();
     await user.type(points(), '100');
     await user.click(word('Вы').getByRole('button', { name: 'Полтина 50' }));
@@ -116,7 +116,7 @@ describe('авто-пересчёт введённых очков при изм�
     expect(points().placeholder).toBe('20–182');
   });
 
-  it('отказ в комбинации (уже у соперников, больше четырёх) число не трогает', async () => {
+  it('отказ в комбинации (уже у соперников, больше четырех) число не трогает', async () => {
     const { user } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
     await user.type(points(), '120');
@@ -125,7 +125,7 @@ describe('авто-пересчёт введённых очков при изм�
     expect(points().value).toBe('120');
   });
 
-  it('у пары с лыжей беллы не бывает: отметили лыжу — её белла снялась и недоступна, у второй пары — можно', async () => {
+  it('у пары с лыжей беллы не бывает: отметили лыжу — ее белла снялась и недоступна, у второй пары — можно', async () => {
     const { user, saved } = openHand();
     const bella = (team: string) => word(team).getByRole('button', { name: /^Белла 20/ }) as HTMLButtonElement;
     await user.click(bella('Мы'));
@@ -152,7 +152,7 @@ describe('авто-пересчёт введённых очков при изм�
     expect(saved()[0]).toMatchObject({ cardsA: 100, ski: null, combos: { A: ['terz'], B: [] } });
   });
 
-  it('комбинацию добавили, пока включена лыжа, — после снятия лыжи число учитывает её', async () => {
+  it('комбинацию добавили, пока включена лыжа, — после снятия лыжи число учитывает ее', async () => {
     const { user, saved } = openHand();
     await user.type(points(), '100');
     await user.click(chip('Лыжа'));
@@ -178,8 +178,8 @@ describe('правило «Сотня»', () => {
   it('включена — чип есть, но не больше двух сотен', async () => {
     const { user, saved } = openHand(rulesWith({ hundred: true }));
     await user.click(word('Мы').getByRole('button', { name: 'Сотня 100' }));
-    await user.click(word('Мы').getByRole('button', { name: 'Сотня: 1, добавить ещё' }));
-    await user.click(word('Мы').getByRole('button', { name: 'Сотня: 2, добавить ещё' }));
+    await user.click(word('Мы').getByRole('button', { name: 'Сотня: 1, добавить еще' }));
+    await user.click(word('Мы').getByRole('button', { name: 'Сотня: 2, добавить еще' }));
     expect(hint()).toBe('Не больше 2 сотен у команды');
     expect(screen.getByText(/^Игра 362( ·|$)/)).toBeTruthy();
     await user.type(points(), '250');
@@ -189,7 +189,7 @@ describe('правило «Сотня»', () => {
 });
 
 describe('значки как в записке', () => {
-  it('по умолчанию у тегов и особых случаев есть значок, слово остаётся', () => {
+  it('по умолчанию у тегов и особых случаев есть значок, слово остается', () => {
     openHand();
     for (const name of ['Терц 20', 'Полтина 50', 'Белла 20']) {
       expect(word('Мы').getByRole('button', { name }).querySelector('.chip__icon svg'), name).toBeTruthy();
@@ -236,8 +236,8 @@ describe('«За слово — номером игры» (настройка)',
     await user.click(games.getByRole('button', { name: '212' }));
     expect(screen.getByText('Игра 212')).toBeTruthy();
     await user.type(points('Мы'), '112');
-    // Номером игры — у кого слово, не знаем: под счётом «ещё N», а не «за слово».
-    expect([...document.querySelectorAll('.hand-top__sub')].every((e) => e.textContent!.startsWith('ещё'))).toBe(true);
+    // Номером игры — у кого слово, не знаем: под счетом «еще N», а не «за слово».
+    expect([...document.querySelectorAll('.hand-top__sub')].every((e) => e.textContent!.startsWith('еще'))).toBe(true);
     await user.click(saveButton());
     // Играли «Мы», 112 вмещают 50 за слово — полтина у них; у «Вы» 100.
     expect(saved()[0]).toMatchObject({ playing: 'A', combos: { A: ['fifty'], B: [] }, bella: null, cardsA: 62 });
@@ -248,7 +248,7 @@ describe('«За слово — номером игры» (настройка)',
   it('номером игры у обеих пар — от 0 до самой игры; итог играющих меньше слова — слово у соперников', async () => {
     setSettings({ wordInput: 'game' });
     const { user, saved } = openHand();
-    // Редкая игра — за «•••»: раскрыли, выбрали, на месте «•••» — её число.
+    // Редкая игра — за «•••»: раскрыли, выбрали, на месте «•••» — ее число.
     await user.click(button('Другие игры'));
     await user.click(within(screen.getByRole('group', { name: 'Другие игры' })).getByRole('button', { name: '262' }));
     expect(button('Игра 262, другие игры').textContent).toBe('262');

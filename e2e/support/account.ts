@@ -1,4 +1,4 @@
-// Аккаунт в приёмочных тестах: «Telegram» (заглушка WebApp с initData), сервер-заглушка через page.route
+// Аккаунт в приемочных тестах: «Telegram» (заглушка WebApp с initData), сервер-заглушка через page.route
 // и page object экрана «Профиль». Спеки аккаунта идут в проекте `backend` — против сборки с VITE_API_URL = API_URL
 // (см. playwright.config.ts).
 
@@ -55,7 +55,7 @@ export async function openInTelegram(page: Page, user: E2EUser = ALICE): Promise
   );
 }
 
-/** Профиль, как его отдаёт сервер. */
+/** Профиль, как его отдает сервер. */
 const profileJson = (u: E2EUser) => ({
   ...u,
   languageCode: 'ru',
@@ -235,7 +235,7 @@ export class SharingPage {
     const icon = bar.getByRole('button', { name: L('Общий доступ'), exact: true });
     if (await icon.count()) await icon.click();
     else {
-      await bar.getByRole('button', { name: L('Ещё'), exact: true }).click();
+      await bar.getByRole('button', { name: L('Еще'), exact: true }).click();
       await this.page.getByRole('dialog', { name: L('Действия') }).getByRole('button', { name: new RegExp(`^${L('Общий доступ')}`) }).click();
     }
     await expect(this.page.locator('.topbar__title', { hasText: L('Общий доступ') })).toBeVisible();
@@ -257,7 +257,7 @@ export class SharingPage {
   get members(): Locator {
     return this.page.getByRole('list', { name: L('Участники') }).getByRole('listitem');
   }
-  /** Открыть приложение по ссылке-приглашению (как Telegram передаёт start_param). */
+  /** Открыть приложение по ссылке-приглашению (как Telegram передает start_param). */
   async openInvite(code: string) {
     await this.page.goto(`/?startapp=${code}`);
     await expect(this.page.locator('.topbar__title', { hasText: L('Приглашение') })).toBeVisible();

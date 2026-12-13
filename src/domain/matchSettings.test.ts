@@ -4,13 +4,13 @@ import { computeMatch } from './scoring';
 import { hands, match, rulesWith } from '../test/builders';
 import type { Match } from './types';
 
-// «Настройки партии»: правки правил, сдающего, начального счёта и расчёта у начатой или законченной партии.
-// Сдачи не трогаем — всё пересчитывается из них.
+// «Настройки партии»: правки правил, сдающего, начального счета и расчета у начатой или законченной партии.
+// Сдачи не трогаем — все пересчитывается из них.
 
 /** Три бэйта у «Мы»: третий — со штрафом (по умолчанию −100). */
 const threeBaits = () => match([hands.bait(), hands.bait(), hands.bait()]);
 
-describe('withEdit: пересчёт по новым правилам', () => {
+describe('withEdit: пересчет по новым правилам', () => {
   it('штраф за бэйты поменяли — вся записка пересчиталась', () => {
     const m = threeBaits();
     const before = computeMatch(m).totals.A;
@@ -20,7 +20,7 @@ describe('withEdit: пересчёт по новым правилам', () => {
     expect(editedFields(m, edit)).toEqual(['rules']);
   });
 
-  it('законченная партия: подняли цель — победителя нет, партия снова идёт', () => {
+  it('законченная партия: подняли цель — победителя нет, партия снова идет', () => {
     const m = match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], { rules: rulesWith({ target: 301 }), finishedAt: 5 });
     expect(computeMatch(m).winner).toBe('A');
     const next = withEdit(m, { ...matchEditOf(m), rules: rulesWith({ target: 1001 }) });
@@ -28,18 +28,18 @@ describe('withEdit: пересчёт по новым правилам', () => {
     expect(next.finishedAt).toBeNull();
   });
 
-  it('законченная партия: победитель остался — партия законченной и остаётся', () => {
+  it('законченная партия: победитель остался — партия законченной и остается', () => {
     const m = match([hands.made({ cardsA: 162 }), hands.made({ cardsA: 162 })], { rules: rulesWith({ target: 301 }), finishedAt: 5 });
     const next = withEdit(m, { ...matchEditOf(m), rules: rulesWith({ target: 301, baitPenalty: 0 }) });
     expect(next.finishedAt).toBe(5);
   });
 
-  it('досрочно законченная (без победителя) так и остаётся законченной', () => {
+  it('досрочно законченная (без победителя) так и остается законченной', () => {
     const m = match([hands.made()], { finishedAt: 5 });
     expect(withEdit(m, { ...matchEditOf(m), rules: rulesWith({ target: 301 }) }).finishedAt).toBe(5);
   });
 
-  it('кто сдаёт первым и начальный счёт; нули — то же, что без начального счёта', () => {
+  it('кто сдает первым и начальный счет; нули — то же, что без начального счета', () => {
     const m = match([hands.made()]);
     const next = withEdit(m, { ...matchEditOf(m), firstDealer: 'B', start: { A: 200, B: 0 } });
     expect(next.firstDealer).toBe('B');
@@ -74,7 +74,7 @@ describe('applyMatchEdit: серия и круговая', () => {
     expect(out[1]).toBe(b);
   });
 
-  it('круговая: правила не меняются; сдающий — в этой партии; расчёт — во всех партиях круговой', () => {
+  it('круговая: правила не меняются; сдающий — в этой партии; расчет — во всех партиях круговой', () => {
     const first = rr('r1', 0, { finishedAt: 3 });
     const second = rr('r2', 1);
     const other = match([], { id: 'x', stake: null });
@@ -96,7 +96,7 @@ describe('applyMatchEdit: серия и круговая', () => {
 });
 
 describe('партия игроками (посадка)', () => {
-  it('кто сдаёт первым — игрок: его пара становится первыми сдающими, посадка не меняется', () => {
+  it('кто сдает первым — игрок: его пара становится первыми сдающими, посадка не меняется', () => {
     const m = match([hands.made()], {
       teams: { A: { name: 'В·П', players: ['Валик', 'Петя'] }, B: { name: 'К·С', players: ['Костя', 'Саша'] } },
       seating: { table: [0, 2, 1, 3], dealer: 0 },

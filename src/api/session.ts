@@ -24,9 +24,9 @@ export interface Session {
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /**
- * Что делать с сохранённой сессией:
+ * Что делать с сохраненной сессией:
  * none — нет; expired — срок вышел; other-user — токен другого аккаунта Telegram на этом телефоне;
- * renew — годна, но скоро истечёт (войти заново, а пока пользоваться); valid — годна.
+ * renew — годна, но скоро истечет (войти заново, а пока пользоваться); valid — годна.
  */
 export type SessionCheck = 'none' | 'expired' | 'other-user' | 'renew' | 'valid';
 
@@ -64,7 +64,7 @@ export interface SessionStore {
 }
 
 export function sessionStore(storage: KeyValue): SessionStore {
-  // localStorage может быть недоступен (приватный режим, переполнение) — тогда просто живём без сессии.
+  // localStorage может быть недоступен (приватный режим, переполнение) — тогда просто живем без сессии.
   const safe = (fn: () => void) => {
     try {
       fn();

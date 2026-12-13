@@ -28,7 +28,7 @@ describe('matchStamp', () => {
 });
 
 describe('merge: партии', () => {
-  it('пустое облако — локальное остаётся как было', () => {
+  it('пустое облако — локальное остается как было', () => {
     const l = local({ matches: [m('a', { createdAt: 2 }), m('b', { createdAt: 1 })] });
     expect(merge(l, cloud(), NOW)).toEqual(l);
   });
@@ -50,7 +50,7 @@ describe('merge: партии', () => {
     expect(merge(local({ matches: [newer] }), cloud({ matches: [older] }), NOW).matches).toEqual([newer]);
   });
 
-  it('при равном времени остаётся локальная', () => {
+  it('при равном времени остается локальная', () => {
     const mine = m('a', { updatedAt: 10, firstDealer: 'B' });
     const theirs = m('a', { updatedAt: 10, firstDealer: 'A' });
     expect(merge(local({ matches: [mine] }), cloud({ matches: [theirs] }), NOW).matches[0]).toBe(mine);
@@ -63,13 +63,13 @@ describe('merge: партии', () => {
   });
 });
 
-describe('merge: расчёт «за очки» / «за партию»', () => {
-  // Так расчёт выглядел до появления способа: поля mode нет.
+describe('merge: расчет «за очки» / «за партию»', () => {
+  // Так расчет выглядел до появления способа: поля mode нет.
   const oldStake = { amount: 1, perPoints: 10, mars: 'double' as const, marsBonus: 100, currency: 'грн' };
   const big = hands.made({ cardsA: 162 });
   const played = (over: Partial<Match>) => match([big, big], { id: 'a', rules: rulesWith({ target: 301 }), finishedAt: 1, ...over });
 
-  it('в облаке старая партия без способа, здесь её уже перевели на «за партию» — побеждает более новая, расчёт целиком', () => {
+  it('в облаке старая партия без способа, здесь ее уже перевели на «за партию» — побеждает более новая, расчет целиком', () => {
     const mine = played({ updatedAt: 9, stake: stakeByMatch() });
     const theirs = played({ updatedAt: 5, stake: oldStake });
     const merged = merge(local({ matches: [mine] }), cloud({ matches: [theirs] }), NOW).matches[0]!;
@@ -86,7 +86,7 @@ describe('merge: расчёт «за очки» / «за партию»', () => 
     expect(fresh.matches.map((m) => settlement(m)!.total).sort((x, y) => x - y)).toEqual([64, 100]);
   });
 
-  it('последний расчёт в настройках: берётся целиком с той стороны, что новее, — способ и цена не смешиваются', () => {
+  it('последний расчет в настройках: берется целиком с той стороны, что новее, — способ и цена не смешиваются', () => {
     const withLast = (lastStake: AppSettings['lastStake']) => ({ ...prefs, settings: { ...prefs.settings, lastStake } as AppSettings });
     const fromCloud = merge(local({ prefs: withLast(stakeByMatch({ matchAmount: 250 })), prefsAt: 5 }), cloud({ prefs: withLast(oldStake), prefsAt: 9 }), NOW);
     expect(fromCloud.prefs.settings.lastStake).toEqual(oldStake);
@@ -114,14 +114,14 @@ describe('merge: серия партий', () => {
     expect(merged.matches.map((x) => x.seriesId)).toEqual(['s', 's']);
   });
 
-  it('партию серии удалили на другом устройстве — здесь серия пересчитывается без неё', () => {
+  it('партию серии удалили на другом устройстве — здесь серия пересчитывается без нее', () => {
     const merged = merge(local({ matches: [game('a', { updatedAt: NOW - 800 }), game('b', { updatedAt: NOW - 800 })] }), cloud({ deleted: { a: NOW - 100 } }), NOW);
     expect(series(merged)).toMatchObject({ wins: [1, 0], totals: [{ amount: 100 }] });
     expect(merged.deleted).toEqual({ a: NOW - 100 });
   });
 
-  it('серию закончили на другом устройстве, а здесь в это время доиграли партию — серия всё равно закрыта', () => {
-    // Отметка о закрытии пишется во все партии; здесь партию «b» изменили позже — её локальная копия побеждает, без отметки.
+  it('серию закончили на другом устройстве, а здесь в это время доиграли партию — серия все равно закрыта', () => {
+    // Отметка о закрытии пишется во все партии; здесь партию «b» изменили позже — ее локальная копия побеждает, без отметки.
     const closedAt = NOW - 200;
     const there = [game('a', { seriesClosedAt: closedAt, updatedAt: closedAt }), game('b', { seriesClosedAt: closedAt, updatedAt: closedAt })];
     const here = [game('a', { updatedAt: NOW - 800 }), game('b', { updatedAt: NOW - 100 })];
@@ -130,10 +130,10 @@ describe('merge: серия партий', () => {
     expect(series(merged).closedAt).toBe(closedAt);
   });
 
-  it('серию закончили на другом устройстве, а здесь потом возобновили — после слияния она идёт', () => {
+  it('серию закончили на другом устройстве, а здесь потом возобновили — после слияния она идет', () => {
     const closedAt = NOW - 300;
     const there = [game('a', { seriesClosedAt: closedAt, updatedAt: closedAt }), game('b', { seriesClosedAt: closedAt, updatedAt: closedAt })];
-    // Здесь возобновили (отметка во всех партиях, закрытие снято), но «b» там после этого поправили — её копия из облака новее.
+    // Здесь возобновили (отметка во всех партиях, закрытие снято), но «b» там после этого поправили — ее копия из облака новее.
     const here = [game('a', { seriesReopenedAt: NOW - 200, updatedAt: NOW - 200 }), game('b', { seriesReopenedAt: NOW - 200, updatedAt: NOW - 200 })];
     const newerThere = [there[0]!, game('b', { seriesClosedAt: closedAt, updatedAt: NOW - 100 })];
     const merged = merge(local({ matches: here }), cloud({ matches: newerThere }), NOW);
@@ -168,7 +168,7 @@ describe('merge: удаление', () => {
     expect(merged.deleted).toEqual({ a: NOW - 50 });
   });
 
-  it('партию меняли после удаления — она остаётся, отметка об удалении уходит', () => {
+  it('партию меняли после удаления — она остается, отметка об удалении уходит', () => {
     const merged = merge(local({ matches: [m('a', { updatedAt: NOW - 10 })] }), cloud({ deleted: { a: NOW - 50 } }), NOW);
     expect(merged.matches.map((x) => x.id)).toEqual(['a']);
     expect(merged.deleted).toEqual({});
@@ -183,7 +183,7 @@ describe('merge: удаление', () => {
 describe('merge: настройки', () => {
   const theirs = { themeId: 'newyear', settings: { haptics: false, confirmUndo: true }, defaultRules: rulesWith({ target: 501 }) };
 
-  it('в облаке новее — берём облачные', () => {
+  it('в облаке новее — берем облачные', () => {
     const merged = merge(local({ prefsAt: 5 }), cloud({ prefs: theirs, prefsAt: 9 }), NOW);
     expect(merged.prefs).toEqual(theirs);
     expect(merged.prefsAt).toBe(9);
@@ -199,7 +199,7 @@ describe('merge: настройки', () => {
     expect(merge(local(), cloud({ prefs: theirs, prefsAt: 0 }), NOW).prefs).toBe(prefs);
   });
 
-  it('светлая/тёмная схема: облачное «Авто» (после сброса) перекрывает местное «Тёмная»', () => {
+  it('светлая/темная схема: облачное «Авто» (после сброса) перекрывает местное «Темная»', () => {
     const mine = { ...prefs, settings: { ...prefs.settings, colorScheme: 'dark' as const } };
     const reset = { ...theirs, settings: { ...theirs.settings, colorScheme: 'auto' as const } };
     expect(merge(local({ prefs: mine, prefsAt: 5 }), cloud({ prefs: reset, prefsAt: 9 }), NOW).prefs.settings.colorScheme).toBe('auto');

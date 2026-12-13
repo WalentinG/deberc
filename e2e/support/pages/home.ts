@@ -26,14 +26,14 @@ export class HomePage {
   async openHistory() {
     await this.page.getByRole('button', { name: L('Все'), exact: true }).click();
   }
-  /** Удаляет текущую партию: корзина на её карточке → подтвердить. */
+  /** Удаляет текущую партию: корзина на ее карточке → подтвердить. */
   async deleteCurrentMatch() {
     await this.page.locator('.home-current').getByRole('button', { name: L('Удалить партию'), exact: true }).click();
     await this.dialogs.accept('Удалить');
   }
-  /** Строка партии в списках главной — «Ещё не закончены» и «Недавние» (по названиям команд). */
+  /** Строка партии в списках главной — «Еще не закончены» и «Недавние» (по названиям команд). */
   unfinished(teams: string): Locator {
-    // Строка партии: крупный счёт, под ним пары; название целиком («Мы — Вы») — в подписи кнопки.
+    // Строка партии: крупный счет, под ним пары; название целиком («Мы — Вы») — в подписи кнопки.
     return this.page.locator(`.home-row[aria-label^="${teams}"]`);
   }
   /** Блок «Недавние партии». */

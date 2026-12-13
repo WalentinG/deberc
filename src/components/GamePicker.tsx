@@ -7,7 +7,7 @@ export const QUICK_GAMES = [162, 182, 202, 212, 232];
 
 /**
  * «За слово — номером игры»: сегменты 162 · 182 · 202 · 212 · 232 и «•••». «•••» раскрывает под ними остальные игры
- * сеткой; выбрали редкую — список сворачивается, а на месте «•••» её число.
+ * сеткой; выбрали редкую — список сворачивается, а на месте «•••» ее число.
  */
 export function GamePicker({ games, game, onChange }: { games: readonly number[]; game: number; onChange: (game: number) => void }) {
   const quick = QUICK_GAMES.filter((g) => games.includes(g));

@@ -6,12 +6,12 @@ import { rulesWith } from '../src/test/builders';
 import { ALIGNS, DEALERS, FORMATS, LANG_CASES, lean, MARKS, rgb, RULE_TOGGLE_CASES, SAMPLE_HANDS, SAMPLE_SCORE, sampleMatch, THEME_CASES } from './support/matrix';
 
 // МАТРИЦА НАСТРОЕК. Настройки вида записки и правила влияют друг на друга, поэтому проверяем
-// не по одной, а в сочетаниях. Обычный прогон (`npm run test:e2e`) берёт ВЫБОРКУ: каждое значение каждой
+// не по одной, а в сочетаниях. Обычный прогон (`npm run test:e2e`) берет ВЫБОРКУ: каждое значение каждой
 // настройки встречается хотя бы раз (см. lean() в support/matrix.ts) — полный перебор уже делают быстрые
 // тесты компонентов. ВСЕ сочетания — `npm run test:e2e:full` (E2E_FULL=1; в CI — раз в сутки и по кнопке): формат × значки × тема (записка), переключатели правил × клавиатура (ввод сдачи)
 // порядок сдач × «кто сдавал», расположение цифр × формат и язык × формат × значки (перевод записки и ввода сдачи).
-// и «Счёт вверху» × свёрнутая история × формат.
-// Для каждого сочетания: экран открывается, счёт верный, ничего не вылезает за ширину телефона — и скриншот.
+// и «Счет вверху» × свернутая история × формат.
+// Для каждого сочетания: экран открывается, счет верный, ничего не вылезает за ширину телефона — и скриншот.
 //
 // Скриншоты складываются в e2e-artifacts/ (в CI — артефакт сборки): их удобно пролистать глазами.
 // Попиксельное сравнение с эталонами выключено по умолчанию (шрифты и сглаживание отличаются между машинами);
@@ -21,7 +21,7 @@ const VISUAL = process.env.E2E_VISUAL === '1';
 const ARTIFACTS = join(process.cwd(), 'e2e-artifacts');
 
 async function shot(page: Page, testInfo: TestInfo, folder: string, name: string) {
-  // Ждём, пока применятся шрифты (в песочнице и CI внешние шрифты заблокированы — берётся запасной).
+  // Ждем, пока применятся шрифты (в песочнице и CI внешние шрифты заблокированы — берется запасной).
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const dir = join(ARTIFACTS, folder);
   mkdirSync(dir, { recursive: true });
@@ -49,7 +49,7 @@ test.describe('матрица: записка — формат × значки �
       });
       await app.home.continueMatch();
 
-      // Счёт и число сдач не зависят от вида записки.
+      // Счет и число сдач не зависят от вида записки.
       await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
       await app.sheet.expectHands(SAMPLE_HANDS);
       await expect(app.page.getByText('Висяк: 81 у «Вы» — решится в следующей сдаче')).toBeVisible();
@@ -66,7 +66,7 @@ test.describe('матрица: записка — формат × значки �
       } else {
         await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
         await expect(app.sheet.ledger).toContainText('Б1');
-        // «Без пометок»: кроме «Б1» — никаких тегов (в «Очки за сдачу» ещё теги штрафов «−100»).
+        // «Без пометок»: кроме «Б1» — никаких тегов (в «Очки за сдачу» еще теги штрафов «−100»).
         if (marks === 'none' && !format.paper) {
           await expect(app.sheet.ledger.locator('.tag').filter({ hasNotText: /^−\d+$/ })).toHaveText(['Б1']);
         }
@@ -105,7 +105,7 @@ test.describe('матрица: ввод сдачи — правила × сво�
       await expect(app.hand.pointsInput).toHaveAttribute('inputmode', showKeypad ? 'none' : 'numeric');
 
       await app.hand.tap('Штраф');
-      // «Записать сдачу» и «Пересдаёт тот же» — всегда в панели штрафа, правило penaltyWithScore больше ни на что не влияет.
+      // «Записать сдачу» и «Пересдает тот же» — всегда в панели штрафа, правило penaltyWithScore больше ни на что не влияет.
       await expect(app.page.locator('.panel .toggle')).toHaveCount(2);
       await expectFitsWidth(app.page);
       await shot(app.page, testInfo, 'hand', `${c.file}_keypad-${+showKeypad}_penalty`);
@@ -171,7 +171,7 @@ test.describe('матрица: порядок сдач × «кто сдавал�
         expect(byHand(right)).toEqual(['', '2', '', '4', '']);
       }
       if (dealerStyle === 'arrow' && format.id !== 'paper') {
-        // Сдают по очереди, начиная с первой пары; пятая сдача — пересдача, её сдают те же, кто сдал бы шестую.
+        // Сдают по очереди, начиная с первой пары; пятая сдача — пересдача, ее сдают те же, кто сдал бы шестую.
         const arrows = await app.sheet.ledger.locator('.dealer-arrow').allTextContents();
         expect(newestFirst ? arrows.reverse() : arrows).toEqual(['‹', '›', '‹', '›', '‹']);
       }
@@ -179,7 +179,7 @@ test.describe('матрица: порядок сдач × «кто сдавал�
       if (!format.paper && marks === 'playful') await expect(app.sheet.mark('бэйт', ' 1')).toBeVisible();
       else await expect(app.sheet.ledger).toContainText('Б1');
 
-      // Нажатие на вторую сдачу открывает именно её, где бы она ни стояла.
+      // Нажатие на вторую сдачу открывает именно ее, где бы она ни стояла.
       await app.sheet.editHand(2);
       await app.hand.expectOpen(2);
       await app.hand.cancel();
@@ -232,7 +232,7 @@ test.describe('матрица: расположение цифр × формат
   }
 });
 
-test.describe('матрица: начальный счёт × формат × порядок сдач × номер сбоку', () => {
+test.describe('матрица: начальный счет × формат × порядок сдач × номер сбоку', () => {
   const START = { A: 300, B: 200 };
   const cases = FORMATS.flatMap((format) => [false, true].flatMap((newestFirst) => (['off', 'number'] as const).map((dealerStyle) => ({ format, newestFirst, dealerStyle }))));
   for (const { format, newestFirst, dealerStyle } of lean(cases, (c) => c.format.id, (c) => c.newestFirst, (c) => c.dealerStyle)) {
@@ -241,7 +241,7 @@ test.describe('матрица: начальный счёт × формат × п
         matches: [{ ...sampleMatch(), start: START }],
         settings: { haptics: true, confirmUndo: false, ledgerFormat: format.id, newestFirst, dealerStyle },
       });
-      // Главная и записка считают от начального счёта.
+      // Главная и записка считают от начального счета.
       await app.home.expectCurrentScore(SAMPLE_SCORE.A + START.A, SAMPLE_SCORE.B + START.B);
       await app.home.continueMatch();
       await app.sheet.expectScore(SAMPLE_SCORE.A + START.A, SAMPLE_SCORE.B + START.B);
@@ -264,7 +264,7 @@ test.describe('матрица: начальный счёт × формат × п
         await expect(newestFirst ? rows.last() : rows.first()).toHaveClass(/ledger__row--start/);
       }
 
-      // Новая сдача считается от счёта с началом.
+      // Новая сдача считается от счета с началом.
       await app.sheet.addHand();
       await app.hand.playing('Вы');
       await app.hand.points(100);
@@ -292,7 +292,7 @@ test.describe('матрица: пометка победы × формат × з
 
       const ledger = app.sheet.ledger;
       if (format.id === 'paper') {
-        // На бумаге — звёздочка у последнего итога победителей.
+        // На бумаге — звездочка у последнего итога победителей.
         await expect(ledger.locator('.paper__delta').filter({ hasText: '★' })).toHaveCount(1);
         await expect(app.sheet.column(0).locator('.paper__delta').filter({ hasText: '★' })).toHaveCount(1);
       } else if (format.id === 'symbols') {
@@ -332,7 +332,7 @@ test.describe('матрица: язык × формат записки × зна
         await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
         await app.sheet.expectHands(SAMPLE_HANDS);
         await app.sheet.expectTitle(app.t('До 1001 · Клабор'));
-        // Пятая сдача — штраф-пересдача: её сдавала первая команда, она же и пересдаёт.
+        // Пятая сдача — штраф-пересдача: ее сдавала первая команда, она же и пересдает.
         await app.sheet.expectSubtitle(app.t(`сдача 6 · сдают ${names.A}`));
         await expect(app.sheet.addHandButton).toBeVisible();
 
@@ -362,7 +362,7 @@ test.describe('матрица: язык × формат записки × зна
 
     test(`${lang} · ввод сдачи: все режимы`, async ({ app }, testInfo) => {
       app.useLang(lang);
-      const all = RULE_TOGGLE_CASES[RULE_TOGGLE_CASES.length - 1]!; // всё включено
+      const all = RULE_TOGGLE_CASES[RULE_TOGGLE_CASES.length - 1]!; // все включено
       await app.open({
         matches: [sampleMatch(all.rules, names)],
         settings: { haptics: true, confirmUndo: false, showKeypad: true, language: lang },
@@ -406,11 +406,11 @@ test.describe('матрица: язык × формат записки × зна
   }
 });
 
-test.describe('матрица: «Счёт вверху» × свёрнутая история × формат', () => {
-  // Четыре сочетания «счёт × свёрнуто» ведут себя по-разному — каждое встречается хотя бы раз, как и каждый формат.
+test.describe('матрица: «Счет вверху» × свернутая история × формат', () => {
+  // Четыре сочетания «счет × свернуто» ведут себя по-разному — каждое встречается хотя бы раз, как и каждый формат.
   const cases = FORMATS.flatMap((format) => [true, false].flatMap((showScoreHeader) => [false, true].map((ledgerCollapsed) => ({ format, showScoreHeader, ledgerCollapsed }))));
   for (const { format, showScoreHeader, ledgerCollapsed } of lean(cases, (c) => c.format.id, (c) => `${c.showScoreHeader}-${c.ledgerCollapsed}`)) {
-    const name = `${format.id} · счёт ${showScoreHeader ? 'вверху' : 'скрыт'} · ${ledgerCollapsed ? 'свёрнуто' : 'все сдачи'}`;
+    const name = `${format.id} · счет ${showScoreHeader ? 'вверху' : 'скрыт'} · ${ledgerCollapsed ? 'свернуто' : 'все сдачи'}`;
     test(name, async ({ app }, testInfo) => {
       await app.open({
         matches: [sampleMatch()],
@@ -420,10 +420,10 @@ test.describe('матрица: «Счёт вверху» × свёрнутая �
       await expect(app.page.locator('.score-card')).toHaveCount(showScoreHeader ? 2 : 0);
       if (showScoreHeader) await app.sheet.expectScore(SAMPLE_SCORE.A, SAMPLE_SCORE.B);
       if (ledgerCollapsed && showScoreHeader) {
-        // Счёт и так виден вверху — записку прячем целиком.
+        // Счет и так виден вверху — записку прячем целиком.
         await expect(app.page.locator('.ledger, .paper')).toHaveCount(0);
       } else if (ledgerCollapsed) {
-        // Ни счёта, ни истории — остаётся последняя сдача с итогом.
+        // Ни счета, ни истории — остается последняя сдача с итогом.
         await expect(app.page.getByRole('button', { name: `Сдача ${SAMPLE_HANDS}, исправить` }).first()).toBeVisible();
         await expect(app.page.getByRole('button', { name: 'Сдача 1, исправить' })).toHaveCount(0);
         // «Символами» итог нарисован палками и кругами — цифр в тексте нет.

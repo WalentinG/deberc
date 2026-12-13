@@ -28,7 +28,7 @@ describe('обычная сдача', () => {
     expect(screen.getByLabelText('Очки команды Мы')).toBeTruthy();
   });
 
-  it('нажатие на карточку другой пары сразу ставит курсор в её поле — клавиатура с первого нажатия', async () => {
+  it('нажатие на карточку другой пары сразу ставит курсор в ее поле — клавиатура с первого нажатия', async () => {
     const { user } = openHand();
     const other = screen.getByLabelText('Вводить очки команды Мы');
     await user.click(other);
@@ -87,7 +87,7 @@ describe('обычная сдача', () => {
     expect(saveButton().disabled).toBe(false);
   });
 
-  it('полоса прогресса: что даёт сдача — прибавка зелёным куском, потеря красным', async () => {
+  it('полоса прогресса: что дает сдача — прибавка зеленым куском, потеря красным', async () => {
     const delta = (team: string) => top(team).querySelector('.progress__delta')?.getAttribute('data-delta') ?? null;
     const { user } = openHand(rulesWith({ baitPenaltyFrom: 1 }), [{ playing: 'A', cardsA: 120 }]);
     expect([delta('Мы'), delta('Вы')]).toEqual([null, null]); // сдача не введена — изменения нет
@@ -133,7 +133,7 @@ describe('обычная сдача', () => {
     expect(saved()[0]).toMatchObject({ playing: 'A', cardsA: 72 });
   });
 
-  it('окно результата — всегда ровно две строки (что произошло · что запишется и счёт), без лишних элементов', async () => {
+  it('окно результата — всегда ровно две строки (что произошло · что запишется и счет), без лишних элементов', async () => {
     const { user } = openHand(klabor, [hands.bait(), hands.bait()]);
     const lines = () => [...document.querySelector('.result')!.children].map((c) => c.className);
     const shapes: string[][] = [];
@@ -158,10 +158,10 @@ describe('обычная сдача', () => {
     await user.click(chip('Бэйт')); // бэйт кнопкой
     check();
     for (const shape of shapes) expect(shape).toEqual([expect.stringMatching(/^result__title( danger)?$/), 'result__line']);
-    expect(screen.queryByText(/уходят|Запишется|счёт станет|до следующей сдачи|Понял|Очки можно не считать/)).toBeNull();
+    expect(screen.queryByText(/уходят|Запишется|счет станет|до следующей сдачи|Понял|Очки можно не считать/)).toBeNull();
   });
 
-  it('номер сдачи — следующий по счёту', () => {
+  it('номер сдачи — следующий по счету', () => {
     openHand(klabor, [hands.made(), hands.made()]);
     expect(screen.getByText('Сдача 3')).toBeTruthy();
   });
@@ -196,11 +196,11 @@ describe('кто играл по умолчанию', () => {
   });
 
   it.each([
-    // Сдачи: 1 — сдают Мы, 2 — Вы (штраф, пересдача). Кто сдаёт третью — по правилу.
+    // Сдачи: 1 — сдают Мы, 2 — Вы (штраф, пересдача). Кто сдает третью — по правилу.
     { penaltyRedeal: undefined, expected: 'Вы' },
     { penaltyRedeal: 'same' as const, expected: 'Вы' },
     { penaltyRedeal: 'next' as const, expected: 'Мы' },
-  ])('после штрафа-пересдачи (penaltyRedeal=$penaltyRedeal) по умолчанию играют «$expected» — те, кто сдаёт', ({ penaltyRedeal, expected }) => {
+  ])('после штрафа-пересдачи (penaltyRedeal=$penaltyRedeal) по умолчанию играют «$expected» — те, кто сдает', ({ penaltyRedeal, expected }) => {
     openHand(rulesWith({ penaltyRedeal }), [hands.made(), hands.penalty()]);
     expect(playingNow()).toEqual([expected]);
   });
@@ -222,7 +222,7 @@ describe('кто играл по умолчанию', () => {
     expect(saved()[1]).toMatchObject({ playing: owner === 'Мы' ? 'A' : 'B' });
   });
 
-  it('висяк пережил штраф-пересдачу — играть всё равно его владельцам', () => {
+  it('висяк пережил штраф-пересдачу — играть все равно его владельцам', () => {
     openHand(klabor, [hands.hanging({ playing: 'B' }), hands.penalty()]);
     expect(playingNow()).toEqual(['Вы']);
   });
@@ -327,20 +327,20 @@ describe('ограничения ввода очков', () => {
   });
 });
 
-describe('партия с начальным счётом', () => {
+describe('партия с начальным счетом', () => {
   const openWithStart = (start: { A: number; B: number }, rules = klabor) => {
     const matchId = seedMatch({ rules, start });
     const user = renderApp({ name: 'scoresheet', matchId }, { name: 'hand', matchId });
     return { user, matchId };
   };
 
-  it('предпросмотр счёта после сдачи учитывает начало', async () => {
+  it('предпросмотр счета после сдачи учитывает начало', async () => {
     const { user } = openWithStart({ A: 500, B: 300 });
     await user.type(points(), '100');
     expect(line()).toBe('100 : 62 → 600 : 362');
   });
 
-  it('предпросмотр показывает счёт после сдачи, без «до победы» (лишнее)', async () => {
+  it('предпросмотр показывает счет после сдачи, без «до победы» (лишнее)', async () => {
     const { user } = openWithStart({ A: 500, B: 300 });
     await user.type(points(), '100');
     expect(line()).toBe('100 : 62 → 600 : 362');
@@ -377,7 +377,7 @@ describe('победная сдача сама завершает партию',
   it('цель не достигнута — партия продолжается, возвращаемся в записку', async () => {
     const { user, matchId } = openHand(rulesWith({ target: 301 }), almost);
     await user.click(group('Кто играл').getByRole('button', { name: 'Мы' }));
-    await user.type(points('Мы'), '30'); // бэйт: у «Мы» остаётся 262
+    await user.type(points('Мы'), '30'); // бэйт: у «Мы» остается 262
     await user.click(saveButton());
     expect(matchById(matchId).finishedAt).toBeNull();
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
@@ -411,10 +411,10 @@ describe('неизвестная партия', () => {
   });
 });
 
-describe('счёт партии вверху (вместо шапки «Кто играл»)', () => {
+describe('счет партии вверху (вместо шапки «Кто играл»)', () => {
   const nums = () => [...document.querySelectorAll('.hand-top__num')].map((n) => n.textContent).join(' : ');
 
-  it('пока сдача не введена — счёт сейчас; ввели — каким станет; у играющих — обводка и плашка итога', async () => {
+  it('пока сдача не введена — счет сейчас; ввели — каким станет; у играющих — обводка и плашка итога', async () => {
     const { user } = openHand(klabor, [hands.made({ cardsA: 100 })]);
     expect(nums()).toBe('100 : 62');
     expect(top('Мы').textContent).toContain('за слово —');
@@ -429,7 +429,7 @@ describe('счёт партии вверху (вместо шапки «Кто �
     expect(document.querySelector('.result')!.className).toContain('sr-only');
   });
 
-  it('правка сдачи — счёт с исправленной сдачей', () => {
+  it('правка сдачи — счет с исправленной сдачей', () => {
     openEdit([hands.made({ cardsA: 100 }), hands.made({ cardsA: 120 })], 2);
     expect(nums()).toBe('220 : 104');
   });

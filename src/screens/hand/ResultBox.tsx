@@ -8,8 +8,8 @@ import { tr } from '../../i18n';
 import { TEAMS } from './handForm';
 
 /**
- * Окно результата — всегда две короткие строки, высота не меняется (экран не дёргается):
- * 1) что произошло (или предупреждение ввода), 2) что запишется и каким станет счёт.
+ * Окно результата — всегда две короткие строки, высота не меняется (экран не дергается):
+ * 1) что произошло (или предупреждение ввода), 2) что запишется и каким станет счет.
  */
 export function ResultBox(props: {
   match: Match;
@@ -24,12 +24,12 @@ export function ResultBox(props: {
   // Пока сдача не введена и сказать нечего — окна нет совсем (место не держим); ошибки и предупреждения — здесь же.
   if (tone === 'empty' && !warn) return null;
   // Видно только ошибки и предупреждения ввода. Итог сдачи («сыграли», «бэйт»…) — плашкой у имени пары вверху;
-  // само окно с итогом остаётся только для чтения с экрана (sr-only).
+  // само окно с итогом остается только для чтения с экрана (sr-only).
   const visible = Boolean(warn) || props.errors.length > 0;
   return (
     <div className={`result result--${warn ? 'bait' : tone}${visible ? '' : ' sr-only'}`} aria-live="polite">
       <span className={warn ? 'result__title danger' : 'result__title'}>{warn || title}</span>
-      {/* Предупреждение — только текст, без «107 : 55 → …»: цифры в нём лишние. */}
+      {/* Предупреждение — только текст, без «107 : 55 → …»: цифры в нем лишние. */}
       <span className="result__line">{warn ? '' : line}</span>
     </div>
   );
@@ -48,7 +48,7 @@ function resultLines(props: {
 } {
   const { match, row, errors, forcedBait, icons } = props;
   // Со значками первая строка короче: значок вместо слова («Бэйт у», «Висяк», «Штраф»).
-  // Слово остаётся скрытым текстом — для экранного диктора.
+  // Слово остается скрытым текстом — для экранного диктора.
   const lead = (kind: MarkKind, word: string) =>
     icons ? (
       <>
@@ -159,7 +159,7 @@ function resultLines(props: {
         ),
         line: (
           <>
-            {tr('счёт')} {totals.A} : {totals.B}
+            {tr('счет')} {totals.A} : {totals.B}
           </>
         ),
       };

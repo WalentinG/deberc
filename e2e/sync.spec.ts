@@ -24,7 +24,7 @@ test.describe('синхронизация партий', () => {
     await b.open();
     await b.home.expectCurrentScore(100, 62);
 
-    // Второй телефон записал сдачу — первый получает её по «Синхронизировать сейчас».
+    // Второй телефон записал сдачу — первый получает ее по «Синхронизировать сейчас».
     await b.home.continueMatch();
     await b.playHand('Вы', 120);
     await b.sheet.expectScore(142, 182);

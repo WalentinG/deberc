@@ -66,7 +66,7 @@ export function startAnalytics(env: AnalyticsEnv = buildEnv(), adapters: Adapter
   setEnabled(analyticsOn());
 
   const s = useStore.getState();
-  // Язык интерфейса — как его выберет App (до первого рендера setLang ещё не вызван).
+  // Язык интерфейса — как его выберет App (до первого рендера setLang еще не вызван).
   const lang = s.settings.language ?? detectLang(tg?.initDataUnsafe?.user?.language_code ?? navigator.language);
   let firstOpen = false;
   try {

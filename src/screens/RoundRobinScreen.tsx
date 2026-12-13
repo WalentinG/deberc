@@ -17,9 +17,9 @@ import { canWrite, hasBackend, useGroupRole } from '../api';
 import { shareAction } from '../components/ShareBits';
 
 /**
- * Круговая: шапка (игроки, когда, идёт/закончена), таблица игроков, «кто кому», условия, партии строками.
+ * Круговая: шапка (игроки, когда, идет/закончена), таблица игроков, «кто кому», условия, партии строками.
  * Вверху — «Поделиться» (картинка) и «Закончить» / «Возобновить». Внизу — «Сыграть следующую» (выбор пары),
- * «Продолжить партию N» или, у законченной, «Сыграть ещё такую же». Всё считает roundRobinSummary.
+ * «Продолжить партию N» или, у законченной, «Сыграть еще такую же». Все считает roundRobinSummary.
  */
 export function RoundRobinScreen({ id }: { id: string }) {
   const matches = useStore((s) => s.matches);
@@ -43,7 +43,7 @@ export function RoundRobinScreen({ id }: { id: string }) {
 
   const closed = summary.closedAt !== null;
   const actions: BarAction[] = [
-    { icon: 'share', label: tr('Поделиться'), hint: tr('таблица и расчёт картинкой'), onClick: () => void shareRoundRobinImage(summary) },
+    { icon: 'share', label: tr('Поделиться'), hint: tr('таблица и расчет картинкой'), onClick: () => void shareRoundRobinImage(summary) },
     ...(hasBackend() ? [shareAction('roundRobin', summary.id, go)] : []),
   ];
   if (writable) actions.push(
@@ -57,9 +57,9 @@ export function RoundRobinScreen({ id }: { id: string }) {
             haptic.success();
           },
         }
-      : { icon: 'flag', label: tr('Закончить круговую'), hint: tr('таблица и расчёт останутся'), onClick: () => askCloseRoundRobin(summary.id) },
+      : { icon: 'flag', label: tr('Закончить круговую'), hint: tr('таблица и расчет останутся'), onClick: () => askCloseRoundRobin(summary.id) },
   );
-  // Удалить круговую целиком (все её партии) — только владелец.
+  // Удалить круговую целиком (все ее партии) — только владелец.
   if (role === 'owner') actions.push({
     icon: 'trash',
     label: tr('Удалить круговую'),
@@ -77,7 +77,7 @@ export function RoundRobinScreen({ id }: { id: string }) {
   const footer = !writable ? (
     ongoing ? <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: ongoing.id })}>{tr(`Смотреть партию ${ongoingNo}`)}</PrimaryButton> : null
   ) : closed ? (
-    <PrimaryButton onClick={again}>{tr('Сыграть ещё такую же')}</PrimaryButton>
+    <PrimaryButton onClick={again}>{tr('Сыграть еще такую же')}</PrimaryButton>
   ) : ongoing ? (
     <PrimaryButton onClick={() => go({ name: 'scoresheet', matchId: ongoing.id })}>{tr(`Продолжить партию ${ongoingNo}`)}</PrimaryButton>
   ) : (
@@ -89,7 +89,7 @@ export function RoundRobinScreen({ id }: { id: string }) {
       <TopBar
         small
         title={tr('Круговая')}
-        subtitle={`${matchesCount(summary.matches.length)} · ${closed ? tr('закончена') : tr('идёт')}`}
+        subtitle={`${matchesCount(summary.matches.length)} · ${closed ? tr('закончена') : tr('идет')}`}
         right={<ActionBar actions={actions} title={summary.players.join(', ')} />}
       />
 
@@ -129,13 +129,13 @@ export function RoundRobinScreen({ id }: { id: string }) {
   );
 }
 
-/** Шапка: игроки, когда играли, идёт/закончена, лидер. */
+/** Шапка: игроки, когда играли, идет/закончена, лидер. */
 function RoundRobinHero({ summary, closed }: { summary: RoundRobinSummary; closed: boolean }) {
   const leader = summary.leader !== null ? summary.players[summary.leader] : null;
   const note = leader
     ? closed
       ? tr(`Круговую выиграл ${leader}`)
-      : tr(`Ведёт ${leader}`)
+      : tr(`Ведет ${leader}`)
     : summary.standings.some((r) => r.played > 0)
       ? tr('Первое место делят')
       : tr('Сыграйте первую партию');
@@ -143,7 +143,7 @@ function RoundRobinHero({ summary, closed }: { summary: RoundRobinSummary; close
     <section className="card series-hero" aria-label={tr('Круговая')}>
       <div className="series-hero__head">
         <span className="series-hero__when">{seriesWhen(summary.createdAt)}</span>
-        {closed ? <Badge>{tr('закончена')}</Badge> : <Badge tone="warning">{tr('идёт')}</Badge>}
+        {closed ? <Badge>{tr('закончена')}</Badge> : <Badge tone="warning">{tr('идет')}</Badge>}
       </div>
       <div className="rr-hero__players">{summary.players.join(' · ')}</div>
       <div className={leader ? 'series-hero__note success' : 'series-hero__note'}>{note}</div>
@@ -151,12 +151,12 @@ function RoundRobinHero({ summary, closed }: { summary: RoundRobinSummary; close
   );
 }
 
-/** Партия строкой: номер, кто с кем против кого, счёт, победитель. Нажатие — итоги или записка. */
+/** Партия строкой: номер, кто с кем против кого, счет, победитель. Нажатие — итоги или записка. */
 function RoundRobinMatchLine({ row }: { row: RoundRobinMatchRow }) {
   const go = useStore((s) => s.go);
   const { match, no, names, totals, winner } = row;
   const going = match.finishedAt === null;
-  const result = going ? tr('идёт') : winner === null ? tr('без победителя') : `${tr('победа ')}${names[winner]}`;
+  const result = going ? tr('идет') : winner === null ? tr('без победителя') : `${tr('победа ')}${names[winner]}`;
   return (
     <button
       className="list-row series-match rr-match"
@@ -174,7 +174,7 @@ function RoundRobinMatchLine({ row }: { row: RoundRobinMatchRow }) {
         </span>
         <span className="muted small">
           {totals.A} : {totals.B}
-          {going ? ` · ${tr('идёт')}` : winner === null ? ` · ${tr('без победителя')}` : ''}
+          {going ? ` · ${tr('идет')}` : winner === null ? ` · ${tr('без победителя')}` : ''}
         </span>
       </span>
       <span className="list-row__chevron">

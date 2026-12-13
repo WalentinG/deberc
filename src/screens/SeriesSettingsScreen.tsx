@@ -10,7 +10,7 @@ import { useStore } from '../store';
 
 /**
  * Настройки → Серии партий. Выключили серии — их нигде нет (новые партии в серии не встают, строки и блоки серий
- * скрыты), но номера серий у партий остаются: включили обратно — всё вернётся.
+ * скрыты), но номера серий у партий остаются: включили обратно — все вернется.
  */
 export function SeriesSettingsScreen() {
   const prefs = useSeriesPrefs();
@@ -20,7 +20,7 @@ export function SeriesSettingsScreen() {
     <Screen>
       <TopBar title={tr('Серии партий')} />
       <div className="muted small settings-intro">
-        {tr('Серия — несколько партий подряд одних и тех же пар: общий счёт по партиям и общий расчёт.')}
+        {tr('Серия — несколько партий подряд одних и тех же пар: общий счет по партиям и общий расчет.')}
       </div>
 
       <ListSection>
@@ -36,7 +36,7 @@ export function SeriesSettingsScreen() {
           <ListSection title={tr('Новая партия')}>
             <Row
               label={tr('Реванш продолжает серию')}
-              hint={tr('тумблер «Серия» в новой партии включён сам, если есть что продолжить')}
+              hint={tr('тумблер «Серия» в новой партии включен сам, если есть что продолжить')}
               right={<Toggle label={tr('Реванш продолжает серию')} on={prefs.rematch} onChange={(seriesRematch) => patchSettings({ seriesRematch })} />}
             />
           </ListSection>
@@ -50,14 +50,14 @@ export function SeriesSettingsScreen() {
           />
           <div className="muted small settings-intro">
             {prefs.autoClose === 'never'
-              ? tr('Серия идёт, пока её не закончат кнопкой «Закончить серию».')
+              ? tr('Серия идет, пока ее не закончат кнопкой «Закончить серию».')
               : tr('Если столько времени не было новых партий и сдач. Закончить раньше — флажок на экране серии.')}
           </div>
 
           <ListSection title={tr('Показывать')}>
             <Row
               label={tr('Строка серии в записке')}
-              hint={tr('«Серия · партия 3 · 2 : 1» под счётом')}
+              hint={tr('«Серия · партия 3 · 2 : 1» под счетом')}
               right={
                 <Toggle label={tr('Строка серии в записке')} on={prefs.ledgerLine} onChange={(seriesLedgerLine) => patchSettings({ seriesLedgerLine })} />
               }

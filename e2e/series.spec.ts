@@ -3,7 +3,7 @@ import { expect, test } from './support/app';
 /** Серии по умолчанию выключены — в этих сценариях включаем их в настройках. */
 const SERIES_ON = { settings: { haptics: true, confirmUndo: false, seriesEnabled: true } };
 
-// Серия партий: реванш за реваншем — общий счёт по партиям и общий расчёт.
+// Серия партий: реванш за реваншем — общий счет по партиям и общий расчет.
 
 test.describe('серия партий', () => {
   test('реванш начинает серию → строка в записке → блок на итогах → экран серии → перезапуск → «Закончить серию»', async ({ app }) => {
@@ -17,7 +17,7 @@ test.describe('серия партий', () => {
     await app.shareImage.withSystemShare();
     await app.open(SERIES_ON);
     await app.home.newMatch();
-    // Серий ещё нет — продолжать нечего: «Серия» выключена.
+    // Серий еще нет — продолжать нечего: «Серия» выключена.
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
     await app.newMatch.playTo(301);
     await app.newMatch.stake({ mode: 'За партию', price: 100, mars: 'без марса' });
@@ -25,7 +25,7 @@ test.describe('серия партий', () => {
     await app.sheet.expectOpen();
     await expect(app.seriesLine).toHaveCount(0);
 
-    await test.step('первая партия: победа «Мы»; одна партия — ещё не серия', async () => {
+    await test.step('первая партия: победа «Мы»; одна партия — еще не серия', async () => {
       await win('Мы');
       await expect(app.endSettlement).toContainText('Вы → Мы: 100 грн');
       await expect(app.endSeries).toHaveCount(0);
@@ -34,20 +34,20 @@ test.describe('серия партий', () => {
     await test.step('реванш продолжает серию: «Серия» включена, в записке — «партия 2»', async () => {
       await app.rematch();
       await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
-      await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
+      await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счет 1 : 0');
       await app.newMatch.start();
       await app.sheet.expectOpen();
       await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
     });
 
-    await test.step('вторая партия: победа «Вы» — по партиям 1 : 1, по деньгам в расчёте', async () => {
+    await test.step('вторая партия: победа «Вы» — по партиям 1 : 1, по деньгам в расчете', async () => {
       await win('Вы');
       await expect(app.endSeries).toContainText('Серия · партия 2');
       await expect(app.endSeries).toContainText('Мы 1 : 1 Вы');
-      await expect(app.endSeries).toContainText('Мы — Вы: в расчёте (грн)');
+      await expect(app.endSeries).toContainText('Мы — Вы: в расчете (грн)');
     });
 
-    await test.step('третья партия: победа «Мы» — 2 : 1, общий расчёт со взаимозачётом', async () => {
+    await test.step('третья партия: победа «Мы» — 2 : 1, общий расчет со взаимозачетом', async () => {
       await app.rematch();
       await app.newMatch.start();
       await expect(app.seriesLine).toHaveText('Серия · партия 3 · 1 : 1');
@@ -57,9 +57,9 @@ test.describe('серия партий', () => {
       await expect(app.endSeries).toContainText('по 50 грн с игрока');
     });
 
-    await test.step('экран серии: счёт, расчёт, партии по порядку; законченная партия открывает свои итоги', async () => {
+    await test.step('экран серии: счет, расчет, партии по порядку; законченная партия открывает свои итоги', async () => {
       await app.endSeries.getByRole('button', { name: 'Все партии серии ›' }).click();
-      await app.series.expectOpen('3 партии · идёт');
+      await app.series.expectOpen('3 партии · идет');
       await app.series.expectScore(2, 1);
       await expect(app.series.totals).toContainText('Вы → Мы: 100 грн');
       await expect(app.series.rows).toHaveCount(3);
@@ -72,23 +72,23 @@ test.describe('серия партий', () => {
       await app.back();
       await app.expectEnd('Победа «Вы»');
       await app.endClose();
-      await app.series.expectOpen('3 партии · идёт');
+      await app.series.expectOpen('3 партии · идет');
       // Экран не шире телефона.
       expect(await app.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      // «Поделиться» отдаёт итог серии картинкой PNG.
+      // «Поделиться» отдает итог серии картинкой PNG.
       await app.series.share();
       await expect.poll(() => app.shareImage.shared()).toEqual([expect.objectContaining({ type: 'image/png' })]);
-      await app.series.expectOpen('3 партии · идёт');
+      await app.series.expectOpen('3 партии · идет');
     });
 
-    await test.step('после перезапуска серия на месте: в истории партии серии — под одним заголовком, он ведёт на экран серии', async () => {
+    await test.step('после перезапуска серия на месте: в истории партии серии — под одним заголовком, он ведет на экран серии', async () => {
       await app.restart();
       await app.home.openHistory();
       await expect(app.seriesHead).toHaveCount(1);
-      await expect(app.seriesHead).toContainText('3 партии · идёт');
+      await expect(app.seriesHead).toContainText('3 партии · идет');
       await expect(app.seriesHead).toContainText('2 : 1');
       await app.seriesHead.click();
-      await app.series.expectOpen('3 партии · идёт');
+      await app.series.expectOpen('3 партии · идет');
       await app.series.expectScore(2, 1);
     });
 
@@ -96,7 +96,7 @@ test.describe('серия партий', () => {
       await app.page.goto('/');
       await app.home.newMatch();
       await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
-      await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 4, счёт 2 : 1');
+      await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 4, счет 2 : 1');
       // Другое название пары — это уже не та серия.
       await app.newMatch.teamName(2, 'Они');
       await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
@@ -110,7 +110,7 @@ test.describe('серия партий', () => {
 
     await test.step('«⋯» → «Закончить серию»: серия закончена, следующая партия — уже не в ней', async () => {
       await app.seriesLine.click();
-      await app.series.expectOpen('4 партии · идёт');
+      await app.series.expectOpen('4 партии · идет');
       await app.series.close();
       await app.series.expectOpen('4 партии · закончена');
       await app.series.expectScore(2, 1);
@@ -125,7 +125,7 @@ test.describe('серия партий', () => {
     });
   });
 
-  test('закончили серию → возобновили → реванш продолжает её', async ({ app }) => {
+  test('закончили серию → возобновили → реванш продолжает ее', async ({ app }) => {
     await app.open(SERIES_ON);
     await app.home.newMatch();
     await app.newMatch.series(true);
@@ -138,12 +138,12 @@ test.describe('серия партий', () => {
     await app.series.close();
     await app.series.expectOpen('1 партия · закончена');
     await app.series.reopen();
-    await app.series.expectOpen('1 партия · идёт');
+    await app.series.expectOpen('1 партия · идет');
     await app.back();
     await app.expectEnd('Победа «Мы»');
     await app.rematch();
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
+    await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счет 1 : 0');
     await app.newMatch.start();
     await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
   });
@@ -161,17 +161,17 @@ test.describe('серия партий', () => {
     await expect(app.seriesLine).toHaveCount(0);
   });
 
-  test('серия с первой партии: в карточке «Серия» только тумблер и подпись; следующая партия продолжает её сама', async ({ app }) => {
+  test('серия с первой партии: в карточке «Серия» только тумблер и подпись; следующая партия продолжает ее сама', async ({ app }) => {
     await app.open(SERIES_ON);
     await app.home.newMatch();
     // Новая партия — одна карточка «Игроки» (названия пар и места), без старого поля «через запятую».
     await expect(app.page.getByRole('group', { name: 'Игроки' })).toHaveCount(1);
     await expect(app.page.getByPlaceholder(/через запятую/)).toHaveCount(0);
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(app.newMatch.seriesHint).toHaveText('Общий счёт по партиям и общий расчёт');
+    await expect(app.newMatch.seriesHint).toHaveText('Общий счет по партиям и общий расчет');
     await app.newMatch.series(true);
     await expect(app.newMatch.seriesHint).toHaveText('Новая серия: эта партия — первая');
-    // Внутри карточки ничего не раскрывается: ни автозакрытия, ни общего расчёта, ни выбора «продолжить / новая».
+    // Внутри карточки ничего не раскрывается: ни автозакрытия, ни общего расчета, ни выбора «продолжить / новая».
     const card = app.page.getByTestId('series-card');
     await expect(card.getByRole('group')).toHaveCount(0);
     await expect(card.getByRole('button')).toHaveCount(1);
@@ -183,20 +183,20 @@ test.describe('серия партий', () => {
     await app.playHand('Мы', 162, 'Нет, записать так');
     await app.playHand('Мы', 162, 'Нет, записать так');
     await app.expectEnd('Победа «Мы»');
-    // Играли на интерес — общий расчёт серии показывается сам.
+    // Играли на интерес — общий расчет серии показывается сам.
     await expect(app.endSeries).toContainText('Мы 1 : 0 Вы');
     await expect(app.endSeries).toContainText('Вы → Мы: 100 грн');
 
-    // Новая партия (не реванш) тех же пар: серия продолжается сама, подставлены цель и расчёт.
+    // Новая партия (не реванш) тех же пар: серия продолжается сама, подставлены цель и расчет.
     await app.page.goto('/');
     await app.home.newMatch();
     await expect(app.newMatch.seriesToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счёт 1 : 0');
+    await expect(app.newMatch.seriesHint).toHaveText('Продолжаем серию «Мы — Вы»: партия 2, счет 1 : 0');
     await expect(app.newMatch.stakeToggle).toHaveAttribute('aria-pressed', 'true');
     await app.newMatch.start();
     await expect(app.seriesLine).toHaveText('Серия · партия 2 · 1 : 0');
     await app.seriesLine.click();
-    await app.series.expectOpen('2 партии · идёт');
+    await app.series.expectOpen('2 партии · идет');
     // Автозакрытие — глобальное, из Настроек.
     await expect(app.page.getByText('Закончится сама через 12 ч без новых партий')).toBeVisible();
     await expect(app.series.totals).toContainText('Вы → Мы: 100 грн');
@@ -216,7 +216,7 @@ test.describe('серия партий', () => {
     expect(saved.matches!.every((m) => m.seriesOptions === undefined)).toBe(true);
   });
 
-  test('серия без расчёта — блока «Общий расчёт» нет', async ({ app }) => {
+  test('серия без расчета — блока «Общий расчет» нет', async ({ app }) => {
     await app.open(SERIES_ON);
     await app.startMatch((a) => a.newMatch.playTo(301));
     await app.playHand('Мы', 162, 'Нет, записать так');
@@ -225,7 +225,7 @@ test.describe('серия партий', () => {
     await app.rematch();
     await app.newMatch.start();
     await app.seriesLine.click();
-    await app.series.expectOpen('2 партии · идёт');
+    await app.series.expectOpen('2 партии · идет');
     await expect(app.series.totals).toHaveCount(0);
   });
 
@@ -266,11 +266,11 @@ test.describe('серия партий', () => {
     await app.sheet.expectOpen();
     await expect(app.seriesLine).toHaveCount(0);
     const saved = await app.saved();
-    // Номера серий у первых двух партий не стёрты.
+    // Номера серий у первых двух партий не стерты.
     expect(saved.matches!.map((m) => Boolean(m.seriesId))).toEqual([false, true, true]);
   });
 
-  test('серия по-украински: экран серии без непереведённых строк', async ({ app }) => {
+  test('серия по-украински: экран серии без непереведенных строк', async ({ app }) => {
     app.useLang('uk');
     await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk', seriesEnabled: true } });
     await app.startMatch(async (a) => {
