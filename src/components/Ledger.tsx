@@ -8,6 +8,7 @@ import { Mark, MarkIcon } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
 import { SymbolNumber } from './SymbolNumber';
 import { SymbolsLedger } from './SymbolsLedger';
+import { ROUND, startsRound } from './DealStrokes';
 
 export { DEFAULT_LEDGER_FORMAT, LEDGER_FORMATS, type LedgerFormat } from './ledgerView';
 
@@ -82,7 +83,9 @@ export function Ledger(props: LedgerProps) {
       {rows.map((row) => {
         const input = hands[row.index]!.input;
         const isLast = row.index === state.rows.length - 1;
-        const cls = `${highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row'}${props.bigLast && isLast ? ' ledger__row--big' : ''}`;
+        // Линия после каждого круга (4 сдачи): у строки, над которой круг сменился.
+        const round = !props.onlyLast && (props.newestFirst ? roundEndsAbove(row.index, state.rows.length, !!props.next) : startsRound(row.index));
+        const cls = `${highlightLast && isLast ? 'ledger__row ledger__row--last' : 'ledger__row'}${props.bigLast && isLast ? ' ledger__row--big' : ''}${round ? ' ledger__row--round' : ''}`;
         const dealer = props.dealers?.[row.index];
         const style = props.dealerStyle ?? 'icon';
         // Значок/буква — только в стиле «значком»; фон и стрелка рисуются здесь, не в ячейке.
@@ -125,7 +128,7 @@ export function Ledger(props: LedgerProps) {
           </div>
         );
       })}
-      {!props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} deckSide={deckSide} />}
+      {!props.newestFirst && props.next && <NextRow next={props.next} number={state.rows.length + 1} markStyle={markStyle} numSide={numSide} deckSide={deckSide} round={!props.onlyLast && startsRound(state.rows.length)} />}
       {props.newestFirst && !(props.onlyLast && state.rows.length > 0) && <StartRow state={state} numSide={numSide} />}
     </div>
   );
@@ -142,7 +145,8 @@ function DeckMark({ markStyle }: { markStyle: MarkStyle }) {
 }
 
 /** Строка следующей сдачи: номер и колода на стороне пары, которая сдаёт (без имени). Нажатие — записать сдачу. */
-function NextRow({ next, number, markStyle, numSide, deckSide }: { next: NonNullable<LedgerProps['next']>; number: number; markStyle: MarkStyle; numSide: boolean; deckSide: boolean }) {
+function NextRow({ next, number, markStyle, numSide, deckSide, round = false }: { next: NonNullable<LedgerProps['next']>; number: number; markStyle: MarkStyle; numSide: boolean; deckSide: boolean; round?: boolean }) {
+  const cls = `ledger__row ledger__row--next${round ? ' ledger__row--round' : ''}`;
   const icon = markStyle === 'line' || markStyle === 'fill' || markStyle === 'playful' ? markStyle : 'line';
   const deck = (team: TeamId) =>
     next.dealer === team ? (
@@ -161,14 +165,19 @@ function NextRow({ next, number, markStyle, numSide, deckSide }: { next: NonNull
     </>
   );
   return next.onClick ? (
-    <button className="ledger__row ledger__row--next" data-dealer={next.dealer} aria-label={tr(`Сдача ${number} — записать`)} onClick={next.onClick}>
+    <button className={cls} data-dealer={next.dealer} aria-label={tr(`Сдача ${number} — записать`)} onClick={next.onClick}>
       {cells}
     </button>
   ) : (
-    <div className="ledger__row ledger__row--next" data-dealer={next.dealer}>
+    <div className={cls} data-dealer={next.dealer}>
       {cells}
     </div>
   );
+}
+
+/** Новые сверху: над этой сдачей (она последняя в своём круге) идёт следующий круг — линия у её верхнего края. */
+function roundEndsAbove(index: number, count: number, hasNext: boolean): boolean {
+  return (index + 1) % ROUND === 0 && (index < count - 1 || hasNext);
 }
 
 const hasStart = (state: MatchState) => state.start.A !== 0 || state.start.B !== 0;
@@ -356,6 +365,7 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       const lineMark = isDealer && dealerStyle === 'tint' ? ' paper__line--tint' : isDealer && dealerStyle === 'outline' ? ' paper__line--outline' : '';
       const dealt = isDealer && !lineMark ? ` ${tr('с')}` : '';
       const big = bigLast && last ? ' paper__line--big' : '';
+      const round = !onlyLast && (newestFirst ? roundEndsAbove(row.index, state.rows.length, false) : startsRound(row.index)) ? ' paper__line--round' : '';
       const won = last && state.winner === team ? ' ★' : '';
       const content = (
         <>
@@ -371,14 +381,14 @@ function PaperLedger({ match, state, fontFamily, onRowClick, newestFirst, dealer
       return onRowClick ? (
         <button
           key={row.handId}
-          className={`paper__line${lineMark}${big}`}
+          className={`paper__line${lineMark}${big}${round}`}
           aria-label={tr(`Сдача ${row.index + 1}, исправить`)}
           onClick={() => onRowClick(row)}
         >
           {content}
         </button>
       ) : (
-        <div key={row.handId} className={`paper__line${lineMark}${big}`}>
+        <div key={row.handId} className={`paper__line${lineMark}${big}${round}`}>
           {content}
         </div>
       );

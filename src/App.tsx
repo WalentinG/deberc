@@ -22,6 +22,7 @@ import {
   DealerStyleScreen,
   DisputesScreen,
   HandOrderScreen,
+  DealBarScreen,
   HistoryScreen,
   HomeScreenGuide,
   HowToScreen,
@@ -178,6 +179,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <ScoreHeaderScreen />;
     case 'handOrder':
       return <HandOrderScreen />;
+    case 'dealBar':
+      return <DealBarScreen />;
     case 'changelog':
       return <ChangelogScreen />;
     case 'helpHowTo':

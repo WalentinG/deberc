@@ -13,7 +13,8 @@ import { SeriesChip } from '../components/SeriesBits';
 import { RoundRobinChip } from '../components/RoundRobinBits';
 import { matchRoundRobin } from '../domain/roundRobin';
 import { Ledger } from '../components/Ledger';
-import { ledgerFontFamily, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
+import { ledgerFontFamily, resolveDealBar, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
+import { DealStrokes, roundOf } from '../components/DealStrokes';
 import { activeTheme } from '../themes/themes';
 import { stakeSummary } from '../format';
 import { canRedo, setting, useStore } from '../store';
@@ -42,6 +43,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
   const beginner = useStore((s) => s.matches.length <= LEGEND_MATCHES);
   const showHeader = headerMode !== 'off';
   const collapsed = setting(settings, 'ledgerCollapsed');
+  const dealBar = resolveDealBar(settings);
   useFont(view.font);
   const themeNumFont = activeTheme(useStore((s) => s.themeId)).fonts?.num;
   const go = useStore((s) => s.go);
@@ -232,7 +234,46 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      {(hands.length > 0 || showNextDeal) && (
+      {(hands.length > 0 || showNextDeal) && dealBar === 'strokes' && (
+        // Строка сдач со штрихами: слева — кто сдаёт (развёрнуто — только круг: сдающий виден в строке записки),
+        // справа — штрихи сдач по кругам и «развернуть / свернуть».
+        <div className="deal-bar ledger-bar">
+          {nextDealVisible ? (
+            <button type="button" className="deal-bar__main" onClick={writable ? () => go({ name: 'hand', matchId }) : undefined} disabled={!writable}>
+              <MarkIcon kind="dealer" style="line" size={18} />
+              <span className="deal-bar__text">
+                <span className="deal-bar__title" data-testid="next-deal">
+                  {tr(nextDeal)}
+                </span>
+                <span className="deal-bar__sub">{tr(`круг ${roundOf(hands.length + 1)}`)}</span>
+              </span>
+            </button>
+          ) : (
+            <span className="deal-bar__main">
+              {showNextDeal && (
+                <span className="sr-only" data-testid="next-deal">
+                  {tr(nextDeal)}
+                </span>
+              )}
+              <span className="deal-bar__sub">{tr(`круг ${roundOf(Math.max(1, hands.length + (showNextDeal ? 1 : 0)))}`)}</span>
+            </span>
+          )}
+          {hands.length > 0 && (
+            <button
+              type="button"
+              className="deal-bar__toggle"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? tr(`Все сдачи · ${hands.length}`) : tr('Свернуть')}
+              onClick={() => patchSettings({ ledgerCollapsed: !collapsed })}
+            >
+              <DealStrokes rows={state.rows} withNext={showNextDeal} />
+              <Icon name={collapsed ? 'expand' : 'collapse'} size={14} />
+            </button>
+          )}
+        </div>
+      )}
+
+      {(hands.length > 0 || showNextDeal) && dealBar === 'calm' && (
         <div className="row-flex between ledger-bar">
           {/* Слева — кто сдаёт (жёлтая плашка с колодой, как строка следующей сдачи в записке), справа — история текстом. */}
           {showNextDeal && !nextDealVisible ? (

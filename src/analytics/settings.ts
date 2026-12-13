@@ -3,7 +3,7 @@
 // SETTING_VALUES — по строке на каждую настройку AppSettings со своей логикой чтения (Record по ключам: новая
 // настройка без строки здесь не соберётся — TypeScript напомнит); простые берутся из UNSET_SETTINGS сами. Значение — действующее (с учётом «не задано — …»), а не сырое.
 
-import { resolveLedgerView, resolveScoreHeader } from '../components/ledgerView';
+import { resolveLedgerView, resolveScoreHeader, resolveDealBar } from '../components/ledgerView';
 import { findPreset } from '../domain/rules';
 import { resolveSeriesPrefs } from '../domain/series';
 import type { Rules } from '../domain/types';
@@ -34,6 +34,7 @@ export const SETTING_VALUES: Record<TrackedSettingKey, (s: AppSettings) => PropV
   showNextDealer: (s) => resolveLedgerView(s).nextDealer,
   ledgerAlign: (s) => resolveLedgerView(s).align,
   scoreHeader: (s) => resolveScoreHeader(s),
+  dealBar: (s) => resolveDealBar(s),
   colorScheme: (s) => s.colorScheme ?? 'auto',
   language: (s) => s.language ?? 'auto',
   seriesEnabled: (s) => resolveSeriesPrefs(s).enabled,

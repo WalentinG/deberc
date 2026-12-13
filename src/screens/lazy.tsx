@@ -58,6 +58,7 @@ export const LedgerFontScreen = lazyScreen(() => import('./MarksScreen').then((m
 export const DealerStyleScreen = lazyScreen(() => import('./MarksScreen').then((m) => m.DealerStyleScreen));
 export const ScoreHeaderScreen = lazyScreen(() => import('./MarksScreen').then((m) => m.ScoreHeaderScreen));
 export const HandOrderScreen = lazyScreen(() => import('./MarksScreen').then((m) => m.HandOrderScreen));
+export const DealBarScreen = lazyScreen(() => import('./MarksScreen').then((m) => m.DealBarScreen));
 export const ChangelogScreen = lazyScreen(() => import('./ChangelogScreen').then((m) => m.ChangelogScreen));
 export const HowToScreen = lazyScreen(() => import('./HelpScreens').then((m) => m.HowToScreen));
 export const RulesHelpScreen = lazyScreen(() => import('./HelpScreens').then((m) => m.RulesHelpScreen));

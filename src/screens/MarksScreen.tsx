@@ -24,7 +24,8 @@ import { SegmentedControl } from '../components/SegmentedControl';
 import { DEFAULT_PRESET } from '../domain/rules';
 import { computeMatch, type MatchState } from '../domain/scoring';
 import { ScoreHeader } from '../components/ScoreHeader';
-import { handOrder, HAND_ORDERS, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
+import { DEAL_BARS, handOrder, HAND_ORDERS, resolveDealBar, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
+import { DealStrokes, roundOf } from '../components/DealStrokes';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -369,6 +370,54 @@ export function HandOrderScreen() {
           ))}
         </div>
       </div>
+    </PreviewLayout>
+  );
+}
+
+/** Настройки → Вид записки → Строка сдач. В превью — сама строка: со штрихами сдач или спокойная. */
+export function DealBarScreen() {
+  const view = useLedgerView();
+  const style = useStore((s) => resolveDealBar(s.settings));
+  const patchSettings = useStore((s) => s.patchSettings);
+  return (
+    <PreviewLayout
+      title={tr('Строка сдач')}
+      hint={tr('Строка над запиской: кто сдаёт и история сдач.')}
+      view={view}
+      ledger="none"
+      extra={(match, state) => {
+        const next = tr(`Сдача ${match.hands.length + 1} · сдают ${match.teams[dealers(match.firstDealer, match.hands, match.rules).next].name}`);
+        return style === 'strokes' ? (
+          <div className="deal-bar" data-testid="deal-bar-preview">
+            <span className="deal-bar__main">
+              <MarkIcon kind="dealer" style="line" size={18} />
+              <span className="deal-bar__text">
+                <span className="deal-bar__title">{next}</span>
+                <span className="deal-bar__sub">{tr(`круг ${roundOf(match.hands.length + 1)}`)}</span>
+              </span>
+            </span>
+            <span className="deal-bar__toggle">
+              <DealStrokes rows={state.rows} withNext />
+              <Icon name="expand" size={14} />
+            </span>
+          </div>
+        ) : (
+          <div className="row-flex between" data-testid="deal-bar-preview">
+            <span className="next-deal">
+              <MarkIcon kind="dealer" style="line" size={18} />
+              <span>{next}</span>
+            </span>
+            <span className="ledger-toggle">
+              {tr(`Все сдачи · ${match.hands.length}`)}
+              <Icon name="expand" size={14} />
+            </span>
+          </div>
+        );
+      }}
+    >
+      {DEAL_BARS.map((d) => (
+        <OptionRow key={d.id} title={d.title} description={d.description} selected={d.id === style} onSelect={() => patchSettings({ dealBar: d.id })} />
+      ))}
     </PreviewLayout>
   );
 }

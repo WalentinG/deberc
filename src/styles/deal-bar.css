@@ -1,0 +1,100 @@
+/* Записка: строка сдач со штрихами — кто сдаёт слева, штрихи сдач по кругам и «развернуть» справа, одной мягкой плашкой. */
+.deal-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 52px;
+  padding: 0 6px 0 4px;
+  border-radius: 20px;
+  background: var(--dn-surface);
+}
+.deal-bar__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px 0 10px;
+  border: 0;
+  background: none;
+  color: var(--dn-warning);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.deal-bar__main:disabled {
+  cursor: default;
+}
+.deal-bar__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.deal-bar__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dn-text);
+}
+.deal-bar__sub {
+  font-size: 12px;
+  color: var(--dn-hint);
+}
+.deal-bar__toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--dn-hint);
+  font: inherit;
+  cursor: pointer;
+}
+.deal-strokes {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.deal-strokes__round {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.deal-stroke {
+  width: 5px;
+  border-radius: 3px;
+}
+/* Цвет — кто играл: первая пара — акцентом (как её полоса в счёте), вторая — серым. */
+.deal-stroke--A {
+  background: var(--dn-accent);
+}
+.deal-stroke--B {
+  background: var(--dn-hint);
+}
+.deal-stroke--next {
+  background: var(--dn-warning);
+}
+
+/* Записка: линия после каждого круга (четыре сдачи). */
+.ledger__row--round {
+  border-top: 2px solid color-mix(in srgb, var(--dn-hint) 55%, transparent);
+}
+.paper__line--round {
+  position: relative;
+  margin-top: 8px;
+}
+.paper__line--round::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  border-top: 1.5px solid color-mix(in srgb, var(--dn-text) 40%, transparent);
+}

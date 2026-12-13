@@ -209,6 +209,7 @@ describe('украинский интерфейс: ключевые экраны
     ['шрифт', { name: 'ledgerFont' }],
     ['кто сдавал', { name: 'dealerStyle' }],
     ['порядок сдач', { name: 'handOrder' }],
+    ['строка сдач', { name: 'dealBar' }],
     ['оформление', { name: 'appearance' }],
     ['история (пустая)', { name: 'history' }],
     ['справка: как вести записку', { name: 'helpHowTo' }],

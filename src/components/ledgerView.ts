@@ -96,6 +96,16 @@ export const DEALER_STYLES: { id: DealerStyle; title: string; description: strin
   { id: 'deck', title: 'Картами у номера', description: 'Значок карт у номера сдачи — с той стороны, где сдававшие: слева у «Мы» или справа у «Вы». Тот же значок — в строке следующей сдачи.' },
 ];
 
+/** Строка над запиской (кто сдаёт и «Все сдачи»): со штрихами сдач или спокойная, текстом. */
+export type DealBarStyle = 'strokes' | 'calm';
+export const DEAL_BARS: { id: DealBarStyle; title: string; description: string }[] = [
+  { id: 'strokes', title: 'Со штрихами', description: 'Штрих на каждую сдачу, по четыре — круг. Выше — крупнее сдача, цвет — кто играл.' },
+  { id: 'calm', title: 'Спокойная', description: 'Плашка «кто сдаёт» и «Все сдачи · N» текстом, без штрихов.' },
+];
+export const DEFAULT_DEAL_BAR: DealBarStyle = 'strokes';
+export const resolveDealBar = (s: { dealBar?: DealBarStyle | string }): DealBarStyle =>
+  DEAL_BARS.some((d) => d.id === s.dealBar) ? (s.dealBar as DealBarStyle) : DEFAULT_DEAL_BAR;
+
 export type LedgerFontId = 'system' | 'manrope' | 'rubik' | 'oswald' | 'mono' | 'neucha' | 'caveat';
 export const DEFAULT_LEDGER_FONT: LedgerFontId = 'system';
 
