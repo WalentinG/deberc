@@ -132,7 +132,7 @@ describe('списки настроек вида записки', () => {
     expect(FORMATS).toContain(DEFAULT_LEDGER_FORMAT);
     expect(FONTS).toContain(DEFAULT_LEDGER_FONT);
     expect(FONTS).toContain(PAPER_FONT);
-    expect(LEDGER_FORMATS[0]!.id).toBe(DEFAULT_LEDGER_FORMAT);
+    expect(resolveLedgerView({}).format).toBe(DEFAULT_LEDGER_FORMAT);
   });
 
   it('у каждого шрифта есть группа, шрифты одной группы стоят подряд', () => {

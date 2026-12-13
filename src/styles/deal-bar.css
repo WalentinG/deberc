@@ -40,10 +40,6 @@
   font-weight: 600;
   color: var(--dn-text);
 }
-.deal-bar__sub {
-  font-size: 12px;
-  color: var(--dn-hint);
-}
 .deal-bar__toggle {
   margin-left: auto;
   display: inline-flex;
@@ -97,4 +93,69 @@
   right: 0;
   top: -5px;
   border-top: 1.5px solid color-mix(in srgb, var(--dn-text) 40%, transparent);
+}
+
+/* Формат «По кругам»: список сдач по кругам — номер, кто сдавал, прибавка каждой пары. */
+.rounds {
+  padding: 4px 14px 8px;
+}
+.rounds__round + .rounds__round {
+  margin-top: 6px;
+  border-top: 1px solid var(--dn-separator);
+}
+.rounds__title {
+  padding: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dn-hint);
+}
+.rounds__row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 17px;
+  text-align: left;
+}
+.rounds__no {
+  color: var(--dn-hint);
+}
+.rounds__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rounds__pts {
+  min-width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Следующая сдача — золотом, без подложки (в списке она просто первая строка круга). */
+.rounds__row--next {
+  background: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rounds__row--next .rounds__no,
+.rounds__row--next .rounds__who {
+  color: var(--dn-warning);
+}
+.rounds__row--next .rounds__pts {
+  color: var(--dn-hint);
+  font-weight: 400;
+}
+
+/* Развёрнуто: слева в строке сдач — тихая подпись «Все сдачи · N». */
+.deal-bar__note {
+  font-size: 13px;
+  color: var(--dn-hint);
 }

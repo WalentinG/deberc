@@ -14,7 +14,7 @@ import { RoundRobinChip } from '../components/RoundRobinBits';
 import { matchRoundRobin } from '../domain/roundRobin';
 import { Ledger } from '../components/Ledger';
 import { ledgerFontFamily, resolveDealBar, resolveLedgerView, resolveScoreHeader, useFont } from '../components/ledgerView';
-import { DealStrokes, roundOf } from '../components/DealStrokes';
+import { DealStrokes } from '../components/DealStrokes';
 import { activeTheme } from '../themes/themes';
 import { stakeSummary } from '../format';
 import { canRedo, setting, useStore } from '../store';
@@ -115,7 +115,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
 
   // Под заголовком — только итог (окончена / победа). Кто сдаёт — жёлтой плашкой у истории сдач.
   const subtitle = finished ? 'партия окончена' : state.winner ? `победа «${teams[state.winner].name}»` : undefined;
-  const nextDeal = dealerPlayer ? `Сдача ${hands.length + 1} · сдаёт ${dealerPlayer}` : `Сдача ${hands.length + 1} · сдают ${dealer}`;
+  const nextDeal = dealerPlayer ? `Сдача ${hands.length + 1} · сдает ${dealerPlayer}` : `Сдача ${hands.length + 1} · сдают ${dealer}`;
   // Плашка «кто сдаёт» — пока партия идёт; видна только при свёрнутой истории (или если строки следующей сдачи
   // в записке нет). Развёрнуто — та же строка в записке с колодой, плашка остаётся только для чтения с экрана.
   const showNextDeal = !finished && !state.winner;
@@ -235,7 +235,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
       )}
 
       {(hands.length > 0 || showNextDeal) && dealBar === 'strokes' && (
-        // Строка сдач со штрихами: слева — кто сдаёт (развёрнуто — только круг: сдающий виден в строке записки),
+        // Строка сдач со штрихами: слева — кто сдаёт (развёрнуто — пусто: сдающий виден в строке записки),
         // справа — штрихи сдач по кругам и «развернуть / свернуть».
         <div className="deal-bar ledger-bar">
           {nextDealVisible ? (
@@ -245,7 +245,6 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
                 <span className="deal-bar__title" data-testid="next-deal">
                   {tr(nextDeal)}
                 </span>
-                <span className="deal-bar__sub">{tr(`круг ${roundOf(hands.length + 1)}`)}</span>
               </span>
             </button>
           ) : (
@@ -255,7 +254,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
                   {tr(nextDeal)}
                 </span>
               )}
-              <span className="deal-bar__sub">{tr(`круг ${roundOf(Math.max(1, hands.length + (showNextDeal ? 1 : 0)))}`)}</span>
+              {hands.length > 0 && <span className="deal-bar__note" aria-hidden="true">{tr(`Все сдачи · ${hands.length}`)}</span>}
             </span>
           )}
           {hands.length > 0 && (
@@ -323,6 +322,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         align={view.align}
         dealers={view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
         dealerStyle={view.dealerStyle}
+        dealerNames={who.players?.perHand ?? who.perHand.map((t) => teams[t].name)}
         onRowClick={finished || !writable ? undefined : (row) => go({ name: 'hand', matchId, handId: row.handId })}
         // «Кто сдаёт следующим» (настройка, по умолчанию выкл.): партия идёт — внизу строка следующей сдачи
         // с колодой у пары, которая сдаёт (как на бумаге).

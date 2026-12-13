@@ -14,7 +14,7 @@ describe('записка: строка сдач', () => {
     const matchId = seedMatch({ hands: five() });
     const user = renderApp({ name: 'scoresheet', matchId });
     expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 6 · сдают Вы');
-    expect(screen.getByText('круг 2')).toBeTruthy();
+    expect(screen.queryByText(/круг/i)).toBeNull();
     expect(strokes()).toBe(6);
     expect(document.querySelectorAll('.deal-strokes__round')).toHaveLength(2);
     await user.click(button('Все сдачи · 5'));

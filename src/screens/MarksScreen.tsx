@@ -25,7 +25,7 @@ import { DEFAULT_PRESET } from '../domain/rules';
 import { computeMatch, type MatchState } from '../domain/scoring';
 import { ScoreHeader } from '../components/ScoreHeader';
 import { DEAL_BARS, handOrder, HAND_ORDERS, resolveDealBar, resolveScoreHeader, SCORE_HEADERS, type HandOrder } from '../components/ledgerView';
-import { DealStrokes, roundOf } from '../components/DealStrokes';
+import { DealStrokes } from '../components/DealStrokes';
 import type { HandInput, Match } from '../domain/types';
 import { useStore } from '../store';
 import { haptic } from '../telegram';
@@ -105,6 +105,7 @@ function PreviewLayout(props: {
             align={props.view.align}
             dealers={props.view.dealerStyle !== 'off' ? dealers(match.firstDealer, match.hands, match.rules).perHand : undefined}
             dealerStyle={props.view.dealerStyle}
+            dealerNames={dealers(match.firstDealer, match.hands, match.rules).perHand.map((t) => match.teams[t].name)}
             highlightLast={props.highlightNew ?? false}
             next={props.view.nextDealer ? { dealer: dealers(match.firstDealer, match.hands, match.rules).next } : undefined}
           />
@@ -393,7 +394,6 @@ export function DealBarScreen() {
               <MarkIcon kind="dealer" style="line" size={18} />
               <span className="deal-bar__text">
                 <span className="deal-bar__title">{next}</span>
-                <span className="deal-bar__sub">{tr(`круг ${roundOf(match.hands.length + 1)}`)}</span>
               </span>
             </span>
             <span className="deal-bar__toggle">

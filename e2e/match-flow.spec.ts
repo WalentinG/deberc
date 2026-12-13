@@ -617,10 +617,10 @@ test.describe('удаление партии', () => {
       await expect(app.page.getByRole('button', { name: 'Валик: сдаёт первым' })).toHaveClass(/seating__seat--bottom/);
       await app.newMatch.firstDealerPlayer('Костя');
     });
-    await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 1 · сдаёт Костя');
+    await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 1 · сдает Костя');
     await app.playHand('Костя·Саша', 100);
     // По часовой от Кости: Валик, Костя, Петя, Саша → следующим сдаёт Петя.
-    await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 2 · сдаёт Петя');
+    await expect(app.page.getByTestId('next-deal')).toHaveText('Сдача 2 · сдает Петя');
   });
 
   test('законченная партия удаляется из истории: партия → записка → ⋯ → «Удалить партию»', async ({ app }) => {

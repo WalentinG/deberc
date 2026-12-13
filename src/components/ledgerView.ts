@@ -6,13 +6,14 @@ import { DEFAULT_MARK_STYLE, type MarkStyle, HIDEABLE_MARKS, type HideableMark }
 
 /**
  * Формат записки:
+ * - rounds  — список по кругам: номер, кто сдавал, прибавка каждой пары (итогов нет — они в счёте вверху);
  * - stacked — прибавка мелко (+182), под ней крупно итог (по умолчанию);
  * - side    — итог крупно, рядом мелко прибавка — одна строка на сдачу;
  * - classic — крупно очки за сдачу, мелко итог «= 182»;
  * - paper   — как на бумаге: столбики итогов, старые зачёркнуты;
  * - symbols — символами: палка 20, круг 50, перечёркнутый круг 100.
  */
-export type LedgerFormat = 'stacked' | 'side' | 'classic' | 'paper' | 'symbols';
+export type LedgerFormat = 'rounds' | 'stacked' | 'side' | 'classic' | 'paper' | 'symbols';
 export const DEFAULT_LEDGER_FORMAT: LedgerFormat = 'stacked';
 
 export interface LedgerFormatInfo {
@@ -21,11 +22,17 @@ export interface LedgerFormatInfo {
   description: string;
   /** «Бумажный» формат: значки и шрифт не настраиваются. */
   paper?: boolean;
-  /** Не строки сдач, а растущая строка знаков у каждой пары (как на бумаге). Порядок сдач, «кто сдавал» и расположение не действуют. */
+  /** Свой вид, не общие строки записки («Символами» — строка знаков у пары, «По кругам» — список): «кто сдавал», расположение и значки не действуют. */
   strip?: boolean;
 }
 
 export const LEDGER_FORMATS: LedgerFormatInfo[] = [
+  {
+    id: 'rounds',
+    title: 'По кругам',
+    description: 'Список сдач по кругам: кто сдавал и сколько записала каждая пара. Итог — в счёте вверху.',
+    strip: true,
+  },
   { id: 'stacked', title: 'Прибавка над итогом', description: 'Сверху мелко «+182», под ней крупно счёт.' },
   { id: 'side', title: 'Итог и прибавка рядом', description: 'Крупно счёт, рядом мелко «+182». Одна строка на сдачу.' },
   { id: 'classic', title: 'Очки за сдачу', description: 'Крупно — сколько записали за сдачу, мелко итог «= 182».' },
@@ -189,7 +196,7 @@ export interface LedgerView {
 
 /** Итоговый вид записки с учётом правил бумажных форматов и старых значений (например, «inline»). */
 export function resolveLedgerView(s: LedgerViewSettings): LedgerView {
-  const info = LEDGER_FORMATS.find((f) => f.id === s.ledgerFormat) ?? LEDGER_FORMATS[0]!;
+  const info = LEDGER_FORMATS.find((f) => f.id === s.ledgerFormat) ?? LEDGER_FORMATS.find((f) => f.id === DEFAULT_LEDGER_FORMAT)!;
   const paper = info.paper === true;
   const fontId = paper ? PAPER_FONT : (s.ledgerFont ?? DEFAULT_LEDGER_FONT);
   return {

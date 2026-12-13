@@ -8,6 +8,7 @@ import { Mark, MarkIcon } from './marks/Mark';
 import type { MarkKind, MarkStyle } from './marks/icons';
 import { SymbolNumber } from './SymbolNumber';
 import { SymbolsLedger } from './SymbolsLedger';
+import { RoundsLedger } from './RoundsLedger';
 import { ROUND, startsRound } from './DealStrokes';
 
 export { DEFAULT_LEDGER_FORMAT, LEDGER_FORMATS, type LedgerFormat } from './ledgerView';
@@ -27,6 +28,8 @@ interface LedgerProps {
   newestFirst?: boolean;
   /** Кто сдавал каждую сдачу (domain/match.ts dealers().perHand) — если показываем. */
   dealers?: readonly TeamId[];
+  /** Имена сдававших по сдачам (игрок или пара) — для формата «По кругам». */
+  dealerNames?: readonly string[];
   /** Расположение цифр: слева, зеркально, по центру. */
   align?: LedgerAlign;
   /** Как показывать сдающего (если dealers заданы). */
@@ -56,6 +59,9 @@ export function Ledger(props: LedgerProps) {
 
   if (state.rows.length > 0 && format === 'paper') {
     return <PaperLedger {...props} />;
+  }
+  if (format === 'rounds') {
+    return <RoundsLedger match={match} state={state} fontFamily={fontFamily} newestFirst={props.newestFirst} dealerNames={props.dealerNames} onlyLast={props.onlyLast} onRowClick={onRowClick} next={props.next} />;
   }
   // «Символами» — как на бумаге: у пары одна растущая строка знаков, а не строки сдач.
   if (format === 'symbols') {

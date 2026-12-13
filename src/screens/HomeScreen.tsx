@@ -175,7 +175,7 @@ function CurrentMatchCard({
           <span className="live-dot" aria-hidden="true" />
           {state.winner
             ? tr(`Победа «${teams[state.winner].name}» — осталось завершить партию`)
-            : `${tr('Идёт')} · ${tr(dealerPlayer ? `сдача ${match.hands.length + 1} · сдаёт ${dealerPlayer}` : `сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
+            : `${tr('Идёт')} · ${tr(dealerPlayer ? `сдача ${match.hands.length + 1} · сдает ${dealerPlayer}` : `сдача ${match.hands.length + 1} · сдают ${dealer}`)}`}
         </span>
         {others.length > 0 && <SharedAvatars matchId={match.id} />}
         <ActionBar actions={actions} title={`${teams.A.name} — ${teams.B.name}`} />

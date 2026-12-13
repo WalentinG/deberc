@@ -265,7 +265,7 @@ describe('Новая партия', () => {
       seating: { dealer: 2 },
     });
     // В записке — кто сдаёт по имени.
-    expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 1 · сдаёт Костя');
+    expect(screen.getByTestId('next-deal').textContent).toBe('Сдача 1 · сдает Костя');
   });
 
   it('имена запоминаются: нажали на поле — выпал список из прошлых партий; выбранного второй раз не предлагают', async () => {
