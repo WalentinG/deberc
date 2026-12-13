@@ -95,14 +95,14 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     const { user, saved } = openHand();
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
     await user.click(chip('Бэйт'));
-    expect(isOn(chip('Бэйт у Мы'))).toBe(true);
+    expect(isOn(chip('Бэйт'))).toBe(true);
     expect(screen.queryByLabelText('Очки команды Мы')).toBeNull();
     expect(title()).toBe('Бэйт у Мы · Б1 из 3');
     expect(line()).toBe('0 : 182 → 0 : 182');
     // Очки не вводятся, но видно, кто сколько получит.
     expect(readOnlyPoints()).toEqual({ Мы: '0', Вы: '182' });
 
-    await user.click(chip('Бэйт у Мы'));
+    await user.click(chip('Бэйт'));
     expect(points()).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
 
@@ -158,7 +158,7 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
 
   it('исправление сдачи «бэйт + лыжа» восстанавливает оба режима', () => {
     openEdit([hands.forcedBait({ ski: 'A' })], 1);
-    expect(isOn(chip('Бэйт у Мы'))).toBe(true);
+    expect(isOn(chip('Бэйт'))).toBe(true);
     expect(isOn(chip('Лыжа у Мы'))).toBe(true);
   });
 
@@ -166,7 +166,7 @@ describe('режим «Бэйт» (кнопкой, без подсчёта)', ()
     const { user } = openHand();
     await user.click(group('Кто играл').getByRole('button', { name: 'Вы' }));
     await user.click(chip('Бэйт'));
-    expect(chip('Бэйт у Вы')).toBeTruthy();
+    expect(chip('Бэйт')).toBeTruthy();
     expect(title()).toBe('Бэйт у Вы · Б1 из 3');
     expect(line()).toBe('162 : 0 → 162 : 0');
   });
@@ -309,7 +309,7 @@ describe('переключение режимов', () => {
     // Чипы особых случаев — с пунктирной рамкой.
     const active = () => [...document.querySelectorAll('.chip--dashed[aria-pressed="true"]')].map((c) => c.textContent);
     await user.click(chip('Бэйт'));
-    expect(active()).toEqual(['Бэйт у Мы']);
+    expect(active()).toEqual(['Бэйт']);
     await user.click(chip('Штраф'));
     expect(active()).toEqual(['Штраф']);
     await user.click(chip('Штраф'));

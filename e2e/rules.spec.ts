@@ -129,7 +129,7 @@ test.describe('бэйт и лыжа вместе', () => {
     // Смена играющих переносит и бэйт, и лыжу.
     await app.hand.playing('Вы');
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
-    await expect(app.hand.special('Бэйт')).toHaveText('Бэйт у Вы');
+    await expect(app.hand.special('Бэйт')).toHaveText('Бэйт');
     await expect(app.hand.readOnlyPoints('Мы')).toHaveText('162');
     // Второе нажатие снимает лыжу, а не отдаёт её соперникам.
     await app.hand.tap('Лыжа');

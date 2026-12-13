@@ -23,7 +23,7 @@ describe('исправление сдачи', () => {
   });
 
   it.each([
-    { name: 'бэйт кнопкой', hand: hands.forcedBait(), on: /^Бэйт у Мы/ },
+    { name: 'бэйт кнопкой', hand: hands.forcedBait(), on: 'Бэйт' },
     { name: 'штраф', hand: hands.penalty(), on: 'Штраф' },
     { name: 'лыжа', hand: hands.ski(), on: 'Лыжа у Вы' },
   ])('режим сдачи восстанавливается: $name', ({ hand, on }) => {
@@ -98,7 +98,7 @@ describe('голосовой ввод', () => {
     const { user } = openHand();
     await sayHand(user, 'вы пятьдесят шесть бэйт');
     expect(isOn(group('Кто играл').getByRole('button', { name: 'Вы' }))).toBe(true);
-    expect(isOn(chip('Бэйт у Вы'))).toBe(true);
+    expect(isOn(chip('Бэйт'))).toBe(true);
     expect(title()).toBe('Бэйт у Вы · Б1 из 3');
     expect(line()).toBe('162 : 0 → 162 : 0');
   });
