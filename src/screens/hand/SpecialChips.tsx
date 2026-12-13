@@ -5,9 +5,8 @@ import { tr } from '../../i18n';
 import { markIcon } from './markIcon';
 import type { HandFormApi } from './useHandForm';
 
-/** Особые случаи: «Бэйт» без подсчёта, «Лыжа», «Штраф». */
-export function SpecialChips({ match, f, icons }: { match: Match; f: HandFormApi; icons: IconStyle | null }) {
-  const { teams } = match;
+/** Особые случаи: «Бэйт» без подсчёта, «Лыжа», «Штраф». У кого лыжа и штраф — видно значком на карточке пары вверху. */
+export function SpecialChips({ f, icons }: { match: Match; f: HandFormApi; icons: IconStyle | null }) {
   const { mode } = f.form;
   return (
     <div className="row-flex wrap" style={{ gap: 8 }}>
@@ -15,9 +14,9 @@ export function SpecialChips({ match, f, icons }: { match: Match; f: HandFormApi
         {tr('Бэйт')}
       </Chip>
       <Chip dashed on={f.activeSki !== null} disabled={f.redealOnly} icon={markIcon(icons, 'ski')} onClick={f.cycleSki}>
-        {f.activeSki === null ? tr('Лыжа') : tr(`Лыжа у ${teams[f.activeSki].name}`)}
+        {tr('Лыжа')}
       </Chip>
-      <Chip dashed danger on={mode === 'penalty'} icon={markIcon(icons, 'penalty')} onClick={() => f.toggleMode('penalty')}>
+      <Chip dashed danger on={mode === 'penalty'} icon={markIcon(icons, 'penalty')} onClick={f.cyclePenalty}>
         {tr('Штраф')}
       </Chip>
     </div>

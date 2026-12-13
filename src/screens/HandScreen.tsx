@@ -106,10 +106,10 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
       />
 
       {voiceInput && <VoiceInput onApply={f.applyVoice} />}
-      <HandTop match={match} f={f} />
+      <HandTop match={match} f={f} icons={icons} />
       {gameInput ? <GamePicker games={gameOptions(match.rules)} game={game} onChange={f.chooseGame} /> : <WordBoard match={match} f={f} icons={icons} />}
       <SpecialChips match={match} f={f} icons={icons} />
-      {mode === 'penalty' && <PenaltyPanel match={match} f={f} />}
+      {mode === 'penalty' && <PenaltyPanel f={f} />}
       <PointsEntry match={match} f={f} />
 
       {/* Вся информация — ошибки, предупреждения, «понял» голосом, что запишется — в одном окне результата (со своей клавиатурой — под ней).

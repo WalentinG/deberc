@@ -1,4 +1,6 @@
+import { MarkInk } from '../../components/ComboChip';
 import { OutcomeChip, hasOutcomeChip } from '../../components/HandScore';
+import type { IconStyle } from '../../components/marks/icons';
 import { BaitDots, ProgressBar } from '../../components/ScoreHeader';
 import { wordPoints } from '../../domain/combos';
 import { shortTeamName } from '../../domain/roundRobin';
@@ -10,11 +12,13 @@ import type { HandFormApi } from './useHandForm';
 
 /**
  * Вверху — счёт партии двумя карточками (как на главной): нажатие — кто играл (обводка). Пока сдача не введена —
- * счёт сейчас, ввели — каким станет; у имени играющих — синяя плашка «играли», после ввода — плашка итога. Под счётом — «за слово +N» (номером игры — «ещё N»).
+ * счёт сейчас, ввели — каким станет; у имени играющих — синяя плашка «играли», после ввода — плашка итога; рядом — значки лыжи и штрафа у той пары, кому они записаны. Под счётом — «за слово +N» (номером игры — «ещё N»).
  */
-export function HandTop({ match, f }: { match: Match; f: HandFormApi }) {
+export function HandTop({ match, f, icons }: { match: Match; f: HandFormApi; icons: IconStyle | null }) {
   const { teams, rules } = match;
-  const { playing } = f.form;
+  const { playing, mode, penaltyTeam } = f.form;
+  // Значки лыжи и штрафа у пары — всегда значком (места на слово нет), даже когда пометки в записке словами.
+  const markStyle: IconStyle = icons ?? 'playful';
   const state = f.shownScore;
   const lead = state.totals.A === state.totals.B ? null : state.totals.A > state.totals.B ? 'A' : 'B';
   const needed = pointsNeeded(state, rules.target);
@@ -41,10 +45,21 @@ export function HandTop({ match, f }: { match: Match; f: HandFormApi }) {
           >
             <span className="hand-top__head">
               <span className="hand-top__name">{shortTeamName(teams[t], players)}</span>
-              {f.row && f.row.playing === t && hasOutcomeChip(f.row.result.outcome) ? (
+              {f.row && f.row.playing === t && f.row.result.outcome !== 'penalty' && hasOutcomeChip(f.row.result.outcome) ? (
                 <OutcomeChip kind={f.row.result.outcome} />
               ) : (
-                playing === t && <span className="outcome-chip outcome-chip--playing">{tr('играли')}</span>
+                // Только штраф (сдача не пишется) — никто не играл, плашки нет.
+                playing === t && !f.redealOnly && <span className="outcome-chip outcome-chip--playing">{tr('играли')}</span>
+              )}
+              {f.activeSki === t && (
+                <span className="hand-top__mark hand-top__mark--ski" role="img" aria-label={tr('лыжа')}>
+                  <MarkInk kind="ski" style={markStyle} size={15} />
+                </span>
+              )}
+              {mode === 'penalty' && penaltyTeam === t && (
+                <span className="hand-top__mark hand-top__mark--penalty" role="img" aria-label={tr('штраф')}>
+                  <MarkInk kind="penalty" style={markStyle} size={15} />
+                </span>
               )}
               <BaitDots count={state.baits[t]} penaltyFrom={rules.baitPenaltyFrom} />
             </span>

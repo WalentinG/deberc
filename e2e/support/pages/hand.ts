@@ -47,7 +47,7 @@ export class HandPage {
   async bella(team: string) {
     await this.word(team).getByRole('button', { name: L('Белла 20') }).click();
   }
-  /** Чип особого случая — по началу названия («Лыжа у Мы» тоже «Лыжа»). */
+  /** Чип особого случая — по началу названия. */
   special(name: Special): Locator {
     return this.page.locator('.chip--dashed').filter({ hasText: startsWith(name) });
   }
@@ -79,8 +79,14 @@ export class HandPage {
     const field = this.page.getByLabel(L(`Вводить очки команды ${L(team)}`), { exact: true });
     if (await field.count()) await field.click();
   }
+  /** Значок лыжи или штрафа на карточке пары вверху — у кого они записаны. */
+  mark(team: string, kind: 'ski' | 'penalty'): Locator {
+    return this.playingButton(team).locator(`.hand-top__mark--${kind}`);
+  }
+  /** Штраф этой паре («Штраф» уже включён): он сначала у игравших, ещё нажатие — у их соперников. */
   async penaltyTo(team: string) {
-    await this.group('Кому штраф').getByRole('button', { name: L(`Штраф ${L(team)}`) }).click();
+    if ((await this.mark(team, 'penalty').count()) === 0) await this.special('Штраф').click();
+    await expect(this.mark(team, 'penalty')).toBeVisible();
   }
   /** Тумблер в панели штрафа (оба по умолчанию выключены). */
   penaltyToggle(name: 'Записать сдачу' | 'Пересдаёт тот же'): Locator {
@@ -138,7 +144,7 @@ export class HandPage {
   }
   /** Окно «Лыжа у «…»?»: «Да, лыжа» или «Нет, записать так». */
   get skiQuestion(): Locator {
-    return this.page.getByRole('alertdialog').filter({ hasText: startsWith('Лыжа у «') });
+    return this.page.getByRole('alertdialog').filter({ hasText: startsWith('Лыжа') });
   }
   async answerSki(answer: SkiAnswer) {
     await this.skiQuestion.getByRole('button', { name: L(answer), exact: true }).click();

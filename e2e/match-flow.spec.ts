@@ -55,7 +55,7 @@ test.describe('партия от начала до конца', () => {
     await test.step('«Лыжа» у Вы: Мы берут всё, Вы −100', async () => {
       await app.sheet.addHand();
       await app.hand.tap('Лыжа', 2);
-      await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
+      await expect(app.hand.mark('Вы', 'ski')).toBeVisible();
       await expect(app.hand.resultLine).toContainText(' · Вы −100');
       await app.hand.save();
       await app.sheet.expectScore(344, 244);

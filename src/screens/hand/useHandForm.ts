@@ -97,6 +97,13 @@ export function useHandForm(match: Match, handId: string | undefined) {
     patch({ mode: mode === m ? 'normal' : m });
     setHint('');
   };
+  /** «Штраф»: первое нажатие — игравшим, второе — их соперникам, третье — снять. */
+  const cyclePenalty = () => {
+    if (mode !== 'penalty') patch({ mode: 'penalty', penaltyTeam: playing });
+    else if (form.penaltyTeam === playing) patch({ penaltyTeam: other(playing) });
+    else patch({ mode: 'normal' });
+    setHint('');
+  };
   /** Изменили «за слово» — уже введённый итог сдвигаем на разницу (очки в картах те же). */
   const changeWord = (raw: Word) => {
     // У пары с лыжей (ни одной взятки) беллы быть не может: отметили лыжу — белла этой пары снимается.
@@ -289,6 +296,7 @@ export function useHandForm(match: Match, handId: string | undefined) {
     removeCombo,
     toggleBella,
     cycleSki,
+    cyclePenalty,
     chooseGame,
     typeDigits,
     focusOther,

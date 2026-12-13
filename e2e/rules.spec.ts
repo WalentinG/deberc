@@ -124,11 +124,11 @@ test.describe('бэйт и лыжа вместе', () => {
     await expect(app.hand.readOnlyPoints('Вы')).toHaveText('162');
 
     await app.hand.tap('Лыжа');
-    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Мы');
+    await expect(app.hand.mark('Мы', 'ski')).toBeVisible();
     await expect(app.hand.resultLine).toContainText(' · Мы −100');
     // Смена играющих переносит и бэйт, и лыжу.
     await app.hand.playing('Вы');
-    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
+    await expect(app.hand.mark('Вы', 'ski')).toBeVisible();
     await expect(app.hand.special('Бэйт')).toHaveText('Бэйт');
     await expect(app.hand.readOnlyPoints('Мы')).toHaveText('162');
     // Второе нажатие снимает лыжу, а не отдаёт её соперникам.
@@ -148,7 +148,7 @@ test.describe('бэйт и лыжа вместе', () => {
     await app.startMatch();
     await app.sheet.addHand();
     await app.hand.tap('Лыжа', 2);
-    await expect(app.hand.special('Лыжа')).toHaveText('Лыжа у Вы');
+    await expect(app.hand.mark('Вы', 'ski')).toBeVisible();
     await app.hand.tap('Штраф');
     await expect(app.hand.special('Лыжа')).toBeDisabled();
     await expect(app.hand.special('Лыжа')).toHaveText('Лыжа');
@@ -216,6 +216,7 @@ test.describe('штрафы из правил', () => {
 
     await app.sheet.addHand();
     await app.hand.tap('Штраф');
+    await app.hand.penaltyTo('Мы');
     await expect(app.hand.result).toContainText('Штраф Мы −200');
     await app.hand.save();
     await app.sheet.expectScore(-188, 274);

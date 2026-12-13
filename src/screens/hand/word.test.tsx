@@ -145,8 +145,8 @@ describe('авто-пересчёт введённых очков при изм�
     await user.type(points(), '120');
     // Лыжа по кругу: у Мы → у Вы → нет.
     await user.click(chip('Лыжа'));
-    await user.click(chip('Лыжа у Мы'));
-    await user.click(chip('Лыжа у Вы'));
+    await user.click(chip('Лыжа'));
+    await user.click(chip('Лыжа'));
     expect(points().value).toBe('120');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ cardsA: 100, ski: null, combos: { A: ['terz'], B: [] } });
@@ -156,9 +156,9 @@ describe('авто-пересчёт введённых очков при изм�
     const { user, saved } = openHand();
     await user.type(points(), '100');
     await user.click(chip('Лыжа'));
-    await user.click(chip('Лыжа у Мы')); // лыжа у Вы, очки скрыты
+    await user.click(chip('Лыжа')); // лыжа у Вы, очки скрыты
     await user.click(word('Мы').getByRole('button', { name: 'Терц 20' }));
-    await user.click(chip('Лыжа у Вы'));
+    await user.click(chip('Лыжа'));
     expect(points().value).toBe('120');
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ cardsA: 100 });
@@ -270,7 +270,7 @@ describe('«За слово — номером игры» (настройка)',
     await user.click(button('Вы'));
     await user.click(screen.getByRole('group', { name: 'Игра' }).querySelector('button:nth-child(5)')!);
     await user.click(button('Лыжа'));
-    await user.click(button('Лыжа у Мы'));
+    await user.click(button('Лыжа'));
     await user.click(saveButton());
     expect(saved()[0]).toMatchObject({ playing: 'B', ski: 'B', combos: { A: ['fifty', 'terz'], B: [] }, wordGame: true });
   });

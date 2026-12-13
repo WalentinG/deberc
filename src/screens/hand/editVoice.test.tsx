@@ -25,7 +25,7 @@ describe('исправление сдачи', () => {
   it.each([
     { name: 'бэйт кнопкой', hand: hands.forcedBait(), on: 'Бэйт' },
     { name: 'штраф', hand: hands.penalty(), on: 'Штраф' },
-    { name: 'лыжа', hand: hands.ski(), on: 'Лыжа у Вы' },
+    { name: 'лыжа', hand: hands.ski(), on: 'Лыжа' },
   ])('режим сдачи восстанавливается: $name', ({ hand, on }) => {
     openEdit([hand], 1);
     expect(isOn(chip(on))).toBe(true);

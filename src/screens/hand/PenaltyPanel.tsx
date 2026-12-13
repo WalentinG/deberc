@@ -1,23 +1,13 @@
 import { Stepper, Toggle } from '../../components/Controls';
 import { Row } from '../../components/List';
-import { SegmentedControl } from '../../components/SegmentedControl';
-import type { Match, TeamId } from '../../domain/types';
 import { tr } from '../../i18n';
-import { TEAMS } from './handForm';
 import type { HandFormApi } from './useHandForm';
 
-/** Панель штрафа: кому, сколько, писать ли сдачу, пересдаёт ли тот же. */
-export function PenaltyPanel({ match, f }: { match: Match; f: HandFormApi }) {
-  const { teams } = match;
-  const { penaltyTeam, penaltyPoints, penaltyWithScore, penaltyRedeal } = f.form;
+/** Панель штрафа (кому — нажатиями на «Штраф», значок на карточке пары): сколько, писать ли сдачу, пересдаёт ли тот же. */
+export function PenaltyPanel({ f }: { f: HandFormApi }) {
+  const { penaltyPoints, penaltyWithScore, penaltyRedeal } = f.form;
   return (
     <div className="card panel">
-      <SegmentedControl<TeamId>
-        label={tr('Кому штраф')}
-        value={penaltyTeam}
-        options={TEAMS.map((t) => ({ value: t, label: tr(`Штраф ${teams[t].name}`) }))}
-        onChange={(team) => f.patch({ penaltyTeam: team })}
-      />
       <div className="row-flex" style={{ justifyContent: 'space-between' }}>
         <span>{tr('Сколько')}</span>
         <Stepper

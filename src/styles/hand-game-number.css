@@ -232,6 +232,12 @@
 .hand-top__head .bait-dots {
   margin-left: auto;
 }
+/* Значки лыжи и штрафа у пары — рядом с плашкой итога. */
+.hand-top__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
 .hand-top__name {
   overflow: hidden;
   font-size: 15px;
