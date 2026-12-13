@@ -109,7 +109,7 @@ test.describe('матрица: ввод сдачи — правила × сво�
       await expect(app.page.locator('.panel .toggle')).toHaveCount(2);
       await expectFitsWidth(app.page);
       await shot(app.page, testInfo, 'hand', `${c.file}_keypad-${+showKeypad}_penalty`);
-      await app.hand.tap('Штраф');
+      await app.hand.tap('Штраф', 2); // игравшим → соперникам → снят
 
       // Обычная сдача записывается при любом сочетании; «Вы» сыграли и забирают свой висяк из образца.
       await app.hand.playing('Вы');
