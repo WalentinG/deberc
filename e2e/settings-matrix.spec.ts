@@ -388,7 +388,7 @@ test.describe('матрица: язык × формат записки × зна
 
       await app.hand.tap('Бэйт');
       await app.hand.tap('Лыжа');
-      await expect(app.hand.result).toContainText(app.t(`Бэйт у ${names.A}`));
+      await expect(app.hand.result).toContainText(`${app.t('Бэйт у')} ${names.A}`);
       await check('bait-ski');
       await app.hand.tap('Лыжа');
 

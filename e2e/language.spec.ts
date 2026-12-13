@@ -73,7 +73,7 @@ test.describe('язык интерфейса', () => {
       await app.sheet.addHand();
       await app.hand.playing('Вы');
       await app.hand.tap('Бэйт');
-      await expect(app.hand.special('Бэйт')).toHaveText('Бейт у Ви');
+      await expect(app.hand.special('Бэйт')).toHaveText('Бейт');
       await expect(app.hand.result).toContainText('Бейт у Ви');
       expect(await app.untranslated()).toEqual([]);
       await app.hand.save();
