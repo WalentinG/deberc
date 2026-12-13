@@ -50,6 +50,7 @@ const OUTCOME_CHIPS: Partial<Record<HandOutcome, [tone: string, label: string]>>
   hanging: ['hanging', 'висяк'],
   penalty: ['bait', 'штраф'],
 };
+export const hasOutcomeChip = (kind: HandOutcome) => kind in OUTCOME_CHIPS;
 export function OutcomeChip({ kind }: { kind: HandOutcome }) {
   const chip = OUTCOME_CHIPS[kind];
   if (!chip) return null;

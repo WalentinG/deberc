@@ -420,9 +420,12 @@ describe('счёт партии вверху (вместо шапки «Кто �
     expect(top('Мы').textContent).toContain('за слово —');
     await user.click(top('Мы'));
     expect(top('Мы').className).toContain('hand-top__team--on');
+    expect(top('Мы').querySelector('.outcome-chip--playing')!.textContent).toBe('играли');
+    expect(top('Вы').querySelector('.outcome-chip')).toBeNull();
     await user.type(points('Вы'), '60');
     expect(nums()).toBe('202 : 122');
     expect(top('Мы').querySelector('.outcome-chip--made')!.textContent).toBe('сыграли');
+    expect(top('Мы').querySelector('.outcome-chip--playing')).toBeNull();
     expect(document.querySelector('.result')!.className).toContain('sr-only');
   });
 

@@ -108,6 +108,11 @@
   background: var(--dn-danger-soft);
   color: var(--dn-danger);
 }
+/* «играли» — пока итога нет: тем же синим, что обводка выбранной пары. */
+.outcome-chip--playing {
+  background: var(--dn-accent-soft);
+  color: var(--dn-accent);
+}
 .outcome-chip--hanging {
   background: var(--dn-warning-soft);
   color: var(--dn-warning);
