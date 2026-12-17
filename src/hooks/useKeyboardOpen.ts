@@ -98,9 +98,9 @@ export function useKeyboardOpen(screenKey?: unknown): void {
       }, CLOSE_DELAY);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Enter' || !opensKeyboard(e.target) || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
-      const el = e.target as HTMLInputElement;
-      // Очки сдачи: «Готово» (где оно есть на клавиатуре) — сразу «Записать», если записать уже можно.
+      if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+      const el = e.target;
+      // Очки сдачи (экранная клавиатура своя, но на компьютере есть обычная): Enter — сразу «Записать», если уже можно.
       if (el.dataset.enter === 'submit') {
         e.preventDefault();
         const main = el.closest('.screen')?.querySelector<HTMLButtonElement>('[data-submit]');
@@ -108,6 +108,7 @@ export function useKeyboardOpen(screenKey?: unknown): void {
         if (main && !main.disabled) main.click();
         return;
       }
+      if (!opensKeyboard(el)) return;
       // В форме (голосовой ввод) Enter отправляет форму — это сделает сам браузер; клавиатуру убираем в любом случае.
       if (!el.form) e.preventDefault();
       el.blur();

@@ -37,7 +37,6 @@ export interface SavedState {
 export const E2E_SETTINGS: Partial<AppSettings> = {
   haptics: true,
   confirmUndo: false,
-  showKeypad: false,
   markStyle: 'line',
   ledgerFormat: 'stacked',
   ledgerAlign: 'center',
@@ -113,6 +112,14 @@ export class App {
   async restart() {
     await this.page.reload();
     await this.home.expectOpen();
+  }
+
+  /** Главная → записка → глаз «Вид записки» → шестеренка: все настройки вида. «Назад» оттуда — на записку. */
+  async openViewSettings() {
+    await this.home.continueMatch();
+    await this.page.getByRole('button', { name: L('Вид записки') }).click();
+    await this.page.getByRole('button', { name: L('Все настройки вида') }).click();
+    await expect(this.page.locator('.topbar__title')).toHaveText(L('Вид записки'));
   }
 
   /** Стрелка «Назад» в шапке (в Telegram ее заменяет системная кнопка). */

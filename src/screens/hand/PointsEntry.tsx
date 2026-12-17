@@ -41,7 +41,7 @@ export function PointsEntry({ match, f }: { match: Match; f: HandFormApi }) {
               <input
                 className={isEntry ? 'entry-input' : 'entry-input entry-input--auto'}
                 type="text"
-                inputMode={f.showKeypad ? 'none' : 'numeric'}
+                inputMode="none" // только своя клавиатура: телефонная не открывается
                 pattern="[0-9]*"
                 enterKeyHint="done"
                 data-enter="submit"
@@ -60,7 +60,7 @@ export function PointsEntry({ match, f }: { match: Match; f: HandFormApi }) {
           );
         })}
       </div>
-      {f.showKeypad && <Keypad {...f.keypad} />}
+      <Keypad {...f.keypad} />
     </>
   );
 }

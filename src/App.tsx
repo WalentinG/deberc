@@ -37,6 +37,7 @@ import {
   SeriesScreen,
   SeriesSettingsScreen,
   SettingsScreen,
+  ViewSettingsScreen,
   ShareScreen,
   WordInputScreen,
 } from './screens/lazy';
@@ -161,6 +162,8 @@ function CurrentScreen({ screen }: { screen: ReturnType<typeof useStore.getState
       return <HistoryScreen />;
     case 'settings':
       return <SettingsScreen />;
+    case 'viewSettings':
+      return <ViewSettingsScreen />;
     case 'seriesSettings':
       return <SeriesSettingsScreen />;
     case 'appearance':

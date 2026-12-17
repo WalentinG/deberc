@@ -339,7 +339,7 @@ describe('стор приложения ↔ облако', () => {
     const sync = createCloudSync(c.cloud, storeHost, { debounceMs: 1000 });
     await sync.pull();
     expect(useStore.getState().themeId).toBe('telegram');
-    expect(useStore.getState().settings).toMatchObject({ haptics: true, wordInput: 'game', showKeypad: true, settingsReset: 1 });
+    expect(useStore.getState().settings).toMatchObject({ haptics: true, wordInput: 'game', settingsReset: 1 });
     expect(useStore.getState().defaultRules.target).toBe(1001);
     sync.stop();
   });

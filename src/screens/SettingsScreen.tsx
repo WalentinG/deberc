@@ -16,13 +16,11 @@ import { AUTHOR_LINK } from '../links';
 import { FEATURES } from '../features';
 import { track } from '../analytics';
 import { THEMES } from '../themes/themes';
-import { MARK_STYLES } from '../components/marks/icons';
 import { useSeriesPrefs } from '../components/SeriesBits';
 import { hasBackend, useAccount } from '../api';
 import { connectionText, fullName } from '../components/Avatar';
-import { DEALER_STYLES, HAND_ORDERS, handOrder, LEDGER_ALIGNS, LEDGER_FORMATS, resolveLedgerView } from '../components/ledgerView';
 
-/** 09 · Настройки (меню). */
+/** 09 · Настройки (меню). Вид записки — не здесь: он под глазом на записке (ViewSettingsScreen). */
 export function SettingsScreen() {
   const go = useStore((s) => s.go);
   const defaultRules = useStore((s) => s.defaultRules);
@@ -31,11 +29,7 @@ export function SettingsScreen() {
   const themeId = useStore((s) => s.themeId);
   const cloud = useStore((s) => s.cloud);
   const syncEnabled = useStore((s) => s.sync.enabled);
-  const view = resolveLedgerView(settings);
   const lang = getLang();
-  const formatTitle = LEDGER_FORMATS.find((f) => f.id === view.format)?.title ?? '';
-  const markTitle = view.paper ? 'словами' : (MARK_STYLES.find((m) => m.id === view.markStyle)?.title ?? '');
-  const fontTitle = view.paper ? 'рукописный' : view.font.title;
   const seriesPrefs = useSeriesPrefs();
   const seriesValue = seriesPrefs.enabled ? tr('включены') : tr('выключены');
   const themeTitle = THEMES.find((t) => t.id === themeId)?.title ?? THEMES[0]!.title;
@@ -62,38 +56,9 @@ export function SettingsScreen() {
         <Row label={tr("Серии партий")} value={seriesValue} onClick={() => go({ name: 'seriesSettings' })} />
       </ListSection>
 
-      <ListSection title={tr("Вид записки")}>
-        {/* Первым — ввод сдачи (за слово и счет над «Записать» — одним экраном с примером); дальше — в том порядке,
-            в каком это видно на записке сверху вниз. */}
-        <Row
-          label={tr('Ввод сдачи')}
-          value={tr(setting(settings, 'wordInput') === 'game' ? 'Номером игры' : 'Комбинациями')}
-          onClick={() => go({ name: 'wordInput' })}
-        />
-        <Row
-          label="Порядок сдач"
-          value={HAND_ORDERS.find((o) => o.id === handOrder(view.newestFirst))?.title}
-          onClick={() => go({ name: 'handOrder' })}
-        />
-        <Row label={tr("Формат счета")} value={formatTitle} onClick={() => go({ name: 'ledgerFormat' })} />
-        <Row
-          label="Расположение цифр"
-          value={LEDGER_ALIGNS.find((a) => a.id === view.align)?.title}
-          onClick={() => go({ name: 'ledgerFormat' })}
-        />
-        <Row
-          label="Кто сдавал"
-          value={DEALER_STYLES.find((d) => d.id === view.dealerStyle)?.title}
-          onClick={() => go({ name: 'dealerStyle' })}
-        />
-        <Row label={tr("Значки")} value={markTitle} onClick={() => go({ name: 'markStyle' })} />
-        <Row label={tr("Шрифт")} value={fontTitle} onClick={() => go({ name: 'ledgerFont' })} />
-      </ListSection>
-
       <ListSection title={tr("Приложение")}>
         <Row label={tr("Оформление")} value={themeTitle} onClick={() => go({ name: 'appearance' })} />
         <ToggleRow k="haptics" label={tr("Вибрация при записи")} />
-        <ToggleRow k="showKeypad" label={tr("Своя цифровая клавиатура")} hint={tr("иначе — цифровая клавиатура телефона")} />
         {FEATURES.voiceInput && <ToggleRow k="voiceInput" label={tr("Голосовой ввод")} hint={tr("кнопка «Сказать сдачу» — диктовка с клавиатуры телефона")} />}
         {supportsFullscreen() && (
           <ToggleRow k="fullscreen" label={tr("Полноэкранный режим")} hint={tr("записка на весь экран, без шапки Telegram")} />

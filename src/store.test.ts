@@ -9,7 +9,7 @@ import { settlement } from './domain/stake';
 import { joinPlayers, useStore } from './store';
 import { input, klabor, rulesWith, stakeByMatch, stakeWith } from './test/builders';
 import { resetStore } from './test/store';
-import { defaultSettings } from './store/appSettings';
+import { defaultSettings, setting } from './store/appSettings';
 import { knownSchemeMode } from './themes/themes';
 
 const STORAGE_KEY = 'deberts-notes';
@@ -27,16 +27,17 @@ describe('значения по умолчанию', () => {
     expect(s.settings).toEqual({
       haptics: true,
       confirmUndo: false,
-      showKeypad: true,
       wordInput: 'game',
       markStyle: 'playful',
-      ledgerFormat: 'stacked',
+      newestFirst: true,
+      ledgerFormat: 'rounds',
       ledgerFont: 'neucha',
-      ledgerAlign: 'center',
+      ledgerAlign: 'inward',
       dealerStyle: 'number',
       fullscreen: true,
       keepAwake: true,
       seriesEnabled: false,
+      analytics: false,
       colorScheme: 'auto',
       themeReset: 1,
       showNextDealer: true,
@@ -312,7 +313,6 @@ describe('сохранение (localStorage)', () => {
     const { settings } = store();
     expect(settings.haptics).toBe(false);
     expect(settings.confirmUndo).toBe(true);
-    expect(settings.showKeypad ?? false).toBe(false);
     const view = resolveLedgerView(settings);
     expect([view.format, view.markStyle, view.font.id, view.paper]).toEqual(['stacked', 'playful', 'system', false]);
   });
@@ -382,10 +382,18 @@ describe('сохранение (localStorage)', () => {
   });
 
   it('сброс всех настроек — один раз: после него выбор игрока сохраняется', async () => {
-    const settings = { ...defaultSettings(), wordInput: 'combos', showKeypad: false, markStyle: 'fill' };
+    const settings = { ...defaultSettings(), wordInput: 'combos', markStyle: 'fill' };
     await loadBeforeReset({ themeId: 'newyear', settings, settingsAt: 5 });
     expect(store().settings).toEqual(settings);
     expect(store().themeId).toBe('newyear');
+    expect(store().settingsAt).toBe(5);
+  });
+
+  it('кто уже играл, новый набор по умолчанию не получает: его вид записки и статистика — как были', async () => {
+    const old = { ...defaultSettings(), ledgerFormat: 'stacked', ledgerAlign: 'center', newestFirst: undefined, analytics: undefined };
+    await loadBeforeReset({ themeId: 'telegram', settings: old, settingsAt: 5 });
+    expect(resolveLedgerView(store().settings)).toMatchObject({ format: 'stacked', align: 'center', newestFirst: false });
+    expect(setting(store().settings, 'analytics')).toBe(true);
     expect(store().settingsAt).toBe(5);
   });
 

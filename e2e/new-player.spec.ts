@@ -4,27 +4,36 @@ import { expect, test, type App } from './support/app';
 // Что видит новый игрок — и игрок прошлой версии после разового сброса настроек (0.84.0).
 // Остальные сценарии идут на настройках E2E_SETTINGS (см. App.open).
 
-/** Настройки → строки показывают набор нового игрока. */
-async function expectNewPlayerSettings(app: App) {
-  const rows: [string, string][] = [
-    ['Правила по умолчанию', 'Клабор'],
-    ['Серии партий', 'выключены'],
+/** Глаз на записке → все настройки вида: набор нового игрока. Возвращается на главную. */
+async function expectNewPlayerView(app: App) {
+  await app.openViewSettings();
+  const rows = [
     ['Ввод сдачи', 'Номером игры'],
-    ['Порядок сдач', 'Новые снизу'],
-    ['Формат счета', 'Прибавка над итогом'],
-    ['Расположение цифр', 'По центру'],
+    ['Порядок сдач', 'Новые сверху'],
+    ['Формат счета', 'По кругам'],
+    ['Расположение цифр', 'К центру'],
     ['Кто сдавал', 'Номером сбоку'],
     ['Значки', 'Игривые'],
     ['Шрифт', 'Neucha'],
+  ] as const;
+  for (const [row, value] of rows) await expect(app.settings.row(row)).toContainText(app.t(value));
+  await app.back();
+  await app.back();
+}
+
+/** Настройки → строки показывают набор нового игрока. */
+async function expectNewPlayerSettings(app: App, analytics = false) {
+  const rows: [string, string][] = [
+    ['Правила по умолчанию', 'Клабор'],
+    ['Серии партий', 'выключены'],
     ['Оформление', 'Как в Telegram'],
   ];
   for (const [row, value] of rows) await expect(app.settings.row(row)).toContainText(app.t(value));
   const toggles: [string, boolean][] = [
     ['Вибрация при записи', true],
-    ['Своя цифровая клавиатура', true],
     ['Экран не гаснет в партии', true],
     ['Спрашивать перед «Отменить»', false],
-    ['Отправлять анонимную статистику', true],
+    ['Отправлять анонимную статистику', analytics],
   ];
   for (const [label, on] of toggles) {
     await expect(app.page.getByRole('button', { name: app.t(label) })).toHaveAttribute('aria-pressed', String(on));
@@ -48,29 +57,32 @@ test('новый игрок: настройки по умолчанию; сда�
   await app.hand.key('100');
   await app.hand.save();
   await app.sheet.expectScore(100, 62);
+  await app.back();
+  await expectNewPlayerView(app);
 });
 
 test('игрок прошлой версии: настройки разово сброшены к новым, партии и язык остались; дальше выбор сохраняется', async ({ app }) => {
   await app.openAsNewPlayer({
     matches: [match([hands.made()])],
     themeId: 'newyear',
-    settings: { haptics: false, confirmUndo: true, showKeypad: false, wordInput: 'combos', markStyle: 'line', ledgerFormat: 'paper', ledgerFont: 'mono',
+    settings: { haptics: false, confirmUndo: true, wordInput: 'combos', markStyle: 'line', ledgerFormat: 'paper', ledgerFont: 'mono',
       newestFirst: true, keepAwake: false, voiceInput: true, seriesEnabled: true, themeReset: 1, nextDealerReset: 1, language: 'ru' },
   });
   await expect(app.page.locator('html')).not.toHaveClass(/theme-newyear/);
   await app.home.openSettings();
-  await expectNewPlayerSettings(app);
+  // Статистику сброс не переключает: у прошлых игроков она как была.
+  await expectNewPlayerSettings(app, true);
   await app.back();
-  await app.home.continueMatch();
-  await app.back();
+  await expectNewPlayerView(app);
 
   // Сброс — один раз: выбрали свое — после перезапуска оно на месте.
-  await app.home.openSettings();
+  await app.openViewSettings();
   await app.settings.open('Значки');
   await app.settings.choose('Линейные');
   await app.back();
   await app.back();
+  await app.back();
   await app.restart();
-  await app.home.openSettings();
+  await app.openViewSettings();
   await expect(app.settings.row('Значки')).toContainText('Линейные');
 });

@@ -22,7 +22,16 @@ export function renderApp(at?: Screen, ...then: Screen[]): UserEvent {
 }
 
 /** Сброс стора перед тестом экрана. */
-export const freshApp = resetStore;
+export function freshApp(): void {
+  resetStore();
+  // Тесты экранов проверяют общие строки записки и события — им нужен формат со строками и включенная статистика.
+  // Настоящие значения нового игрока — freshNewPlayer (и store.test.ts).
+  useStore.setState((s) => ({
+    settings: { ...s.settings, ledgerFormat: 'stacked', ledgerAlign: 'center', newestFirst: false, analytics: true },
+  }));
+}
+/** Приложение открыли в первый раз: настройки нового игрока как есть. */
+export const freshNewPlayer = resetStore;
 
 export const store = () => useStore.getState();
 export const currentScreen = () => store().stack[store().stack.length - 1]!;

@@ -41,7 +41,7 @@ test.describe('анонимная статистика', () => {
 
     const events = await recorded(page);
     expect(events.find((e) => e.name === 'match_created')?.props).toMatchObject({ kind: 'new', preset: 'klabor', target: 1001, series: 'none' });
-    expect(events.find((e) => e.name === 'hand_recorded')?.props).toMatchObject({ mode: 'normal', outcome: 'made', input: 'system', hand_no: 1 });
+    expect(events.find((e) => e.name === 'hand_recorded')?.props).toMatchObject({ mode: 'normal', outcome: 'made', input: 'keypad', hand_no: 1 });
     expect(events.find((e) => e.name === 'match_finished')?.props).toMatchObject({ hands: 1, early: true });
     expect(events.find((e) => e.name === 'app_open')?.props).toMatchObject({ source: 'browser', has_backend: false });
     // Свойства пользователя — снимок настроек.

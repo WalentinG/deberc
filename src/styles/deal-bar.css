@@ -223,12 +223,7 @@
   margin: -10px -10px -10px 0;
   color: var(--dn-hint);
 }
-/* Ввод сдачи: справа вверху — значок «Вид ввода» (и «Записать», если клавиатура телефона). */
-.hand-top-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
+/* Ввод сдачи: справа вверху — значок «Вид ввода». */
 .hand-view-btn {
   width: 44px;
   height: 44px;

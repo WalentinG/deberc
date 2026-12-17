@@ -1,4 +1,3 @@
-import { defaultSettings } from '../../store/appSettings';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { hands, klabor, rulesWith } from '../../test/builders';
 import { seedMatch, setSettings } from '../../test/store';
@@ -37,10 +36,10 @@ describe('обычная сдача', () => {
     expect(document.activeElement).toBe(other);
   });
 
-  it('«Записать» — справа вверху (на месте «Игра 162»): одно нажатие записывает сдачу', async () => {
+  it('«Записать» — внизу, под своей клавиатурой: одно нажатие записывает сдачу', async () => {
     const { user, matchId, saved } = openHand();
     const save = saveButton();
-    expect(save.closest('.topbar')).not.toBeNull();
+    expect(save.closest('.screen__footer')).not.toBeNull();
     expect(save.disabled).toBe(true);
     await user.type(points(), '100');
     expect(save.disabled).toBe(false);
@@ -49,7 +48,7 @@ describe('обычная сдача', () => {
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
   });
 
-  it('«Готово» на клавиатуре телефона в поле очков — сразу «Записать», без лишнего нажатия', async () => {
+  it('Enter на клавиатуре компьютера в поле очков — сразу «Записать», без лишнего нажатия', async () => {
     const { user, matchId, saved } = openHand();
     await user.type(points(), '100{Enter}');
     expect(saved()).toHaveLength(1);
@@ -57,7 +56,7 @@ describe('обычная сдача', () => {
     expect(currentScreen()).toEqual({ name: 'scoresheet', matchId });
   });
 
-  it('«Готово», пока записать нельзя (очков нет) — ничего не записывает', async () => {
+  it('Enter, пока записать нельзя (очков нет) — ничего не записывает', async () => {
     const { user, saved } = openHand();
     await user.type(points(), '{Enter}');
     expect(saved()).toHaveLength(0);
@@ -278,8 +277,7 @@ describe('ограничения ввода очков', () => {
     expect(hint()).toBe('Больше 202 не бывает: 162 в картах + 40 за слово');
   });
 
-  it('своя клавиатура: включается настройкой, вводит те же числа с теми же ограничениями', async () => {
-    setSettings({ showKeypad: true });
+  it('своя клавиатура вводит те же числа с теми же ограничениями', async () => {
     const { user } = openHand();
     expect(points().inputMode).toBe('none');
     const keys = group('Цифры');
@@ -295,7 +293,6 @@ describe('ограничения ввода очков', () => {
   });
 
   it('правка сдачи: первая цифра заменяет прежние очки, а не дописывается к ним', async () => {
-    setSettings({ showKeypad: true });
     const { user } = openEdit([hands.made()], 1);
     const before = points().value;
     expect(before).not.toBe('');
@@ -313,17 +310,16 @@ describe('ограничения ввода очков', () => {
   });
 
   it('правка сдачи: «Стереть» сразу убирает прежние очки целиком', async () => {
-    setSettings({ showKeypad: true });
     const { user } = openEdit([hands.made()], 1);
     await user.click(group('Цифры').getByRole('button', { name: 'Стереть' }));
     expect(points().value).toBe('');
   });
 
-  it('у нового игрока своя клавиатура включена; выключили — цифровая клавиатура телефона', () => {
-    expect(defaultSettings().showKeypad).toBe(true);
+  it('клавиатура — только своя: телефонная не открывается и у тех, кто раньше выбирал ее', () => {
+    setSettings({ showKeypad: false } as never); // поле из старых сохранений
     openHand();
-    expect(screen.queryByRole('group', { name: 'Цифры' })).toBeNull();
-    expect(points().inputMode).toBe('numeric');
+    expect(screen.getByRole('group', { name: 'Цифры' })).toBeTruthy();
+    expect(points().inputMode).toBe('none');
   });
 });
 

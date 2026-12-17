@@ -203,6 +203,7 @@ describe('украинский интерфейс: ключевые экраны
 
   it.each([
     ['настройки', { name: 'settings' }],
+    ['вид записки', { name: 'viewSettings' }],
     ['правила', { name: 'rules', scope: 'defaults' }],
     ['формат счета', { name: 'ledgerFormat' }],
     ['значки', { name: 'markStyle' }],

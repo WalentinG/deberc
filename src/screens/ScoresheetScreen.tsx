@@ -191,7 +191,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
     {
       icon: 'settings',
       label: tr('Настройки'),
-      hint: tr('вид записки, значки, оформление'),
+      hint: tr('правила, серии, оформление'),
       onClick: () => go({ name: 'settings' }),
     },
     { icon: 'trash', label: tr('Удалить партию'), danger: true, onClick: () => askDeleteMatch(match, goHome), owner: true },
@@ -229,7 +229,7 @@ export function ScoresheetScreen({ matchId }: { matchId: string }) {
         <ViewSheet
           title="Вид записки"
           onClose={() => setViewOpen(false)}
-          more={{ label: 'Все настройки вида', onClick: () => go({ name: 'settings' }) }}
+          more={{ label: 'Все настройки вида', onClick: () => go({ name: 'viewSettings' }) }}
           groups={[
             { label: 'Формат счета', options: LEDGER_FORMATS, value: view.format, onPick: (id) => patchSettings({ ledgerFormat: id as LedgerFormat }) },
             { label: 'Порядок сдач', options: HAND_ORDERS, value: handOrder(view.newestFirst), onPick: (id) => patchSettings({ newestFirst: id === 'top' }) },

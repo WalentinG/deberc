@@ -7,7 +7,7 @@ import { DEFAULT_PRESET } from '../domain/rules';
 import { hands, klabor, rulesWith } from '../test/builders';
 import type { Rules } from '../domain/types';
 import { seedMatch, setSettings } from '../test/store';
-import { button, currentScreen, freshApp, group, isOn, renderApp, screen, store, within } from '../test/ui';
+import { button, currentScreen, freshApp, freshNewPlayer, group, isOn, renderApp, screen, store, within } from '../test/ui';
 import { currentTokens, PREVIEW_TOKENS, THEMES, themeTokens, themeVars } from '../themes/themes';
 import { APP_VERSION } from '../version';
 import { APP_LINK, AUTHOR_LINK } from '../links';
@@ -22,15 +22,29 @@ const toggle = (label: string) => button(label);
 const cssVar = (name: string) => document.documentElement.style.getPropertyValue(name);
 
 describe('Настройки: меню', () => {
-  it('все настройки записки — в одной секции «Вид записки», в том порядке, как это видно на записке сверху вниз', () => {
+  it('вид записки — не в общих настройках, а на своем экране (глаз → шестеренка), сверху вниз как на записке', () => {
     renderApp({ name: 'settings' });
-    const section = (title: string) => {
-      const card = screen.getByText(title).nextElementSibling!;
-      return [...card.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent);
-    };
+    expect(screen.queryByText('Вид записки')).toBeNull();
+    expect(screen.queryByText('Формат счета')).toBeNull();
+    expect(screen.queryByText('Своя цифровая клавиатура')).toBeNull();
+    act(() => store().go({ name: 'viewSettings' }));
     // Первым — «Ввод сдачи» (за слово и счет над «Записать» — одним экраном с примером).
-    expect(section('Вид записки')).toEqual(['Ввод сдачи', 'Порядок сдач', 'Формат счета', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
+    expect(screen.getByText('Вид записки')).toBeTruthy();
+    expect([...document.querySelectorAll('.list-row__text')].map((n) => n.firstChild!.textContent)).toEqual(['Ввод сдачи', 'Порядок сдач', 'Формат счета', 'Расположение цифр', 'Кто сдавал', 'Значки', 'Шрифт']);
     expect(screen.queryByText('Пометки в записке')).toBeNull();
+  });
+
+  it('первый запуск: набор нового игрока', () => {
+    freshNewPlayer();
+    renderApp({ name: 'settings' });
+    const expectRows = (rows: Record<string, string>) => {
+      for (const [name, value] of Object.entries(rows)) expect(row(name).textContent, name).toContain(value);
+    };
+    expectRows({ 'Правила по умолчанию': 'Клабор', 'Серии партий': 'выключены', 'Оформление': 'Как в Telegram' });
+    expect(isOn(button('Отправлять анонимную статистику'))).toBe(false);
+    act(() => store().go({ name: 'viewSettings' }));
+    expectRows({ 'Ввод сдачи': 'Номером игры', 'Порядок сдач': 'Новые сверху',
+      'Формат счета': 'По кругам', 'Расположение цифр': 'К центру', 'Кто сдавал': 'Номером сбоку', 'Значки': 'Игривые', 'Шрифт': 'Neucha' });
   });
 
   it('показывает текущие значения', () => {
@@ -38,19 +52,20 @@ describe('Настройки: меню', () => {
     expect(row('Правила по умолчанию').textContent).toContain('Клабор');
     // Цель партии выбирается только в «Новой партии» — в настройках ее нет.
     expect(screen.queryByText('Играем до')).toBeNull();
+    expect(row('Оформление').textContent).toContain('Как в Telegram');
+    // В CI к версии дописывается коммит: «версия 0.19.4 (cd1f055)».
+    expect(screen.getByText((text) => text.startsWith(`Klabor · версия ${APP_VERSION}`))).toBeTruthy();
+    act(() => store().go({ name: 'viewSettings' }));
     expect(row('Формат счета').textContent).toContain('Прибавка над итогом');
     expect(row('Значки').textContent).toContain('Игривые');
     expect(row('Шрифт').textContent).toContain('Neucha');
     expect(row('Расположение цифр').textContent).toContain('По центру');
     expect(row('Кто сдавал').textContent).toContain('Номером сбоку');
-    expect(row('Оформление').textContent).toContain('Как в Telegram');
-    // В CI к версии дописывается коммит: «версия 0.19.4 (cd1f055)».
-    expect(screen.getByText((text) => text.startsWith(`Klabor · версия ${APP_VERSION}`))).toBeTruthy();
   });
 
   it.each(LEDGER_FORMATS.filter((f) => f.paper).map((f) => f.id))('бумажный формат %s: значки «словами», шрифт «рукописный»', (ledgerFormat) => {
     setSettings({ ledgerFormat, markStyle: 'fill', ledgerFont: 'mono' });
-    renderApp({ name: 'settings' });
+    renderApp({ name: 'viewSettings' });
     expect(row('Значки').textContent).toContain('словами');
     expect(row('Шрифт').textContent).toContain('рукописный');
   });
@@ -62,7 +77,6 @@ describe('Настройки: меню', () => {
 
   it.each([
     ['Вибрация при записи', 'haptics', true],
-    ['Своя цифровая клавиатура', 'showKeypad', true],
     ['Спрашивать перед «Отменить»', 'confirmUndo', false],
   ] as const)('тумблер «%s» меняет настройку %s', async (label, key, initial) => {
     const user = renderApp({ name: 'settings' });
@@ -110,16 +124,16 @@ describe('Настройки: меню', () => {
   });
 
   it.each([
-    ['Формат счета', 'ledgerFormat'],
-    ['Значки', 'markStyle'],
-    ['Шрифт', 'ledgerFont'],
-    ['Расположение цифр', 'ledgerFormat'],
-    ['Кто сдавал', 'dealerStyle'],
-    ['Порядок сдач', 'handOrder'],
-    ['Оформление', 'appearance'],
-    ['Что нового', 'changelog'],
-  ])('строка «%s» открывает экран %s', async (label, name) => {
-    const user = renderApp({ name: 'settings' });
+    ['Формат счета', 'ledgerFormat', 'viewSettings'],
+    ['Значки', 'markStyle', 'viewSettings'],
+    ['Шрифт', 'ledgerFont', 'viewSettings'],
+    ['Расположение цифр', 'ledgerFormat', 'viewSettings'],
+    ['Кто сдавал', 'dealerStyle', 'viewSettings'],
+    ['Порядок сдач', 'handOrder', 'viewSettings'],
+    ['Оформление', 'appearance', 'settings'],
+    ['Что нового', 'changelog', 'settings'],
+  ] as const)('строка «%s» открывает экран %s', async (label, name, from) => {
+    const user = renderApp({ name: from });
     await user.click(row(label));
     expect(currentScreen()).toEqual({ name });
   });
@@ -219,7 +233,7 @@ describe('Вид записки: формат', () => {
 describe('Вид записки: расположение цифр', () => {
   it.each(LEDGER_ALIGNS.map((a) => ({ id: a.id, title: a.title })))('«$title» сохраняется, сразу видно в превью и в строке настроек', async ({ id, title }) => {
     setSettings({ ledgerAlign: id === 'left' ? 'center' : 'left' });
-    const user = renderApp({ name: 'settings' }, { name: 'ledgerFormat' });
+    const user = renderApp({ name: 'viewSettings' }, { name: 'ledgerFormat' });
     const control = group('Расположение цифр');
     await user.click(control.getByRole('button', { name: title }));
     expect(store().settings.ledgerAlign).toBe(id);
@@ -251,7 +265,7 @@ describe('Вид записки: кто сдавал', () => {
 
   it.each(DEALER_STYLES.map((d) => ({ id: d.id, title: d.title })))('выбор «$title» сохраняется, виден в превью и в строке настроек', async ({ id, title }) => {
     setSettings({ dealerStyle: id === 'off' ? 'icon' : 'off' });
-    const user = renderApp({ name: 'settings' }, { name: 'dealerStyle' });
+    const user = renderApp({ name: 'viewSettings' }, { name: 'dealerStyle' });
     expect(screen.getByText('Как отмечать в записке пару, которая сдавала.')).toBeTruthy();
     await user.click(button(new RegExp(`^${title}`)));
     expect(store().settings.dealerStyle).toBe(id);
@@ -280,14 +294,14 @@ describe('Вид записки: порядок сдач', () => {
   const newest = () => [...preview().querySelectorAll('.ledger__row--last')].map((r) => [...r.querySelectorAll('.ledger__num')].map((n) => n.textContent).join('').replace(/[‹›]/g, ''));
 
   it('в настройках — строка со значением, по умолчанию «Новые снизу»; старый тумблер убран', () => {
-    renderApp({ name: 'settings' });
+    renderApp({ name: 'viewSettings' });
     expect(row('Порядок сдач').textContent).toContain('Новые снизу');
     expect(screen.queryByRole('button', { name: 'Новые сдачи сверху' })).toBeNull();
   });
 
   it('сохраненное «новые сверху» показано в строке как «Новые сверху»', () => {
     setSettings({ newestFirst: true });
-    renderApp({ name: 'settings' });
+    renderApp({ name: 'viewSettings' });
     expect(row('Порядок сдач').textContent).toContain('Новые сверху');
   });
 
@@ -299,7 +313,7 @@ describe('Вид записки: порядок сдач', () => {
   });
 
   it('переключатель «Новые снизу / Новые сверху» с подписями меняет порядок в превью и настройку', async () => {
-    const user = renderApp({ name: 'settings' });
+    const user = renderApp({ name: 'viewSettings' });
     await user.click(row('Порядок сдач'));
     expect(currentScreen()).toEqual({ name: 'handOrder' });
     expect(screen.getByText('Порядок сдач')).toBeTruthy();
@@ -819,7 +833,7 @@ describe('Настройки: сбросить к исходным', () => {
 
     const s = store();
     expect(s.settings.ledgerFormat).not.toBe('paper');
-    expect(s.settings.newestFirst).toBeUndefined();
+    expect(s.settings.newestFirst).toBe(true); // как у нового игрока
     expect(s.settings.hiddenMarks).toBeUndefined();
     expect(s.settings.haptics).toBe(true);
     expect(s.themeId).toBe('telegram'); // тема по умолчанию — «Как в Telegram»
@@ -829,7 +843,8 @@ describe('Настройки: сбросить к исходным', () => {
     expect(s.settings.language).toBe('ru');
     expect(s.settings.lastStake?.amount).toBe(5);
     expect(s.matches).toBe(matchesBefore);
-    expect(row('Порядок сдач').textContent).toContain('Новые снизу');
+    act(() => store().go({ name: 'viewSettings' }));
+    expect(row('Порядок сдач').textContent).toContain('Новые сверху');
   });
 });
 
@@ -867,7 +882,7 @@ describe('Кто сдавал → «Кто сдает следующим»', () 
 
 describe('Вид записки → «Ввод сдачи»', () => {
   it('внутри выбор «Комбинациями / Номером игры» и живой пример ввода с раскрытием «•••»', async () => {
-    const user = renderApp({ name: 'settings' });
+    const user = renderApp({ name: 'viewSettings' });
     expect(row('Ввод сдачи').textContent).toContain('Номером игры');
     await user.click(row('Ввод сдачи'));
     expect(currentScreen()).toEqual({ name: 'wordInput' });

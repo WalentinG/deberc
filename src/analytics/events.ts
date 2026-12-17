@@ -8,8 +8,8 @@ type Empty = Record<string, never>;
 export type ShareWhat = 'match' | 'end' | 'series' | 'round_robin' | 'app' | 'text';
 export type ShareMethod = 'telegram' | 'system' | 'viewer' | 'clipboard' | 'cancelled' | 'failed';
 export type HandMode = 'normal' | 'bait' | 'penalty';
-/** Как ввели очки: своя клавиатура, системная, голосом, подсказка «Лыжа?», без очков (бэйт / штраф). */
-export type HandInputMethod = 'keypad' | 'system' | 'voice' | 'ski_prompt' | 'none';
+/** Как ввели очки: своя клавиатура, голосом, подсказка «Лыжа?», без очков (бэйт / штраф). */
+export type HandInputMethod = 'keypad' | 'voice' | 'ski_prompt' | 'none';
 
 export interface EventProps {
   // ---- Запуск и навигация ----

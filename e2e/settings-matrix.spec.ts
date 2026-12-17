@@ -83,14 +83,12 @@ test.describe('матрица: записка — формат × значки �
   }
 });
 
-test.describe('матрица: ввод сдачи — правила × своя клавиатура', () => {
-  const cases = RULE_TOGGLE_CASES.flatMap((c) => [false, true].map((showKeypad) => ({ c, showKeypad })));
-  const dims = [(x: (typeof cases)[number]) => x.c.hundred, (x: (typeof cases)[number]) => x.c.penaltyWithScore, (x: (typeof cases)[number]) => x.showKeypad];
-  for (const { c, showKeypad } of lean(cases, ...dims)) {
-    test(`${c.name}, клавиатура ${showKeypad ? 'своя' : 'телефона'}`, async ({ app }, testInfo) => {
+test.describe('матрица: ввод сдачи — правила', () => {
+  for (const c of RULE_TOGGLE_CASES) {
+    test(c.name, async ({ app }, testInfo) => {
       await app.open({
         matches: [sampleMatch(c.rules)],
-        settings: { haptics: true, confirmUndo: false, showKeypad },
+        settings: { haptics: true, confirmUndo: false },
       });
       await app.home.continueMatch();
       await app.sheet.addHand();
@@ -101,23 +99,22 @@ test.describe('матрица: ввод сдачи — правила × сво�
       await expect(app.hand.comboChip('Мы', 'Сотня')).toHaveCount(c.hundred ? 1 : 0);
       // Досрочного закрытия («Партия!») нет ни при каких правилах.
       await expect(app.page.locator('.chip--dashed')).toHaveText([/^Бэйт/, /^Лыжа/, /^Штраф/]);
-      await expect(app.hand.keypad).toHaveCount(showKeypad ? 1 : 0);
-      await expect(app.hand.pointsInput).toHaveAttribute('inputmode', showKeypad ? 'none' : 'numeric');
+      await expect(app.hand.keypad).toHaveCount(1);
+      await expect(app.hand.pointsInput).toHaveAttribute('inputmode', 'none');
 
       await app.hand.tap('Штраф');
       // «Записать сдачу» и «Пересдает тот же» — всегда в панели штрафа, правило penaltyWithScore больше ни на что не влияет.
       await expect(app.page.locator('.panel .toggle')).toHaveCount(2);
       await expectFitsWidth(app.page);
-      await shot(app.page, testInfo, 'hand', `${c.file}_keypad-${+showKeypad}_penalty`);
+      await shot(app.page, testInfo, 'hand', `${c.file}_penalty`);
       await app.hand.tap('Штраф', 2); // игравшим → соперникам → снят
 
       // Обычная сдача записывается при любом сочетании; «Вы» сыграли и забирают свой висяк из образца.
       await app.hand.playing('Вы');
-      if (showKeypad) await app.hand.key('100');
-      else await app.hand.points(100);
+      await app.hand.key('100');
       await expect(app.hand.result).toContainText('Вы сыграли');
       await expectFitsWidth(app.page);
-      await shot(app.page, testInfo, 'hand', `${c.file}_keypad-${+showKeypad}_normal`);
+      await shot(app.page, testInfo, 'hand', `${c.file}_normal`);
       await app.hand.save();
       await app.sheet.expectScore(SAMPLE_SCORE.A + 62, SAMPLE_SCORE.B + 100 + 81);
     });
@@ -365,7 +362,7 @@ test.describe('матрица: язык × формат записки × зна
       const all = RULE_TOGGLE_CASES[RULE_TOGGLE_CASES.length - 1]!; // все включено
       await app.open({
         matches: [sampleMatch(all.rules, names)],
-        settings: { haptics: true, confirmUndo: false, showKeypad: true, language: lang },
+        settings: { haptics: true, confirmUndo: false, language: lang },
       });
       await app.home.continueMatch();
       await app.sheet.addHand();

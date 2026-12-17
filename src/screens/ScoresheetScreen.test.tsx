@@ -174,7 +174,7 @@ describe('действия вверху: капсула и «⋯»', () => {
       'Настройки партииправила, расчет, кто сдает',
       'Поделитьсятекущий счет и сдачи',
       'Завершить партиюпобедителя еще нет',
-      'Настройкивид записки, значки, оформление',
+      'Настройкиправила, серии, оформление',
       'Удалить партию',
     ]);
     expect(menuItem(/Удалить партию/).className).toContain('danger');
@@ -186,7 +186,7 @@ describe('действия вверху: капсула и «⋯»', () => {
   it('⋯ → «Настройки» открывает общие настройки, «Назад» — обратно в записку', async () => {
     const { user } = openSheet({ hands: [hands.made()] });
     await user.click(button(MENU));
-    await user.click(menuItem(/^Настройки\s*вид/));
+    await user.click(menuItem(/^Настройки\s*правила/));
     expect(currentScreen().name).toBe('settings');
     await user.click(button('Назад'));
     expect(currentScreen().name).toBe('scoresheet');

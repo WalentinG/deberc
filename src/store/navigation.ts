@@ -23,6 +23,8 @@ export type Screen =
   | { name: 'roundRobinSeating'; id: string; layout: LayoutIndex }
   | { name: 'history' }
   | { name: 'settings' }
+  /** Глаз на записке или вводе сдачи → шестеренка: все настройки вида. */
+  | { name: 'viewSettings' }
   /** Настройки → Серии партий. */
   | { name: 'seriesSettings' }
   | { name: 'appearance' }

@@ -1,3 +1,4 @@
+import { hands, match } from '../src/test/builders';
 import { expect, test } from './support/app';
 
 // Язык интерфейса: переключение в настройках и партия целиком по-украински.
@@ -122,9 +123,17 @@ test.describe('язык интерфейса', () => {
 
   test('настройки и правила по-украински переведены целиком', async ({ app }) => {
     app.useLang('uk');
-    await app.open({ settings: { haptics: true, confirmUndo: false, language: 'uk' } });
+    await app.open({ matches: [match([hands.made()])], settings: { haptics: true, confirmUndo: false, language: 'uk' } });
+    await app.openViewSettings();
+    for (const row of ['Порядок сдач', 'Формат счета', 'Значки', 'Шрифт']) {
+      await app.settings.open(row);
+      expect(await app.untranslated(), row).toEqual([]);
+      await app.back();
+    }
+    await app.back();
+    await app.back();
     await app.home.openSettings();
-    for (const row of ['Порядок сдач', 'Формат счета', 'Значки', 'Шрифт', 'Оформление', 'Правила по умолчанию', 'Что нового']) {
+    for (const row of ['Оформление', 'Правила по умолчанию', 'Что нового']) {
       await app.settings.open(row);
       // «Что нового» — история релизов, ее не переводим.
       if (row !== 'Что нового') expect(await app.untranslated(), row).toEqual([]);

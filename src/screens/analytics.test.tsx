@@ -4,7 +4,7 @@ import { fireEvent } from '@testing-library/react';
 
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { button, currentScreen, freshApp, group, isOn, renderApp, store } from '../test/ui';
+import { button, currentScreen, freshApp, freshNewPlayer, group, isOn, renderApp, store } from '../test/ui';
 import { seedMatch } from '../test/store';
 import { recordAnalytics } from '../test/analytics';
 import { startAnalytics, watchStore } from '../analytics/wire';
@@ -14,7 +14,7 @@ import { ga4Adapter, GTAG_SRC } from '../analytics/ga4';
 import { context } from '../analytics/core';
 import { hashUserId } from '../analytics/ids';
 import { profile } from '../test/api';
-import { useStore } from '../store';
+import { setting, useStore } from '../store';
 
 /** Поле очков команды; новая сдача открыта на очках соперников играющих — переключаемся, как игрок нажатием. */
 const points = (team = 'Мы') => {
@@ -50,12 +50,15 @@ describe('настройки → setting_changed', () => {
     expect(a.of('whats_new_opened')).toEqual([{ had_unseen: true }]);
   });
 
-  it('«Отправлять анонимную статистику»: по умолчанию включено; выключили — дальше ни одного события', async () => {
-    freshApp();
+  it('«Отправлять анонимную статистику»: у нового игрока выключено; включили и выключили — дальше ни одного события', async () => {
+    freshNewPlayer();
     const a = recordAnalytics();
     const user = renderApp({ name: 'settings' });
     const t = button('Отправлять анонимную статистику');
+    expect(isOn(t)).toBe(false);
+    await user.click(t);
     expect(isOn(t)).toBe(true);
+    a.events.length = 0;
     await user.click(t);
     expect(store().settings.analytics).toBe(false);
     const before = a.events.length;
@@ -75,6 +78,13 @@ describe('настройки → setting_changed', () => {
     store().patchSettings({ analytics: false });
     store().resetSettings();
     expect(store().settings.analytics).toBe(false);
+  });
+
+  it('«Сбросить настройки» не выключает статистику у тех, кто пользовался раньше (не задано — включено)', () => {
+    freshApp();
+    store().patchSettings({ analytics: undefined });
+    store().resetSettings();
+    expect(setting(store().settings, 'analytics')).toBe(true);
   });
 });
 
@@ -126,7 +136,6 @@ describe('партии и сдачи', () => {
 
   it('своя клавиатура — input: keypad; «Отменить последнюю сдачу» — hand_undone и ui_action', async () => {
     freshApp();
-    store().patchSettings({ showKeypad: true });
     const matchId = seedMatch({ names: { A: 'Зорро', B: 'Бэтмен' } });
     const a = recordAnalytics();
     const user = renderApp({ name: 'scoresheet', matchId }, { name: 'hand', matchId });

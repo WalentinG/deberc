@@ -6,13 +6,14 @@ import { expect, test, type App } from './support/app';
 /** Партия, в которой есть все, что показывает записка: терц, бэйт, лыжа. Счет 282 : 124. */
 const sample = () => match([hands.made({ combos: { A: ['terz'], B: [] } }), hands.bait(), hands.ski()]);
 
-/** Главная → Настройки → строка → выбрать вариант → назад на главную. */
+/** Главная → записка → глаз → все настройки вида → строка → выбрать вариант → назад на главную. */
 async function chooseInSettings(app: App, row: string, option: string) {
-  await app.home.openSettings();
+  await app.openViewSettings();
   await app.settings.open(row);
   await app.settings.choose(option);
   await app.back();
   await expect(app.settings.row(row)).toContainText(option);
+  await app.back();
   await app.back();
 }
 
@@ -73,7 +74,7 @@ test.describe('вид записки', () => {
     await expect(app.sheet.dealerMarks).toHaveCount(3);
     await app.back();
 
-    await app.home.openSettings();
+    await app.openViewSettings();
     await expect(app.settings.row('Порядок сдач')).toContainText('Новые снизу');
     await app.settings.handOrder(true);
     await expect(app.settings.row('Кто сдавал')).toContainText('Номером сбоку');
@@ -82,7 +83,6 @@ test.describe('вид записки', () => {
     await app.back();
     await expect(app.settings.row('Кто сдавал')).toContainText('Значком');
     await app.back();
-    await app.home.continueMatch();
     expect(await app.sheet.handOrder()).toEqual([3, 2, 1]);
     await expect(app.sheet.mark('сдавали')).toHaveCount(3);
     await app.sheet.expectScore(282, 124);
@@ -98,10 +98,9 @@ test.describe('вид записки', () => {
 
     await test.step('обратно: новые снизу', async () => {
       await app.back();
-      await app.home.openSettings();
+      await app.openViewSettings();
       await app.settings.handOrder(false);
       await app.back();
-      await app.home.continueMatch();
       expect(await app.sheet.handOrder()).toEqual([1, 2, 3, 4]);
     });
   });
@@ -123,12 +122,11 @@ test.describe('вид записки', () => {
   test('«Кто сдавал»: значком, фоном, обводкой, стрелкой, номером сбоку — и снова «Не показывать»', async ({ app }) => {
     await app.open({ matches: [sample()] });
     const choose = async (title: string) => {
-      await app.home.openSettings();
+      await app.openViewSettings();
       await app.settings.open('Кто сдавал');
       await app.settings.choose(title);
       await app.back();
       await app.back();
-      await app.home.continueMatch();
     };
     const ledger = app.sheet.ledger;
 
@@ -164,12 +162,11 @@ test.describe('вид записки', () => {
     await app.back();
 
     await test.step('«Как на бумаге»: обводка — на строке итога, без буквы «с»', async () => {
-      await app.home.openSettings();
+      await app.openViewSettings();
       await app.settings.open('Формат счета');
       await app.settings.choose('Как на бумаге');
       await app.back();
       await app.back();
-      await app.home.continueMatch();
       await expect(ledger.locator('.paper__delta').filter({ hasText: / с$/ })).toHaveCount(3);
       await app.back();
       await choose('Обводкой');
@@ -189,24 +186,22 @@ test.describe('вид записки', () => {
       ['Зеркально', 'mirror', 'right'],
       ['По центру', 'center', 'center'],
     ] as const) {
-      await app.home.openSettings();
+      await app.openViewSettings();
       await app.settings.open('Расположение цифр');
       await app.settings.align(title);
       await app.back();
       await expect(app.settings.row('Расположение цифр')).toContainText(title);
       await app.back();
-      await app.home.continueMatch();
       await expect(app.sheet.ledger).toHaveClass(new RegExp(`ledger--align-${cls}`));
       await expect(app.sheet.column(1).first()).toHaveCSS('text-align', second);
       await app.sheet.expectScore(282, 124);
       await app.back();
     }
-    await app.home.openSettings();
+    await app.openViewSettings();
     await app.settings.open('Формат счета');
     await app.settings.align('Слева');
     await app.back();
     await app.back();
-    await app.home.continueMatch();
     await expect(app.sheet.ledger).toHaveClass(/ledger--align-left/);
   });
 
@@ -227,14 +222,13 @@ test.describe('вид записки', () => {
 
   test('шрифты сгруппированы; узкий Oswald выбирается и применяется', async ({ app }) => {
     await app.open({ matches: [sample()] });
-    await app.home.openSettings();
+    await app.openViewSettings();
     await app.settings.open('Шрифт');
     await expect(app.page.locator('.list-group')).toHaveText(['Обычные', 'Узкие', 'Табло', 'Рукописные']);
     await expect(app.settings.option('Inter')).toHaveCount(0);
     await app.settings.choose('Oswald');
     await app.back();
     await app.back();
-    await app.home.continueMatch();
     await expect(app.sheet.ledger).toHaveCSS('font-family', /Oswald/);
   });
 
@@ -250,7 +244,7 @@ test.describe('вид записки', () => {
     await app.open({ matches: [sample()], settings: { haptics: true, confirmUndo: false, markStyle: 'fill', ledgerFont: 'mono' } });
     await chooseInSettings(app, 'Формат счета', 'Как на бумаге');
 
-    await app.home.openSettings();
+    await app.openViewSettings();
     await expect(app.settings.row('Значки')).toContainText('словами');
     await expect(app.settings.row('Шрифт')).toContainText('рукописный');
     await app.settings.open('Значки');
@@ -262,7 +256,6 @@ test.describe('вид записки', () => {
     await app.back();
     await app.back();
 
-    await app.home.continueMatch();
     await expect(app.sheet.ledger).toHaveCSS('font-family', /Caveat/);
     await expect(app.sheet.ledger.locator('.mark')).toHaveCount(0);
     await expect(app.sheet.ledger).toContainText('Б1');
@@ -412,18 +405,9 @@ test.describe('настройки приложения', () => {
     await app.sheet.expectHands(2);
   });
 
-  test('«Своя цифровая клавиатура»: очки вводятся кнопками на экране', async ({ app }) => {
+  test('клавиатура только своя: очки вводятся кнопками на экране', async ({ app }) => {
     await app.open();
     await app.startMatch();
-    await app.sheet.addHand();
-    await expect(app.hand.keypad).toHaveCount(0);
-    await app.hand.cancel();
-    await app.back();
-
-    await app.home.openSettings();
-    await app.settings.toggle('Своя цифровая клавиатура', true);
-    await app.back();
-    await app.home.continueMatch();
     await app.sheet.addHand();
     await app.hand.enterFor('Мы');
     await expect(app.hand.pointsInput).toHaveAttribute('inputmode', 'none');

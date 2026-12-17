@@ -50,6 +50,7 @@ export const RoundRobinScreen = lazyScreen(() => import('./RoundRobinScreen').th
 export const RoundRobinSeatingScreen = lazyScreen(() => import('./RoundRobinSeatingScreen').then((m) => m.RoundRobinSeatingScreen));
 export const HistoryScreen = lazyScreen(() => import('./HistoryScreen').then((m) => m.HistoryScreen));
 export const SettingsScreen = lazyScreen(() => import('./SettingsScreen').then((m) => m.SettingsScreen));
+export const ViewSettingsScreen = lazyScreen(() => import('./ViewSettingsScreen').then((m) => m.ViewSettingsScreen));
 export const SeriesSettingsScreen = lazyScreen(() => import('./SeriesSettingsScreen').then((m) => m.SeriesSettingsScreen));
 export const AppearanceScreen = lazyScreen(() => import('./AppearanceScreen').then((m) => m.AppearanceScreen));
 export const LedgerFormatScreen = lazyScreen(() => import('./MarksScreen').then((m) => m.LedgerFormatScreen));

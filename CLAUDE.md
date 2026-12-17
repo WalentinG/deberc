@@ -122,7 +122,7 @@ docs/
 - **Простая настройка (тумблер):** поле в `AppSettings` + строка в `UNSET_SETTINGS` (`store/appSettings.ts`) + `<ToggleRow>` в
   `SettingsScreen.tsx` + перевод + тест в `screens/settings.test.tsx`. В аналитику попадает сама.
 - **Настройка вида записки:** поле в `AppSettings` + `resolveLedgerView` (`components/ledgerView.ts`) + строка в
-  `analytics/settings.ts` + экран с превью в `MarksScreen.tsx`; варианты попадают в матрицы сами.
+  `analytics/settings.ts` + экран с превью в `MarksScreen.tsx` и строка в `ViewSettingsScreen.tsx`; варианты попадают в матрицы сами.
 - **Новый экран:** вариант в `Screen` (`store/navigation.ts`) + компонент в `screens/` + `case` в `App.tsx` (редкий экран —
   ещё строка в `screens/lazy.tsx`) + стили в `src/styles/` + тест экрана; e2e — только для нового пути игрока.
 - **Правило подсчёта:** `domain/types.ts` (`Rules`) + `domain/rules.ts` (пресеты) + `domain/scoring.ts` с тестом в

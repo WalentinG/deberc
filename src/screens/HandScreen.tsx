@@ -48,10 +48,6 @@ const WORD_INPUTS = [
   { id: 'combos', title: 'Комбинациями' },
   { id: 'game', title: 'Номером игры' },
 ];
-const KEYPADS = [
-  { id: 'own', title: 'Своя' },
-  { id: 'system', title: 'Телефона' },
-];
 
 function HandEntry({ match, handId }: { match: Match; handId?: string }) {
   // Голосовой ввод пока выключен целиком (FEATURES) — настройка не действует.
@@ -66,19 +62,10 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
   const [viewOpen, setViewOpen] = useState(false);
 
   const f = useHandForm(match, handId);
-  const { existing, handIndex, showKeypad, gameInput, gameNumber } = f;
+  const { existing, handIndex, gameInput, gameNumber } = f;
   const { mode, game } = f.form;
 
   const saveLabel = existing ? tr('Сохранить') : tr('Записать');
-  const saveButton = showKeypad ? (
-    <PrimaryButton data-submit disabled={!f.canSave} onClick={f.save}>
-      {saveLabel}
-    </PrimaryButton>
-  ) : (
-    <button type="button" className="btn hand-save" data-submit disabled={!f.canSave} onClick={f.save}>
-      {saveLabel}
-    </button>
-  );
 
   return (
     <Screen
@@ -99,33 +86,30 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
               {tr('Удалить сдачу')}
             </LinkButton>
           )}
-          {/* Со своей клавиатурой «Записать» — внизу, под клавиатурой (как раньше); без нее — справа вверху. */}
-          {showKeypad && saveButton}
+          <PrimaryButton data-submit disabled={!f.canSave} onClick={f.save}>
+            {saveLabel}
+          </PrimaryButton>
         </>
       }
     >
       <TopBar
         title={tr(`Сдача ${handIndex + 1}`)}
         left={<LinkButton onClick={back}>{tr('Отмена')}</LinkButton>}
-        // Номер игры — подзаголовком. Справа вверху — «Вид ввода»; с системной клавиатурой (она закрывает низ) рядом еще и «Записать».
+        // Номер игры — подзаголовком. Справа вверху — «Вид ввода».
         subtitle={tr(`Игра ${gameNumber}`)}
         right={
-          <span className="hand-top-right">
-            <button type="button" className="icon-btn hand-view-btn" aria-label={tr('Вид ввода')} onClick={() => setViewOpen(true)}>
-              <Icon name="view" size={22} />
-            </button>
-            {!showKeypad && saveButton}
-          </span>
+          <button type="button" className="icon-btn hand-view-btn" aria-label={tr('Вид ввода')} onClick={() => setViewOpen(true)}>
+            <Icon name="view" size={22} />
+          </button>
         }
       />
       {viewOpen && (
         <ViewSheet
           title="Вид ввода"
           onClose={() => setViewOpen(false)}
-          more={{ label: 'Все настройки', onClick: () => go({ name: 'settings' }) }}
+          more={{ label: 'Все настройки вида', onClick: () => go({ name: 'viewSettings' }) }}
           groups={[
             { label: '«За слово»', options: WORD_INPUTS, value: gameInput ? 'game' : 'combos', onPick: (id) => patchSettings({ wordInput: id as 'combos' | 'game' }) },
-            { label: 'Клавиатура', options: KEYPADS, value: showKeypad ? 'own' : 'system', onPick: (id) => patchSettings({ showKeypad: id === 'own' }) },
           ]}
         />
       )}
@@ -137,7 +121,7 @@ function HandEntry({ match, handId }: { match: Match; handId?: string }) {
       {mode === 'penalty' && <PenaltyPanel f={f} />}
       <PointsEntry match={match} f={f} />
 
-      {/* Вся информация — ошибки, предупреждения, «понял» голосом, что запишется — в одном окне результата (со своей клавиатурой — под ней).
+      {/* Вся информация — ошибки, предупреждения, «понял» голосом, что запишется — в одном окне результата (под клавиатурой).
           Пока сдача не введена и сказать нечего, окна нет совсем. */}
       <ResultBox match={match} row={f.row} errors={f.errors} forcedBait={mode === 'bait'} warn={f.hint ? tr(f.hint) : ''} icons={icons} />
     </Screen>

@@ -30,7 +30,6 @@ export type HandFormApi = ReturnType<typeof useHandForm>;
 export function useHandForm(match: Match, handId: string | undefined) {
   const matchId = match.id;
   const { rules, teams } = match;
-  const showKeypad = useStore((s) => setting(s.settings, 'showKeypad'));
   /** «За слово — номером игры» (настройка): вместо терцев/полтин/беллы — выбор «Игра 182 / 202 …». */
   const gameInput = useStore((s) => setting(s.settings, 'wordInput') === 'game');
   const addHand = useStore((s) => s.addHand);
@@ -56,8 +55,8 @@ export function useHandForm(match: Match, handId: string | undefined) {
   const { entered, word, activeSki, needsPoints, range, draft, ready } = derived;
 
   const errors = handErrors(derived, rules, teams[entryTeam].name);
-  /** Как ввели очки (аналитика): голосом, своей клавиатурой, системной; без очков — бэйт, лыжа, штраф-пересдача. */
-  const inputMethod: HandInputMethod = voiceUsed ? 'voice' : !needsPoints ? 'none' : showKeypad ? 'keypad' : 'system';
+  /** Как ввели очки (аналитика): голосом, своей клавиатурой; без очков — бэйт, лыжа, штраф-пересдача. */
+  const inputMethod: HandInputMethod = voiceUsed ? 'voice' : !needsPoints ? 'none' : 'keypad';
   const row = ready && errors.length === 0 ? previewRow(match, handIndex, draft, existing?.id) : null;
   // Счет до этой сдачи (новая — сейчас; правка — до нее): пока сдача не введена.
   const currentScore = useMemo(() => computeMatch(match), [match]);
@@ -281,7 +280,6 @@ export function useHandForm(match: Match, handId: string | undefined) {
     ...derived,
     existing,
     handIndex,
-    showKeypad,
     gameInput,
     errors,
     hint,

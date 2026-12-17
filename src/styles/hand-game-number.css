@@ -259,10 +259,3 @@
   font-size: 13px;
   white-space: nowrap;
 }
-/* «Записать» — компактная пилюля справа вверху (на месте «Игра 162»). */
-.hand-save {
-  width: auto;
-  min-height: 40px;
-  padding: 0 16px;
-  font-size: 15px;
-}

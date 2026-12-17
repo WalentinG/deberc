@@ -7,7 +7,7 @@
 //   со своей логикой чтения (вид записки, серии) — поле в AppSettings + resolve* рядом с логикой + строка в
 //     analytics/settings.ts: SETTING_VALUES (TypeScript не соберет без нее).
 import type { Lang } from '../i18n';
-import { DEFAULT_LEDGER_FORMAT, type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat } from '../components/ledgerView';
+import { type DealerStyle, type LedgerAlign, type LedgerFontId, type LedgerFormat } from '../components/ledgerView';
 import { type HideableMark, type MarkStyle } from '../components/marks/icons';
 import type { SeriesAutoClose } from '../domain/series';
 import { DEFAULT_PRESET } from '../domain/rules';
@@ -34,8 +34,6 @@ export interface AppSettings {
   haptics: boolean;
   /** Спрашивать подтверждение перед «Отменить последнюю сдачу». */
   confirmUndo: boolean;
-  /** Показывать свою цифровую клавиатуру при вводе сдачи (иначе — системная цифровая). */
-  showKeypad?: boolean;
   /** Голосовой ввод сдачи (диктовка с клавиатуры телефона). Не задано — выключен. */
   voiceInput?: boolean;
   /** «За слово» при вводе сдачи: 'combos' — терцы, полтины, белла по отдельности; 'game' — номер игры (182, 202…). Не задано — комбинациями. */
@@ -90,27 +88,29 @@ export interface AppSettings {
   seriesAutoClose?: SeriesAutoClose;
   /** Чип серии в записке. Не задано — да. */
   seriesLedgerLine?: boolean;
-  /** «Отправлять анонимную статистику» (docs/ANALYTICS.md). Не задано — включено. */
+  /** «Отправлять анонимную статистику» (docs/ANALYTICS.md). Не задано (старые сохранения) — включено, у нового пользователя — выключено. */
   analytics?: boolean;
 }
 
 /** Настройки нового пользователя — к ним же возвращают «Сбросить настройки» и разовый сброс SETTINGS_RESET.
- *  Набор выбран владельцем (0.84.0): ввод сдачи номером игры, своя клавиатура, игривые значки, шрифт Neucha,
- *  цифры по центру, сдававшие — номером сбоку, полный экран, экран не гаснет, серии выключены.
+ *  Набор выбран владельцем (0.90.0): ввод сдачи номером игры, новые сдачи сверху, записка «По кругам»,
+ *  игривые значки, шрифт Neucha, цифры к центру, сдававшие — номером сбоку, полный экран, экран не гаснет, серии и
+ *  статистика выключены. Тем, кто уже пользуется, набор не проставляется (SETTINGS_RESET не поднимали).
  *  Тема — DEFAULT_THEME_ID («Как в Telegram»). У старых сохранений незаданное поле читается как раньше. */
 export const defaultSettings = (): AppSettings => ({
   haptics: true,
   confirmUndo: false,
-  showKeypad: true,
   wordInput: 'game',
   markStyle: 'playful',
-  ledgerFormat: DEFAULT_LEDGER_FORMAT,
+  newestFirst: true,
+  ledgerFormat: 'rounds',
   ledgerFont: 'neucha',
-  ledgerAlign: 'center',
+  ledgerAlign: 'inward',
   dealerStyle: 'number',
   fullscreen: true,
   keepAwake: true,
   seriesEnabled: false,
+  analytics: false,
   colorScheme: 'auto',
   themeReset: THEME_RESET,
   showNextDealer: true,
@@ -129,9 +129,11 @@ interface Prefs {
  * расчет и выбор про статистику — не настройки вида: их не трогаем.
  */
 export function freshPrefs(settings: AppSettings): Prefs {
+  // Статистика — как у игрока сейчас, в том числе «не задано»: сброс вида ее не переключает.
+  const { analytics: _newPlayerOnly, ...view } = defaultSettings();
   return {
     settings: {
-      ...defaultSettings(),
+      ...view,
       ...(settings.language !== undefined ? { language: settings.language } : {}),
       ...(settings.seenVersion !== undefined ? { seenVersion: settings.seenVersion } : {}),
       ...(settings.lastStake !== undefined ? { lastStake: settings.lastStake } : {}),
@@ -155,7 +157,6 @@ export function withSettingsReset<P extends Prefs>(prefs: P): P {
 export const UNSET_SETTINGS = {
   haptics: true,
   confirmUndo: false,
-  showKeypad: false,
   voiceInput: false,
   wordInput: 'combos',
   fullscreen: false,

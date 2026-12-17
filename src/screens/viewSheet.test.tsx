@@ -36,30 +36,27 @@ describe('записка: значок «Вид записки» — шторк�
     const user = renderApp({ name: 'scoresheet', matchId: seedMatch({ hands: [hands.made()] }) });
     await user.click(button('Вид записки'));
     await user.click(button('Все настройки вида'));
-    expect(currentScreen().name).toBe('settings');
+    expect(currentScreen().name).toBe('viewSettings');
   });
 });
 
 describe('ввод сдачи: значок «Вид ввода» вместо плашки «Игра N»', () => {
-  it('номер игры — подзаголовком; шторка меняет «за слово» и клавиатуру', async () => {
-    setSettings({ showKeypad: true, wordInput: 'combos' });
+  it('номер игры — подзаголовком; шторка меняет «за слово», клавиатура не выбирается', async () => {
+    setSettings({ wordInput: 'combos' });
     const matchId = seedMatch({ hands: [hands.made()] });
     const user = renderApp({ name: 'hand', matchId });
     expect(document.querySelector('.topbar')!.textContent).toContain('Игра 162');
     await user.click(button('Вид ввода'));
     const dialog = screen.getByRole('dialog', { name: 'Вид ввода' });
     expect(pressed(dialog, '«За слово»')).toEqual(['Комбинациями']);
-    expect(pressed(dialog, 'Клавиатура')).toEqual(['Своя']);
+    expect(within(dialog).queryByRole('group', { name: 'Клавиатура' })).toBeNull();
     await user.click(group(dialog, '«За слово»').getByRole('button', { name: 'Номером игры' }));
     expect(store().settings.wordInput).toBe('game');
-    await user.click(group(dialog, 'Клавиатура').getByRole('button', { name: 'Телефона' }));
-    expect(store().settings.showKeypad).toBe(false);
     // Голосовой ввод выключен целиком, «Счет над „Записать“» убран — в шторке их нет.
     expect(within(dialog).queryByRole('group', { name: 'Голосовой ввод' })).toBeNull();
     expect(within(dialog).queryByRole('group', { name: 'Счет над «Записать»' })).toBeNull();
-    await user.click(document.querySelector('.sheet-backdrop')!);
-    // С клавиатурой телефона «Записать» — справа вверху, рядом со значком «Вид ввода».
-    expect(within(document.querySelector('.topbar') as HTMLElement).getByRole('button', { name: 'Вид ввода' })).toBeTruthy();
-    expect(within(document.querySelector('.topbar') as HTMLElement).getByRole('button', { name: 'Записать' })).toBeTruthy();
+    // Шестеренка — туда же, куда с записки.
+    await user.click(within(dialog).getByRole('button', { name: 'Все настройки вида' }));
+    expect(currentScreen().name).toBe('viewSettings');
   });
 });
