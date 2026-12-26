@@ -8,7 +8,7 @@ import { MatchChart } from '../components/MatchChart';
 import { Laurel } from '../components/Laurel';
 import { SeriesTotals, useSeriesPrefs } from '../components/SeriesBits';
 import { Screen, TopBar } from '../components/Screen';
-import { SantaHat } from '../components/Decor';
+import { ScoreScene } from '../components/Decor';
 import { TeamStatsCard } from '../components/TeamStatsCard';
 import { useStore } from '../store';
 import { matchRoundRobin, playerTransfers } from '../domain/roundRobin';
@@ -101,7 +101,6 @@ export function EndScreen({ matchId }: { matchId: string }) {
           // Победитель — в лавровом венке: мелко «Победа», крупно имя. Целиком («Победа «Мы»») — для чтения с экрана.
           <div className="end-wreath" data-testid="end-wreath">
             <Laurel className="end-wreath__laurel" />
-            <SantaHat className="decor-hat--wreath" />
             <span className="end-wreath__text">
               <span className="end-wreath__kicker" aria-hidden="true">
                 {tr('Победа')}
@@ -191,6 +190,7 @@ export function EndScreen({ matchId }: { matchId: string }) {
 
       <div className="label">{tr('Статистика')}</div>
       <div className="team-stats">
+        <ScoreScene />
         {sum.teams.map((team) => (
           <TeamStatsCard key={team.team} team={team} markStyle={markStyle} />
         ))}

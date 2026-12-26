@@ -73,7 +73,7 @@ export interface Theme {
   scheme?: 'light' | 'dark';
   fonts?: ThemeFonts;
   decor?: ThemeDecor;
-  /** Свои CSS-переменные декора (`--dn-decor-*`), например цвета шапочки. Можно свой набор для светлой/темной схемы. */
+  /** Свои CSS-переменные декора (`--dn-decor-*`), например цвета елочки и снеговика. Можно свой набор для светлой/темной схемы. */
   vars?: Record<string, string> | ((scheme: 'light' | 'dark') => Record<string, string>);
 }
 

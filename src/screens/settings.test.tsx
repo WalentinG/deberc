@@ -472,10 +472,10 @@ describe('Оформление: темы', () => {
     renderApp({ name: 'appearance' });
     const preview = document.querySelector('[data-testid="theme-preview-newyear"]') as HTMLElement;
     expect(preview.classList.contains('theme-card__preview--newyear')).toBe(true);
-    expect(preview.querySelector('.decor-hat--preview')).not.toBeNull();
+    expect(preview.querySelector('.decor-preview .decor-snowman')).not.toBeNull();
     const newYear = THEMES.find((t) => t.id === 'newyear')!;
     expect(preview.style.getPropertyValue('--dn-accent')).toBe(themeTokens(newYear, undefined, 'light').accent);
-    expect(document.querySelector('[data-testid="theme-preview-telegram"] .decor-hat')).toBeNull();
+    expect(document.querySelector('[data-testid="theme-preview-telegram"] .decor-preview')).toBeNull();
     const names = [...document.querySelectorAll('.theme-card__name')].map((n) => n.textContent);
     expect(names[0]).toMatch(/Как в Telegram/);
     expect(names[1]).toMatch(/Новогодняя/);

@@ -16,43 +16,62 @@
   position: relative;
   overflow: hidden;
 }
-.theme-card__preview .decor-hat--preview {
-  display: block;
+/* Елочка и снеговик стоят на нижнем крае превью, между счетом и цветом акцента. */
+.decor-preview {
   position: absolute;
-  width: 24px;
-  height: 20px;
-  left: 54px;
-  top: 4px;
-  transform: rotate(16deg);
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-30%);
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.decor-preview > svg {
+  display: block;
+  width: 20px;
+  height: 25px;
 }
 
-/* «Новогодняя»: шапочки, гирлянда, снег. Все — поверх цветов Telegram. */
+/* «Новогодняя»: елочка и снеговик на счете, гирлянда, снег. Все — поверх цветов Telegram. */
 html.theme-newyear .decor--newyear {
   display: block;
 }
 html.theme-newyear .score-header {
-  margin-top: 8px;
+  margin-top: 12px;
 }
 html.theme-newyear .score-card {
   overflow: visible;
 }
-.decor-hat--card {
+/* Елочка и снеговик стоят на верхнем крае карточек счета: по обе стороны от просвета, за скруглением углов. */
+html.theme-newyear .score-header {
+  position: relative;
+}
+html.theme-newyear .decor-scene {
+  display: flex;
+}
+.decor-scene {
   position: absolute;
   z-index: 2;
-  width: 30px;
-  height: 25px;
-  left: -11px;
-  top: -15px;
-  transform: rotate(-24deg);
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  align-items: flex-end;
+  gap: 30px;
+  margin-bottom: -2px;
   pointer-events: none;
 }
-.decor-hat--wreath {
-  position: absolute;
-  width: 34px;
-  height: 29px;
-  left: 30px;
-  top: 4px;
-  transform: rotate(-24deg);
+.decor-scene > svg {
+  display: block;
+  width: 26px;
+  height: 32px;
+}
+/* Карточки друг под другом: просвета сверху нет — стоят рядом посередине. */
+.score-header--big > .decor-scene {
+  gap: 6px;
+}
+/* Итоги: те же двое стоят на карточках статистики. */
+html.theme-newyear .team-stats {
+  position: relative;
 }
 .decor-garland {
   width: 100%;
@@ -91,16 +110,6 @@ html.theme-newyear .screen {
   .snow {
     display: none;
   }
-}
-
-/* Шапка записки без карточек: новогодняя шапочка сидит на имени пары, а не над ним. */
-.score-card {
-  overflow: visible;
-}
-.score-card > .decor-hat--card {
-  position: absolute;
-  left: -10px;
-  top: -19px;
 }
 
 .settings-foot {
@@ -268,4 +277,10 @@ html.theme-newyear .screen {
   align-self: center;
   border-radius: 14px;
   border: 1px solid var(--dn-separator);
+}
+/* Узкий экран: карточки статистики одна под другой — елочка и снеговик стоят рядом на первой. */
+@media (max-width: 359px) {
+  .team-stats > .decor-scene {
+    gap: 6px;
+  }
 }

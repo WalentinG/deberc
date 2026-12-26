@@ -3,7 +3,7 @@ import { tr } from '../i18n';
 import { computeMatch, pointsNeeded, type MatchState } from '../domain/scoring';
 import type { Match, TeamId } from '../domain/types';
 import { MarkIcon } from './marks/Mark';
-import { SantaHat } from './Decor';
+import { ScoreScene } from './Decor';
 
 /** Точки бэйтов ●●○: закрашено столько, сколько бэйтов; всего точек — до штрафного бэйта. */
 export function BaitDots({ count, penaltyFrom }: { count: number; penaltyFrom: number }) {
@@ -58,10 +58,10 @@ export function ScoreHeader({ match, state, showNeeded = true, big = false, fill
 
   return (
     <div className={big ? (fill ? 'score-header score-header--big score-header--fill' : 'score-header score-header--big') : 'score-header'}>
+      <ScoreScene />
       {(['A', 'B'] as const).map((t) => {
         return (
           <div key={t} className={leader === t ? 'score-card score-card--lead' : leader ? 'score-card score-card--trail' : 'score-card'}>
-            <SantaHat className="decor-hat--card" />
             {winner === t && (
               <span className="score-card__trophy" aria-hidden="true">
                 <MarkIcon kind="win" style="playful" size={52} />

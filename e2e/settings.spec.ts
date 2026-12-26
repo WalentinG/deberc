@@ -279,7 +279,7 @@ test.describe('вид записки', () => {
 });
 
 test.describe('оформление', () => {
-  test('«Новогодняя»: применяется сразу, сохраняется и видна: шапочки, снег, гирлянда', async ({ app }) => {
+  test('«Новогодняя»: применяется сразу, сохраняется и видна: елочка и снеговик, снег, гирлянда', async ({ app }) => {
     await app.page.emulateMedia({ colorScheme: 'light' });
     await app.open({ matches: [sample()] });
     await expect(app.page.locator('html')).toHaveClass(/theme-newyear/);
@@ -301,8 +301,8 @@ test.describe('оформление', () => {
     await expect(app.page.locator('.decor-garland')).toBeVisible();
     await app.home.continueMatch();
     await app.sheet.expectScore(282, 124);
-    await expect(app.page.locator('.score-card .decor-hat')).toHaveCount(2);
-    await expect(app.page.locator('.score-card .decor-hat').first()).toBeVisible();
+    await expect(app.page.locator('.score-header .decor-fir')).toBeVisible();
+    await expect(app.page.locator('.score-header .decor-snowman')).toBeVisible();
 
     await app.back();
     await app.home.openSettings();

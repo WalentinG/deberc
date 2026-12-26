@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { tr } from '../i18n';
-import { SantaHat } from '../components/Decor';
+import { Fir, Snowman } from '../components/Decor';
 import { Badge } from '../components/Chip';
 import { Icon } from '../components/Icon';
 import { Screen, TopBar } from '../components/Screen';
@@ -59,7 +59,7 @@ function ThemeCard({ theme, mode, selected, onSelect }: { theme: Theme; mode: Sc
   if (p?.bg) style.background = p.bg;
   if (p?.text) style.color = p.text;
   if (theme.fonts?.num) style.fontFamily = theme.fonts.num;
-  // Переменные декора (цвета шапочки и т. п.) — для той же схемы.
+  // Переменные декора (цвета елочки, снеговика и т. п.) — для той же схемы.
   Object.assign(style, themeVars(theme, scheme));
   return (
     <button className="theme-card" aria-pressed={selected} disabled={theme.comingSoon} onClick={onSelect}>
@@ -70,7 +70,12 @@ function ThemeCard({ theme, mode, selected, onSelect }: { theme: Theme; mode: Sc
         data-scheme={scheme}
       >
         544
-        {theme.decor === 'newyear' && <SantaHat className="decor-hat--preview" />}
+        {theme.decor === 'newyear' && (
+          <span className="decor-preview" aria-hidden="true">
+            <Fir />
+            <Snowman />
+          </span>
+        )}
         <span className="theme-card__swatch" style={p?.accent ? { background: p.accent } : undefined} />
       </span>
       <span className="theme-card__name">
